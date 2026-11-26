@@ -250,7 +250,7 @@ async function earlyRun(cls) {
     if ((await page.evaluate(() => window.__ui.view().phase)) !== 'SUMMARY') await page.evaluate(() => window.__ui.act({ type: 'ABANDON_RUN' }));
     for (let i = 0; i < 400 && (await page.evaluate(() => window.__ui.view().phase)) !== 'SUMMARY'; i++) { await page.evaluate(() => window.__ui.act({ type: 'AUTO' })); await idle(); }
     await page.waitForSelector('.summary .sfoot button', { timeout: 15000 }).catch(() => null);
-    await page.getByRole('button', { name: 'Begin a new run' }).click().catch(() => null); await idle();
+    await page.locator('.summary [data-end="hero"]').click().catch(() => null); await idle();
     return null;
   }
   check((await bell.innerText()).trim() === 'End this run early' && /early/.test(await bell.getAttribute('class')), `early run: the Bell reads "${await bell.innerText()}"`);
@@ -266,7 +266,7 @@ async function earlyRun(cls) {
   if (out.outcome === 'death') return out.outcome; // a Dimmed fight before the Bell killed the hero
   check(out.outcome === 'left' && out.left && !out.end && !/made it through/i.test(out.text) && /left .* early/.test(out.text), `early run: ${JSON.stringify({ ...out, text: out.text.slice(0, 200) })}`);
   await page.screenshot({ path: path.join(SHOTS, `demo-left-${W}x${H}.png`) });
-  await page.getByRole('button', { name: 'Begin a new run' }).click(); await idle();
+  await page.locator('.summary [data-end="hero"]').click(); await idle();
   return out.outcome;
 }
 let early = null;
