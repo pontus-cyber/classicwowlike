@@ -6,7 +6,7 @@
  * (docs/specs/changes-m2-v3.md: zone danger, Second Breath not in the final fight, Ricochet Bolt at 40 %).
  *
  *   node qa/browser/ui-regress.mjs [--file <build>]   (no --file: builds /tmp/tbwcr-<worktree>/game.html from src/ first, build-path.mjs)
- *   node qa/browser/ui-regress.mjs [--sizes 1366x768,1920x1080] [--shots dir] [--parts A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF]
+ *   node qa/browser/ui-regress.mjs [--sizes 1366x768,1920x1080] [--shots dir] [--parts A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG]
  *
  * Every check drives the game's own controls: mouse clicks, hovers and keys on buttons, cards, map nodes,
  * the action bar, the bags and the Autoplay switch. window.__ui is used to read the view and to wait for
@@ -238,7 +238,7 @@ const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const FILE = resolveBuild(arg('--file', null));
 const SIZES = arg('--sizes', '1366x768,1920x1080').split(',').map((s) => s.split('x').map(Number));
 const SHOTS = arg('--shots', null);
-const PARTS = arg('--parts', 'A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF').split(',');
+const PARTS = arg('--parts', 'A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG').split(',');
 const URL = pathToFileURL(FILE).href;
 const NEUTRAL = 'rgb(240, 224, 192)'; // label colour of map nodes that hold no fight
 const NBSP = /\u00a0/g;
@@ -4116,6 +4116,7 @@ async function partAE(browser, W, H) {
   }
 }
 
+
 const browser = await chromium.launch({ headless: true });
 // ------------------------------------------------------------------ part R: the guided first run (M3 3.5)
 /**
@@ -7722,6 +7723,96 @@ async function partAF(browser, W, H) {
   }
 }
 
+/**
+ * Part AG - the danger cue on map nodes (docs/handoffs/ui-2026-11-28.md, draft; skipper re-test top-3 point 3), real engine.
+ * States are made in Node (R.debug) and loaded (window.__ui.loadState).
+ *   AG1 a level 3 hero on zone 2's map: the level 12 Grind and the level 14 guarded chest get a madder-red mark (no words),
+ *       the level 13 chest and every other node none; the tooltip of a marked node has the one line and its count, an
+ *       unmarked node's has none; the Key names it; the map keeps its word budget; the estimate sent no action and left the
+ *       run as it was.
+ *   AG2 a level 12 hero on the same map and a level 1 hero on zone 1's map: no mark at all.
+ *   AG3 the mark follows the hero: after the Grind is fought and won at level 12 the mark is gone with the node.
+ */
+async function partAG(browser, W, H) {
+  const load = async (page, st) => { await idle(page); const ok = await page.evaluate((x) => window.__ui.loadState(x), R.serialize(st)); await idle(page); return ok; };
+  const mapAt = (zone, level, seed = 3) => R.step(R.debug.build({ content: CONTENT, classId: 'rogue', zone, level, seed }).state, { type: 'LEAVE_HUB' }).state;
+  let wordsMarked = 0;
+  const marks = (page) => page.evaluate(() => [...document.querySelectorAll('#screens .expmap .mnode')].filter((n) => n.querySelector(':scope > .xhard')).map((n) => Number(n.dataset.node)).sort((a, b) => a - b));
+  // ---- AG1
+  {
+    const { context, page, errors } = await open(browser, W, H, 'seed=3&speed=instant&prep=1');
+    try {
+      await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+      const st = mapAt(2, 3);
+      const mv = R.mapView(st);
+      check('AG-1', 'a level 3 hero on zone 2\'s map loads', await load(page, st), '');
+      await page.waitForFunction(() => document.querySelectorAll('#screens .expmap .mnode .xhard').length > 0, null, { timeout: 15000 });
+      await page.waitForTimeout(1500); await idle(page);
+      const got = await marks(page);
+      const nodeOf = (id) => mv.nodes[id];
+      const want = mv.nodes.filter((n) => !n.hub && ['grind', 'treasure'].includes(n.type) && n.know === 'full' && ((n.type === 'grind' && n.cl === 12) || (n.type === 'treasure' && n.cl === 14))).map((n) => n.id).sort((a, b) => a - b);
+      check('AG-1', `marks on the level 12 Grind and the level 14 chest only (${got.map((i) => `${nodeOf(i).type}${nodeOf(i).cl}`).join(', ')})`, got.length > 0 && JSON.stringify(got) === JSON.stringify(want), JSON.stringify({ got, want }));
+      const look = await page.evaluate(() => { const x = document.querySelector('#screens .expmap .mnode .xhard'); const cs = getComputedStyle(x); const a = getComputedStyle(x, '::after'); return { text: x.textContent, bg: cs.backgroundColor, glyph: a.content, w: x.getBoundingClientRect().width, token: getComputedStyle(document.documentElement).getPropertyValue('--danger-deep').trim() }; });
+      check('AG-1', 'the mark is a madder-red disc with a "!" drawn by CSS and no text of its own (no words on the map)', look.text === '' && /"!"/.test(look.glyph) && look.w > 8 && /^rgb\(1[0-9]{2}, \d{1,2}, \d{1,2}\)$/.test(look.bg), JSON.stringify(look));
+      const tipHard = await tipText(page, page.locator(`#screens button.mnode[data-node="${got[0]}"]`));
+      const plain = mv.nodes.find((n) => !n.hub && n.type === 'treasure' && n.cl === 13);
+      const tipPlain = plain ? await tipText(page, page.locator(`#screens button.mnode[data-node="${plain.id}"]`)) : '';
+      check('AG-1', 'the marked node\'s tooltip has the one line with its count; the unmarked chest\'s has none', /Hard fight for your level\. Autoplay lost [3-5] of [3-5] tries here\./.test(tipHard) && !!plain && !/Hard fight/.test(tipPlain), JSON.stringify({ tipHard, tipPlain }));
+      await page.locator(`#screens button.mnode[data-node="${got[0]}"]`).hover(); await page.waitForTimeout(180);
+      const warn = await page.evaluate(() => { const w = document.querySelector('.tooltip.on .tt-warn.danger.tt-hard'); return w ? { color: getComputedStyle(w).color, text: w.textContent } : null; });
+      await shot(page, 'AG1-tooltip');
+      await page.mouse.move(2, 2);
+      check('AG-1', 'the tooltip line is a danger warning (the same red as the zone danger line, D120), one line', !!warn && /^Hard fight for your level\./.test(warn.text) && warn.text.length < 80, JSON.stringify(warn));
+      const key = await tipText(page, page.locator('#screens .expmap .xkey .xph'));
+      const keyRows = await page.evaluate(() => [...document.querySelectorAll('#screens .expmap .xkey .xk')].map((x) => x.textContent.trim()));
+      check('AG-1', 'the Key has its row "Hard fight"', keyRows.includes('Hard fight'), JSON.stringify(keyRows));
+      await page.mouse.move(2, 2); await page.waitForTimeout(300);
+      const w = await visibleWords(page);
+      wordsMarked = w.words;
+      await shot(page, 'AG1-map-danger-cue');
+      const log = await page.evaluate(() => window.__ui.engineLog());
+      check('AG-1', 'the estimate sent no action and left the run as it was', log.length === 0 && (await page.evaluate(() => window.__ui.state())) === R.serialize(st), `log ${log.length}`);
+      // fighting the level 12 Grind kills the hero (autoplay did); the other marked node is still marked until it is resolved
+    } catch (e) { await shot(page, 'AG1-error'); check('AG-1', 'part AG1 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('AG-1', 'part AG1: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // ---- AG2
+  {
+    const { context, page, errors } = await open(browser, W, H, 'seed=3&speed=instant&prep=1');
+    try {
+      await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+      await load(page, mapAt(2, 12)); await page.waitForTimeout(1500); await idle(page);
+      const strong = await marks(page);
+      check('AG-2', 'a level 12 hero on zone 2\'s map: no mark', strong.length === 0, JSON.stringify(strong));
+      await page.mouse.move(2, 2); await page.waitForTimeout(300);
+      const w2 = await visibleWords(page);
+      check('AG-2', `the marked map has no word more than the same map without marks (${wordsMarked} against ${w2.words}; the mark and the Key row are glyphs)`, wordsMarked > 0 && wordsMarked <= w2.words, w2.text);
+      await load(page, mapAt(1, 1)); await page.waitForTimeout(1500); await idle(page);
+      const first = await marks(page);
+      await shot(page, 'AG2-zone1-level1');
+      check('AG-2', 'a level 1 hero on zone 1\'s map: no mark', first.length === 0, JSON.stringify(first));
+    } catch (e) { await shot(page, 'AG2-error'); check('AG-2', 'part AG2 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('AG-2', 'part AG2: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // ---- AG3
+  {
+    const { context, page, errors } = await open(browser, W, H, 'seed=3&speed=instant&prep=1');
+    try {
+      await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+      await load(page, mapAt(2, 3)); await page.waitForTimeout(1500); await idle(page);
+      const before = await marks(page);
+      // the hero grows: the same map for a level 12 hero (loaded as a new state) loses its marks
+      await load(page, mapAt(2, 12)); await page.waitForTimeout(1500); await idle(page);
+      const after = await marks(page);
+      check('AG-3', 'the marks follow the hero: gone for the stronger hero on the same map', before.length > 0 && after.length === 0, JSON.stringify({ before, after }));
+    } catch (e) { await shot(page, 'AG3-error'); check('AG-3', 'part AG3 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('AG-3', 'part AG3: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+}
+
 /** fmtNum's digits with a plain space between thousands (the game's thin space: texts compared after \s+ to ' '). */
 const fmtN = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
@@ -7758,6 +7849,7 @@ for (const [W, H] of SIZES) {
   if (PARTS.includes('AD')) await partAD(browser, W, H);
   if (PARTS.includes('AE')) await partAE(browser, W, H);
   if (PARTS.includes('AF')) await partAF(browser, W, H);
+  if (PARTS.includes('AG')) await partAG(browser, W, H);
 }
 await browser.close();
 const bad = results.filter((r) => !r.ok);
