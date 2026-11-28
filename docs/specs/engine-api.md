@@ -1336,3 +1336,7 @@ Read at each use, as `oruvathLegacy` (legacy.js `econV2(state)`: `state.legacy` 
   (3), amount }; END_RUN sets `profile.welcomeParts` = part and `profile.welcome` true only with the last part. A run left
   early pays no part (it waits, as 1.2a). `R.welcomePartOf(profile)` is not exported; meta.js `welcomePartOf`. The full game
   pays `C.LEGACY_WELCOME` once and never writes `welcomeParts`. `debug.resetOnboarding` deletes `welcomeParts`.
+- Since last run (demo.md 3.3, R3-2, draft): at START_RUN a demo run keeps `state.hero.snap` { level, maxHp, spells (ids in
+  spellbook order) } (after the hall's effects, before the camp); the hero record (zone checkpoints and the run's end) gains
+  `last` = that snap. When the profile's hero has a `last`, `state.hero.since` = { levels, maxHp (this start minus the last),
+  spells (ids known now, not then) } and `heroView(state)` adds `since`. The full game writes neither.

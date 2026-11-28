@@ -147,6 +147,12 @@ Prices and effects are hall v3d (legacy.md 4.7 E5; `META_HERO`), unchanged.
 - "Next in the hall" (E6.3) names the cheapest affordable demo entry, or none; with all seven owned it reads "You own every unlock in the demo." (draft).
 - The welcome (60) is paid once per demo profile, in three parts (1.2b).
 
+### 3.3 Since last run (R3-2, draft 2026-11-29)
+[source: docs/feedback/2026-11-28-blind-demo-r3-newcomer.md (run 2 "barely stronger"; top change 3: a "last run vs this run" line at camp); docs/feedback/2026-11-28-blind-demo-r3-returning.md (wording: the zone line "repeated and discouraging"); BACKLOG R3-2.]
+- **Removed:** R2-6's zone line "The zone matches your level, so its levels change from run to run." from the hub header, the zone map header and the minimap's zone tooltip, in the demo and the full game (since D180 zones 1-2 trail the hero, so the line is no longer the whole truth, and testers read it as "levels do not help").
+- **Added (demo only):** the start camp shows one line under its heading, from a hero's second run on: "Since last run: +1 level, +67 health, new spell Mark Prey" (draft). It compares the hero at this run's start with the hero at the last run's start: hero levels, maximum health (levels and hall effects), spells known now and not then (learned at a trainer last run, or given by the level now). Parts that did not change are left out; with nothing changed there is no line. The first run of a hero shows none.
+- **Engine:** a demo run keeps the hero at its start (level, max health, spells) and writes it to the hero as `last`; the next run's heroView carries `since` (engine-api.md 16).
+
 ---
 
 ## 4. Hidden or trimmed in the demo

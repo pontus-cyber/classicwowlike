@@ -663,7 +663,7 @@ Lines added or changed for the second blind demo round, item R2-6 (docs/handoffs
 
 | ID | Text | Status | Flag | Source |
 |---|---|---|---|---|
-| R2-1 | Zone level line (Legacy runs only; hub header, zone map header, minimap tooltip): The zone matches your level, so its levels change from run to run. | draft |  | ui/ui-text.js ZONE_MATCH_LINE |
+| R2-1 | Zone level line (Legacy runs only; hub header, zone map header, minimap tooltip): The zone matches your level, so its levels change from run to run. | retired | **removed** (R3-2, 2026-11-29): blind round 3 read it as "levels do not help"; R3-a replaces it | (was ui/ui-text.js ZONE_MATCH_LINE) |
 | R2-2 | Trainer place on the zone map with nothing to teach (tooltip line, the place is dimmed before the click): Nothing to train yet. Next spell at level {n}. / Nothing new to learn. | draft | **fixed** (R2-6): the hub row greys out the same way | ui/screens.js idleTrainerLine |
 | R2-3 | Enemy list of a place: {name} (level {n}) · 2 × {name} (level {n}) | draft | **fixed** (R2-6): was "2 Name", which read as a count | ui/screens.js foeList |
 | R2-4 | Item comparison: ▲ Upgrade (+{n} score) · ▼ Weaker than {item} ({n} score) · Score adds up the item's stats, weighted for your class. Higher is better. · reward card: ▲ Upgrade (+{n} score) | draft | **fixed** (R2-6): the number has a unit and a tooltip line that says what it is | ui/tooltip.js, ui/screens.js |
@@ -678,6 +678,7 @@ Lines added for the third blind demo round (docs/handoffs/design-2026-11-29.md; 
 
 | ID | Text | Status | Flag | Source |
 |---|---|---|---|---|
+| R3-a | Start camp, under the heading, from the second run of a hero (demo only): Since last run: +1 level, +67 health, new spell Mark Prey · +2 levels · new spells {a} and {b} (no line when nothing changed) | draft | new (R3-2) | ui/ui-text.js sinceLastLine |
 | R3-b | Run summary, Legacy points card, the welcome line in the demo: First-run welcome, part 1 of 3 · part 2 of 3 · part 3 of 3 (30, 20, 10 points) | draft | new (R3-1): the full game keeps "First-run welcome" (60) | ui/ui-text.js welcomeLabel |
 
 ## Method and limits

@@ -44,6 +44,7 @@ import { zoneContent, campEnemies, CAMP_Z } from './content.js';
 import { startFight, endFight, zoneDanger } from './combat.js';
 import {
   isLegacy, heroOf, newHero, powerOf, checkpointHero, campLevelNow, clMax, oruvathScale, zoneBand, econV2, oruvathRules,
+  startSnap, sinceLast, isDemo,
 } from './legacy.js';
 import { parTime } from './meta.js';
 import { makeBoss } from './boss.js';
@@ -154,6 +155,12 @@ export function startRun(s, ev) {
     p.equipped.chest = makeFixedGear(s, 'chest', 'common', 1, txt.startChest);
   }
   refreshDerived(s);
+  // demo.md 3.3 (R3-2, draft): a demo run keeps the hero's start (written as the hero's `last`) and the change since the last run
+  if (isDemo(s) && s.hero) {
+    s.hero.snap = startSnap(s);
+    const was = heroOf(s.profile, c.classId);
+    if (was && was.last) s.hero.since = sinceLast(was.last, s.hero.snap);
+  }
   addToBag(s, makeConsumable(s, 'trail_rations', START_RATIONS));
   if (s.meta.satchel) addToBag(s, makeConsumable(s, 'healing_draught', META.satchel.potions));
   p.hp = p.d.maxHp;

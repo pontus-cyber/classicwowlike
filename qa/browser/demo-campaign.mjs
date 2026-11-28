@@ -25,6 +25,8 @@
  *   - demo.md 1.2a (R2-1, draft): on zone 2's map the header shows the progress chip and the Bell button reads "End the demo
  *     run" / "End this run early" with its own look (class demoexit); one extra run leaves zone 2 early by that button and
  *     its confirm: outcome left, the early-leave head ("left ... early", no demo block, no "made it through")
+ *   - demo.md 3.3 (R3-2, draft): a hero's first run on the profile shows no "Since last run" line at the start camp; a later
+ *     run of a hero that gained levels shows "Since last run: +N level(s)..."; no hub or map shows the retired zone line
  *   - storage: every key the page wrote starts with tbwcr.demo.
  *   - no request besides the file, no console error or page error; the file holds no <a href> and no window.open
  * Screenshots (--shots): the demo-end screen and the Legacy hall. Exit 1 on any failure.
@@ -106,6 +108,7 @@ check(!(await page.evaluate(() => /\bSeed\b/.test(document.body.innerText))), 'h
 
 const CLASSES = ['rogue', 'mage', 'hunter'];
 let shotEnd = false; let shotHall = false; let hubTip = null; const signs = {}; const z2bell = [];
+let heroPrev = {}; // R3-2: per class, the hero's level at the start and the end of its last run on this profile
 /** L1: the Furnace meter's tooltip text (hover #heat), or '' when it could not be hovered. */
 async function heatTipText() {
   try {
@@ -119,12 +122,15 @@ async function oneRun(n, cls) {
   await page.locator(`#create .ccard[data-cls="${cls}"]`).click(); await idle();
   if (cls === 'hunter') check(!(await page.evaluate(() => [...document.querySelectorAll('#create .pets .pet .pn')].some((x) => /stormhawk/i.test(x.textContent)))), 'hero select offers Stormhawk');
   await page.getByRole('button', { name: 'Enter the world' }).click(); await idle();
-  let maxZone = 0; let steps = 0;
+  let maxZone = 0; let steps = 0; let since; let zline = false;
   for (; steps < 6000; steps++) {
     const v = await page.evaluate(() => { const x = window.__ui.view(); const bt = document.querySelector('#heat .ht-boss'); return { phase: x.phase, z: x.zone ? x.zone.idx : 0, camp: !!(x.zone && x.zone.camp), boss: !!(x.combat && x.combat.isBoss), bossTxt: bt ? bt.textContent.trim() : '' }; });
     if (v.phase === 'SUMMARY') break;
     if (v.bossTxt) { check(false, `run ${n}: the Furnace meter shows "${v.bossTxt}" in the demo`); }
     if (v.phase === 'ZONE_HUB' && !hubTip) hubTip = await heatTipText();
+    // demo.md 3.3 (R3-2, draft): the start camp's "Since last run" line; the retired zone line on no hub or map
+    if (v.phase === 'PREP' && since === undefined) since = await page.evaluate(() => { const e = document.querySelector('#prep .pp-since'); return e ? e.textContent : null; });
+    if ((v.phase === 'ZONE_HUB' || v.phase === 'MAP') && !zline) zline = await page.evaluate(() => /The zone matches your level/.test(document.body.innerText) || !!document.querySelector('.zmatch'));
     // demo blind round 1 C (draft): the Roads' signs name the goal: "Next zone" in zone 1, "End of the demo" in zone 2
     if (v.phase === 'MAP' && !signs[v.z]) {
       const ws = await page.evaluate(() => [...document.querySelectorAll('#screens .expmap .xroad .xsign b')].map((b) => b.textContent.replace(/[«»]/g, '').trim()));
@@ -153,11 +159,17 @@ async function oneRun(n, cls) {
       phase: v.phase, outcome: s.outcome, demo: !!s.demo, block: !!block, text: block ? block.innerText : '', kv,
       next: !!document.querySelector('.summary [data-demo="next"]'), hall: !!document.querySelector('.summary [data-demo="hall"]'),
       seedWord: /\bSeed\b/.test(document.querySelector('.summary') ? document.querySelector('.summary').innerText : ''),
-      hero: s.hero ? s.hero.level : null,
+      hero: s.hero ? s.hero.level : null, from: s.hero ? s.hero.from : null,
     };
   });
   const words = (out.text.match(/[A-Za-z0-9][\w'’-]*/g) || []).length;
-  log(`run ${n} ${cls}: ${out.outcome} after ${steps} steps, max zone ${maxZone}, hero ${out.hero}, demo block ${out.block} (${words} words)`);
+  log(`run ${n} ${cls}: ${out.outcome} after ${steps} steps, max zone ${maxZone}, hero ${out.hero}, demo block ${out.block} (${words} words)${since ? `; camp: ${since}` : ''}`);
+  check(!zline, `run ${n}: the retired zone line ("The zone matches your level") shows on a hub or map`);
+  // R3-2: a hero's second run on the page (classes in turn) says what grew since its last start; its first run says nothing
+  const prev = heroPrev[cls];
+  if (!prev) check(!since, `run ${n}: the first run of the ${cls} shows "${since}"`);
+  else if (prev.to > prev.from) check(new RegExp(`^Since last run: \\+${prev.to - prev.from} levels?`).test(since || ''), `run ${n}: the ${cls} went from level ${prev.from} to ${prev.to} last run, the camp says "${since}"`);
+  heroPrev[cls] = { from: out.from, to: out.hero };
   check(out.phase === 'SUMMARY', `run ${n}: no summary`);
   check(['demo', 'death', 'left'].includes(out.outcome), `run ${n}: outcome ${out.outcome}`);
   check(!out.kv.includes('Oruvath') && !out.kv.includes('Play time') && !out.kv.includes('Seed') && !out.seedWord, `run ${n}: Oruvath, Play time or Seed on the summary (${out.kv.join(', ')})`);
@@ -228,6 +240,7 @@ await so.click(); await so.click(); await idle();
 const after = await page.evaluate(() => { const m = window.__ui.view().meta; return { phase: window.__ui.view().phase, runs: m.runs, legacy: m.echoes, heroes: (m.heroes || []).filter(Boolean).length, guided: m.guided }; });
 log(`start over: before runs ${before.runs}, Legacy ${before.echoes}; after ${JSON.stringify(after)}`);
 check(after.phase === 'CREATE' && after.runs === 0 && after.legacy === 0 && after.heroes === 0 && after.guided === true, 'Start over did not give a new profile with the guided run');
+heroPrev = {}; // a new profile: no hero has a last run
 const c2 = await campaign('B');
 // demo.md 1.2a (R2-1, draft): the zone 2 Bell before three wins, then an early leave by it
 log(`zone 2 map (chip, Bell): ${JSON.stringify(z2bell.slice(0, 3))}`);

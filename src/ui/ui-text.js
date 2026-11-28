@@ -296,8 +296,22 @@ export function reachCount(offers, balance) {
   for (const c of costs) { if (c > left) break; left -= c; n++; }
   return n;
 }
-/** R2-6 (draft): in a Legacy run the zones follow the hero's level, so the same zone shows other levels in another run. */
-export const ZONE_MATCH_LINE = "The zone matches your level, so its levels change from run to run.";
+// R2-6's zone line (the zone follows your level) is retired (demo.md 3.3, R3-2): blind round 3 read it as "levels do
+// not help"; since D180 zones 1-2 trail the hero. The start camp says what grew instead (sinceLastLine).
+/**
+ * demo.md 3.3 (R3-2, draft): the start camp's line comparing this run's start with the last run's (heroView `since`:
+ * levels, maxHp, spells as names): "Since last run: +1 level, +67 health, new spell Mark Prey". null when nothing changed
+ * or there is no last run.
+ */
+export function sinceLastLine(since) {
+  if (!since) return null;
+  const parts = [];
+  if (since.levels > 0) parts.push(`+${since.levels} ${since.levels === 1 ? 'level' : 'levels'}`);
+  if (since.maxHp > 0) parts.push(`+${since.maxHp} health`);
+  const sp = (since.spells || []).filter(Boolean);
+  if (sp.length) parts.push(`${sp.length === 1 ? 'new spell' : 'new spells'} ${sp.length === 1 ? sp[0] : `${sp.slice(0, -1).join(', ')} and ${sp[sp.length - 1]}`}`);
+  return parts.length ? `Since last run: ${parts.join(', ')}` : null;
+}
 /**
  * The summary's welcome line label (m3-onboarding.md 4.2): content's label; demo.md 1.2b (R3-1, draft): in the demo, with
  * its part ("First-run welcome, part 2 of 3"; summary welcomePart).

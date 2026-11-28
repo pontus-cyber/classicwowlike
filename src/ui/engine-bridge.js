@@ -1047,6 +1047,9 @@ function engineBackend(seedOpt, runOpts = {}) {
       // (`secondCampSeen`), so a reload in that camp does not show it again (qa-2026-11-19b; ui-2026-11-19b open item 4)
       // (the key only under Economy v2: otherwise the view is R.prepView's copy, as ui-regress part M compares)
       if (econOn(s)) out.secondCamp = !pv.first && !!local.secondCamp;
+      // demo.md 3.3 (R3-2, draft): in a demo run, this run's start against the last run's (heroView `since`, spells by name)
+      const hv = s.demo && R.heroView ? R.heroView(s) : null;
+      if (hv && hv.since) out.since = { levels: hv.since.levels, maxHp: hv.since.maxHp, spells: hv.since.spells.map((id) => actionName(id)).filter(Boolean) };
       return out;
     } catch { return null; }
   }

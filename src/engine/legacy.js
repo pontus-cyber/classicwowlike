@@ -105,7 +105,27 @@ export function heroRecord(s) {
   return {
     classId: p.classId, name: p.name, level: p.heroLevel, xp: p.xp, talents: { ...p.talents }, spells: deepClone(p.spells),
     spellOrder: p.spellOrder.slice(), bar: p.bar.slice(), runs: old ? old.runs : 0, wins: old ? old.wins : 0,
+    // demo.md 3.3 (R3-2, draft): a demo run writes the hero as it was at this run's start (`last`), for the next camp's line
+    ...(isDemo(s) && s.hero && s.hero.snap ? { last: deepClone(s.hero.snap) } : {}),
   };
+}
+
+/**
+ * demo.md 3.3 (R3-2, draft): the hero at a demo run's start, after the hall's effects (startRun, before the start camp):
+ * { level (hero level), maxHp, spells (known spell ids in spellbook order) }. heroRecord writes it to the hero as `last`.
+ */
+export function startSnap(s) {
+  const p = s.player;
+  return { level: p.heroLevel, maxHp: p.d.maxHp, spells: p.spellOrder.slice() };
+}
+/**
+ * demo.md 3.3 (R3-2, draft): this run's start against the last run's (`last`, a startSnap): { levels, maxHp (differences,
+ * this run minus the last), spells (ids known now and not then) }, or null without a last run.
+ */
+export function sinceLast(last, now) {
+  if (!last || !now) return null;
+  const had = new Set(last.spells || []);
+  return { levels: now.level - (last.level || 0), maxHp: now.maxHp - (last.maxHp || 0), spells: now.spells.filter((id) => !had.has(id)) };
 }
 
 /**
@@ -303,6 +323,7 @@ export function heroView(s) {
     classId: p.classId, level: p.heroLevel, xp: p.xp, xpToNext: heroXpToNext(p.heroLevel), atMax: p.heroLevel >= heroCap(s),
     power: p.level, start: h.start ? { ...h.start } : null, gained: (h.gained || 0) + (h.over || 0),
     ...(demoCapped(s) ? { cap: 'demo' } : {}), // demo.md 3.1: the demo's highest level
+    ...(isDemo(s) && h.since ? { since: deepClone(h.since) } : {}), // demo.md 3.3 (R3-2): this run's start against the last run's
   };
 }
 

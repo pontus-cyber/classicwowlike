@@ -111,6 +111,7 @@ test('the idle map Trainer: the hub row\'s test, the same grey-out, one plain li
 });
 
 test('the zone band line and the Legacy hall count are plain text', () => {
-  assert.equal(T.ZONE_MATCH_LINE, 'The zone matches your level, so its levels change from run to run.');
+  // demo.md 3.3 (R3-2): the zone line is retired (blind round 3: read as "levels do not help"); the start camp's line replaces it
+  assert.equal(T.ZONE_MATCH_LINE, undefined);
   assert.ok(C.CONTRACT_SLOTS === 4, 'the camp heading says the rule: four contracts at a time');
 });

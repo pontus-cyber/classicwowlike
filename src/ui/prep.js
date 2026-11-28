@@ -21,7 +21,7 @@ import { icon, consumableIcon } from './art-icons.js';
 import { tip } from './tooltip.js';
 import {
   CONTRACT_KIND, contractTitle, contractSentence, familyName, hubOfferSentence, contractKindText, contractSitesText,
-  contractItemsText, levelsText, xpPayText, prepOptionEffect, prepFlavour, bandText, numWord, plural, econLine, campPoints,
+  contractItemsText, levelsText, xpPayText, prepOptionEffect, prepFlavour, bandText, numWord, plural, econLine, campPoints, sinceLastLine,
 } from './ui-text.js';
 
 /** Contract colours (map marks, tracker dots, the held list): amber, teal, violet, rose. */
@@ -154,8 +154,10 @@ export function createPrepScreen(v, ctx) {
   root.classList.toggle('first', first);
   // Economy v2 (legacy.md 4.7 E6.2): the first camp after the lean first run says what grew (prepView + the bridge's secondCamp)
   const grown = pv0.secondCamp ? econ(ctx, 'second_camp', { points: pv0.points }) : '';
+  // demo.md 3.3 (R3-2, draft): what the hero gained since the last run's start ("Since last run: +1 level, +67 health")
+  const since = sinceLastLine(pv0.since);
   root.appendChild(h('div.pp-head',
-    h('div', h('div.pp-t1', 'The start camp'), h('div.pp-t2', first ? `Pick your supplies for the road to ${zone1}.` : `Pick your contracts and supplies for the road to ${zone1}.`), grown ? h('div.pp-grown', grown) : null),
+    h('div', h('div.pp-t1', 'The start camp'), h('div.pp-t2', first ? `Pick your supplies for the road to ${zone1}.` : `Pick your contracts and supplies for the road to ${zone1}.`), grown ? h('div.pp-grown', grown) : null, since ? h('div.pp-since', since) : null),
     h('div.pp-keys', nB ? [h('span.kbd', nB > 1 ? `1–${nB}` : '1'), 'contracts'] : null, nO ? [h('span.kbd', nO > 1 ? `A–${OPT_KEYS[nO - 1]}` : 'A'), 'supplies'] : null, h('span.kbd', 'Enter'), 'set out')));
   // the contracts: cards side by side
   const reroll = h('button.btn.small#pp-reroll', { type: 'button' });

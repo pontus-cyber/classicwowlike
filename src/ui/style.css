@@ -1743,6 +1743,8 @@ body.coach-up #skiphint { visibility: hidden; }
 /* Economy v2 (D159-D160, legacy.md 4.7 E5-E6, draft): one name "camp points", the second camp, the run's end, the hero
    level-up banner and its flash, the level-20 wing of the Legacy hall (priced, not yet open) */
 #prep .pp-grown { margin-top: var(--sp-30); max-width: 52rem; font: var(--fw-semibold) var(--fs-body-3) var(--font-ui); color: var(--gold); text-shadow: 0 1px 2px var(--shade); }
+/* demo.md 3.3 (R3-2): the start camp's 'Since last run' line, under the heading */
+#prep .pp-since { margin-top: var(--sp-20); max-width: 52rem; font: var(--fw-semibold) var(--fs-body-3) var(--font-ui); color: var(--ink); }
 .summary .s-carry { margin: 0 0 var(--sp-50); padding: var(--sp-40) var(--sp-50); border-radius: var(--radius-sm-1); background: var(--shade-35); box-shadow: inset 0 0 0 1px var(--edge-hi-20); font-size: var(--fs-small-6); line-height: var(--lh-snug-3); }
 .summary .s-kept { color: var(--ink-good); }
 .summary .s-left { color: var(--ink-dim); margin-top: var(--sp-20); }
@@ -1761,7 +1763,6 @@ body.coach-up #skiphint { visibility: hidden; }
 #meta .mcard.wing .mc-req .eamt { color: var(--ink-mute); }
 .mtag.wing { color: var(--ink-dim); background: var(--shade-50); box-shadow: inset 0 0 0 1px var(--edge-hi-25); }
 /* R2-6 (draft): the one line that says a zone's levels follow the hero's level */
-.zmatch { margin-top: var(--sp-20); font-size: var(--fs-small-7); color: var(--ink-mute); font-weight: var(--fw-semibold); }
 /* R2-6 (draft): one plain line under the Regions heading */
 .xregp .xnote { font-size: var(--fs-small-7); color: var(--ink-mute); margin-bottom: var(--sp-40); }
 /* R2-6 (draft): the class-select title sits on a soft plate, so a drifting mote behind the gap in "from run to run" cannot read as a stray full stop */
