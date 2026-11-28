@@ -672,6 +672,14 @@ Lines added or changed for the second blind demo round, item R2-6 (docs/handoffs
 | R2-7 | Contracts heading at the start camp: You can hold up to {four} at a time. Each gives its reward when its task is done. (see SC6) | draft | **fixed** (R2-6): the number is the tracker's slot count | ui/prep.js |
 | R2-8 | Legacy hall badge and button tooltip: {n} unlocks within reach | draft | **fixed** (R2-6): the count is what the balance buys together, cheapest first, not each entry on its own | ui/ui-text.js reachCount |
 
+## R3 Blind round 3 (R3-1 to R3-3, draft)
+
+Lines added for the third blind demo round (docs/handoffs/design-2026-11-29.md; demo.md 1.2b, 3.3). Every line is a draft for the owner.
+
+| ID | Text | Status | Flag | Source |
+|---|---|---|---|---|
+| R3-b | Run summary, Legacy points card, the welcome line in the demo: First-run welcome, part 1 of 3 · part 2 of 3 · part 3 of 3 (30, 20, 10 points) | draft | new (R3-1): the full game keeps "First-run welcome" (60) | ui/ui-text.js welcomeLabel |
+
 ## Method and limits
 
 - Built by reading src, not by playing the build: content tables are loaded from src/content, UI strings are copied from src/ui. A line that is built from several strings (a tooltip) is one row. The wording of a screen may differ slightly where the UI joins pieces at run time.

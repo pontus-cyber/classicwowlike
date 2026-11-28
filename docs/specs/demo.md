@@ -49,6 +49,13 @@ Sources: the owner's goal [stated: docs/OWNER.md 2026-11-25 14:18, "we need to w
 - **Summary of a run left early (UI, draft):** a plain run end, no demo block: "The run has ended" · "Vex left Greywater Fens early" · "The demo ends after three fights won in Greywater Fens. This run won one there." · when the welcome waits: "Your first-run welcome waits for the next run." Then the summary's lines as on any run end. No "You made it through".
 - The full game is unchanged: `state.demoWins` is made only in a demo run (sim/blindahash.mjs on the references 3d009eb and b7a629d: off 200/200, Legacy 180/180 run hashes identical).
 
+### 1.2b The welcome in parts (R3-1, draft 2026-11-29)
+[source: docs/feedback/2026-11-28-blind-demo-r3-returning.md ("Second run pays less than half of the first": 110 then 50); BACKLOG 'Demo blind round 3' R3-1; measures in docs/handoffs/design-2026-11-29.md.]
+- **Rule:** in a demo run the first-run welcome (LEGACY_WELCOME, 60) is paid in DEMO_WELCOME_PARTS (30, 20, 10): one part by each of the profile's first three runs that are not left early, in order. A run left early (1.2a) pays no part; its part waits for the next run. Deaths and Abandon pay the next part, as they paid the whole welcome before (owner review: whether Abandon should pay it).
+- **Why the welcome and not new depth lines:** the play pay of run 1 and of runs 2-4 is about the same (planner 53 against 61-70, greedy 45 against 47-51: about 20 a level, 20 for the two zones, a few for quests and elites); the gap is only the 60 welcome on run 1. Spreading it moves no total (DM6 and the hall-complete run stay where they are) and needs no new line on the summary. Depth lines (dungeon, contract, zone boss) were not needed for the bar and are left as a lever.
+- **Profile:** `welcomeParts` (parts paid, 0 when missing); `welcome` turns true with the last part. A profile that already had the whole welcome pays no part. The full game pays LEGACY_WELCOME at once, as before (run hashes identical, handoff).
+- **Summary (UI, draft):** the line reads "First-run welcome, part 1 of 3" (and "part 2 of 3", "part 3 of 3"); the full game keeps "First-run welcome". The early-leave line "Your first-run welcome waits for the next run." is unchanged.
+
 ### 1.3 Before the exit: one line
 Zone 2's existing zone-leave confirmation (Road and Bell) gets one more line, only in the demo: "Leaving Greywater Fens ends this demo run. You keep your levels and Legacy points." (draft; the zone name from content). It replaces nothing and adds no second dialog.
 
@@ -138,7 +145,7 @@ Prices and effects are hall v3d (legacy.md 4.7 E5; `META_HERO`), unchanged.
 - `metaOffers` in a demo run lists exactly DEMO_HALL at ranks up to DEMO_HALL_MAX_RANK (1); a `BUY` of anything else is refused ("not in the demo"). Entries not listed are not shown (no locked rows, no teaser).
 - Left out, and why: Vigor II, Edge II, Quick Study II, Quartermaster II (second ranks: the demo hall stays one row each); Old Hand and Swift Boots (a second vision entry and a Bell charge pay off over six zones); Second Breath and Oaths (need Oruvath); Lost Techniques (hero 9 and 17); Stormhawk (a Hunter-only purchase would give one class a bigger hall); the level-20 wing.
 - "Next in the hall" (E6.3) names the cheapest affordable demo entry, or none; with all seven owned it reads "You own every unlock in the demo." (draft).
-- The welcome (60) is paid once per demo profile, as today.
+- The welcome (60) is paid once per demo profile, in three parts (1.2b).
 
 ---
 
@@ -283,6 +290,7 @@ Oruvath's B6 does not gate the demo: no demo run meets him. DM4 is the demo's cl
 | DEMO_STORAGE_PREFIX | `tbwcr.demo.` | storage keys of the demo build (2.4) |
 | DEMO_END_MAX_WORDS | 80 | words of the demo block on the demo-end screen (1.4) |
 | DEMO_END_WINS | 3 | fights won in zone 2 that the demo end needs; fewer: the run ends early, outcome `left` (1.2a, draft) |
+| DEMO_WELCOME_PARTS | 30, 20, 10 | the welcome's parts, one a run not left early, summing to LEGACY_WELCOME (1.2b, draft) |
 | DEMO_RUN_XP | 2 000 | hero XP of a later demo run, planner (3.1) [inference] |
 | DEMO_FUZZ_RUNS | 200 | random-action runs per class for A2 |
 | DEMO_BOARD_SEEDS | 200 | seeds for A5 |

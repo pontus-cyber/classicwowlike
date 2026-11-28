@@ -299,6 +299,11 @@ export function reachCount(offers, balance) {
 /** R2-6 (draft): in a Legacy run the zones follow the hero's level, so the same zone shows other levels in another run. */
 export const ZONE_MATCH_LINE = "The zone matches your level, so its levels change from run to run.";
 /**
+ * The summary's welcome line label (m3-onboarding.md 4.2): content's label; demo.md 1.2b (R3-1, draft): in the demo, with
+ * its part ("First-run welcome, part 2 of 3"; summary welcomePart).
+ */
+export const welcomeLabel = (label, part) => (part && part.of > 1 ? `${label}, part ${part.part} of ${part.of}` : label);
+/**
  * R2-6 (draft): the run summary's line for hero levels: the number of levels in words, because the figure beside it is
  * Legacy points ("Hero levels gained +20" read as twenty levels): "1 hero level gained", "2 hero levels gained".
  */

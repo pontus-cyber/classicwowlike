@@ -11,7 +11,7 @@ import {
   META, CLASS_IDS, ECHO_PER_LEVEL, LEGACY_PER_ZONE, LEGACY_PER_DUNGEON, LEGACY_PER_ELITE, LEGACY_PER_RARE, LEGACY_PER_QUEST,
   LEGACY_BOSS_REACHED, LEGACY_BOSS_PHASE, LEGACY_BOSS_KILL, LEGACY_SPEED_BONUS, LEGACY_FIRST_KILL_CLASS, LEGACY_OATH_BONUS,
   BOSS_TIME_PAR, OATH_HASTE_TIME, LEGACY_PER_HEAT_FIGHT, LEGACY_CONTRACT_MULT, LEGACY_PER_PREP_POINT, LEGACY_WELCOME,
-  ONB_GUIDE_STATES, LEGACY_PER_LEVEL, LEGACY_PER_ZONE_HERO, GATES, DEMO_HALL, DEMO_HALL_MAX_RANK,
+  ONB_GUIDE_STATES, LEGACY_PER_LEVEL, LEGACY_PER_ZONE_HERO, GATES, DEMO_HALL, DEMO_HALL_MAX_RANK, DEMO_WELCOME_PARTS,
 } from '../constants.js';
 import { IllegalActionError, deepClone, rnd } from './util.js';
 import { hash32 } from '../rng.js';
@@ -74,6 +74,17 @@ export function setGuide(profile, value) {
 
 /** The welcome is still to be paid (m3-onboarding.md 4.2): `welcome` false, or a profile without the key and no run. */
 export const welcomeDue = (profile) => !!profile && (typeof profile.welcome === 'boolean' ? !profile.welcome : !(profile.runs > 0));
+/**
+ * demo.md 1.2b (R3-1, draft): the welcome part a demo run pays when it is not left early: { part (1-based), of, amount }
+ * from DEMO_WELCOME_PARTS and the profile's `welcomeParts` (parts paid, 0 when the key is missing), or null when the
+ * welcome is not due. Only a demo run reads it (summary `welcomePart`); the full game pays LEGACY_WELCOME at once.
+ */
+export function welcomePartOf(profile) {
+  if (!welcomeDue(profile)) return null;
+  const n = DEMO_WELCOME_PARTS.length;
+  const paid = Math.max(0, Math.min(n - 1, Number.isInteger(profile.welcomeParts) ? profile.welcomeParts : 0));
+  return { part: paid + 1, of: n, amount: DEMO_WELCOME_PARTS[paid] };
+}
 
 function reqMet(profile, req) {
   if (req === 'flag:bossKill') return profile.bossKills > 0;
@@ -157,7 +168,8 @@ export function echoes(facts, profile) {
   add('contracts', facts.contracts || 0, LEGACY_PER_QUEST * LEGACY_CONTRACT_MULT);
   if (!facts.econV2) add('reserve', facts.reserve || 0, LEGACY_PER_PREP_POINT);
   // M3 (m3-onboarding.md 4.2): the Bellwrights' welcome, once per profile, in the first non-dev run's summary
-  if (facts.welcome) add('welcome', 1, LEGACY_WELCOME);
+  // demo.md 1.2b (R3-1, draft): a demo run pays its part of the welcome (facts.welcomePart.amount)
+  if (facts.welcome) add('welcome', 1, facts.welcomePart ? facts.welcomePart.amount : LEGACY_WELCOME);
   if (facts.reachedBoss) {
     add('bossReached', 1, LEGACY_BOSS_REACHED);
     add('bossPhases', Math.max(0, facts.bossPhase - 1), LEGACY_BOSS_PHASE);
@@ -185,7 +197,11 @@ export function applyRunToProfile(profile, sum) {
   const p = migrateProfile(profile);
   // M3 (m3-onboarding.md 4.2, E6): every non-dev run sets the welcome (paid or not); a guided run sets the guide.
   // demo.md 1.2a (R2-1, draft): a demo run left early (outcome 'left') leaves the welcome due for the next run
-  if (sum.outcome !== 'left') p.welcome = true;
+  // demo.md 1.2b (R3-1, draft): a demo run that paid a part of the welcome counts it; the last part completes the welcome
+  if (sum.welcomePart) {
+    p.welcomeParts = sum.welcomePart.part;
+    p.welcome = sum.welcomePart.part >= sum.welcomePart.of;
+  } else if (sum.outcome !== 'left') p.welcome = true;
   if (sum.tutorial) p.guide = sum.tutorial.skipped ? 'skipped' : 'done';
   p[balanceKey(p)] += sum.echoes.total;
   p.earned += sum.echoes.total;

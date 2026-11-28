@@ -1331,3 +1331,8 @@ Read at each use, as `oruvathLegacy` (legacy.js `econV2(state)`: `state.legacy` 
   (each Quest node draws from the zone's quests not yet set up, one draw as before; once every quest is out, a Quest node
   is set up as a Grind node), and a quest's level is at most the zone's band top (the outer ring's highest level, the
   view's `bands`). Zone 1 of a guided run keeps its draws (its scripted roles, 14.1). expedition.js `demoQuests`, `zoneTop`.
+- The welcome in parts (demo.md 1.2b, R3-1, draft): in a demo run the welcome line pays `C.DEMO_WELCOME_PARTS[k]` (30, 20,
+  10), k = the profile's `welcomeParts` (parts paid; missing = 0), and the summary carries `welcomePart` { part (k + 1), of
+  (3), amount }; END_RUN sets `profile.welcomeParts` = part and `profile.welcome` true only with the last part. A run left
+  early pays no part (it waits, as 1.2a). `R.welcomePartOf(profile)` is not exported; meta.js `welcomePartOf`. The full game
+  pays `C.LEGACY_WELCOME` once and never writes `welcomeParts`. `debug.resetOnboarding` deletes `welcomeParts`.

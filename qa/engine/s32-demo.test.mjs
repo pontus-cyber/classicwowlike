@@ -272,8 +272,13 @@ describe('demo.md 1.2a (R2-1, draft): the demo end needs DEMO_END_WINS fights wo
     let s2 = steps(R.newRun({ classId: 'rogue', seed: 10, content: CONTENT, profile: p }), [{ type: 'START_RUN' }]);
     s2 = autoRun(s2).s;
     if (s2.outcome === 'left') return;
-    assert.ok(R.summary(s2).legacy.lines.some((l) => l.id === 'welcome'), `paid on the next run (${s2.outcome})`);
-    assert.equal(R.step(s2, { type: 'END_RUN' }).state.result.profile.welcome, true);
+    // demo.md 1.2b (R3-1): the next run pays the welcome's first part, and the rest stays due
+    const w = R.summary(s2).legacy.lines.find((l) => l.id === 'welcome');
+    assert.ok(w, `paid on the next run (${s2.outcome})`);
+    assert.equal(w.echoes, C.DEMO_WELCOME_PARTS[0], 'the first part');
+    const p2 = R.step(s2, { type: 'END_RUN' }).state.result.profile;
+    assert.equal(p2.welcomeParts, 1);
+    assert.equal(p2.welcome, C.DEMO_WELCOME_PARTS.length === 1);
   });
 });
 
@@ -346,16 +351,42 @@ describe('demo.md 3.2 (A4): the demo hall', () => {
     assert.ok(R.metaOffers(p).every((x) => !x.available));
     assert.equal(p.spent, 450);
   });
-  test('the welcome is paid once per demo profile', () => {
-    let s = R.newRun({ classId: 'rogue', seed: 9, content: CONTENT, tutorial: true });
-    s = steps(s, [{ type: 'START_RUN' }]);
-    s = autoRun(s).s;
-    const sm = R.summary(s);
-    assert.ok(sm.legacy.lines.some((l) => l.id === 'welcome'));
-    const p = R.step(s, { type: 'END_RUN' }).state.result.profile;
-    let s2 = steps(R.newRun({ classId: 'mage', seed: 10, content: CONTENT, profile: p }), [{ type: 'START_RUN' }]);
-    s2 = autoRun(s2).s;
-    assert.ok(!R.summary(s2).legacy.lines.some((l) => l.id === 'welcome'));
+  test('demo.md 1.2b (R3-1): the welcome is paid in DEMO_WELCOME_PARTS by the first runs not left early, then never', () => {
+    assert.equal(C.DEMO_WELCOME_PARTS.reduce((a, b) => a + b, 0), C.LEGACY_WELCOME, 'the parts add up to the welcome');
+    let p = null;
+    const paid = [];
+    const seen = [];
+    for (let k = 0; k < C.DEMO_WELCOME_PARTS.length + 3 && paid.length <= C.DEMO_WELCOME_PARTS.length; k++) {
+      const cls = ['rogue', 'mage', 'hunter'][k % 3];
+      let s = steps(R.newRun({ classId: cls, petId: PET(cls), seed: 9 + k, content: CONTENT, ...(p ? { profile: p } : { tutorial: true }) }), [{ type: 'START_RUN' }]);
+      s = autoRun(s).s;
+      const sm = R.summary(s);
+      const w = sm.legacy.lines.find((l) => l.id === 'welcome');
+      seen.push(sm.outcome);
+      if (sm.outcome === 'left') assert.ok(!w && !sm.welcomePart, 'an early leave pays no part');
+      else if (paid.length < C.DEMO_WELCOME_PARTS.length) {
+        assert.ok(w, `run ${k + 1} (${sm.outcome}) pays a part`);
+        assert.deepEqual(sm.welcomePart, { part: paid.length + 1, of: C.DEMO_WELCOME_PARTS.length, amount: C.DEMO_WELCOME_PARTS[paid.length] });
+        assert.equal(w.echoes, C.DEMO_WELCOME_PARTS[paid.length]);
+        paid.push(w.echoes);
+      } else { assert.ok(!w, 'no part after the last'); paid.push(0); }
+      p = R.step(s, { type: 'END_RUN' }).state.result.profile;
+      if (paid.length <= C.DEMO_WELCOME_PARTS.length) assert.equal(p.welcome, paid.length >= C.DEMO_WELCOME_PARTS.length, 'welcome true with the last part');
+    }
+    assert.deepEqual(paid.slice(0, C.DEMO_WELCOME_PARTS.length), C.DEMO_WELCOME_PARTS, `parts in order (${seen.join(', ')})`);
+  });
+  test('demo.md 1.2b: the full game still pays LEGACY_WELCOME at once (no welcomePart, no welcomeParts key)', () => {
+    const was = { ...C.GATES };
+    try {
+      R.setGates({ ...was, demo: false });
+      let s = steps(R.newRun({ classId: 'rogue', seed: 9, content: CONTENT, mapMode: 'expedition', prep: true }), [{ type: 'START_RUN' }]);
+      const sm = R.summary(R.step(s, { type: 'ABANDON_RUN' }).state);
+      const w = sm.echoes.lines.find((l) => l.id === 'welcome');
+      assert.ok(w && w.echoes === C.LEGACY_WELCOME && !sm.welcomePart);
+      const p = R.step(R.step(s, { type: 'ABANDON_RUN' }).state, { type: 'END_RUN' }).state.result.profile;
+      assert.equal(p.welcome, true);
+      assert.ok(!('welcomeParts' in p));
+    } finally { R.setGates(was); }
   });
 });
 

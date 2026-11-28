@@ -18,7 +18,7 @@ import {
 } from '../constants.js';
 import { contractSummary } from './contracts.js';
 import { leanFirst } from './expedition.js';
-import { echoes, profileHash, welcomeDue } from './meta.js';
+import { echoes, profileHash, welcomeDue, welcomePartOf } from './meta.js';
 import { deepClone } from './util.js';
 import { heatSummary } from './heat.js';
 import { isLegacy, heroView, heroRecord, econV2 } from './legacy.js';
@@ -68,6 +68,8 @@ export function summary(s) {
     // M3 (m3-onboarding.md 4.2): the welcome line until the profile has had it
     // demo.md 1.2a (R2-1, draft): a demo run left early (outcome 'left') does not pay it; it waits for the next run
     ...(welcomeDue(s.profile) && s.outcome !== 'left' ? { welcome: true } : {}),
+    // demo.md 1.2b (R3-1, draft): in a demo run the welcome is paid in parts (DEMO_WELCOME_PARTS), one a run
+    ...(s.demo && welcomeDue(s.profile) && s.outcome !== 'left' ? { welcomePart: welcomePartOf(s.profile) } : {}),
     // Legacy (legacy.md 4.1): hero levels gained in the run, each HERO_XP_AT_MAX at level 25 one more
     ...(isLegacy(s) ? { heroLevels: (s.hero.gained || 0) + (s.hero.over || 0) } : {}),
     // Economy v2 (legacy.md 4.7 E1): no reserve line, the zone line at LEGACY_PER_ZONE_HERO
@@ -107,6 +109,8 @@ export function summary(s) {
     ...(isLegacy(s) ? { legacy: ech, hero: { ...heroView(s), record: heroRecord(s) } } : {}),
     // the demo (demo.md 1.2, 1.4; engine-api.md 16): `demoRun` in every demo run; `demo` on a run that ended at the cut
     ...(s.demo ? { demoRun: true } : {}),
+    // demo.md 1.2b (R3-1, draft): the welcome part this run pays ({ part, of, amount }); applyRunToProfile counts it
+    ...(facts.welcomePart && !dev ? { welcomePart: { ...facts.welcomePart } } : {}),
     ...(s.demo && s.outcome === 'demo' ? { demo: { lastZone: DEMO_LAST_ZONE, wins: s.demoWins || 0 } } : {}),
     // demo.md 1.2a (R2-1, draft): a demo run that left its last zone before DEMO_END_WINS fights won there
     ...(s.demo && s.outcome === 'left' ? { demoLeft: { zone: DEMO_LAST_ZONE, wins: s.demoWins || 0, need: DEMO_END_WINS, welcome: welcomeDue(s.profile) } } : {}),

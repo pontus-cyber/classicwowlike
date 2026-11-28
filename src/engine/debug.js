@@ -490,6 +490,7 @@ export function createDebug(api) {
     const p = migrateProfile(profile || newProfile());
     p.guide = 'todo';
     p.welcome = false;
+    delete p.welcomeParts; // demo.md 1.2b (R3-1): the demo's welcome parts start again
     p.deathblowMet = noDeathblowMet(); // M3 v3 (D153): every class's first Deathblow fight again
     return p;
   }

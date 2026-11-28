@@ -537,6 +537,13 @@ export const DEMO_END_MAX_WORDS = 80;
  * fewer, leaving ends it early (outcome 'left': no zone line for the zone, no demo-end screen, the welcome waits).
  */
 export const DEMO_END_WINS = 3;
+/**
+ * demo.md 1.2b (R3-1, draft; BACKLOG 'Demo blind round 3'): in a demo run the first-run welcome (LEGACY_WELCOME, 60) is paid
+ * in these parts, one by each of the profile's first runs that is not left early (outcome 'left' pays none and the part
+ * waits), so the second run does not pay less than half of the first. The parts sum to LEGACY_WELCOME. Profile key
+ * `welcomeParts` (parts paid); `welcome` turns true with the last part. The full game pays LEGACY_WELCOME once, as before.
+ */
+export const DEMO_WELCOME_PARTS = [30, 20, 10];
 /** demo.md 3.1 [inference]: hero XP of a later demo run, planner (a sim reference, not read by the engine). */
 export const DEMO_RUN_XP = 2000;
 /** demo.md 5.1 A2 and A5: random-action runs per class of the cut fuzz; seeds of the board check. */
