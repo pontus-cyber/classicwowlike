@@ -178,7 +178,7 @@ export const onbEliteMin = (s) => (isLegacy(s) ? ONB_ELITE_LEVEL_MIN_HERO : ONB_
 
 /**
  * Zone z's band if the hero arrived now (legacy.md 2.1): clamp(P + ZONE_TIER[z - 1], 1, CL_MAX); under Economy v2 (4.7
- * E3) clamp(P + ZONE_TIER[z - 1] - round(ZONE_LAG[z - 1] × (P - 1)), 1, CL_MAX): zone 1 trails the hero.
+ * E3) clamp(P + ZONE_TIER[z - 1] - round(ZONE_LAG[z - 1] × (P - 1)), 1, CL_MAX): zones 1-2 trail the hero (D180).
  */
 export function bandNow(s, z) {
   const i = clamp(z, 1, ZONE_COUNT) - 1;

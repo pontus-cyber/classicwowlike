@@ -1,7 +1,7 @@
 // Legacy Economy v2 (D159; docs/specs/legacy.md 4.7 and its section 10 rows marked 4.7, draft), behind C.GATES.economyV2
 // (off by default), in Legacy runs only (D158). One test or more per rule: the switch and its scope; E1 (camp points kept pay
 // nothing, a zone left pays 10; LE1); E2 (XP against the level of the place: zone band, the Camp, contracts; LE2); E7 (D161:
-// Camp waves take the level-gap falloff past the Camp's level); E3 (zone 1's lag); E4 (HERO_XP 1-3); E5 (the hall a version 3 profile is sold and the effects a Legacy run reads); E6 (content
+// Camp waves take the level-gap falloff past the Camp's level); E3 (zones 1-2 lag, D180); E4 (HERO_XP 1-3); E5 (the hall a version 3 profile is sold and the effects a Legacy run reads); E6 (content
 // lines, draft); D160 (the old catalogue refunded once); D167 (hall v3d: the catalogue pinned, ranks bought at v2 prices kept); the golden runs with the switch off (Legacy runs as on 708841f; level-60 runs as on 9a79dee with it on).
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,7 +13,7 @@ import { CONTENT } from '../../src/content/index.js';
 import { tollsMasked } from './helpers.mjs';
 import { eventXp, flatXp, gainXp, campFalloff } from '../../src/engine/progress.js';
 import { echoes } from '../../src/engine/meta.js';
-import { econV2, xpRef, bandNow, heroXpToNext, hallOf, legacyPerZone, legacyPerPrepPoint, campWaveXp } from '../../src/engine/legacy.js';
+import { econV2, xpRef, bandNow, shownLevelOf, heroXpToNext, hallOf, legacyPerZone, legacyPerPrepPoint, campWaveXp } from '../../src/engine/legacy.js';
 import { metaFromProfile } from '../../src/engine/nodes.js';
 
 const C = R.C;
@@ -266,27 +266,52 @@ describe('legacy.md 4.7 E7 (D161): Camp waves take the level-gap falloff past th
   });
 });
 
-describe('legacy.md 4.7 E3: zone 1 trails the hero', () => {
-  test('zone 1 lag round(0.15 × (P - 1)) as 4.7 E3\'s table; zones 2-6 unchanged; off, no lag', () => {
-    const H = [1, 3, 5, 8, 10, 13, 15, 18, 20, 23, 25];
-    const lag = [0, 1, 2, 3, 3, 5, 5, 6, 7, 8, 9];
-    const at = (set) => gates(set, () => H.map((h) => {
-      const s = heroRun('rogue', h, 5);
-      return [1, 2, 3, 4, 5, 6].map((z) => bandNow(s, z));
-    }));
-    const off = at({ legacy: true });
-    const on = at(V2);
+describe('legacy.md 4.7 E3 (D180): zones 1-2 trail the hero, 2 levels per 3', () => {
+  // D180 (owner 2026-11-26): ZONE_LAG + 0.33 for zones 1-2 (the 2-per-3 arm of report demo-carryover-2026-11-26)
+  const H = [1, 3, 5, 8, 10, 13, 15, 18, 20, 23, 25];
+  const LAG1 = [0, 2, 5, 8, 11, 14, 16, 20, 23, 26, 28];
+  const LAG2 = [0, 2, 3, 6, 7, 10, 11, 14, 16, 18, 19];
+  const bandsAt = (set) => gates(set, () => H.map((h) => {
+    const s = heroRun('rogue', h, 5);
+    return [1, 2, 3, 4, 5, 6].map((z) => bandNow(s, z));
+  }));
+
+  test('ZONE_LAG is [0.48, 0.33, 0, 0, 0, 0]: the D177 lag of zone 1 plus 0.33, zone 2 at 0.33, zones 3-6 none', () => {
+    assert.deepEqual(C.ZONE_LAG, [0.48, 0.33, 0, 0, 0, 0]);
+    assert.equal(C.ZONE_LAG[0], 0.15 + 0.33);
+    assert.equal(C.ZONE_LAG[1], 0 + 0.33);
+  });
+
+  test('zone 1 lag round(0.48 × (P - 1)), zone 2 round(0.33 × (P - 1)) as 4.7 E3\'s table; zones 3-6 unchanged; off, no lag', () => {
+    const off = bandsAt({ legacy: true });
+    const on = bandsAt(V2);
     H.forEach((h, i) => {
       const P = R.powerOfLevel(h);
+      assert.equal(LAG1[i], Math.round(0.48 * (P - 1)), `hero ${h} zone 1 table`);
+      assert.equal(LAG2[i], Math.round(0.33 * (P - 1)), `hero ${h} zone 2 table`);
       assert.equal(off[i][0], Math.max(1, P - 2));
-      assert.equal(on[i][0], Math.max(1, P - 2 - lag[i]), `hero ${h}`);
-      assert.deepEqual(on[i].slice(1), off[i].slice(1));
+      assert.equal(off[i][1], Math.max(1, P - 1));
+      assert.equal(on[i][0], Math.max(1, P - 2 - LAG1[i]), `hero ${h} zone 1`);
+      assert.equal(on[i][1], Math.max(1, P - 1 - LAG2[i]), `hero ${h} zone 2`);
+      assert.deepEqual(on[i].slice(2), off[i].slice(2), `hero ${h} zones 3-6`);
     });
   });
 
+  test('2 levels per 3: zone 2 shown 1, 5, 13, 17 at hero 1, 7, 20, 25 (zone 1 3, 10, 13 at 7, 20, 25)', () => gates(V2, () => {
+    const shown = (h, z) => shownLevelOf(bandNow(heroRun('mage', h, 5), z));
+    assert.deepEqual([1, 7, 20, 25].map((h) => shown(h, 2)), [1, 5, 13, 17]);
+    assert.deepEqual([7, 20, 25].map((h) => shown(h, 1)), [3, 10, 13]);
+  }));
+
   test('the band is fixed at arrival (state.hero.bands[1]) with the lag; the zone 1 contract level follows it', () => gates(V2, () => {
     const s = heroRun('mage', 20, 5);
-    assert.equal(s.hero.bands[1], R.powerOfLevel(20) - 2 - 7);
+    assert.equal(s.hero.bands[1], R.powerOfLevel(20) - 2 - 23);
+  }));
+
+  test('the demo (C.DEMO_GATES) reads the same lag: hero 7, zone 1 band 7 and zone 2 band 10 (were 12 and 15)', () => gates(C.DEMO_GATES, () => {
+    const s = heroRun('hunter', 7, 5);
+    assert.equal(R.powerOfLevel(7), 16);
+    assert.deepEqual([1, 2, 3].map((z) => bandNow(s, z)), [16 - 2 - 7, 16 - 1 - 5, 16]);
   }));
 });
 

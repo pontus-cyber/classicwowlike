@@ -501,7 +501,7 @@ export const RARE_HP_MULT_Z1 = 3.0;
  * ?legacy=1 set turns it on with the other two). On, in a Legacy run only (state.legacy; a level-60 run never reads it,
  * D158): camp points kept pay no Legacy points (LEGACY_PER_PREP_POINT_HERO) and a zone left pays LEGACY_PER_ZONE_HERO
  * (E1); every XP award is counted against the level of the place it is earned (legacy.js xpRef; XP_ZONE_STEP, no xpCurve
- * ratio, no diffMod; contracts at CONTRACT_CL_OFFSET_HERO) (E2); zone 1 trails the hero by ZONE_LAG (E3); HERO_XP_ECON2
+ * ratio, no diffMod; contracts at CONTRACT_CL_OFFSET_HERO) (E2); zones 1-2 trail the hero by ZONE_LAG (E3, D180); HERO_XP_ECON2
  * (E4); a version 3 profile is sold the hall of 4.2 at the E5 prices (META_HERO) and a Legacy run reads its effects (E5).
  * R2-6 (blind demo round 2, draft): eliteSpread. **Off** by default (the level-60 runs and every golden hash stay as they were); the
  * UI's ?legacy=1 set and DEMO_GATES turn it on. On, no elite template stands on two Elite places of one expedition zone while
@@ -1659,8 +1659,12 @@ export const LEGACY_PER_ZONE_HERO = 10;
  * CONTRACT_CL_OFFSET_HERO. No xpCurve ratio, no diffMod.
  */
 export const XP_ZONE_STEP = 0.10;
-/** legacy.md 4.7 E3: power levels per power level above 1 that zones 1-6 trail the hero: band - round(lag × (P - 1)). */
-export const ZONE_LAG = [0.15, 0, 0, 0, 0, 0];
+/**
+ * legacy.md 4.7 E3: power levels per power level above 1 that zones 1-6 trail the hero: band - round(lag × (P - 1)).
+ * D180 (owner 2026-11-26, draft numbers): zones 1-2 trail the hero about 2 levels per 3 hero levels, ZONE_LAG + 0.33 for
+ * zones 1-2 (was [0.15, 0, ...]; the 2-per-3 arm of report demo-carryover-2026-11-26); zones 3-6 unchanged.
+ */
+export const ZONE_LAG = [0.48, 0.33, 0, 0, 0, 0];
 /** legacy.md 4.7 E4: HERO_XP with levels 1-3 at 1800 / 1850 / 1900 (was 2000 / 2000 / 2050); 69 300 in all. */
 export const HERO_XP_ECON2 = [1800, 1850, 1900, ...HERO_XP.slice(3)];
 /**

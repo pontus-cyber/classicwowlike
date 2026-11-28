@@ -153,7 +153,7 @@ The kit exists because gear is about half of a high-level hero's stats: a level-
 
 ### 2.1 Zone level
 - When the hero arrives at zone z's hub, the zone's band is fixed for the whole zone: `band(z) = clamp(P(hero) + ZONE_TIER[z], 1, CL_MAX)`, P the hero's power level at arrival. A level-up inside the zone does not move it; the next zone is set from the new level.
-- **(Economy v2, 4.7, draft):** zone 1 trails the hero: `band(z) = clamp(P + ZONE_TIER[z] - round(ZONE_LAG[z] × (P - 1)), 1, CL_MAX)`, ZONE_LAG 0.15 / 0 / 0 / 0 / 0 / 0 (4.7 E3).
+- **(Economy v2, 4.7, draft):** zones 1-2 trail the hero: `band(z) = clamp(P + ZONE_TIER[z] - round(ZONE_LAG[z] × (P - 1)), 1, CL_MAX)`, ZONE_LAG 0.48 / 0.33 / 0 / 0 / 0 / 0 (4.7 E3; D180: about two zone levels per three hero levels, in Legacy runs of the full game and the demo; was 0.15 / 0 / ...).
 - Node levels keep today's rules relative to the band, on compressed rings: `CL = band + RING_CL_BASE[ring] + u`, u uniform in 0..RING_CL_SPREAD - 1, with **RING_CL_BASE [0, 0, 1, 2] and RING_CL_SPREAD 2** (ring 1 the band to +1, ring 2 +1 to +2, ring 3 +2 to +3; was [0, 1, 4, 7] and 3, a ten-level climb that no longer happens inside one zone). Quest offsets and ELITE_LEVEL_OFFSET (+1) unchanged; dungeon trash at band + DUNGEON_LEVEL_OFFSET (**2**, was 4), its boss DUNGEON_BOSS_LEVEL_OFFSET (+2) above; contracts at band + CONTRACT_CL_OFFSET (**2**, the rim; was 8 of a ten-level band); the hub's vendor at the band.
 - **CL_MAX 66** (was 60): a level-25 hero's late zones and Oruvath sit above 60; ILVL_MAX 69 (was 63). Every formula is defined there (rules 4.3, 7.6, 8.3).
 - Shown on the map and the node cards as hero levels (1.2): zone 1's nodes show the hero's level or one under, zone 6's one or two over.
@@ -438,7 +438,16 @@ Status: **draft**, not approved by the owner; replaces the parts of 1.3, 1.4, 2.
 - Result: the same node pays the same hero XP at every hero level (a zone 1 ring 1 / ring 2 quest 171 / 185, a normal kill 40-52); a level-up inside a zone, the zone's tier (2.2) and its lag (E3) do not change XP. Measured (planner, XP a run): -21 % at hero 1 (the over-level bonus of the clamp is gone), -7 to -12 % at 2-5, -3 % at 10, +2 to +7 % at 15-25; the campaign still reaches 25 in 10 runs.
 - **Sim:** the planner's model (sim/lib/model.mjs `killXp`, `evXp`, `heroContractValue`) uses the same formula, with Z the zone's band (scratch: the hero's power level, a close stand-in inside a zone).
 
-**E3. Zone 1 trails the hero.** `band(z) = clamp(P + ZONE_TIER[z] - round(ZONE_LAG[z] × (P - 1)), 1, CL_MAX)`, P the hero's power level at arrival, **ZONE_LAG = [0.15, 0, 0, 0, 0, 0]**. Zones 2-6, the Camp, Oruvath, ZONE_TIER_DMG, rings, dungeons and contracts are unchanged (zone 1's contracts and the board's estimate follow its band, 2.1).
+**E3. Zones 1-2 trail the hero.** `band(z) = clamp(P + ZONE_TIER[z] - round(ZONE_LAG[z] × (P - 1)), 1, CL_MAX)`, P the hero's power level at arrival, **ZONE_LAG = [0.48, 0.33, 0, 0, 0, 0]** (D180, owner 2026-11-26; numbers draft: the 2-per-3 arm of report demo-carryover-2026-11-26, ZONE_LAG + 0.33 for zones 1-2; was [0.15, 0, 0, 0, 0, 0]). Zones 3-6, the Camp, Oruvath, ZONE_TIER_DMG, rings, dungeons and contracts are unchanged (zones 1-2's contracts and the board's estimate follow their bands, 2.1). The demo reads the same table (its gates include economyV2). Measured: report zone-lag-2026-11-28 (draft).
+
+| Hero level | 1 | 3 | 5 | 8 | 10 | 13 | 15 | 18 | 20 | 23 | 25 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Zone 1 lag (power levels; D180) | 0 | 2 | 5 | 8 | 11 | 14 | 16 | 20 | 23 | 26 | 28 |
+| Zone 2 lag (power levels; D180) | 0 | 2 | 3 | 6 | 7 | 10 | 11 | 14 | 16 | 18 | 19 |
+| Zone 1 band, shown (before D180) | 1 (1) | 1 (2) | 2 (3) | 4 (6) | 5 (8) | 7 (10) | 8 (12) | 9 (15) | 10 (16) | 12 (19) | 13 (21) |
+| Zone 2 band, shown (before D180) | 1 (1) | 2 (3) | 3 (5) | 5 (8) | 7 (10) | 9 (13) | 10 (14) | 12 (18) | 13 (20) | 15 (23) | 17 (25) |
+
+Before D180 (zone 1 only, ZONE_LAG [0.15, 0, ...]), kept for the record:
 
 | Hero level | 1 | 3 | 5 | 8 | 10 | 13 | 15 | 18 | 20 | 23 | 25 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -841,7 +850,7 @@ Order inside phase 1: engine (hero and zones), then sim (warmed tables, campaign
 | XP_ZONE_STEP (4.7, draft) | 0.10 | × (1 + step × max(0, CL - Z)) on every Legacy XP award, Z the zone's band (the Camp's level at the Camp and Oruvath); no xpCurve ratio, no diffMod except a Camp wave's falloff (4.7 E2, E7) |
 | Camp wave falloff (4.7 E7, D161) | min(1, diffMod(Z - L)) | × a Camp wave's XP (kills and wave bonus), Z the Camp's level, L the hero's power level; the rules 4.4 constants, no new one |
 | Contract XP offset (4.7, draft) | CONTRACT_CL_OFFSET_HERO (2) | CL - Z of every contract and Gorrak's bounty: × 1.2 (4.7 E2) |
-| ZONE_LAG (4.7, draft) | 0.15, 0, 0, 0, 0, 0 | power levels per power level above 1 that zones 1-6 trail the hero: band - round(lag × (P - 1)) (4.7 E3) |
+| ZONE_LAG (4.7, draft) | 0.48, 0.33, 0, 0, 0, 0 | power levels per power level above 1 that zones 1-6 trail the hero: band - round(lag × (P - 1)) (4.7 E3; D180, draft numbers: zones 1-2 about 2 levels per 3 hero levels; was 0.15, 0, 0, 0, 0, 0) |
 | HERO_XP (4.7, draft) | levels 1-3: 1800, 1850, 1900 (was 2000, 2000, 2050); 4-24 unchanged; 69 300 in all | hero XP (4.7 E4; engine name HERO_XP_ECON2) |
 | LEGACY_COST (4.7, draft) | satchel 50; vigor 70 / 130; edge 70 / 130; quick_study 80 / 140; sp_(class)1 120, sp_(class)2 200; second_breath 200; swift_boots 100; pockets 50; cartographer 60; old_hand 70; quartermaster 70 / 110; stormhawk 90; oaths 0 | Legacy points per rank, hall v3d (D167; v2: pockets 40, stormhawk 150); account entries + one class's techniques 1 650 (Hunter 1 740) (4.7 E5) |
 | HALL_VIGOR_PCT (4.7, draft) | 0.03, 0.01 | max HP of Vigor of the Line rank I, rank II (summed: +4 % at rank II); hall v3d, D167 (v2: 0.01 a rank) (4.7 E5) |

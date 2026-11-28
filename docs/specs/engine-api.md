@@ -1273,7 +1273,7 @@ Read at each use, as `oruvathLegacy` (legacy.js `econV2(state)`: `state.legacy` 
   award × `min(1, R.diffMod(Z - L))`, Z the Camp's level (`state.hero.camp`), L `player.level` when paid: in full up to the
   Camp's level, then the rules 4.4 falloff to 0.10 from 6 power levels past it. No field or event changes; the `xp` event's
   `amount` is what is paid.
-- Zones (E3): `bandNow` subtracts `round(ZONE_LAG[z - 1] × (P - 1))` (zone 1 only); `mapView.bands` and the board's estimate
+- Zones (E3): `bandNow` subtracts `round(ZONE_LAG[z - 1] × (P - 1))` (zones 1-2: 0.48 and 0.33 since D180, draft; was zone 1 only); `mapView.bands` and the board's estimate
   follow.
 - Hero XP (E4): `heroXpToNext(H)` reads `C.HERO_XP_ECON2` while the switch is on (1800 / 1850 / 1900 for levels 1-3); `heroView`,
   `heroesView` follow.

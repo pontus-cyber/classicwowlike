@@ -84,7 +84,7 @@ Every switch at its main default, plus four on. One exported constant in src/con
 |---|---|---|
 | `legacy` | on | heroes, levels 1-25 scale, Legacy points (D154) |
 | `oruvathLegacy` | on | the Legacy class numbers (D157) are read only with it and `legacy` (D158); Oruvath himself is out of reach |
-| `economyV2` | on | camp points pay nothing, zone 10, XP against the zone, zone 1 lag, hall v3d (D159, D167) |
+| `economyV2` | on | camp points pay nothing, zone 10, XP against the zone, zones 1-2 lag (D180: about 2 levels per 3 hero levels), hall v3d (D159, D167) |
 | `demo` (new) | on | the cut (1.2), the cap (3.1), the hall (3.2), the board (4.3) |
 | The Hunter package of D169 (switch named in D.2) | on | Legacy-only class numbers, as `oruvathLegacy` |
 | `firstRunLean`, `gorrakBounty`, `guidedHold`, `steadyDim`, `rescueDim`, `gorrakLevel`, `bountyRoad`, `zone2InnerCap`, `z1Dmg`, `rewardPrimary`, `autoEmberFirst`, `boardAcrossRun`, `passStealth`, `sapHold`, `firstMeetWindup`, `rareHpMultZ1` | on (as main) | the guided and lean first run and the D150-D153 fixes |
