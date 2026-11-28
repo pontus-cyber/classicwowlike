@@ -5,7 +5,8 @@
 // run; the first run is guided (the D152 harness rule). Measures per run: outcome, fights won in zone 2, damage taken per
 // fight, hero level, pace minutes (summary minutes.manual) and the pace minute at which the hero reaches HERO_MAX_DEMO.
 // Variants are sim-only overrides of the engine's tables, restored after each campaign; nothing in src/ changes:
-//   base    the demo as built
+//   base    the demo as built (since D180 zones 1-2 trail the hero 2 levels per 3: ZONE_LAG [0.48, 0.33, 0, ...])
+//   pre180  the zone lag before D180 (ZONE_LAG [0.15, 0, ...]): 'base' of report demo-carryover-2026-11-26
 //   lag     zones 1-2 trail the hero: ZONE_LAG + 0.5 for zones 1 and 2, so a zone's band rises about one hero level per
 //           two (band = P + tier - round((ZONE_LAG + 0.5) × (P - 1)); powerOf is about 1 + 2.5 × (H - 1))
 //   hall    today's scaling with a stronger demo hall: Vigor I +8 % max HP, Edge I +5 % Power, Cartographer reworked
@@ -17,7 +18,7 @@
 // --single <entry|none|carto2> --hero H: no campaign; every run from a later profile with the class's hero at H owning only
 //   that entry (carto2: Cartographer with the rework), seeds --seed..+campaigns; the entry's own value per run.
 //
-//   node sim/demo-carry.mjs --variant base|lag|hall|carto [--campaigns 20] [--runs 7] [--bot planner] [--seed 7000]
+//   node sim/demo-carry.mjs --variant base|pre180|lag|lag33|hall|carto [--campaigns 20] [--runs 7] [--bot planner] [--seed 7000]
 //        [--classes rogue,mage,hunter] [--out file.json]
 // Prints one JSON line per campaign when --out is not given; tables: node sim/demo-carry.mjs --report a.json b.json ...
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -56,6 +57,7 @@ const RISK = {};
 const risk = (cls, H) => { const k = `${cls}${H <= 5 ? 'a' : 'b'}`; return (RISK[k] ||= riskFor(cls, H)); };
 
 // ---- variants (sim-only overrides; restored after each campaign)
+const PRE180 = [0.15, 0, 0, 0, 0, 0]; // ZONE_LAG before D180 (legacy.md 4.7 E3)
 const saved = { lag: [...C.ZONE_LAG], vigor: [...C.HALL_VIGOR_PCT], edge: [...C.HALL_EDGE_PCT] };
 function applyVariant(v) {
   C.ZONE_LAG.splice(0, C.ZONE_LAG.length, ...saved.lag);
@@ -63,6 +65,10 @@ function applyVariant(v) {
   C.HALL_EDGE_PCT.splice(0, 2, ...saved.edge);
   C.META_HERO.vigor.hpPct = C.HALL_VIGOR_PCT;
   C.META_HERO.edge.powerPct = C.HALL_EDGE_PCT;
+  // D180 built lag33 into the engine (ZONE_LAG [0.48, 0.33, ...]); the variants are read from the zone lag before it, PRE180,
+  // so every campaign arm of report demo-carryover-2026-11-26 is reproduced as it was: base there = pre180 here, lag33 = base
+  // here (same tables; hall and carto were played on the lag before it too). --single runs play the engine's lag.
+  if (['pre180', 'lag', 'lag33', 'hall', 'carto'].includes(v)) C.ZONE_LAG.splice(0, C.ZONE_LAG.length, ...PRE180);
   if (v === 'lag') { C.ZONE_LAG[0] += 0.5; C.ZONE_LAG[1] += 0.5; }
   if (v === 'lag33') { C.ZONE_LAG[0] += 0.33; C.ZONE_LAG[1] += 0.33; }
   if (v === 'hall') { C.HALL_VIGOR_PCT[0] = 0.08; C.HALL_EDGE_PCT[0] = 0.05; }
