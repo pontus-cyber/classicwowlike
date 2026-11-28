@@ -191,7 +191,7 @@ export const nearlyFull = (p) => !!p && p.hp >= INN_ASK_SHARE * p.maxHp && (p.re
 /** Esc or a new screen disarms the Spyglass and puts away the leave prompt and the Inn's ask; true when one was armed. */
 export function disarmSpyglass() { const was = spy.armed || !!leave.armed || innAsk.armed != null; spy.armed = false; leave.armed = null; innAsk.armed = null; return was; }
 /** The held contracts of this zone that leaving it expires (contractView status 'active'). */
-export function expiringHere(v) { return v.contracts ? v.contracts.contracts.filter((c) => c.status === 'active') : []; }
+export function expiringHere(v) { return v.contracts ? v.contracts.contracts.filter((c) => c.status === 'active' && !c.lost) : []; } // a contract the Dimming made impossible (R3-5, draft) has nothing left to lose
 /** "2 contracts here will expire: Cull reedfolk (1 / 3 sites); Delve: The Harrow Cellars (0 / 1 site)". */
 export function expiryText(list, content) {
   const n = list.length;

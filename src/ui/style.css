@@ -1330,7 +1330,7 @@ body.in-fight #heat .ht-calm, body.in-fight #heat .ht-core::before, body.in-figh
 #tracker .tk-ch .tk-res { font: var(--fw-semibold) var(--fs-small-7) var(--font-ui); color: var(--ink-dim); }
 #tracker .tk-c { align-self: flex-end; max-width: 100%; display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-5); padding: var(--sp-30) var(--sp-60) var(--sp-30) var(--sp-50); border-radius: var(--radius-sm-3); background: rgba(8, 6, 4, .62); box-shadow: inset -.3rem 0 0 var(--cc); font-size: var(--fs-body-2); color: var(--ink); text-shadow: 0 1px 1px var(--shade); cursor: default; }
 #tracker .tk-c .t { line-height: var(--lh-snug-2); } #tracker .tk-c .pr { font: var(--fw-heavy) var(--fs-small-7) var(--font-num); color: var(--gold); }
-#tracker .tk-c.done .pr { color: var(--ink-good); } #tracker .tk-c.gone { opacity: .6; }
+#tracker .tk-c.done .pr { color: var(--ink-good); } #tracker .tk-c.gone { opacity: .6; } #tracker .tk-c.lost .pr { color: var(--danger-pale); } #tracker .tk-c.lost .t { text-decoration: line-through; text-decoration-thickness: 1px; }
 #tracker .tk-later, #tracker .tk-none { color: var(--ink-dim); font-size: var(--fs-small-7); }
 #tracker .tk-exp { color: #ffb08a; font-size: var(--fs-small-7); font-style: italic; } /* held contracts here expire on leaving (QA 2026-11-11) */
 /* the hub's contract offer */
@@ -1362,7 +1362,7 @@ body.in-fight #heat .ht-calm, body.in-fight #heat .ht-core::before, body.in-figh
 .clog .cl-mid { flex: 1 1 auto; min-width: 0; } .clog .cl-t { font: var(--fw-bold) var(--fs-body-5) var(--font-ui); } .clog .cl-s { font-size: var(--fs-small-5); color: var(--ink-dim); }
 .clog .cl-bar { height: .45rem; margin-top: var(--sp-30); border-radius: var(--radius-sm-1); background: #2a2018; overflow: hidden; } .clog .cl-bar i { display: block; height: 100%; background: var(--cc); }
 .clog .cl-st { flex: none; display: flex; flex-direction: column; align-items: flex-end; font-size: var(--fs-small-5); color: var(--ink-dim); } .clog .cl-st b { font: var(--fw-heavy) var(--fs-body-1) var(--font-num); color: var(--ink); }
-.clog .cl-row[data-status="complete"] .cl-st b { color: var(--ink-good); } .clog .cl-row[data-status="expired"], .clog .cl-row[data-status="abandoned"] { opacity: .6; }
+.clog .cl-row[data-status="complete"] .cl-st b { color: var(--ink-good); } .clog .cl-row[data-status="expired"], .clog .cl-row[data-status="abandoned"], .clog .cl-row.lost { opacity: .6; } .clog .cl-row.lost .cl-st b { color: var(--danger-pale); }
 /* the map: contract site marks, the Spyglass */
 .expmap .mnode .xsite { position: absolute; left: -.65rem; top: -.65rem; display: flex; gap: var(--sp-15); padding: var(--sp-20); border-radius: var(--radius-xl-1); background: rgba(20, 14, 8, .9); box-shadow: 0 0 0 1px var(--shade), 0 0 .8rem rgba(255, 220, 140, .35); pointer-events: none; }
 .expmap .mnode .xsite i { width: 1rem; height: 1rem; border-radius: var(--radius-round) var(--radius-round) var(--radius-round) 0; transform: rotate(-45deg); box-shadow: 0 0 0 1px rgba(0, 0, 0, .75), 0 0 .7rem rgba(255, 230, 160, .55); animation: sitepulse var(--dur-long-6) ease-in-out infinite; }

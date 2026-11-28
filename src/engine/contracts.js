@@ -31,7 +31,7 @@ import { zoneContent } from './content.js';
 import { validEncounter, clampCl } from './map.js';
 import { flatXp, gainXp, gainGold } from './progress.js';
 import { V, rollDrop, makeConsumable, addToBag, countConsumable } from './items.js';
-import { zoneRegions, setupExpNode, xpWeight, firstRun, leanFirst, ringRule } from './expedition.js';
+import { zoneRegions, setupExpNode, xpWeight, firstRun, leanFirst, ringRule, canEnter } from './expedition.js';
 import { fixBoard } from './tutorial.js';
 import { isLegacy, econV2, contractLevelOf, legacyPerPrepPoint } from './legacy.js';
 
@@ -383,8 +383,18 @@ export function prepView(s) {
 }
 
 /**
+ * R3-5 (draft): a held contract of this zone the Dimming has made impossible: the sites won plus the sites still open (not
+ * done, not Dimmed) fall short of what it needs. View only (contractView `lost`); the contract stays held until its zone is left.
+ */
+function lostToDimming(s, c) {
+  if (!s.zone || s.zone.camp || !s.zone.nodes || c.progress >= c.need) return false;
+  return c.progress + c.sites.filter((id) => s.zone.nodes[id] && canEnter(s, id)).length < c.need;
+}
+
+/**
  * The contract tracker (expedition.md 9.3): every contract taken this run in the order taken, with zone, kind, target,
- * progress and status ('active': held, this zone; 'later': held, a later zone; 'complete', 'expired', 'abandoned'), and
+ * progress and status ('active': held, this zone; 'later': held, a later zone; 'complete', 'expired', 'abandoned'; `lost`: true
+ * on an 'active' one the Dimming has made impossible to finish, R3-5), and
  * the hub contract on offer (with the modes legal now). No site locations: those are on the map (mapView). null in a
  * rows run or before START_RUN, and (D152, changes-m3-v2.md 1.2) for the whole of a lean first run (no tracker, slots or
  * Reserve).
@@ -395,6 +405,7 @@ export function contractView(s, legal = () => false) {
   const list = s.exp.contracts.map((k) => ({
     id: k.id, ...offerView(s, k), from: k.from, progress: k.progress,
     status: k.state !== 'held' ? k.state : k.z === z ? 'active' : 'later',
+    ...(k.state === 'held' && k.z === z && lostToDimming(s, k) ? { lost: true } : {}),
   }));
   const offer = z && s.zone.hubOffer && !s.zone.hubOffer.taken ? s.zone.hubOffer : null;
   return {

@@ -21,7 +21,7 @@ import { icon, consumableIcon } from './art-icons.js';
 import { tip } from './tooltip.js';
 import {
   CONTRACT_KIND, contractTitle, contractSentence, familyName, hubOfferSentence, contractKindText, contractSitesText,
-  contractItemsText, levelsText, xpPayText, prepOptionEffect, prepFlavour, bandText, numWord, plural, econLine, campPoints, sinceLastLine,
+  contractItemsText, levelsText, xpPayText, prepOptionEffect, prepFlavour, bandText, numWord, plural, econLine, campPoints, sinceLastLine, LOST_TO_DIMMING, LOST_TO_DIMMING_LINE,
 } from './ui-text.js';
 
 /** Contract colours (map marks, tracker dots, the held list): amber, teal, violet, rose. */
@@ -54,6 +54,8 @@ const optIcon = (id) => (OPT_ICON[id] ? OPT_ICON[id]() : icon('spark', 'gold'));
 const BOARD_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8'];
 const OPT_KEYS = 'ABCDEFGHI';
 const STATUS_WORD = { active: 'This zone', later: 'Later zone', complete: 'Complete', expired: 'Expired', abandoned: 'Given up' };
+/** The status word of a contract: a held one the Dimming made impossible (R3-5, draft) reads "Lost to the Dimming". */
+const statusWord = (c) => (c.lost ? LOST_TO_DIMMING : STATUS_WORD[c.status]);
 // Economy v2 (D159, legacy.md 4.7 E6.1): one name, "camp points" (no "Reserve", "points left" or "Preparation points")
 const pts = (n) => (econShown() ? campPoints(n) : `${n} ${plural(n, 'point')}`);
 const econ = (ctx, id, vars) => econLine(ctx.data.content && ctx.data.content.texts, id, vars);
@@ -349,6 +351,7 @@ const PREP_ENTER_GUARD_MS = 700;
 /** "1 / 2 places", "Complete", ... for a contract of the tracker. */
 export function progressText(c) {
   if (c.status === 'complete') return 'Complete';
+  if (c.lost) return LOST_TO_DIMMING; // R3-5 (draft): the Dimming swallowed its places; the count would stay at 0 / 1
   if (c.status === 'expired' || c.status === 'abandoned') return STATUS_WORD[c.status];
   return `${c.progress} / ${c.need} ${plural(c.need, 'place')}`;
 }
@@ -368,14 +371,14 @@ export function trackerContracts(v, ctx) {
   const out = [h('div.tk-h.tk-ch', `Contract slots ${cv.held}/${cv.slots}`, won ? h('span.tk-done', ` · ${won} done`) : null, h('span.tk-res', ` · ${econShown() ? econ(ctx, 'tracker', { points: cv.reserve }) : `Reserve ${cv.reserve}`}`))];
   if (!here.length) out.push(h('div.tk-l.tk-none', z ? 'None in this zone' : 'None'));
   for (const c of here) {
-    const el = h('div.tk-c' + (c.status === 'complete' ? '.done' : c.status === 'expired' ? '.gone' : ''), { dataset: { contract: c.id, status: c.status }, style: { '--cc': colors.get(c.id) || OFF_COLOR } },
+    const el = h('div.tk-c' + (c.status === 'complete' ? '.done' : c.status === 'expired' || c.lost ? '.gone' : '') + (c.lost ? '.lost' : ''), { dataset: { contract: c.id, status: c.status }, style: { '--cc': colors.get(c.id) || OFF_COLOR } },
       h('span.t', h('i.dot'), contractTitle(c, ctx.data.content)), h('span.pr', progressText(c)));
-    tip(el, () => contractTip(c, ctx, { status: STATUS_WORD[c.status], progress: c.status === 'active' ? `Done: ${c.progress} of ${c.need}. The map marks the places you can see.` : null,
-      warn: c.status === 'active' ? 'Expires when you leave this zone (a Road or the Bell): no reward.' : null }));
+    tip(el, () => contractTip(c, ctx, { status: statusWord(c), progress: c.status === 'active' && !c.lost ? `Done: ${c.progress} of ${c.need}. The map marks the places you can see.` : null,
+      warn: c.lost ? LOST_TO_DIMMING_LINE : c.status === 'active' ? 'Expires when you leave this zone (a Road or the Bell): no reward.' : null }));
     out.push(el);
   }
   // held contracts of this zone expire when the player leaves it (expedition.md 3.1; QA playtest 2026-11-11 finding 3)
-  const active = here.filter((c) => c.status === 'active').length;
+  const active = here.filter((c) => c.status === 'active' && !c.lost).length; // a lost one has nothing left to expire (R3-5)
   if (active) out.push(h('div.tk-l.tk-exp', { dataset: { expire: String(active) } }, active === 1 ? 'Expires when you leave this zone' : `${active === 2 ? 'Both' : `All ${active}`} expire when you leave this zone`));
   if (later.length) out.push(h('div.tk-l.tk-later', `Later: ${later.length} ${plural(later.length, 'contract')} (zone ${[...new Set(later.map((c) => c.z))].join(', ')}) · L`));
   return out;
@@ -393,12 +396,12 @@ export function buildContractLog(v, ctx) {
     body.appendChild(h('div.cl-sub', title));
     for (const c of list) {
       const pct = c.status === 'complete' ? 1 : c.need ? c.progress / c.need : 0;
-      const row = h('div.cl-row', { dataset: { contract: c.id, status: c.status }, style: { '--cc': colors.get(c.id) || OFF_COLOR } },
+      const row = h('div.cl-row' + (c.lost ? '.lost' : ''), { dataset: { contract: c.id, status: c.status }, style: { '--cc': colors.get(c.id) || OFF_COLOR } },
         h('img', { src: kindIcon(c.kind), alt: '' }),
         h('div.cl-mid', h('div.cl-t', h('i.dot'), contractTitle(c, ctx.data.content)), h('div.cl-s', `Zone ${c.z} · ${c.zoneName} · ${c.from === 'hub' ? 'from the hub' : 'from the start camp'}`),
           h('div.cl-bar', h('i', { style: { width: `${Math.round(pct * 100)}%` } }))),
-        h('div.cl-st', h('b', progressText(c)), h('span', STATUS_WORD[c.status])));
-      tip(row, () => contractTip(c, ctx, { status: STATUS_WORD[c.status] }));
+        h('div.cl-st', h('b', progressText(c)), h('span', c.lost ? 'This zone' : STATUS_WORD[c.status])));
+      tip(row, () => contractTip(c, ctx, { status: statusWord(c), warn: c.lost ? LOST_TO_DIMMING_LINE : null }));
       body.appendChild(row);
     }
   }

@@ -881,6 +881,10 @@ export function bellFightInfo(f, lv = (x) => x) {
   const rel = gap > 0 ? `${gap} ${plural(gap, 'level')} above you` : gap < 0 ? `${-gap} ${plural(-gap, 'level')} below you` : 'your level';
   return { threat, word, text: `First a fight in the Dimming: ${n} ${plural(n, 'enemy', 'enemies')} at level ${lv(f.level)}, ${rel} (${names}).` };
 }
+/** Demo blind round 3 R3-5 (draft): a held contract whose places the Dimming has swallowed (contractView `lost`): its status, tracker line and notice. */
+export const LOST_TO_DIMMING = 'Lost to the Dimming';
+/** R3-5 (draft): the tracker's and tooltip's line for it. */
+export const LOST_TO_DIMMING_LINE = 'The Dimming swallowed the places this contract needed. It pays nothing now.';
 /** R2-4 (draft): the Bell's fight in the Dimming plays at normal speed and without autoplay; said in its confirm and log. */
 export const BELL_FIGHT_PAUSE = 'Autoplay and fast speed pause for this fight.';
 export const BELL_FIGHT_LOG = 'A fight in the Dimming before the Bell takes you: autoplay and fast speed pause for it.';

@@ -451,10 +451,10 @@ function engineBackend(seedOpt, runOpts = {}) {
   }
   // engineLog: the engine actions applied to this run, in order (a test hook: a Node twin replays them, qa/browser)
   // heatUp: uid -> the heat state that raised the item one rarity (heatSteps); nodeHeat: node key -> its entry state
-  const local = { introSeen: new Set(), spoils: null, hold: null, reward: null, fightNo: 0, lastRun: null, runNo: 0, engineLog: [], heatUp: new Map(), nodeHeat: new Map() };
+  const local = { introSeen: new Set(), spoils: null, hold: null, reward: null, fightNo: 0, lastRun: null, runNo: 0, engineLog: [], heatUp: new Map(), nodeHeat: new Map(), lostSeen: new Set() };
   const dangerCue = createDangerCue(R); // map nodes autoplay is unlikely to win (ui-2026-11-28, draft)
   /** A new run on screen: the presentation state and the engine log start afresh. */
-  const resetLocal = () => { local.ended = null; local.secondCamp = false; local.introSeen.clear(); local.spoils = null; local.hold = null; local.reward = null; local.engineLog = []; local.heatUp.clear(); local.nodeHeat.clear(); };
+  const resetLocal = () => { local.ended = null; local.secondCamp = false; local.introSeen.clear(); local.spoils = null; local.hold = null; local.reward = null; local.engineLog = []; local.heatUp.clear(); local.nodeHeat.clear(); local.lostSeen.clear(); };
 
   // ---------------------------------------------------------------- static data for the UI
   const treeId = (cls, i) => C.CLASS[cls].trees[i].toLowerCase().replace(/\W+/g, '');
@@ -1507,6 +1507,21 @@ function engineBackend(seedOpt, runOpts = {}) {
     }
     return out;
   }
+  /**
+   * Demo blind round 3 R3-5 (draft): a held contract the Dimming has just made impossible (contractView `lost`) is said at once,
+   * once, as a contract event 'lost' (the engine's step has no event for it: the Dimming spreads with the tolls).
+   */
+  function noteLostContracts(events) {
+    if (!st.exp || !st.exp.contracts || !st.exp.contracts.length) return;
+    const cv = contractsOf(st); if (!cv) return;
+    for (const c of cv.contracts) {
+      if (!c.lost) continue;
+      const key = `${st.seed}:${c.id}`;
+      if (local.lostSeen.has(key)) continue;
+      local.lostSeen.add(key);
+      events.push({ t: 'contract', what: 'lost', id: c.id, z: c.z, kind: c.kind });
+    }
+  }
   /** A contract event (prep) as a toast and log line, named as the tracker names it; take and drop at PREP say nothing. */
   function contractMsg(e, s) {
     if (s.phase === 'PREP' && (e.what === 'take' || e.what === 'drop')) return null;
@@ -1518,6 +1533,7 @@ function engineBackend(seedOpt, runOpts = {}) {
       case 'site': return { t: 'msg', text: `Marked place won for ${name} · ${e.progress} / ${e.need}`, kind: 'good' };
       case 'complete': return { t: 'msg', text: `Contract complete: ${name}`, kind: 'good' };
       case 'expire': return { t: 'msg', text: `Contract expired: ${name}`, kind: 'info' };
+      case 'lost': return { t: 'msg', text: `${TXT.LOST_TO_DIMMING}: ${name}`, kind: 'warn' }; // R3-5 (draft): toast and log
       case 'abandon': return { t: 'msg', text: `Contract given up: ${name}`, kind: 'info' };
       default: return null;
     }
@@ -1536,6 +1552,7 @@ function engineBackend(seedOpt, runOpts = {}) {
     if (st.legacy && !st.dev && st.profile && st.profile.v >= 3 && r.events.some((e) => e.t === 'zone' || e.t === 'camp')) saveProfile(st.profile);
     storeRunEnd();
     heatSteps(before, action, r);
+    noteLostContracts(events);
     return r;
   }
 
