@@ -27,7 +27,7 @@ import { drawPortrait, HERO_LOOKS, PET_LOOKS } from './art-actors.js';
 import { tip, itemTip, spellTip, hide as hideTip, STAT_NAMES } from './tooltip.js';
 import { conColor, heroPortrait, travelState } from './hud.js';
 import { numWord, plural, contractDoneLine, pct1, ROLE_INFO, humanize, tolls, HEAT_WORDS, trainerWaitingShort, econLine, BAGS_FULL, reachCount, ZONE_MATCH_LINE, junkRowText } from './ui-text.js';
-import { EXIT_WORDS, bellLabel, bellLine, bellCharges, roadLine, roadSignWord, leaveFightLine, bellFightInfo, BELL_FIGHT_PAUSE } from './ui-text.js';
+import { EXIT_WORDS, bellLabel, bellLine, bellCharges, roadLine, roadSignWord, leaveFightLine, bellFightInfo, BELL_FIGHT_PAUSE, hardLine } from './ui-text.js';
 import { createMeta, buildOaths, echoAmt } from './meta.js';
 import { heatKey, previewBlock, costText, heatBadge, buildHeatSummary, fmtTime, HEAT_NAME, dimsLine, arrivalLine, atArrival } from './heat.js';
 import { createPrepScreen, buildHubOffer, siteBadge, siteLines, contractTip, kindIcon } from './prep.js';
@@ -790,6 +790,7 @@ function buildExpMap(v, ctx, readOnly) {
   const front = off ? -Infinity : dm.front ?? -1;
   const sfHops = sf ? hopsFrom(mv, mv.shardfall) : mv.nodes.map(() => Infinity);
   const moves = new Map(mv.moves.map((m) => [m.nodeId, m]));
+  const hardEls = [];
   const finite = (x) => x != null && Number.isFinite(x);
   for (const n of mv.nodes) {
     const [x, y] = XY(n); const m = readOnly ? null : moves.get(n.id);
@@ -814,6 +815,7 @@ function buildExpMap(v, ctx, readOnly) {
     // included (mapView `calls`), on a neutral chip (red is danger's alone, D120; the level's colour says the danger)
     const foes = full && !n.hub && !n.done && !n.lost ? (n.type === 'dungeon' ? null : n.archetypes && n.archetypes.length ? foeCount(n) : null) : null;
     if (foes) el.appendChild(h('div.xfoes', { dataset: { foes, ...(n.calls ? { calls: n.calls.count } : {}) } }, foesWord(foes)));
+    hardEls.push({ n, el }); // danger cue (ui-2026-11-28, draft): painted below, and again as the estimates come in
     const marks = siteBadge(n, v); // contract site marks (prep): only the ones the player sees; a hidden node stays unnamed
     if (marks) el.appendChild(marks);
     // the Dimming's clock: "dims in N" on every node within two hops of its front; the player's own count stands out at 2 or less
@@ -841,6 +843,20 @@ function buildExpMap(v, ctx, readOnly) {
     // while the node or the button is hovered or has the focus (the button follows the node in the tab order)
     if (m && m.passTime != null && !(m.barred || n.barred)) disc.appendChild(passButton(n, m, el, v, ctx));
   }
+
+  // ---- danger cue (ui-2026-11-28, draft): a madder-red mark on a fight node autoplay is likely to lose at the hero's level.
+  // The bridge works it out on copies of the run in small slices; the marks are painted from what is ready now and again
+  // as each node's estimate comes in. Red is danger's alone (D120): the mark shows only for clear danger (3 of up to 5 lost).
+  const paintHard = () => {
+    for (const { n, el } of hardEls) {
+      const r = ctx.bridge.hardFight && !n.hub && !n.done && !n.lost && !n.dimmed ? ctx.bridge.hardFight(n.id) : undefined;
+      const mark = el.querySelector(':scope > .xhard');
+      if (r && r.hard) { if (!mark) el.appendChild(h('div.xhard', { dataset: { lost: r.lost, tries: r.tries } })); el.classList.add('hard'); }
+      else { if (mark) mark.remove(); el.classList.remove('hard'); }
+    }
+  };
+  paintHard();
+  if (ctx.bridge.hardWarm && hardEls.length) ctx.bridge.hardWarm(() => { if (hardEls[0].el.isConnected) paintHard(); });
 
   // ---- side columns: the Dimming and the key (left), regions and moves (right)
   const me = mv.nodes[mv.pos];
@@ -870,7 +886,8 @@ function buildExpMap(v, ctx, readOnly) {
     h('div.xk', h('i.xk-seen'), 'In sight'), h('div.xk', h('i.xk-rem'), 'Remembered'), h('div.xk', h('i.xk-typed'), 'Seen from afar'), h('div.xk', h('i.xk-unk'), 'Unknown'),
     h('div.xk', h('i.xk-dim'), 'Dimmed'), h('div.xk', h('i.xk-clock', '3'), 'Dims in 3 tolls'), h('div.xk', h('i.xk-shard'), 'Shardfall'),
     // blind demo round 1 (A, draft): the node badges, so the level and the enemy count read with hints off
-    h('div.xk.xk-badges', h('i.xk-lvl', { style: { color: conColor(p.level, p.level) } }, String(lv(p.level))), 'Fight level'), h('div.xk.xk-badges', h('i.xk-foes', '3 foes'), 'Every enemy'));
+    h('div.xk.xk-badges', h('i.xk-lvl', { style: { color: conColor(p.level, p.level) } }, String(lv(p.level))), 'Fight level'), h('div.xk.xk-badges', h('i.xk-foes', '3 foes'), 'Every enemy'),
+    h('div.xk.xk-badges', h('i.xk-hard'), 'Hard fight'));
   tip(key, () => h('div', h('div.tt-name', 'What you see'),
     h('div.tt-line.xk-lvltip', 'A fight\'s level is coloured against yours: green easier, yellow about your level, orange harder, red deadly.'), h('div.tt-line', `Places up to ${mv.vision.radius} ${plural(mv.vision.radius, 'step')} away are in full view; a place once seen stays on the map.`),
     mv.vision.typeRadius ? h('div.tt-line', `Pathfinder: place types up to ${mv.vision.typeRadius} steps away.`) : null, mv.vision.regions ? h('div.tt-line', 'Your charts show every region.') : h('div.tt-line', 'A region shows where you have seen its land.')),
@@ -1132,6 +1149,8 @@ function expNodeTip(n, mv, v, ctx, m, here, readOnly, act) {
       if (n.calls) box.appendChild(h('div.tt-line.tt-calls', callsText(n.calls)));
     } else if (n.type === 'treasure' && n.guarded === false) box.appendChild(h('div.tt-line', 'Unguarded'));
     if (n.type && !n.lost) box.appendChild(h('div.tt-line.desc', expNodeDesc(n, p, ctx.data.rules)));
+    const hd = !n.done && !n.lost && !n.dimmed && ctx.bridge.hardFight ? ctx.bridge.hardFight(n.id) : undefined; // danger cue (draft)
+    if (hd && hd.hard) box.appendChild(h('div.tt-warn.danger.tt-hard', hardLine(hd)));
     if (idleTrainer(n, v) && !n.lost) box.appendChild(h('div.tt-warn.tt-idle', idleTrainerLine(v)));
     if (n.done && !n.lost) box.appendChild(h('div.tt-hint', 'Done'));
   }

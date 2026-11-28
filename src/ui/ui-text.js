@@ -865,3 +865,11 @@ export function bellFightInfo(f, lv = (x) => x) {
 /** R2-4 (draft): the Bell's fight in the Dimming plays at normal speed and without autoplay; said in its confirm and log. */
 export const BELL_FIGHT_PAUSE = 'Autoplay and fast speed pause for this fight.';
 export const BELL_FIGHT_LOG = 'A fight in the Dimming before the Bell takes you: autoplay and fast speed pause for it.';
+
+/**
+ * Danger cue on map nodes (ui-2026-11-28, draft): the tooltip's one line for a fight autoplay is likely to lose at the hero's
+ * level. h: the bridge's estimate { hard, lost, tries } (src/ui/danger-cue.js: autoplay played the node on copies of the run).
+ */
+export function hardLine(h) {
+  return `Hard fight for your level. Autoplay lost ${h.lost} of ${h.tries} tries here.`;
+}

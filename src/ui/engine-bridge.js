@@ -96,6 +96,7 @@ import { CONTENT } from '../content/index.js';
 import * as mock from './mock-engine.js';
 import * as TXT from './ui-text.js';
 import { heatKey } from './heat.js';
+import { createDangerCue } from './danger-cue.js';
 import { setDisplay } from './util.js';
 import { store } from './store.js';
 import { DEMO_BUILD } from '../build-flags.js';
@@ -451,6 +452,7 @@ function engineBackend(seedOpt, runOpts = {}) {
   // engineLog: the engine actions applied to this run, in order (a test hook: a Node twin replays them, qa/browser)
   // heatUp: uid -> the heat state that raised the item one rarity (heatSteps); nodeHeat: node key -> its entry state
   const local = { introSeen: new Set(), spoils: null, hold: null, reward: null, fightNo: 0, lastRun: null, runNo: 0, engineLog: [], heatUp: new Map(), nodeHeat: new Map() };
+  const dangerCue = createDangerCue(R); // map nodes autoplay is unlikely to win (ui-2026-11-28, draft)
   /** A new run on screen: the presentation state and the engine log start afresh. */
   const resetLocal = () => { local.ended = null; local.secondCamp = false; local.introSeen.clear(); local.spoils = null; local.hold = null; local.reward = null; local.engineLog = []; local.heatUp.clear(); local.nodeHeat.clear(); };
 
@@ -2031,6 +2033,14 @@ function engineBackend(seedOpt, runOpts = {}) {
     },
     itemScore(it) { if (!it || it.kind !== 'gear' || !st.player) return 0; try { return R.itemScore(it._raw || it, st.player.classId); } catch { return 0; } },
     /**
+     * Danger cue on map nodes (ui-2026-11-28, draft; src/ui/danger-cue.js): the estimate of a fight node now, read only
+     * (autoplay plays the node on copies of the run), or undefined while it is not worked out or the node gets none.
+     * { hard, lost, tries }: hard when autoplay lost `lost` of `tries` tries (3 of up to 5). hardWarm(cb) works the map's
+     * nodes out in small slices after the map is drawn and calls cb after each; the run, its streams and the log are untouched.
+     */
+    hardFight(id) { return dangerCue.read(st, id); },
+    hardWarm(cb) { return dangerCue.warm(st, cb); },
+    /**
      * The fight a RING_BELL starts first (demo blind round 2 R2-4, returning player item 1: the Bell in the Dimming killed
      * the run with nothing shown): the engine's own step on a copy (R.step is pure; the run is not changed), read back.
      * { level, enemies: [{ name, level, kind }], hero (the hero's level) } or null when the Bell starts no fight.
@@ -2154,6 +2164,10 @@ export class Bridge {
   itemScore(item) { return this.backend.itemScore(item); }
   /** The fight ringing the Bell starts first, or null (engine mode; R2-4). */
   bellFight() { return this.backend.bellFight ? this.backend.bellFight() : null; }
+  /** Danger cue (ui-2026-11-28, draft): { hard, lost, tries } of a map node, or undefined (engine mode only). */
+  hardFight(id) { return this.backend.hardFight ? this.backend.hardFight(id) : undefined; }
+  /** Works the map's estimates out in slices; cb runs after each; returns the nodes still to do. */
+  hardWarm(cb) { return this.backend.hardWarm ? this.backend.hardWarm(cb) : 0; }
   /** The upgrade arrow of a gear item against the piece worn in its slot now (upgradeInfo). */
   upgrade(item) {
     const p = this._view && this._view.player;
