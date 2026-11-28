@@ -153,6 +153,12 @@ Prices and effects are hall v3d (legacy.md 4.7 E5; `META_HERO`), unchanged.
 - **Added (demo only):** the start camp shows one line under its heading, from a hero's second run on: "Since last run: +1 level, +67 health, new spell Mark Prey" (draft). It compares the hero at this run's start with the hero at the last run's start: hero levels, maximum health (levels and hall effects), spells known now and not then (learned at a trainer last run, or given by the level now). Parts that did not change are left out; with nothing changed there is no line. The first run of a hero shows none.
 - **Engine:** a demo run keeps the hero at its start (level, max health, spells) and writes it to the hero as `last`; the next run's heroView carries `since` (engine-api.md 16).
 
+### 3.4 The Mage's third spell (R3-3, draft 2026-11-29)
+[source: docs/feedback/2026-11-28-blind-demo-r3-newcomer.md (top change 1: "A third Mage button early"; Ember Bolt 97 % of damage; Arcane Ward "needs level 3 and a trainer visit, never reached"); BACKLOG R3-3.]
+- **Rule:** in the demo Arcane Ward is learnable from power level 1 (DEMO_SPELL, in place of 4: hero 3), so the start camp gives a demo Mage Ember Bolt, Frost Lance and Arcane Ward at hero 1, all three on the bar. Its numbers are unchanged (a ward of 10 + 3 × rank + Power for 4 rounds, cooldown 5); at hero 1 it absorbs about 35 against 142 health. The full game keeps learn level 4 (hero 3).
+- **Why Arcane Ward:** it is the Mage's next spell (hero 3), it is a defensive choice beside two attacks (a real decision, not a third nuke), and autoplay already casts it (as the opening pre-cast), so the guided run's fights use it before the first elite. Learnable at the first hub at level 1 was the other option; it needs gold and a trainer visit, which the newcomer never made.
+- **Class balance:** DM4 deaths per class in zones 1-2, spread at most DEMO_CLASS_SPREAD (8 pp), measured in the handoff.
+
 ---
 
 ## 4. Hidden or trimmed in the demo
@@ -297,6 +303,7 @@ Oruvath's B6 does not gate the demo: no demo run meets him. DM4 is the demo's cl
 | DEMO_END_MAX_WORDS | 80 | words of the demo block on the demo-end screen (1.4) |
 | DEMO_END_WINS | 3 | fights won in zone 2 that the demo end needs; fewer: the run ends early, outcome `left` (1.2a, draft) |
 | DEMO_WELCOME_PARTS | 30, 20, 10 | the welcome's parts, one a run not left early, summing to LEGACY_WELCOME (1.2b, draft) |
+| DEMO_SPELL | arcane_ward lvl 1 | the demo's spell learn levels (3.4, draft); full game 4 |
 | DEMO_RUN_XP | 2 000 | hero XP of a later demo run, planner (3.1) [inference] |
 | DEMO_FUZZ_RUNS | 200 | random-action runs per class for A2 |
 | DEMO_BOARD_SEEDS | 200 | seeds for A5 |

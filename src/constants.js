@@ -1651,6 +1651,23 @@ export const KEEN_RICOCHET = { id: 'keen_ricochet', meta: 'sp_h1', spell: 'keen_
   for (const [id, now] of Object.entries(ORUVATH_SPELL)) bind(SPELL[id], now);
   for (const [id, now] of Object.entries(ORUVATH_TALENT)) bind(TALENT[id], now);
 }());
+/**
+ * demo.md 3.4 (R3-3, draft; BACKLOG 'Demo blind round 3'): the spell numbers of a demo run (GATES.demo; getters as
+ * ORUVATH_SPELL, read at each use). Arcane Ward is learnable from power level 1, so a demo Mage starts with it beside Ember
+ * Bolt and Frost Lance (the start camp trains every spell the level allows, legacy.md 1.7): a third choice before the first
+ * elite of the guided run. The full game keeps learn level 4 (hero 3).
+ */
+export const DEMO_SPELL = {
+  arcane_ward: { lvl: 1 },
+};
+(function gateDemoNumbers() {
+  for (const [id, now] of Object.entries(DEMO_SPELL)) {
+    for (const [k, v] of Object.entries(now)) {
+      const was = SPELL[id][k];
+      Object.defineProperty(SPELL[id], k, { get: () => (GATES.demo ? v : was), enumerable: true, configurable: true });
+    }
+  }
+}());
 
 // ---------------------------------------------------------------------------------------------
 // Part 7. Legacy Economy v2 (D159; docs/specs/legacy.md 4.7 and its section 10 rows marked 4.7, draft), played only while

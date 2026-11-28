@@ -1340,3 +1340,6 @@ Read at each use, as `oruvathLegacy` (legacy.js `econV2(state)`: `state.legacy` 
   spellbook order) } (after the hall's effects, before the camp); the hero record (zone checkpoints and the run's end) gains
   `last` = that snap. When the profile's hero has a `last`, `state.hero.since` = { levels, maxHp (this start minus the last),
   spells (ids known now, not then) } and `heroView(state)` adds `since`. The full game writes neither.
+- Arcane Ward (demo.md 3.4, R3-3, draft): under `C.GATES.demo`, `C.SPELL.arcane_ward.lvl` reads `C.DEMO_SPELL.arcane_ward.lvl`
+  (1; a getter, as `ORUVATH_SPELL`), so a demo Mage learns it at the start camp from hero 1 and `learnLevel(state,
+  'arcane_ward')` is 1; off, 4 (hero 3).

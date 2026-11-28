@@ -58,3 +58,40 @@ describe('demo.md 3.3: the full game writes no `last` and shows no `since`', () 
     assert.equal(R.summary(end).hero.record.last, undefined);
   });
 });
+
+describe('demo.md 3.4 (R3-3): the demo Mage starts with Arcane Ward', () => {
+  gates('demo');
+  test('hero 1 knows Ember Bolt, Frost Lance and Arcane Ward, all three on the bar; its learn level reads 1', () => {
+    const s = start('mage', 9, null, { tutorial: true });
+    assert.equal(s.player.heroLevel, 1);
+    for (const id of ['ember_bolt', 'frost_lance', 'arcane_ward']) {
+      assert.ok(s.player.spells[id], id);
+      assert.ok(s.player.bar.includes(id), `${id} on the bar`);
+    }
+    assert.equal(R.learnLevel(s, 'arcane_ward'), 1);
+    assert.equal(C.SPELL.arcane_ward.lvl, C.DEMO_SPELL.arcane_ward.lvl);
+  });
+  test('the guided Mage run casts it before its first elite (autoplay)', () => {
+    let s = start('mage', 9, null, { tutorial: true });
+    let casts = 0; let atElite = null;
+    for (let n = 0; n < 20000 && !ended(s) && atElite === null; n++) {
+      const a = R.autoAction(s); if (!a) break;
+      const r = R.step(s, a); s = r.state;
+      for (const e of r.events) {
+        if (e.t === 'action' && e.kind === 'cast' && e.spell === 'arcane_ward') casts++;
+        if (e.t === 'fight' && s.fight && s.fight.enemies.some((x) => x.kind === 'elite')) atElite = casts;
+      }
+    }
+    assert.ok(atElite !== null && atElite > 0, `Arcane Ward cast ${atElite} times before the first elite`);
+  });
+});
+
+describe('demo.md 3.4: the full game keeps Arcane Ward at learn level 4 (hero 3)', () => {
+  gates({ legacy: true, oruvathLegacy: true, economyV2: true, demo: false });
+  test('Legacy hero 1 Mage has two spells; SPELL.arcane_ward.lvl is 4', () => {
+    assert.equal(C.SPELL.arcane_ward.lvl, 4);
+    const s = start('mage', 9, later('mage', 1), { mapMode: 'expedition', prep: true });
+    assert.ok(!s.player.spells.arcane_ward);
+    assert.equal(R.learnLevel(s, 'arcane_ward'), 3);
+  });
+});
