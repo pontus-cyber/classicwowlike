@@ -36,6 +36,9 @@ export const DEMO_TEXT = {
   askEarly: 'End this run early?',
   progress: 'Demo end: {wins} of {need} fights won here',
   progressDone: 'Demo end reached: leave by a Road or the Bell',
+  // demo blind round 3 R3-5 (draft): no Bell charge left, so the chip names the way out: the nearest Road, marked on the map
+  progressDoneRoad: 'Demo end reached: leave by the nearest Road, marked on the map ({n} {steps} away).',
+  progressDoneHere: 'Demo end reached: take the Road you stand on.',
   earlyLine: 'Leaving now ends this run early. Win {more} more {fights} in {last} to finish the demo; an early leave earns nothing for {last}.',
   leftHeading: '{who} left {last} early',
   leftLine: 'The demo ends after {need} fights won in {last}. This run won {wins} there.',
@@ -70,7 +73,27 @@ export const bellLabelDemo = (v, ctx) => (atDemoExit(v, ctx) && demoExitOf(v) ? 
 export function demoProgress(v, ctx) {
   const de = atDemoExit(v, ctx) ? demoExitOf(v) : null;
   if (!de) return null;
-  return h('div.demoprog' + (de.done ? '.done' : ''), { dataset: { demoWins: String(de.wins), demoNeed: String(de.need) } }, de.done ? DEMO_TEXT.progressDone : fill('progress', { wins: de.wins, need: de.need }));
+  // R3-5 (draft): after the demo end with no Bell charge left, the way out is a Road: the nearest one is named and marked
+  const gate = de.done && !bellLeft(v) ? nearestGate(v) : null;
+  const text = !de.done ? fill('progress', { wins: de.wins, need: de.need })
+    : gate ? (gate.hops === 0 ? DEMO_TEXT.progressDoneHere : fill('progressDoneRoad', { n: numWord(gate.hops), steps: gate.hops === 1 ? 'step' : 'steps' })) : DEMO_TEXT.progressDone;
+  return h('div.demoprog' + (de.done ? '.done' : ''), { dataset: { demoWins: String(de.wins), demoNeed: String(de.need), ...(gate ? { gate: String(gate.id) } : {}) } }, text);
+}
+/** The Homeward Bell has a charge to ring (the map view's bell block; zone 1 of a lean first run hides it). */
+export const bellLeft = (v) => { const b = v && v.zone && v.zone.exp && v.zone.exp.bell; return !!(b && !b.hidden && b.charges > 0); };
+/**
+ * R3-5 (draft): the Road of this zone nearest to the hero by steps on the map's own edges (breadth first from the hero's
+ * place; a closed Road is not a way out), { id, hops } or null. Reads the map view only.
+ */
+export function nearestGate(v) {
+  const mv = v && v.zone && v.zone.exp; if (!mv || !mv.roads || !mv.roads.length) return null;
+  const nb = mv.nodes.map(() => []);
+  for (const [a, b] of mv.edges) { nb[a].push(b); nb[b].push(a); }
+  const d = mv.nodes.map(() => Infinity); d[mv.pos] = 0; const q = [mv.pos];
+  while (q.length) { const x = q.shift(); for (const y of nb[x]) if (d[y] === Infinity) { d[y] = d[x] + 1; q.push(y); } }
+  let best = null;
+  for (const id of mv.roads) { const n = mv.nodes[id]; if (!n || n.closed || d[id] === Infinity) continue; if (!best || d[id] < best.hops) best = { id, hops: d[id] }; }
+  return best;
 }
 /**
  * demo.md 1.2a: the summary head of a demo run left early (outcome 'left'; summary demoLeft { zone, wins, need, welcome }):

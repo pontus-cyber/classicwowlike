@@ -34,7 +34,7 @@ import { createPrepScreen, buildHubOffer, siteBadge, siteLines, contractTip, kin
 import { contractTitle } from './ui-text.js';
 import { gateLine, closedRoadLine } from './onboarding.js';
 import { token, artStyle } from './theme.js';
-import { DEMO_TEXT, fill as demoFill, buildDemoBlock, atDemoExit, leaveLine as demoLeaveLine, capLevelText, demoOn, demoEarly, bellLabelDemo, demoProgress, buildLeftHead } from './demo.js';
+import { DEMO_TEXT, fill as demoFill, buildDemoBlock, atDemoExit, leaveLine as demoLeaveLine, capLevelText, demoOn, demoEarly, bellLabelDemo, demoProgress, buildLeftHead, demoExitOf, bellLeft, nearestGate } from './demo.js';
 
 /** The heat preview of a time-costing engine action now (view.heat.next, R.heatView), or null. */
 const heatOf = (v, action) => (v.heat && v.heat.next ? v.heat.next[heatKey(action)] || null : null);
@@ -622,12 +622,15 @@ function buildExpMap(v, ctx, readOnly) {
   // contracts of this zone would expire
   // the demo (demo.md 1.3): leaving its last zone ends the run, so the Road asks there too (one dialog, with the demo's line)
   const demoExit = atDemoExit(v, ctx);
+  const roadEarly = demoEarly(v, ctx); // R3-5: a Road here ends the run early
   const asks = (type) => type === 'RING_BELL' || expiring.length > 0 || demoExit;
   if (leave.armed && (readOnly || !asks(leave.armed) || !acts.some(([, a]) => a.type === leave.armed))) leave.armed = null;
   const btns = acts.map(([label, a]) => {
-    const b = btn(label, () => { if (asks(a.type) && leave.armed !== a.type) { leave.armed = a.type; ctx.ui.refreshScreens(); return; } leave.armed = null; ctx.act(a); }, a.type === 'TAKE_ROAD' ? '.primary' : '');
+    const b = btn(label, () => { if (asks(a.type) && leave.armed !== a.type) { leave.armed = a.type; ctx.ui.refreshScreens(); return; } leave.armed = null; ctx.act(a); }, a.type === 'TAKE_ROAD' && !roadEarly ? '.primary' : '');
     b.dataset.leave = a.type;
     if (demoBell && a.type === 'RING_BELL') { b.classList.add('demoexit'); if (demoEarly(v, ctx)) b.classList.add('early'); }
+    // demo blind round 3 R3-5 (draft): in the demo's last zone before the demo end, a Road ends the run early like the Bell: muted, not primary
+    if (roadEarly && a.type === 'TAKE_ROAD') b.classList.add('demoexit', 'early');
     // demo blind round 1 C (draft): the Bell's and the Road's tips differ: where each takes you, the Bell's charges (its
     // button's number), that a Road needs none, and a Dimming fight that comes first, before the click
     const bell = a.type === 'RING_BELL';
@@ -752,6 +755,9 @@ function buildExpMap(v, ctx, readOnly) {
     svgEl('path', { d: 'M-4 -30 L3 -8 L-6 4 L5 22 M3 -8 L16 -4 M-6 4 L-20 9', fill: 'none', stroke: '#1a0c40', 'stroke-width': 2.6, 'stroke-linecap': 'round' }, g);
   }
   // ---- the Roads: signposts on the rim with the zone they lead to
+  // demo blind round 3 R3-5 (draft): after the demo end with no Bell charge, the nearest Road is marked (its sign and its node)
+  const gateNow = !readOnly && atDemoExit(v, ctx) && demoExitOf(v) && demoExitOf(v).done && !bellLeft(v) ? nearestGate(v) : null;
+  const gateMark = gateNow ? gateNow.id : null;
   const to = roadTo(v, ctx);
   // demo blind round 1 C (draft): the sign names the goal, "Next zone »" (zone 2 of the demo: "End of the demo »"; the last
   // zone: the Camp's name); the zone's name is on the sign's tooltip. A closed Road shows it too, with its Closed tag
@@ -765,7 +771,7 @@ function buildExpMap(v, ctx, readOnly) {
     // newcomer check 2026-11-15: a side sign in the lower half hangs under its post (outside the rim), so the board does not
     // cover the post line and the Road's node
     const down = side && Math.sin((n.angle * Math.PI) / 180) > 0.05;
-    const sign = h('div.xroad' + (side ? '.side' : right ? '.r' : '.l') + (down ? '.down' : '') + (n.dimmed ? '.dimmed' : '') + (n.id === mv.pos ? '.on' : '') + (n.closed ? '.rclosed' : ''), { style: { left: `${x / 10}%`, top: `${y / 10}%` }, dataset: { road: rid, angle: n.angle } },
+    const sign = h('div.xroad' + (side ? '.side' : right ? '.r' : '.l') + (down ? '.down' : '') + (n.dimmed ? '.dimmed' : '') + (n.id === mv.pos ? '.on' : '') + (n.closed ? '.rclosed' : '') + (gateMark === rid ? '.gate' : ''), { style: { left: `${x / 10}%`, top: `${y / 10}%` }, dataset: { road: rid, angle: n.angle, ...(gateMark === rid ? { gate: '1' } : {}) } },
       h('span.xpost'), h('span.xsign', h('b', side ? signWord : `${right ? '' : '« '}${signWord}${right ? ' »' : ''}`), n.closed ? h('i.xshut', 'Closed') : null));
     // blind round 2 (casual re-run s0235-s0237: a click on the sign did nothing): standing on the Road, the sign takes it
     // (the Take the Road button, with its ask); elsewhere a short line says what to do
@@ -806,7 +812,7 @@ function buildExpMap(v, ctx, readOnly) {
     const loud = here || !!m || !!(n.sites && n.sites.length);
     const fightLvl = full && n.cl && !n.hub && !NO_FIGHT.has(n.type);
     const shownLvl = nodeLevel(n);
-    const el = h(`button.mnode.x-${fog}` + (m ? '.reach' : '') + (n.done && !n.hub ? '.visited' : '') + (here ? '.here' : '') + (n.dimmed ? '.dimmed' : '') + (n.lost ? '.lost' : '') + (type ? '' : '.fog') + (n.hub ? '.xhub' : '') + (n.shardfall ? '.xsf' : '') + (n.road ? '.xrd' : '') + (n.barred ? '.barred' : '') + (idleTrainer(n, v) ? '.idle' : '') + (n.road && n.closed ? '.rclosed' : '') + (loud ? '' : '.quiet'),
+    const el = h(`button.mnode.x-${fog}` + (m ? '.reach' : '') + (n.done && !n.hub ? '.visited' : '') + (here ? '.here' : '') + (n.dimmed ? '.dimmed' : '') + (n.lost ? '.lost' : '') + (type ? '' : '.fog') + (n.hub ? '.xhub' : '') + (n.shardfall ? '.xsf' : '') + (n.road ? '.xrd' : '') + (n.road && n.id === gateMark ? '.gate' : '') + (n.barred ? '.barred' : '') + (idleTrainer(n, v) ? '.idle' : '') + (n.road && n.closed ? '.rclosed' : '') + (loud ? '' : '.quiet'),
       { style: { left: `${x / 10}%`, top: `${y / 10}%` }, 'aria-label': `${n.name && (n.type === 'elite' || !type) ? n.name : type ? NODE_NAME[type] || 'Hub' : 'Unknown'} place ${n.id}`, dataset: { node: n.id, fog } },
       h('div.ring', type ? h('img', { src: nodeIcon(type), alt: '' }) : h('span.fogq', '?')),
       h('div.cl' + (n.know === 'type' ? '.band' : '') + (fightLvl ? '.lvl' : ''), { style: { color: fightLvl ? conColor(shownLvl, p.level) : NEUTRAL } }, label));
@@ -1682,10 +1688,14 @@ function buildSummary(v, ctx) {
     after ? h('div.tt-line.num', `${fmtNum(after.echoes)} Echoes · ${numWord(after.affordable)} ${plural(after.affordable, 'unlock')} within reach`) : null, h('div.tt-hint', 'Then choose your next hero.')));
   // demo blind round 1 D (skipper: four screens before the first fight): "Same hero" ends the run and starts the next one at once
   // with the same hero (class, pet and the hero's level are kept by END_RUN), so the next screen is the start camp
+  // demo blind round 3 R3-5 (returning player s0399: run 3 started with 50 unspent): with an unlock the Echoes can buy, the
+  // next screen is the Legacy hall (one screen, a Skip button that starts the run); with none it starts at once as before
   const same = v.meta ? btn('Same hero', async () => {
     same.disabled = true;
+    const viaHall = !!(after && after.affordable > 0);
+    if (viaHall) ctx.ui.openMeta({ start: true });
     const r = await ctx.act({ type: 'END_RUN' });
-    if (r && r.ok) await ctx.act({ type: 'START_RUN' }); else same.disabled = false;
+    if (r && r.ok) { if (!viaHall) await ctx.act({ type: 'START_RUN' }); } else { if (viaHall) ctx.ui.closeMeta(); same.disabled = false; }
   }, '.primary.big') : null;
   const petName = s.petId && ctx.data.pets[s.petId] ? ctx.data.pets[s.petId].name : null;
   if (same) {
@@ -1694,6 +1704,7 @@ function buildSummary(v, ctx) {
       h('div.tt-line.desc', legacyRun
         ? `The next run starts at once with ${named || `your ${s.className}`}${petName ? ` and ${petName}` : ''}: the hero's level, spells and talents are kept; gear and gold start over. You go straight to the start camp.`
         : `The next run starts at once as a ${s.className}${petName ? ` with ${petName}` : ''}. You go straight to the start camp.`),
+      after && after.affordable > 0 ? h('div.tt-line', `You have ${numWord(after.affordable)} ${plural(after.affordable, 'unlock')} within reach: the hall opens first, with a Skip button.`) : null,
       h('div.tt-hint', `Choose a hero goes to ${pick} first, to change ${legacyRun ? 'hero' : 'class'} or visit the hall.`)));
   }
   tip(again, () => h('div', h('div.tt-name', 'Choose a hero'), h('div.tt-line.desc', `Back to ${pick}: the same ${legacyRun ? 'hero' : 'class'} or another, and the hall. Your Echoes are kept.`)));

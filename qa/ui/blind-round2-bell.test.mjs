@@ -55,6 +55,10 @@ test('bellFightInfo: the confirm\'s line and the threat by the level gap and the
   assert.equal(i.text, 'First a fight in the Dimming: 2 enemies at level 9, 3 levels above you (Peat Sentinel, Mistfang Hound).');
   assert.equal(i.threat, 'deadly');
   assert.equal(bellFightInfo({ level: 7, hero: 6, enemies: two }).threat, 'high');
+  // R3-5: one rule for the same fight: two enemies 2 levels above are as deadly as two 3 levels above; one enemy 2 above is High
+  assert.equal(bellFightInfo({ level: 5, hero: 3, enemies: two }).threat, 'deadly', 'two level 5 enemies at hero 3');
+  assert.equal(bellFightInfo({ level: 5, hero: 2, enemies: two }).threat, 'deadly', 'the same two at hero 2');
+  assert.equal(bellFightInfo({ level: 8, hero: 6, enemies: [{ name: 'A' }] }).threat, 'high', 'one enemy, 2 above');
   assert.equal(bellFightInfo({ level: 6, hero: 6, enemies: [...two, { name: 'Peat Sentinel' }] }).threat, 'high', 'three enemies at your level');
   assert.equal(bellFightInfo({ level: 6, hero: 6, enemies: two }).threat, 'even');
   assert.match(bellFightInfo({ level: 6, hero: 6, enemies: two }).text, /at level 6, your level \(/);

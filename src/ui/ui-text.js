@@ -869,13 +869,15 @@ export function leaveFightLine(p, inDim = false) {
  * Demo blind round 2 R2-4 (returning player item 1: the Bell rung in the Dimming went from the map to "has fallen" with no
  * enemy, fight or threat shown; draft wording): the Bell's confirm names the fight that comes first and its threat. f: the
  * bridge's bellFight() ({ level, hero, enemies: [{ name, level }] }), lv: the level as shown. Threat by the level gap and
- * the count: Deadly (3 or more levels above you), High (above you, or three or more enemies), Even, Low (2 or more below).
+ * the count, one rule for every Bell fight (demo blind round 3 R3-5: two level 5 enemies were 'High' at hero 3 and 'Deadly' at hero 2):
+ * Deadly (3 or more levels above you, or 2 or more levels above you with two or more enemies), High (above you, or three or more
+ * enemies), Even, Low (2 or more below).
  * Returns { threat ('deadly' | 'high' | 'even' | 'low'), word, text } or null.
  */
 export function bellFightInfo(f, lv = (x) => x) {
   if (!f || !f.enemies || !f.enemies.length) return null;
   const n = f.enemies.length; const gap = lv(f.level) - lv(f.hero);
-  const threat = gap >= 3 ? 'deadly' : gap >= 1 || n >= 3 ? 'high' : gap >= -1 ? 'even' : 'low';
+  const threat = gap >= 3 || (gap >= 2 && n >= 2) ? 'deadly' : gap >= 1 || n >= 3 ? 'high' : gap >= -1 ? 'even' : 'low';
   const word = { deadly: 'Deadly', high: 'High', even: 'Even', low: 'Low' }[threat];
   const names = [...new Set(f.enemies.map((e) => e.name))].join(', ');
   const rel = gap > 0 ? `${gap} ${plural(gap, 'level')} above you` : gap < 0 ? `${-gap} ${plural(-gap, 'level')} below you` : 'your level';

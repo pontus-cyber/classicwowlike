@@ -1728,6 +1728,12 @@ body.coach-up #turnprompt[data-kind="engage"] { display: none; }
 .expmap .xroad.side.down { flex-direction: column; transform: translate(-50%, 0); }
 .expmap .mnode.xrd.rclosed .ring { outline-color: #a0705a; outline-style: dashed; }
 .expmap .mnode.xrd.dimmed .ring { outline-color: #9b7cf0; }
+/* demo blind round 3 R3-5 (draft): the nearest Road after the demo end with no Bell charge: a bright gold sign and ring */
+.expmap .xroad.gate .xsign { background: linear-gradient(180deg, #e8b44a, #a8741e); box-shadow: 0 0 0 2px #fff0c0, 0 0 1.4rem rgba(255, 214, 120, .95); animation: xgate 1.6s ease-in-out infinite; }
+.expmap .xroad.gate .xsign b { color: #2a1a08; }
+.expmap .mnode.xrd.gate .ring { outline-color: #ffd877; outline-width: .36rem; box-shadow: 0 0 1.2rem rgba(255, 214, 120, .9); }
+@keyframes xgate { 50% { box-shadow: 0 0 0 2px #fff0c0, 0 0 .5rem rgba(255, 214, 120, .5); } }
+@media (prefers-reduced-motion: reduce) { .expmap .xroad.gate .xsign { animation: none; } }
 /* the Dimming's clocks: a badge pinned to the node's lower left (the enemy count holds the lower right) */
 .expmap .mnode .xclock.mini { top: auto; left: auto; right: calc(100% - .55rem); bottom: -.35rem; }
 .expmap .mnode .xclock.mini.full { font-size: var(--fs-micro-9); min-width: 1.5rem; }

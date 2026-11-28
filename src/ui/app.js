@@ -114,7 +114,7 @@ export class App {
       armPrecast: () => { ui.precastArmed = !ui.precastArmed; app.queueRender(); },
       showDeath: (on, text) => app.showDeath(on, text),
       // Hall of Echoes (meta progression between runs): over class select; from the summary it opens after END_RUN
-      openMeta: () => { hideTip(); app.windows.closeAll(); app.screens.meta.open(); app.queueRender(); },
+      openMeta: (opts) => { hideTip(); app.windows.closeAll(); app.screens.meta.open(opts); app.queueRender(); }, // opts.start (R3-5, draft): the hall from "Same hero", with a Skip button that starts the next run
       closeMeta: () => { app.screens.meta.close(); hideTip(); app.queueRender(); },
       get metaOpen() { return !!(app.screens && app.screens.meta.isOpen()); },
       // a screen that changed only in presentation (the map's armed Spyglass) is built again

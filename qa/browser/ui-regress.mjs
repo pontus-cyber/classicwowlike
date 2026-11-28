@@ -238,7 +238,7 @@ const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const FILE = resolveBuild(arg('--file', null));
 const SIZES = arg('--sizes', '1366x768,1920x1080').split(',').map((s) => s.split('x').map(Number));
 const SHOTS = arg('--shots', null);
-const PARTS = arg('--parts', 'A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG').split(',');
+const PARTS = arg('--parts', 'A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG,AH').split(',');
 const URL = pathToFileURL(FILE).href;
 const NEUTRAL = 'rgb(240, 224, 192)'; // label colour of map nodes that hold no fight
 const NBSP = /\u00a0/g;
@@ -7819,6 +7819,187 @@ async function partAG(browser, W, H) {
   }
 }
 
+/**
+ * Part AH - demo blind round 3, R3-5 Exits (BACKLOG 2026-11-28; docs/handoffs/ui-2026-11-29.md; every line a draft), real engine.
+ * Demo states are made in Node (R.applyDemo, R.debug) and loaded (window.__ui.loadState) into a page with ?demo=1.
+ *   AH1 zone 2 before 3 wins: on a Road, "Take the Road" is not primary (muted like the Bell's "End this run early"); after 3
+ *       wins it is.
+ *   AH2 after the demo end with no Bell charge: the chip names the nearest Road and its sign and node are marked; with a charge,
+ *       or before the demo end, nothing is marked; standing on a Road: the chip says so.
+ *   AH3 Same hero with an unlock the Echoes can buy opens the Legacy hall (one screen, a Skip button) and Skip starts the next
+ *       run (with nothing within reach it starts the run at once: the old path, review only, no profile of the page gave 0 within reach).
+ *   AH4 a contract whose places the Dimming swallowed: the tracker reads "Lost to the Dimming" at once and a notice was said
+ *       once; the leave ask does not list it.
+ */
+async function partAH(browser, W, H) {
+  const load = async (page, st) => { await idle(page); const ok = await page.evaluate((x) => window.__ui.loadState(x), R.serialize(st)); await idle(page); return ok; };
+  const zone2 = (level, wins, bell, onRoad) => {
+    R.applyDemo();
+    let st = R.debug.build({ content: CONTENT, classId: 'rogue', zone: 2, level, seed: 3 }).state;
+    st = R.step(st, { type: 'LEAVE_HUB' }).state;
+    st.demoWins = wins; st.exp.bell = bell;
+    if (onRoad) st.zone.pos = R.mapView(st).roads[0];
+    return st;
+  };
+  /** A run of this profile that ended at once: a Rogue with 1 health on zone 1's map, played by the engine's autoplay to its summary. */
+  const summaryOf = (profile) => {
+    let st = R.newRun({ classId: 'rogue', seed: 3, content: CONTENT, profile, mapMode: 'expedition', prep: true });
+    st = R.step(st, { type: 'START_RUN' }).state; st = R.step(st, { type: 'SET_OUT' }).state; st = R.step(st, { type: 'LEAVE_HUB' }).state;
+    st.player.hp = 1;
+    for (let i = 0; i < 3000 && st.phase !== 'SUMMARY'; i++) st = R.step(st, R.autoAction(st)).state;
+    return st;
+  };
+  const endRun = async (page, profile) => {
+    const ok = await load(page, summaryOf(profile));
+    await idle(page);
+    return ok;
+  };
+  // ---- AH1
+  {
+    const { context, page, errors } = await open(browser, W, H, 'seed=3&speed=instant&prep=1&demo=1');
+    try {
+      await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+      const state = (wins) => load(page, zone2(5, wins, 1, true));
+      const road = () => page.evaluate(() => { const b = document.querySelector('#screens .expmap .mhead [data-leave="TAKE_ROAD"]'); const bell = document.querySelector('#screens .expmap .mhead [data-leave="RING_BELL"]'); if (!b) return null; const cs = getComputedStyle(b); return { cls: b.className, text: b.textContent.trim(), bg: cs.backgroundColor, bellCls: bell ? bell.className : null, bellBg: bell ? getComputedStyle(bell).backgroundColor : null }; });
+      check('AH-1', 'a demo state on a Road in zone 2 loads', await state(0), '');
+      const early = await road();
+      await shot(page, 'AH1-road-early');
+      check('AH-1', 'before 3 wins "Take the Road" is not a primary button: muted like the Bell\'s "End this run early" (same class, a clear background)', !!early && !/primary/.test(early.cls) && /early/.test(early.cls) && /early/.test(early.bellCls || '') && early.bg === early.bellBg && /^rgba\(0, 0, 0, 0\)|transparent$/.test(early.bg), JSON.stringify(early));
+      check('AH-1', 'its label is still "Take the Road"', early && early.text === 'Take the Road', JSON.stringify(early));
+      await page.locator('#screens .expmap .mhead [data-leave="TAKE_ROAD"]').click(); await idle(page);
+      const ask = await page.evaluate(() => { const g = document.querySelector('#screens .leavewarn [data-go="TAKE_ROAD"]'); return { title: (document.querySelector('#screens .leavewarn .lw-t') || {}).textContent, goPrimary: !!g && g.classList.contains('primary') }; });
+      check('AH-1', 'the ask still says the run ends early and its Take the Road button is the highlighted one', ask.title === 'End this run early?' && ask.goPrimary, JSON.stringify(ask));
+      await page.keyboard.press('Escape'); await idle(page);
+      await state(3);
+      const done = await road();
+      check('AH-1', 'after 3 wins "Take the Road" is the primary button', !!done && /primary/.test(done.cls) && !/early/.test(done.cls), JSON.stringify(done));
+    } catch (e) { await shot(page, 'AH1-error'); check('AH-1', 'part AH1 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('AH-1', 'part AH1: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // ---- AH2
+  {
+    const { context, page, errors } = await open(browser, W, H, 'seed=3&speed=instant&prep=1&demo=1');
+    try {
+      await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+      const marks = () => page.evaluate(() => ({ chip: (document.querySelector('#screens .expmap .mhead .demoprog') || {}).textContent || '', sign: [...document.querySelectorAll('#screens .expmap .xroad.gate')].map((x) => Number(x.dataset.road)), node: [...document.querySelectorAll('#screens .expmap .mnode.xrd.gate')].map((x) => Number(x.dataset.node)), bell: !!document.querySelector('#screens .expmap .mhead [data-leave="RING_BELL"]') }));
+      const st0 = zone2(5, 3, 0, false);
+      const mv0 = R.mapView(st0);
+      await load(page, st0);
+      const m0 = await marks();
+      // the nearest Road by steps, worked out here on the view's own edges
+      const nb = mv0.nodes.map(() => []); for (const [a, b] of mv0.edges) { nb[a].push(b); nb[b].push(a); }
+      const d = mv0.nodes.map(() => Infinity); d[mv0.pos] = 0; const q = [mv0.pos]; while (q.length) { const x = q.shift(); for (const y of nb[x]) if (d[y] === Infinity) { d[y] = d[x] + 1; q.push(y); } }
+      const best = Math.min(...mv0.roads.map((r) => d[r])); const want = mv0.roads.filter((r) => d[r] === best);
+      await shot(page, 'AH2-gate-marked');
+      check('AH-2', `done and no Bell charge: the chip names the nearest Road, "${m0.chip}" (about ${best} steps), and its sign and node (one of ${want.join('/')}) are marked, no Bell button`, /^Demo end reached: leave by the nearest Road, marked on the map \(\w+ steps? away\)\.$/.test(m0.chip) && m0.sign.length === 1 && m0.node.length === 1 && m0.sign[0] === m0.node[0] && want.includes(m0.sign[0]) && !m0.bell, JSON.stringify({ m0, want }));
+      const glow = await page.evaluate(() => { const s = document.querySelector('#screens .expmap .xroad.gate .xsign'); const o = document.querySelector('#screens .expmap .xroad:not(.gate) .xsign'); return { gate: getComputedStyle(s).boxShadow, other: o ? getComputedStyle(o).boxShadow : '' }; });
+      check('AH-2', 'the marked sign glows and the others do not', glow.gate !== glow.other && /255, 2\d\d, 1\d\d/.test(glow.gate), JSON.stringify(glow));
+      await load(page, zone2(5, 3, 1, false));
+      const m1 = await marks();
+      check('AH-2', 'with a Bell charge left nothing is marked and the chip is the old line', m1.sign.length === 0 && m1.node.length === 0 && m1.chip === 'Demo end reached: leave by a Road or the Bell' && m1.bell, JSON.stringify(m1));
+      await load(page, zone2(5, 1, 0, false));
+      const m2 = await marks();
+      check('AH-2', 'before the demo end nothing is marked', m2.sign.length === 0 && m2.node.length === 0 && /^Demo end: 1 of 3 fights won here/.test(m2.chip), JSON.stringify(m2));
+      await load(page, zone2(5, 3, 0, true));
+      const m3 = await marks();
+      check('AH-2', 'standing on a Road: the chip says to take it and that Road is marked', /take the Road you stand on/.test(m3.chip) && m3.sign.length === 1, JSON.stringify(m3));
+    } catch (e) { await shot(page, 'AH2-error'); check('AH-2', 'part AH2 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('AH-2', 'part AH2: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // ---- AH3
+  {
+    const rich = { ...R.newProfile(), runs: 3, welcome: true, guide: 'done' }; rich.echoes = 5000; rich.earned = 5000;
+    for (const [label, profile] of [['rich', rich]]) {
+      const { context, page, errors } = await open(browser, W, H, 'seed=3&speed=instant&prep=1', profile);
+      try {
+        await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+        await endRun(page, profile);
+        for (let i = 0; i < 40 && (await page.evaluate(() => window.__ui.view().phase)) !== 'SUMMARY'; i++) await idle(page);
+        await page.waitForSelector('.summary .sfoot [data-same]', { timeout: 15000 });
+        const after = await page.evaluate(() => window.__ui.view().meta.after);
+        const near = after ? after.affordable : null;
+        await shot(page, `AH3-${label}-summary`);
+        if (label === 'rich') {
+          const tipS = await tipText(page, page.locator('.summary .sfoot [data-same]'));
+          check('AH-3', `Same hero names the hall when an unlock is within reach (${near} within reach): ${JSON.stringify(tipS.slice(0, 120))}`, near > 0 && /within reach: the hall opens first, with a Skip button/.test(tipS), tipS);
+        }
+        await page.mouse.move(2, 2);
+        await page.locator('.summary .sfoot [data-same]').click(); await idle(page);
+        const st1 = await page.evaluate(() => ({ phase: window.__ui.view().phase, hall: !!document.querySelector('#meta:not(.hidden)'), skip: (document.querySelector('#meta [data-hall-start]') || {}).textContent || null, back: (document.querySelector('#meta .mfoot .btn:not([data-hall-start])') || {}).textContent || null, primaries: [...document.querySelectorAll('#meta .mfoot .btn.primary')].length }));
+        await shot(page, `AH3-${label}-after-click`);
+        if (label === 'rich') {
+          check('AH-3', 'Same hero opens the Legacy hall with a Skip button (primary) and "Choose your hero" beside it', st1.phase === 'CREATE' && st1.hall && st1.skip === 'Skip' && st1.back === 'Choose your hero' && st1.primaries === 1, JSON.stringify(st1));
+          const buy = page.locator('#meta .mcard .buy:not([disabled])').first();
+          await buy.click(); await idle(page); await page.waitForTimeout(500);
+          const label2 = await page.evaluate(() => (document.querySelector('#meta [data-hall-start]') || {}).textContent || null);
+          check('AH-3', 'after a purchase the button reads "Start the run"', label2 === 'Start the run', String(label2));
+          await page.locator('#meta [data-hall-start]').click(); await idle(page);
+          const st2 = await page.evaluate(() => ({ phase: window.__ui.view().phase, hall: !!document.querySelector('#meta:not(.hidden)'), hero: window.__ui.view().player ? window.__ui.view().player.classId : null }));
+          check('AH-3', 'the button starts the next run (the start camp, the hall closed)', ['PREP', 'MAP', 'ZONE_HUB'].includes(st2.phase) && !st2.hall, JSON.stringify(st2));
+        }
+      } catch (e) { await shot(page, `AH3-${label}-error`); check('AH-3', `part AH3 (${label}) ran to the end`, false, e.message.split('\n').slice(0, 3).join(' / ')); }
+      check('AH-3', `part AH3 (${label}): no console errors`, errors.length === 0, errors.join(' | '));
+      await context.close();
+    }
+    // Esc on the hall opened by Same hero: back at hero select, nothing started
+    {
+      const { context, page, errors } = await open(browser, W, H, 'seed=3&speed=instant&prep=1', rich);
+      try {
+        await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+        await endRun(page, rich);
+        for (let i = 0; i < 40 && (await page.evaluate(() => window.__ui.view().phase)) !== 'SUMMARY'; i++) await idle(page);
+        await page.waitForSelector('.summary .sfoot [data-same]', { timeout: 15000 });
+        await page.locator('.summary .sfoot [data-same]').click(); await idle(page);
+        await page.keyboard.press('Escape'); await idle(page);
+        const st = await page.evaluate(() => ({ phase: window.__ui.view().phase, hall: !!document.querySelector('#meta:not(.hidden)') }));
+        check('AH-3', 'Esc on that hall goes back to hero select without starting a run', st.phase === 'CREATE' && !st.hall, JSON.stringify(st));
+        await page.locator('#create .bottom .echoes').click(); await idle(page);
+        const plain = await page.evaluate(() => ({ skip: !!document.querySelector('#meta [data-hall-start]'), primary: (document.querySelector('#meta .mfoot .btn.primary') || {}).textContent }));
+        check('AH-3', 'the hall opened from hero select later has no Skip button', !plain.skip && plain.primary === 'Choose your hero', JSON.stringify(plain));
+      } catch (e) { await shot(page, 'AH3-esc-error'); check('AH-3', 'part AH3 (esc) ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+      check('AH-3', 'part AH3 (esc): no console errors', errors.length === 0, errors.join(' | '));
+      await context.close();
+    }
+  }
+  // ---- AH4
+  {
+    const profile = { ...R.newProfile(), runs: 2, welcome: true, guide: 'done' };
+    const { context, page, errors } = await open(browser, W, H, 'seed=3&speed=instant&prep=1', profile);
+    try {
+      await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+      let st = R.newRun({ classId: 'mage', seed: 1, content: CONTENT, profile: { ...R.newProfile(), runs: 2, welcome: true }, mapMode: 'expedition', prep: true });
+      st = R.step(st, { type: 'START_RUN' }).state;
+      const i = st.prep.board.findIndex((o) => o.z === 1);
+      st = R.step(st, { type: 'TAKE_CONTRACT', index: i }).state; st = R.step(st, { type: 'SET_OUT' }).state;
+      st.zone.start -= 10000; // the Dimming has taken the whole zone: no site is left to win
+      check('AH-4', 'a run holding a zone 1 contract in a zone the Dimming has covered loads', await load(page, st), '');
+      const cid = R.contractView(st).contracts.find((c) => c.status === 'active').id;
+      const tk = () => page.evaluate((id) => { const e = document.querySelector(`#tracker .tk-c[data-contract="${id}"]`); return e ? { text: e.innerText.replace(/\s+/g, ' '), cls: e.className, exp: !!document.querySelector('#tracker .tk-exp') } : null; }, cid);
+      const before = await tk();
+      // the first step says so at once
+      await page.evaluate(() => window.__ui.act({ type: 'LEAVE_HUB' })); await idle(page);
+      await page.waitForTimeout(400);
+      const toasts = await page.evaluate(() => [...document.querySelectorAll('#toasts .toast')].map((t) => t.textContent));
+      const logged = await page.evaluate(() => [...document.querySelectorAll('#combatlog .lines div')].map((t) => t.textContent).filter((t) => /Lost to the Dimming/.test(t)));
+      const t1 = await tk();
+      await shot(page, 'AH4-tracker-lost');
+      check('AH-4', `the tracker reads "Lost to the Dimming" and the notice came once in the toasts and the log (${JSON.stringify(toasts)}; ${logged.length} log lines)`, !!t1 && /Lost to the Dimming/.test(t1.text) && !/0 \/ \d/.test(t1.text) && /lost/.test(t1.cls) && !t1.exp && toasts.filter((t) => /^Lost to the Dimming: /.test(t)).length === 1 && logged.length >= 1, JSON.stringify({ before, t1 }));
+      const tt = await tipText(page, page.locator(`#tracker .tk-c[data-contract="${cid}"]`));
+      check('AH-4', 'its tooltip says what happened, not "expires when you leave"', /Lost to the Dimming/.test(tt) && /swallowed/.test(tt) && !/Expires when you leave/.test(tt), tt);
+      await page.mouse.move(2, 2);
+      await page.waitForTimeout(300);
+      const toasts2 = await page.evaluate(() => [...document.querySelectorAll('#toasts .toast')].map((t) => t.textContent).filter((t) => /Lost to the Dimming/.test(t)).length);
+      await page.evaluate(() => window.__ui.act({ type: 'AUTO' })); await idle(page);
+      const again = await page.evaluate(() => [...document.querySelectorAll('#toasts .toast')].map((t) => t.textContent).filter((t) => /Lost to the Dimming/.test(t)).length);
+      check('AH-4', 'it is not said again on the next step', again <= toasts2, `${toasts2} then ${again}`);
+    } catch (e) { await shot(page, 'AH4-error'); check('AH-4', 'part AH4 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('AH-4', 'part AH4: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+}
+
 /** fmtNum's digits with a plain space between thousands (the game's thin space: texts compared after \s+ to ' '). */
 const fmtN = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
@@ -7856,6 +8037,7 @@ for (const [W, H] of SIZES) {
   if (PARTS.includes('AE')) await partAE(browser, W, H);
   if (PARTS.includes('AF')) await partAF(browser, W, H);
   if (PARTS.includes('AG')) await partAG(browser, W, H);
+  if (PARTS.includes('AH')) await partAH(browser, W, H);
 }
 await browser.close();
 const bad = results.filter((r) => !r.ok);

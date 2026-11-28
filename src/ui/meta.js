@@ -52,10 +52,12 @@ export function offerState(o) { return o.rank >= o.ranks ? 'owned' : !o.availabl
 
 export function createMeta(ctx) {
   const el = h('div#meta.hidden', { role: 'dialog', 'aria-label': 'Hall of Echoes' });
+  let startOnSkip = false; let spent0 = null; // R3-5 (draft): opened from "Same hero": Skip (or Start the run once something is bought) starts the next run
   let open = false; let lastKey = null; let prev = null; let shownRun = 0; let ticker = null; let tickerT = null; let balT = null; let lastBuy = 0;
 
-  function setOpen(on) {
+  function setOpen(on, opts) {
     open = !!on;
+    startOnSkip = !!(on && opts && opts.start); spent0 = null;
     if (!on) { el.classList.add('hidden'); hideTip(); }
     lastKey = null; prev = null; // the first render after opening counts the last run's Echoes in
   }
@@ -134,9 +136,13 @@ export function createMeta(ctx) {
     const list = h('div.mn-list', lines.length ? lines.map(chip) : h('span.muted', 'Nothing yet. Every unlock you buy shows here, and applies from the first step of the run.'));
     const other = otherClassLines(m, n, D, d);
     win.appendChild(h('div.mnext', h('div.mn-h', h('span.t', 'Your next run'), n ? h('span.dim', `as ${n.className}`) : null), list, other ? h('div.mn-other.muted', other) : null));
-    const back = h('button.btn.primary', 'Choose your hero');
+    const back = h('button.btn' + (startOnSkip ? '' : '.primary'), 'Choose your hero');
     back.addEventListener('click', () => ctx.ui.closeMeta());
-    win.appendChild(h('div.mfoot', h('span.muted', 'Hover an unlock for details. Esc returns to class select.'), back));
+    // R3-5 (draft): from "Same hero" the hall is one stop on the way: Skip starts the next run at once with the same hero
+    if (startOnSkip && spent0 === null) spent0 = m.spent;
+    const go = startOnSkip ? h('button.btn.primary', { type: 'button', dataset: { hallStart: '1' } }, m.spent > spent0 ? 'Start the run' : 'Skip') : null;
+    if (go) go.addEventListener('click', () => { go.disabled = true; ctx.ui.closeMeta(); ctx.act({ type: 'START_RUN' }); });
+    win.appendChild(h('div.mfoot', h('span.muted', startOnSkip ? 'Hover an unlock for details. Skip starts the next run with the same hero.' : 'Hover an unlock for details. Esc returns to class select.'), h('div.row', back, go)));
     clear(el).appendChild(win);
     idleTicker(m);
   }
@@ -324,7 +330,7 @@ export function createMeta(ctx) {
   return {
     el, sync,
     isOpen: () => open,
-    open: () => setOpen(true),
+    open: (opts) => setOpen(true, opts),
     close: () => setOpen(false),
   };
 }
