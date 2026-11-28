@@ -140,7 +140,7 @@ export function moneyEl(copper, opts = {}) {
   if (g) parts.push(coin(g, 'g'));
   if (g || s) parts.push(coin(s, 's'));
   if (!opts.short || !(g || s) || c) parts.push(coin(c, 'c'));
-  return h('span.money', parts);
+  return h('span.money' + (opts.lack ? '.lack' : ''), parts); // R3-6 (draft): lack = the purse does not cover it, marked before the click
 }
 export function moneyText(copper) {
   const { g, s, c } = moneyParts(copper);

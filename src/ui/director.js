@@ -33,6 +33,8 @@ const ref = (r) => (r.side === 'player' ? 'player' : r.side === 'pet' ? 'pet' : 
 
 /** Combat v2.1: an enemy's wind-up stacks (rules 7.12), shown when their own status event plays. */
 const WINDUP_STACK_IDS = new Set(['EMPOWERED', 'STAGGERED']);
+/** The log line of experience gained: "You gain 274 experience (60 rested bonus)." */
+const xpLine = (amount, rested, heat) => `You gain ${fmtNum(amount)} experience${rested ? ` (${fmtNum(rested)} rested bonus)` : ''}${heat ? ` (+${fmtNum(heat)} from the Furnace)` : ''}.`;
 const OWN_WINDOW_XP = new Set(['quest', 'story', 'contract']); // XP shown on its own reward window (D150 section 7)
 // Moments with their own place in the pacing model (rules 3: level-up, fight overhead, boss): outside the round budget.
 const M = { levelUp: 1200, victory: 500, playerDeath: 900, resurrect: 1200, bossPhase: 1400 };
@@ -369,7 +371,13 @@ export class Director {
           }
           // D150 section 7: a quest's, story's or contract's XP floats on its own window (its "+N XP"), not with the fight's:
           // the fight's floats add up to the spoils window's experience
-          case 'xp': if (e.amount > 0) { if (!OWN_WINDOW_XP.has(e.why)) scene.float('player', `+${fmtNum(e.amount)} XP`, { color: '#d0a8ff', size: 17, dy: -30 * scene.u, small: true }); p().xp = Math.min(p().xpToNext, p().xp + e.amount); p().rested = Math.max(0, (p().rested || 0) - (e.rested || 0)); push(); hud.log(`You gain ${fmtNum(e.amount)} experience${e.rested ? ` (${fmtNum(e.rested)} rested bonus)` : ''}${e.heat ? ` (+${fmtNum(e.heat)} from the Furnace)` : ''}.`, 'lg-xp'); } break;
+          case 'xp': if (e.amount > 0) { if (!OWN_WINDOW_XP.has(e.why)) scene.float('player', `+${fmtNum(e.amount)} XP`, { color: '#d0a8ff', size: 17, dy: -30 * scene.u, small: true }); p().xp = Math.min(p().xpToNext, p().xp + e.amount); p().rested = Math.max(0, (p().rested || 0) - (e.rested || 0)); push();
+            // R3-6 (draft; returning s0366, s0205: the loot panel said 274 XP, the log three smaller numbers): the experience of a fight is one
+            // log line, with the fight's total (what the spoils window shows), written when the fight is over; a quest's, story's or
+            // contract's XP is its own line, as it is its own window
+            if (OWN_WINDOW_XP.has(e.why) || e.why === 'bounty') hud.log(xpLine(e.amount, e.rested, e.heat), 'lg-xp');
+            else { const f = this.fightXp || (this.fightXp = { amount: 0, rested: 0, heat: 0 }); f.amount += e.amount; f.rested += e.rested || 0; f.heat += e.heat || 0; }
+          } break;
           case 'levelUp': {
             // Legacy (engine-api.md 15.2): the hero's own xpToNext (e.xpToNext; XP carries over, the next view's XP lands after)
             Object.assign(p(), { level: e.level, maxHp: e.maxHp, hp: e.hp, xp: 0, xpToNext: e.xpToNext != null ? e.xpToNext : (next.player && next.player.level === e.level) ? next.player.xpToNext : p().xpToNext });
@@ -476,6 +484,8 @@ export class Director {
           default: break;
         }
       }
+      // the fight's experience, once, when the fight is no longer on (a kill's XP mid-fight waits for the step that ends it)
+      if (this.fightXp && !(next.combat && !next.combat.over)) { const f = this.fightXp; this.fightXp = null; hud.log(xpLine(f.amount, f.rested, f.heat), 'lg-xp'); }
       // a fight still on (a kill's XP mid-fight): the banner waits for the step that ends it (after the victory); a run's
       // end drops it (no banner over the summary)
       if (heroLv) {

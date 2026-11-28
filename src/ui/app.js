@@ -172,12 +172,25 @@ export class App {
       this.scene.frame(now); this.hud.placeNameplates();
       const hint = this.director.playing && (performance.now() - (this.playStart || 0)) > 700 && !settings.instant;
       this.skipHint.classList.toggle('on', hint);
-      if (hint) { const txt = this.director.inRound ? 'Space or click: skip this hit' : 'Space or click to skip'; if (this.skipHint.textContent !== txt) this.skipHint.textContent = txt; }
+      if (hint) { const txt = this.director.inRound ? 'Space or click: skip this hit' : 'Space or click to skip'; if (this.skipHint.textContent !== txt) this.skipHint.textContent = txt; this.placeSkipHint(); }
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
     globalThis.__ui = this.testApi();
     const boot = document.getElementById('boot'); if (boot) { boot.classList.add('gone'); setTimeout(() => boot.remove(), 700); }
+  }
+
+  /**
+   * Demo blind round 3 R3-6 (draft): the skip line sits just above the control panel (Autoplay, Speed, Pass, Flee), left edges
+   * aligned, so it never covers one of them. Out of a fight (no panel on screen) the stylesheet's own place holds.
+   */
+  placeSkipHint() {
+    const el = this.skipHint; const c = document.querySelector('#actionbar .ctrl');
+    const r = c && c.getBoundingClientRect();
+    if (!r || r.width < 1 || r.height < 1 || !document.body.classList.contains('in-fight')) { if (el.style.top) { el.style.left = ''; el.style.top = ''; el.style.bottom = ''; el.style.transform = ''; } return; }
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 10;
+    el.style.transform = 'none'; el.style.bottom = 'auto';
+    el.style.left = `${Math.round(r.left)}px`; el.style.top = `${Math.round(r.top - el.offsetHeight - 0.6 * rem)}px`;
   }
 
   applyScale() {

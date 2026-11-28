@@ -176,6 +176,16 @@ async function oneRun(n, cls) {
   if (out.outcome === 'demo') {
     check(out.block && out.next && out.hall, `run ${n}: the demo-end screen lacks its block or buttons`);
     check(words <= R.C.DEMO_END_MAX_WORDS, `run ${n}: the demo block has ${words} words (at most ${R.C.DEMO_END_MAX_WORDS})`);
+    // R3-6 (draft; blind round 3 s0361, third report): the demo-end screen's Furnace card is whole at 1366x768: the body does not scroll
+    // (its last line was cut off by it) and the Furnace card ends above the buttons' row
+    if (H <= 800) {
+      const fit = await page.evaluate(() => {
+        const b = document.querySelector('.summary .sbody'); const f = document.querySelector('.summary .heatcard'); const foot = document.querySelector('.summary .sfoot');
+        const last = f ? f.lastElementChild : null; const lr = last ? last.getBoundingClientRect() : null; const fr = foot ? foot.getBoundingClientRect() : null;
+        return { scroll: b ? b.scrollHeight : null, client: b ? b.clientHeight : null, lastBottom: lr ? Math.round(lr.bottom) : null, footTop: fr ? Math.round(fr.top) : null };
+      });
+      check(fit.scroll != null && fit.scroll <= fit.client + 1 && fit.lastBottom != null && fit.lastBottom <= fit.footTop, `run ${n}: the demo-end screen's body scrolls (the Furnace text is cut): ${JSON.stringify(fit)}`);
+    }
     if (!shotEnd) { await page.screenshot({ path: path.join(SHOTS, `demo-end-${W}x${H}.png`) }); shotEnd = true; log(`  demo block: ${out.text.replace(/\n/g, ' | ')}`); }
     // demo blind round 1 D: "Same hero" is on the demo-end screen too; used once, it starts the next run at the start camp
     check(await page.locator('.summary [data-same]').count() === 1, `run ${n}: no Same hero button on the demo-end screen`);

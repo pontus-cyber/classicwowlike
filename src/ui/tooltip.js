@@ -183,7 +183,12 @@ export function itemTip(item, ctx, opts = {}) {
     if (opts.compare !== false && eq && eq.uid !== item.uid) {
       const a = ctx.bridge.itemScore(item); const b = ctx.bridge.itemScore(eq);
       const diff = Math.round((a - b) * 10) / 10;
-      box.appendChild(h('div.tt-compare', U.off ? offLine() : diff > 0 ? h('span.up', `▲ Upgrade (+${diff} score)`) : diff < 0 ? h('span.down', `▼ Weaker than ${eq.name} (${diff} score)`) : h('span', 'As good overall as what you wear')));
+      // R3-6 (draft; returning s0334: "Weaker than Boarhide Quiver" on an item called Boarhide Quiver): two pieces with one name are told
+      // apart by where each is (this one in the bags, the other worn)
+      const same = eq.name === item.name;
+      if (same) { const sub = box.querySelector('.tt-sub'); const bagged = ((ctx.view.player && ctx.view.player.bag) || []).some((x) => x && x.uid === item.uid); if (sub && bagged) sub.textContent += ' · In your bags'; }
+      const other = same ? `the ${eq.name} you wear` : eq.name;
+      box.appendChild(h('div.tt-compare', U.off ? offLine() : diff > 0 ? h('span.up', `▲ Upgrade (+${diff} score)`) : diff < 0 ? h('span.down', `▼ Weaker than ${other} (${diff} score)`) : h('span', 'As good overall as what you wear')));
       // R2-6 (draft): what the number is, said once where it first appears
       if (!U.off && diff !== 0) box.appendChild(h('div.tt-sub.tt-score', 'Score adds up the item\'s stats, weighted for your class. Higher is better.'));
       const deltas = [];

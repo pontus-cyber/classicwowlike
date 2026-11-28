@@ -411,6 +411,8 @@ export const trainerGreyed = (v) => trainerIdle(v) && !Object.values((v.player &
  * it before the click, as a dimmed place and a tooltip line. Only a place the player knows (`know` full) and has not used.
  */
 export const idleTrainer = (n, v) => !!n && n.type === 'trainer' && !n.hub && !n.done && n.know === 'full' && trainerGreyed(v);
+/** R3-6 (draft): a Trainer place already used, with a lesson waiting: it teaches once, so the lesson is taken at the hub's Trainer or at another Trainer place. */
+export const trainerDoneLine = () => 'Used already: a Trainer place teaches once. What waits for you is taught at the hub\'s Trainer or at a Trainer place you have not used.';
 /** The tooltip line of an idle map Trainer: "Nothing to train yet. Next spell at level 4." */
 export const idleTrainerLine = (v) => { const m = trainerMeta(v); return /^Nothing/.test(m) ? m : `Nothing to train yet. ${m}`; };
 
@@ -779,7 +781,7 @@ function buildExpMap(v, ctx, readOnly) {
       sign.addEventListener('click', () => {
         if (n.closed) { const cl = closedRoadLine(ctx.data); ctx.toast(cl || 'Closed for now.', 'info'); return; }
         const take = n.id === mv.pos ? win.querySelector('[data-leave="TAKE_ROAD"]') : null;
-        if (take) take.click(); else ctx.toast(ROAD_FIRST, 'info');
+        if (take) take.click(); else ctx.toast(ROAD_FIRST, 'err');
       });
       sign.style.cursor = 'pointer';
     }
@@ -841,7 +843,7 @@ function buildExpMap(v, ctx, readOnly) {
     if (hp) el.appendChild(tollLabel(h('div.mhrs', tolls(hp.time)), hp));
     if (n.done && n.heat && ctx.data.rules.heat && (ctx.data.rules.heat.gain[n.heat] > 0 || ctx.data.rules.heat.rarityUp[n.heat] > 0)) el.appendChild(h('div.mheat', { dataset: { hs: n.heat } }));
     const look = { type: 'USE_SPYGLASS', nodeId: n.id };
-    if (!readOnly) el.addEventListener('click', () => { leave.armed = null; if (spy.armed) { spy.armed = false; ctx.act(look); } else if (n.barred) { const gl = gateLine(ctx.data, v.tutorial); if (gl) ctx.toast(gl, 'info'); } else if (m) ctx.act(act); else if (!here) ctx.toast(TOO_FAR, 'info'); });
+    if (!readOnly) el.addEventListener('click', () => { leave.armed = null; if (spy.armed) { spy.armed = false; ctx.act(look); } else if (n.barred) { const gl = gateLine(ctx.data, v.tutorial); if (gl) ctx.toast(gl, 'info'); } else if (m) ctx.act(act); else if (!here) ctx.toast(n.hops > 1 ? `${TOO_FAR} (${n.hops} steps away)` : TOO_FAR, 'err'); }); // R3-6 (draft): a refusal takes a toast's place when two notes are up (returning s0295: the click looked dead)
     if (m) ghostOn(el, ctx, act);
     tip(el, () => expNodeTip(n, mv, v, ctx, m, here, readOnly, act), { avoid: '.xpass.on' });
     disc.appendChild(el);
@@ -947,6 +949,29 @@ function scrollCue(el) {
   requestAnimationFrame(upd);
   return el;
 }
+/**
+ * R3-6 (draft; returning s0234: the trainer's list ended mid-row): a list that scrolls is cut to a whole number of rows, so no row is
+ * half shown at rest (the fade and the scrollbar say there is more). Rows snap to the top when scrolled. Presentation only.
+ */
+function snapRows(list) {
+  let busy = false;
+  const fit = () => {
+    if (!list.isConnected || busy) return;
+    busy = true;
+    list.style.maxHeight = ''; list.style.flex = '';
+    if (list.scrollHeight > list.clientHeight + 1) {
+      const L = list.getBoundingClientRect(); const padB = parseFloat(getComputedStyle(list).paddingBottom) || 0; const avail = list.clientHeight;
+      let bottom = 0;
+      for (const k of list.children) { const b = k.getBoundingClientRect().bottom - L.top + list.scrollTop; if (b + padB <= avail + 0.5) bottom = b; else break; }
+      if (bottom > 0) { list.style.flex = '0 0 auto'; list.style.maxHeight = `${Math.floor(bottom + padB)}px`; }
+    }
+    busy = false;
+  };
+  requestAnimationFrame(() => { fit(); requestAnimationFrame(fit); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  window.addEventListener('resize', fit);
+  return list;
+}
 /** The rim path a region's name runs along, centred on angle mid (degrees): RIM_SPAN wide at RIM_R, read upright. */
 const RIM_R = 437; const RIM_SPAN = 70;
 function rimArc(mid) {
@@ -966,12 +991,52 @@ function declutterRegionNames(disc) {
     let len = 0; try { len = t.getComputedTextLength(); } catch { len = 0; }
     return { t, mid: Number(t.dataset.mid), half: (len / 2 / RIM_R) * (180 / Math.PI) };
   }).filter((x) => Number.isFinite(x.mid) && x.half > 0);
-  if (labs.length < 2) return;
-  const mids = spreadAngles(labs.map((x) => ({ mid: x.mid, half: x.half })), RIM_GAP_DEG);
+  if (!labs.length) return;
+  const mids = labs.length < 2 ? labs.map((x) => x.mid) : spreadAngles(labs.map((x) => ({ mid: x.mid, half: x.half })), RIM_GAP_DEG);
+  avoidNodes(svg, labs, mids);
   labs.forEach((x, i) => {
     const path = svg.querySelector(`#xr-arc-${x.t.dataset.region}`);
     if (path) path.setAttribute('d', rimArc(mids[i]));
     x.t.dataset.at = mids[i].toFixed(2);
+  });
+}
+/**
+ * Demo blind round 3 R3-6 (draft; s0394: a region's name ran behind a rim node): the names are drawn in the map's svg, under the
+ * nodes and the Roads' signs, so a name that touches one is moved along the rim, as little as it can be, to a stretch of rim
+ * that is free (and clear of the other names). Each name is sampled along its arc (three radii across its height); a sample
+ * inside a node's ring or a sign (a little padded) is a hit. With no free stretch the name keeps the one with the fewest hits.
+ * Changes `mids` (degrees) in place. Presentation only.
+ */
+function avoidNodes(svg, labs, mids) {
+  const disc = svg.parentElement; if (!disc) return;
+  const S = svg.getBoundingClientRect(); if (!S.width) return;
+  const k = S.width / 1000;
+  const pad = 3;
+  const blocks = [...disc.querySelectorAll(':scope > .mnode .ring, :scope > .xroad')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
+  if (!blocks.length) return;
+  const hits = (mid, half) => {
+    let n = 0;
+    const a0 = mid - half; const steps = Math.max(2, Math.ceil((2 * half) / 2));
+    for (let i = 0; i <= steps; i++) for (const dr of [-9, 0, 9]) {
+      const [x, y] = polar(RIM_R + dr, a0 + (2 * half * i) / steps);
+      const px = S.left + x * k; const py = S.top + y * k;
+      if (blocks.some((b) => px > b.left - pad && px < b.right + pad && py > b.top - pad && py < b.bottom + pad)) n++;
+    }
+    return n;
+  };
+  const circ = (a, b) => { const d = Math.abs((((a - b) % 360) + 540) % 360 - 180); return d; };
+  const clear = (i, m) => labs.every((o, j) => j === i || circ(m, mids[j]) >= labs[i].half + o.half + RIM_GAP_DEG - 1e-6);
+  labs.forEach((x, i) => {
+    const base = mids[i];
+    if (!hits(base, x.half)) return;
+    let best = base; let bestK = hits(base, x.half);
+    for (let d = 3; d <= 60 && bestK > 0; d += 3) for (const sg of [1, -1]) {
+      const m = (((base + sg * d) % 360) + 360) % 360;
+      if (!clear(i, m)) continue;
+      const h = hits(m, x.half);
+      if (h < bestK) { best = m; bestK = h; if (!bestK) break; }
+    }
+    mids[i] = best;
   });
 }
 /**
@@ -1052,6 +1117,10 @@ function declutterLabels(disc) {
   const D = disc.getBoundingClientRect(); const k = D.width / (disc.offsetWidth || D.width || 1) || 1;
   const box = (r) => ({ l: (r.left - D.left) / k, t: (r.top - D.top) / k, r: (r.right - D.left) / k, b: (r.bottom - D.top) / k });
   const ring = new Map(nodes.map((n) => [n, box((n.querySelector('.ring') || n).getBoundingClientRect())]));
+  // demo blind round 3 R3-6 (draft; s0394: a "2 foes" tag under the hub's flag, another under a neighbour's ring): a node's enemy
+  // count tries its own place (below, to the right), then the other sides, and keeps off every other node's ring, the flag and the
+  // tags already placed. Placed first, so the clocks and toll labels below keep off it.
+  declutterFoes(disc, nodes, ring, box);
   // newcomer check 2026-11-15: the Dimming's clocks stay pinned to their nodes; the other labels keep off them
   const fixed = nodes.flatMap((n) => [...n.querySelectorAll(':scope > .xfoes, :scope > .xsite, :scope > .xclock')].map((x) => ({ n, b: box(x.getBoundingClientRect()) })));
   for (const sg of disc.querySelectorAll(':scope > .xroad')) fixed.push({ n: null, b: box(sg.getBoundingClientRect()) }); // blind round 2: not over a Road's sign
@@ -1119,6 +1188,34 @@ function declutterLabels(disc) {
   // plain nodes, the player's own urgent clock over all, so no label hides under a neighbour's ring
   for (const n of nodes) n.style.zIndex = n.classList.contains('here') ? '' : n.querySelector(':scope > .mhrs, :scope > .xclock') ? '3' : '';
 }
+function declutterFoes(disc, nodes, ring, box) {
+  const tags = [];
+  for (const n of nodes) for (const el of n.querySelectorAll(':scope > .xfoes')) { el.style.translate = ''; if (el.getClientRects().length > 0) tags.push({ el, n }); }
+  if (!tags.length) return;
+  const flags = [...disc.querySelectorAll(':scope > .mnode .flagm')].map((f) => box(f.getBoundingClientRect()));
+  const signs = [...disc.querySelectorAll(':scope > .xroad')].map((f) => box(f.getBoundingClientRect()));
+  const area = (a, b) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
+  const placed = [];
+  for (const { el, n } of tags) {
+    const nat = box(el.getBoundingClientRect()); const w = nat.r - nat.l; const ht = nat.b - nat.t;
+    const R = ring.get(n); const cx = (R.l + R.r) / 2; const cy = (R.t + R.b) / 2; const g = 2;
+    const at = (x, y) => ({ l: x, t: y, r: x + w, b: y + ht });
+    const cand = [nat, at(cx - w + 6, R.b + g), at(cx - w / 2, R.b + g), at(R.r + g, cy - ht / 2), at(R.l - g - w, cy - ht / 2),
+      at(R.r + g, R.t - ht), at(R.l - g - w, R.t - ht), at(cx - w / 2, R.t - g - ht), at(R.r + g, R.b), at(R.l - g - w, R.b), at(nat.l, nat.b + g)];
+    const cost = (c) => {
+      let k = 0;
+      for (const [m, b] of ring) k += (m === n ? 2 : 8) * area(c, b);
+      for (const f of flags) k += 12 * area(c, f);
+      for (const sg of signs) k += 8 * area(c, sg);
+      for (const p of placed) k += 50 * area(c, p);
+      return k;
+    };
+    let best = cand[0]; let bestK = cost(best);
+    for (const c of cand.slice(1)) { if (bestK <= 0) break; const k = cost(c); if (k < bestK - 0.5) { best = c; bestK = k; } }
+    if (best !== nat) el.style.translate = `${(best.l - nat.l).toFixed(1)}px ${(best.t - nat.t).toFixed(1)}px`;
+    placed.push(best);
+  }
+}
 /** The tooltip of a node of the fog map: only what mapView gives of it. */
 function expNodeTip(n, mv, v, ctx, m, here, readOnly, act) {
   const z = v.zone; const p = v.player;
@@ -1158,7 +1255,11 @@ function expNodeTip(n, mv, v, ctx, m, here, readOnly, act) {
     const hd = !n.done && !n.lost && !n.dimmed && ctx.bridge.hardFight ? ctx.bridge.hardFight(n.id) : undefined; // danger cue (draft)
     if (hd && hd.hard) box.appendChild(h('div.tt-warn.danger.tt-hard', hardLine(hd)));
     if (idleTrainer(n, v) && !n.lost) box.appendChild(h('div.tt-warn.tt-idle', idleTrainerLine(v)));
-    if (n.done && !n.lost) box.appendChild(h('div.tt-hint', 'Done'));
+    // R3-6 (draft; returning s0300: a visited Trainer place said "Done" while the level-up said to learn a spell at a trainer): a Trainer
+    // place teaches once; with a lesson waiting, the tooltip says where it is taught now
+    const waiting = n.type === 'trainer' && n.done && !n.lost && v.trainer && v.trainer.useful;
+    if (waiting) box.appendChild(h('div.tt-warn.tt-waiting', trainerDoneLine()));
+    if (n.done && !n.lost) box.appendChild(h('div.tt-hint', waiting ? 'Used' : 'Done'));
   }
   if (n.road) { const i = (mv.roads || []).indexOf(n.id); const rn = mv.roadNames && mv.roadNames[i] ? mv.roadNames[i] : 'A Road'; box.appendChild(atDemoExit(v, ctx) ? h('div.tt-line.demo-leave', `${rn}. ${demoLeaveLine(ctx, v)}`) : h('div.tt-line', `${rn}: leads to ${roadTo(v, ctx)}`)); }
   if (n.road && n.closed) box.appendChild(h('div.tt-warn.rclosed', closedRoadLine(ctx.data) || 'Closed for now.')); // D143
@@ -1538,14 +1639,14 @@ function buildVendor(v, ctx) {
   // draft): an upgrade is put on as it is bought ("Buy and equip": BUY, then EQUIP of the same item; the worn piece goes to
   // the bags, where it can be sold), and an upgrade already in the bags has Equip beside Sell
   const equipAfter = (uid) => ctx.act(() => { const b = ctx.bridge.view.player; return b && b.bag.some((x) => x && x.uid === uid) ? { type: 'EQUIP', uid } : null; });
-  const stock = scrollCue(h('div.list', rowsOf.map(([it, i]) => {
+  const stock = snapRows(scrollCue(h('div.list', rowsOf.map(([it, i]) => {
     const up = !it.sold && it.kind === 'gear' && ctx.bridge.upgrade(it).up;
     const r = h('div.trow' + (it.sold ? '.locked' : ''), { dataset: { i: String(i) } }, h('img', { src: itemIcon(it), alt: '' }), h('div', h('div.nm.r-' + it.rarity, it.name), h('div.meta', it.kind === 'gear' ? `${cap(it.slot)} · item level ${lv(it.ilvl)}` : 'Consumable', up ? h('span.good', ' · ▲ upgrade') : null)),
-      h('div.right', it.sold ? h('span.muted', 'Sold') : moneyEl(it.price), it.sold ? null : h('button.btn.small' + (p.gold < it.price ? '.disabled' : '') + (up ? '.eqnow' : ''), up ? 'Buy and equip' : 'Buy')));
+      h('div.right', it.sold ? h('span.muted', 'Sold') : moneyEl(it.price, { lack: p.gold < it.price }), it.sold ? null : h('button.btn.small' + (p.gold < it.price ? '.disabled' : '') + (up ? '.eqnow' : ''), up ? 'Buy and equip' : 'Buy')));
     if (!it.sold) r.querySelector('button').addEventListener('click', () => { ctx.act({ type: 'BUY', i }); if (up) equipAfter(it.uid); });
     tip(r, () => itemTip(it, ctx, { price: it.price, hint: up ? 'Buy and equip: bought and put on; what you wear now goes to your bags' : undefined }));
     return r;
-  })));
+  }))));
   const bag = h('div.list', p.bag.filter(Boolean).map((it) => {
     const up = it.kind === 'gear' && ctx.bridge.upgrade(it).up;
     const eq = up ? h('button.btn.small.eqnow', 'Equip') : null;
@@ -1565,11 +1666,11 @@ function buildVendor(v, ctx) {
 
 function buildTrainer(v, ctx) {
   const p = v.player; const list = v.legal.trainer || [];
-  const rows = h('div.list', list.map((e) => {
+  const rows = snapRows(scrollCue(h('div.list', list.map((e) => {
     const sp = ctx.data.spells[e.id];
     let right;
     const afford = e.affordable !== undefined ? e.affordable : p.gold >= e.cost;
-    const price = e.cost != null ? moneyEl(e.cost) : h('span.bad', 'Need more gold');
+    const price = e.cost != null ? moneyEl(e.cost, { lack: !afford }) : h('span.bad', 'Need more gold');
     if (e.state === 'learnable') right = h('div.right', price, btnSmall('Learn', afford, () => ctx.act({ type: 'LEARN', spellId: e.id })));
     else if (e.state === 'trainable') right = h('div.right', price, btnSmall(`Train to rank ${(e.rank || 1) + 1}`, afford, () => ctx.act({ type: 'TRAIN', spellId: e.id })));
     else if (e.state === 'current') right = h('div.right', h('span.good', `Rank ${e.rank}`));
@@ -1579,7 +1680,7 @@ function buildTrainer(v, ctx) {
     const r = h('div.trow' + (e.state === 'locked' ? '.locked' : ''), h('img', { src: spellIcon(e.id, sp), alt: '' }), h('div', h('div.nm', sp.name), h('div.meta', known ? sp.text : `Level ${lvLearn(e.lvl)} · ${sp.text}`)), right);
     tip(r, () => spellTip(e.id, ctx), { avoid: '.svc .list .trow .right' }); // blind round 2 (tactician s0210): no row's price or Learn covered
     return r;
-  }));
+  }))));
   // D150 item 21: Train all also learns the new spells the gold covers; shown while the engine allows it (the mock: a rank)
   const trainAll = v.legal.trainAll != null ? v.legal.trainAll : list.some((e) => e.state === 'trainable');
   const spent = Object.values(p.talents || {}).reduce((a, b) => a + b, 0);

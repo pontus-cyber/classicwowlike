@@ -2151,7 +2151,8 @@ export function upgradeInfo(it, eq, primary, score) {
   const off = !!primary && !(st[primary] > 0) && MAIN_STATS.some((k) => k !== primary && st[k] > 0);
   const worn = !!eq && eq.uid === it.uid;
   const diff = score(it) - score(eq);
-  return { up: !worn && !off && (diff > 0 || !eq), diff, empty: !eq, off };
+  // R3-6 (draft; returning s0207: "Upgrade (+0 score)"): the score is shown to one decimal, so a gain that shows as +0 is no upgrade
+  return { up: !worn && !off && (Math.round(diff * 10) / 10 > 0 || !eq), diff, empty: !eq, off };
 }
 /** The main stats a class can have (C.CLASS primary, as the view names them). */
 const MAIN_STATS = ['agi', 'int'];

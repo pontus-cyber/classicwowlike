@@ -279,6 +279,8 @@ const LINE_ALSO = { 'G8.withEngage': ANCHOR.G8 };
 // ------------------------------------------------------------------ the 37 hints (spec 3.2): trigger, anchor, moment, done
 // ctx: 'fight' (gone when the fight ends or two rounds on), 'map' (gone at the next map step), else 'screen' (gone when
 // `when` no longer holds). Each `when` reads the view, the step's events (ev) and the UI.
+/** R3-6 (draft): the hall's H37 line teaches what Legacy points are for; it is not shown once an unlock has been bought (blind round 3: it came back after two purchases). */
+const hallLearned = (v) => !!(v && v.meta && v.meta.spent > 0);
 const inFight = (v) => !!(v.combat && !v.combat.over && !v.loot);
 /** The guided run is on (the engine's tutorial view: on, not skipped, not over). */
 const guidedNow = (v) => !!(v && v.tutorial && v.tutorial.on && !v.tutorial.skipped && !v.tutorial.ended);
@@ -357,7 +359,7 @@ const HINTS = {
   H34: { ctx: 'fight', when: (c) => inFight(c.v) && status(c.v.player, 'STEALTH'), anchor: () => q('#player-frame .statuses') || q('#player-frame') },
   H35: { ctx: 'screen', when: (c) => c.v.phase === 'CAMP' && !c.v.node && !c.v.combat, anchor: () => q('#screens .title') },
   H36: { ctx: 'fight', when: (c) => inFight(c.v) && !!c.v.combat.isBoss, anchor: () => q('#boss-frame') },
-  H37: { ctx: 'screen', when: (c) => c.ui.metaOpen && c.v.phase === 'CREATE' && !c.nudgeHall, anchor: () => q('#meta .mbal') },
+  H37: { ctx: 'screen', when: (c) => c.ui.metaOpen && c.v.phase === 'CREATE' && !c.nudgeHall && !hallLearned(c.v), anchor: () => q('#meta .mbal') },
   // newcomer check 2026-11-15 (draft): U01 once the Roads are open (the guided run's G12.road line carries the same numbers,
   // and its showing counts for U01), at the nearest Road's sign; U02 the first time a toll label turns red, at that node,
   // with its "Pass through" button shown beside it (the second marker), so X takes it
@@ -531,6 +533,13 @@ export function createOnboarding(root, ctx) {
     // the one place: bottom centre, its bottom edge BOTTOM_REM over the window's bottom (over the bar's control row)
     let x = (W - w) / 2; let y = H - BOTTOM_REM * rem - hh;
     if (cur.kind === 'nudge' && ar) { x = Math.min(Math.max(ar.left + ar.width / 2 - w / 2, gap), W - w - gap); y = ar.bottom + gap; if (y + hh > H - gap) y = ar.top - hh - gap; }
+    // demo blind round 3 R3-6 (draft): over the Legacy hall the line sits in the hall's own footer strip (its middle is empty), not at
+    // the bottom centre, where it covered an entry's Buy button; the footer's text and button stay clear
+    const foot = cur.kind === 'hint' && cur.id === 'H37' ? visible(document.querySelector('#meta .mfoot') || document.createElement('i')) : null;
+    if (foot) {
+      y = foot.top + (foot.height - hh) / 2;
+      for (const k of document.querySelectorAll('#meta .mfoot > *')) { const kr = visible(k); if (kr) rects.push(kr); }
+    }
     // sideways first, at the same height (a line sits beside what it must not cover), then up
     if (fightNow && hits(x, y)) {
       const xs = [...new Set(rects.flatMap((k) => [k.left - gap - w, k.right + gap]).map(Math.round))].filter((c) => c >= gap && c + w <= W - gap).sort((p, q) => Math.abs(p - x) - Math.abs(q - x));
@@ -546,7 +555,7 @@ export function createOnboarding(root, ctx) {
     // blind panel 2026-11-13 (item 6): the scene's headlines over an enemy keep clear of the line (scene.js headline)
     if (ctx.scene) ctx.scene.keepOut = [{ left: b.left, top: b.top, right: b.right, bottom: b.bottom }];
     arrow.className = 'co-arrow';
-    if (!ar) { arrow.classList.add('none'); return; }
+    if (!ar || foot) { arrow.classList.add('none'); return; }
     const cx = ar.left + ar.width / 2; const cy = ar.top + ar.height / 2;
     if (cy < b.top || cy > b.bottom) {
       arrow.classList.add(cy < b.top ? 'up' : 'down');
@@ -737,7 +746,7 @@ export function createOnboarding(root, ctx) {
       }
     } else if (nudgeHall && v.phase === 'CREATE' && !ctx.ui.metaOpen) closeNudge();
     // the Hall (H37) opens without an engine step
-    if (!cur && !hints.off && T && ctx.ui.metaOpen && v.phase === 'CREATE' && !nudgeHall && !hints.seen('H37')) show({ id: 'H37', key: 'H37', kind: 'hint', anchorFn: HINTS.H37.anchor, moment: momentOf(HINTS.H37, v) });
+    if (!cur && !hints.off && T && ctx.ui.metaOpen && v.phase === 'CREATE' && !nudgeHall && !hints.seen('H37') && !hallLearned(v)) show({ id: 'H37', key: 'H37', kind: 'hint', anchorFn: HINTS.H37.anchor, moment: momentOf(HINTS.H37, v) });
     if (cur && cur.kind === 'hint' && cur.id === 'H37' && !(ctx.ui.metaOpen && v.phase === 'CREATE')) hide(false);
     if (cur && cur.kind === 'hint' && HINTS[cur.id].ctx === 'screen' && HINTS[cur.id] !== HINTS.H37 && !safe(() => HINTS[cur.id].when(ctxOf(v, [], null)))) hide(false);
     if (cur && hints.off && cur.kind !== 'nudge') hide(false);
