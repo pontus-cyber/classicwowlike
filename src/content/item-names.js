@@ -3,6 +3,8 @@
 // shields for an Agility item, caster offhands (orbs, tomes) for an Intellect item, quivers for a Hunter's Agility item.
 // Legacy bugs 2026-11-19 (draft; blind returning player s0122, s0206: a Rogue offered a "Yew Shortbow" and shields):
 // `weapon.rogue` (the band's blades, no bows) and `offhand.rogue` (parrying blades) for a Rogue's Agility items.
+// Demo blind round 3 R3-6 (draft; returning s0343, s0289: a Hunter shot a bow and was offered knives and a cutlass as weapon upgrades): `weapon.hunter`, the band's
+// bows (every name has a bow word), names a Hunter's Agility weapons in Legacy runs and the demo only (the recorded full-game runs keep their names).
 // The first name of each list is the band's old one; the other 36 are new (generic object names in each zone's words).
 // content-2026-11-20 (blind Legacy v2 s0293, draft): base names that open with a describing word ("Lucky Barleycorn",
 // "Muddy Boots", "Pale Vigil Ring") read badly behind a prefix ("Fierce Lucky Barleycorn"), so they now open with a noun
@@ -64,6 +66,11 @@ export const ITEM_NAMES = [
     "Harvest Knife",
     "Skinning Blade",
     "Hedge Dagger"
+   ],
+   "hunter": [
+    "Yew Shortbow",
+    "Ashwood Hunting Bow",
+    "Hedgerow Bow"
    ]
   },
   "offhand": {
@@ -145,6 +152,11 @@ export const ITEM_NAMES = [
     "Gutting Hook",
     "Fen Cutlass",
     "Reedcutter's Knife"
+   ],
+   "hunter": [
+    "Reedwood Longbow",
+    "Eelbone Bow",
+    "Stiltwood Bow"
    ]
   },
   "offhand": {
@@ -226,6 +238,11 @@ export const ITEM_NAMES = [
     "Reiver's Dirk",
     "Hillman's Knife",
     "Cairn Knife"
+   ],
+   "hunter": [
+    "Highland Recurve",
+    "Hillman's Longbow",
+    "Heath-Stag Recurve"
    ]
   },
   "offhand": {
@@ -307,6 +324,11 @@ export const ITEM_NAMES = [
     "Scimitar of Dust",
     "Khopesh of Sand",
     "Viper-Tooth Dagger"
+   ],
+   "hunter": [
+    "Dunewood Bow",
+    "Sandcane Recurve",
+    "Jackalhorn Bow"
    ]
   },
   "offhand": {
@@ -388,6 +410,11 @@ export const ITEM_NAMES = [
     "Wraith Stiletto",
     "Grave Cleaver",
     "Lychgate Knife"
+   ],
+   "hunter": [
+    "Hunter's Whitebow",
+    "Mourner's Yew Bow",
+    "Lychgate Recurve"
    ]
   },
   "offhand": {
@@ -469,6 +496,11 @@ export const ITEM_NAMES = [
     "Obsidian Stiletto",
     "Cinder Hatchet",
     "Slagglass Dirk"
+   ],
+   "hunter": [
+    "Drakebone Bow",
+    "Cinderwood Recurve",
+    "Emberhorn Bow"
    ]
   },
   "offhand": {

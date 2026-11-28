@@ -141,6 +141,21 @@ export const ROLE_INFO = {
 export const CONTROL_WORD = { STUN: 'stunned', FROZEN: 'frozen', HEXED: 'hexed', SAPPED: 'sapped', TRAP: 'trapped', INTERRUPT: 'interrupted' };
 
 /**
+ * Demo blind round 3 R3-6 (draft; both testers: "Mend -> Strike (no wounded ally)", "Frenzy stopped (frozen)" read as debug output): the
+ * combat log's two enemy lines as sentences. An enemy that cannot play the move it planned plays its basic attack; a move stopped by a
+ * control effect is stopped (D150's word).
+ */
+const REPLACE_WHY = { 'on cooldown': 'is not ready', silenced: 'is silenced', 'no wounded ally': 'has no wounded ally', 'no ally to shield': 'has no ally to shield', 'not wounded': 'is not hurt', 'already shielded': 'is already shielded', 'help already called': 'has already called for help', 'no help nearby': 'has no help to call' };
+export function replaceLine(who, from, to, reason) {
+  const why = REPLACE_WHY[reason];
+  return why ? `${who} ${why}, so it uses ${to} instead of ${from}.` : `${who} cannot use ${from} now, so it uses ${to}.`;
+}
+export function stoppedLine(who, move, by, offBalance) {
+  const w = CONTROL_WORD[by];
+  return `${who} is ${w || 'controlled'}: its ${move} is stopped.${offBalance ? ' It is off balance!' : ''}`;
+}
+
+/**
  * One-line effect of an engage option (rules 7.10, combat-v2.md 6.2) from its engine entry o (data.v2.options[id]: mult,
  * cp, turns, spells, crit, markRounds, stun, dr) and the numbers in n (data.v2.num). No number is written here.
  */

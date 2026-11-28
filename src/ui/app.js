@@ -428,7 +428,7 @@ export class App {
    * take over (draft wording).
    */
   noteAutoStop(prev, next, events, action) {
-    if (next.phase === 'PREP' || next.phase === 'CREATE') this.dimAutoSaid = false; // a new run: say it again once
+    if (next.phase === 'PREP' || next.phase === 'CREATE') { this.dimAutoSaid = false; this.ctx.ui.junkSaidAt = null; } // a new run: say it again once
     this.noteBellFight(prev, next, action);
     if (!next.autoplay) return;
     const t = (x) => events.some((e) => e.t === x);

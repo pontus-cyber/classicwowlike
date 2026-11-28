@@ -509,10 +509,11 @@ describe('golden: the switch off plays every Legacy run as on 708841f; level-60 
   // Heat state 2026-11-20 (engine-2026-11-20b): every hash here is of the text with the tolls by heat state masked to their total
   // (helpers.mjs tollsMasked), re-recorded on 57923eb with the engine before the change; the change hashes the same.
   // content-2026-11-20: re-recorded for the content-2026-11-20 item names (draft words); with every name masked, 108 runs over three gate arms hash as before (scratch check, docs/handoffs/content-2026-11-20.md section 4); WANT60 too.
+  // R3-6 (draft; ui-2026-11-29b): the Hunter's Legacy weapon names are bows now; the two hunter:9:43 hashes re-recorded (same step counts; only a name differs, as for content-2026-11-20).
   const RUNS = [['rogue', 1, 41, 'first'], ['mage', 3, 42, 'later'], ['hunter', 9, 43, 'later'], ['rogue', 20, 44, 'later'], ['mage', 25, 45, 'later']];
   const WANT = {
-    legacy: ['336f40b6e0671f69:657', '1c8a8f1861fa0de7:643', 'f7293b7fc6c31703:546', '3824fc0c4ee820bb:280', '1bf64ca79cb58599:335'],
-    'legacy+oruvathLegacy': ['ffd21f2bba28150e:644', 'f66ca1ed8b4526ca:624', '5b18da9a3d83df61:560', '3824fc0c4ee820bb:280', '71c3adb24a66ef9e:335'],
+    legacy: ['336f40b6e0671f69:657', '1c8a8f1861fa0de7:643', 'f6492d326da4e963:546', '3824fc0c4ee820bb:280', '1bf64ca79cb58599:335'],
+    'legacy+oruvathLegacy': ['ffd21f2bba28150e:644', 'f66ca1ed8b4526ca:624', '856f55f8d57fc450:560', '3824fc0c4ee820bb:280', '71c3adb24a66ef9e:335'],
   };
 
   // D162 (autoplay's Legacy quest gate, AUTO_QUEST_LEVEL_SLACK) changes Legacy autoplay on purpose, so these hashes are

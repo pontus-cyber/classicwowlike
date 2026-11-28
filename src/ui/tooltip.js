@@ -150,6 +150,21 @@ export function show(build, x, y, keepHover = false) {
 }
 export function hide() { current = null; hover = null; spot = -1; parked = null; if (el) el.classList.remove('on'); }
 
+// ------------------------------------------------------------------ once per screen
+// R3-6 (draft; blind demo round 3, newcomer and returning: the same sentence on every item, every quest, every dark node):
+// a sentence that explains a thing in general is said by the first tip that wants it on a screen. `told(ctx, key, owner)`
+// is true for that first owner (and for the same owner when its tip is built again) and false for the others. A screen is
+// the phase, the zone, the node and an open loot window; it changes when one of them does.
+const toldOn = new Map();
+let toldScreen = '';
+export function told(ctx, key, owner) {
+  const v = ctx && ctx.view ? ctx.view : {};
+  const screen = [v.phase, v.zone && (v.zone.index ?? v.zone.idx ?? v.zone.name), v.node && v.node.id, v.loot ? 'loot' : ''].join('|');
+  if (screen !== toldScreen) { toldScreen = screen; toldOn.clear(); }
+  if (!toldOn.has(key)) toldOn.set(key, owner);
+  return toldOn.get(key) === owner;
+}
+
 // ------------------------------------------------------------------ builders
 const STAT_NAMES = { sta: 'Stamina', agi: 'Agility', int: 'Intellect', spi: 'Spirit', power: 'Power', crit: 'Critical strike', armor: 'Armor', wd: 'Weapon damage' };
 const SLOT_NAMES = { head: 'Head', neck: 'Neck', chest: 'Chest', hands: 'Hands', legs: 'Legs', feet: 'Feet', ring: 'Ring', trinket: 'Trinket', weapon: 'Weapon', offhand: 'Off-hand' };
@@ -190,7 +205,7 @@ export function itemTip(item, ctx, opts = {}) {
       const other = same ? `the ${eq.name} you wear` : eq.name;
       box.appendChild(h('div.tt-compare', U.off ? offLine() : diff > 0 ? h('span.up', `▲ Upgrade (+${diff} score)`) : diff < 0 ? h('span.down', `▼ Weaker than ${other} (${diff} score)`) : h('span', 'As good overall as what you wear')));
       // R2-6 (draft): what the number is, said once where it first appears
-      if (!U.off && diff !== 0) box.appendChild(h('div.tt-sub.tt-score', 'Score adds up the item\'s stats, weighted for your class. Higher is better.'));
+      if (!U.off && diff !== 0 && told(ctx, 'score', item.uid)) box.appendChild(h('div.tt-sub.tt-score', 'Score adds up the item\'s stats, weighted for your class. Higher is better.'));
       const deltas = [];
       for (const k of ['wd', 'armor', 'sta', 'agi', 'int', 'spi', 'power', 'crit']) {
         const dv = (item.stats[k] || 0) - (eq.stats[k] || 0);

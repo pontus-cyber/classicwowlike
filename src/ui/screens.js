@@ -24,7 +24,7 @@
 import { h, add, clear, fmtNum, moneyEl, moneyText, clamp, lv, lvLearn, legacyShown, econShown } from './util.js'; // lv, lvLearn: Legacy's hero scale (identity off)
 import { spellIcon, itemIcon, nodeIcon, icon, consumableIcon, roleIcon, deathblowIcon } from './art-icons.js';
 import { drawPortrait, HERO_LOOKS, PET_LOOKS } from './art-actors.js';
-import { tip, itemTip, spellTip, hide as hideTip, STAT_NAMES } from './tooltip.js';
+import { tip, itemTip, spellTip, hide as hideTip, STAT_NAMES, told } from './tooltip.js';
 import { conColor, heroPortrait, travelState } from './hud.js';
 import { numWord, plural, contractDoneLine, pct1, ROLE_INFO, humanize, tolls, HEAT_WORDS, trainerWaitingShort, econLine, BAGS_FULL, reachCount, junkRowText } from './ui-text.js';
 import { EXIT_WORDS, bellLabel, bellLine, bellCharges, roadLine, roadSignWord, leaveFightLine, bellFightInfo, BELL_FIGHT_PAUSE, hardLine } from './ui-text.js';
@@ -102,6 +102,12 @@ export const nodeLevel = (n) => (n.type === 'elite' && n.level ? n.level : n.cl)
  * (the casual read "one level higher" for a level 17 elite at level 10); a Grind says the waves this map gives
  * (mapView `waves`, one on the expedition map), not the classic map's 1 to GRIND_MAX_WAVES of GRIND_WAVE_SIZE.
  */
+/** R3-6 (draft): "at the vendor's price" is said on the first loot window of a run (and again when that one is redrawn). */
+function junkPriceSaid(ctx, v) {
+  const key = `${v.zone ? v.zone.idx : ''}|${v.node ? v.node.id : ''}`;
+  if (ctx.ui.junkSaidAt == null) ctx.ui.junkSaidAt = key;
+  return ctx.ui.junkSaidAt === key;
+}
 export function expNodeDesc(n, p, rules) {
   if (n.type === 'elite' && n.level && p) {
     const gap = lv(n.level) - lv(p.level); // Legacy: the gap on the hero scale, as both levels show
@@ -637,10 +643,11 @@ function buildExpMap(v, ctx, readOnly) {
     // button's number), that a Road needs none, and a Dimming fight that comes first, before the click
     const bell = a.type === 'RING_BELL';
     tip(b, () => {
+      if (leave.armed === a.type) return null; // R3-6 (draft): the open question says all of it (tolls, fight, charges); no second copy beside it
       const p = heatOf(ctx.view, a); const where = bell ? bellLine(ek, roadTo(v, ctx)) : roadLine(ek, roadTo(v, ctx));
       const fl = bell ? leaveFightLine(p, !!(meNode && meNode.dimmed)) : '';
       return h('div', h('div.tt-name', bell ? EXIT_WORDS.bellTitle : EXIT_WORDS.roadTitle),
-        demoExit ? h('div.tt-line.demo-leave', demoLeaveLine(ctx, v)) : null, where ? h('div.tt-line.lw-where', where) : null,
+        demoExit && told(ctx, 'demoLeave', a.type) ? h('div.tt-line.demo-leave', demoLeaveLine(ctx, v)) : null, where ? h('div.tt-line.lw-where', where) : null,
         bell && demoBell ? null : h('div.tt-sub.lw-charges', bell ? bellCharges(mv.bell.charges) : EXIT_WORDS.roadFree), // demo.md 1.2a: the zone 2 Bell's label has no number to explain
         fl ? h('div.tt-warn.lw-fight', fl) : null,
         expiring.length ? h('div.tt-warn', `${expiryText(expiring, ctx.data.content)}. No reward.`) : null, previewBlock(p, ctx),
@@ -1251,7 +1258,8 @@ function expNodeTip(n, mv, v, ctx, m, here, readOnly, act) {
       box.appendChild(h('div.tt-foes', h('span.k', `${n.type === 'grind' && n.waves > 1 ? 'Wave 1' : n.type === 'treasure' ? 'Guard' : 'Foes'}: ${enemies(n.archetypes.length)}`), archChips(n.archetypes)));
       if (n.calls) box.appendChild(h('div.tt-line.tt-calls', callsText(n.calls)));
     } else if (n.type === 'treasure' && n.guarded === false) box.appendChild(h('div.tt-line', 'Unguarded'));
-    if (n.type && !n.lost) box.appendChild(h('div.tt-line.desc', expNodeDesc(n, p, ctx.data.rules)));
+    // R3-6 (draft): a quest's general text is said by the first quest tip of a screen; the next say their own title only
+    if (n.type && !n.lost && (n.type !== 'quest' || told(ctx, 'questDesc', n.id))) box.appendChild(h('div.tt-line.desc', expNodeDesc(n, p, ctx.data.rules)));
     const hd = !n.done && !n.lost && !n.dimmed && ctx.bridge.hardFight ? ctx.bridge.hardFight(n.id) : undefined; // danger cue (draft)
     if (hd && hd.hard) box.appendChild(h('div.tt-warn.danger.tt-hard', hardLine(hd)));
     if (idleTrainer(n, v) && !n.lost) box.appendChild(h('div.tt-warn.tt-idle', idleTrainerLine(v)));
@@ -1261,10 +1269,11 @@ function expNodeTip(n, mv, v, ctx, m, here, readOnly, act) {
     if (waiting) box.appendChild(h('div.tt-warn.tt-waiting', trainerDoneLine()));
     if (n.done && !n.lost) box.appendChild(h('div.tt-hint', waiting ? 'Used' : 'Done'));
   }
-  if (n.road) { const i = (mv.roads || []).indexOf(n.id); const rn = mv.roadNames && mv.roadNames[i] ? mv.roadNames[i] : 'A Road'; box.appendChild(atDemoExit(v, ctx) ? h('div.tt-line.demo-leave', `${rn}. ${demoLeaveLine(ctx, v)}`) : h('div.tt-line', `${rn}: leads to ${roadTo(v, ctx)}`)); }
+  if (n.road) { const i = (mv.roads || []).indexOf(n.id); const rn = mv.roadNames && mv.roadNames[i] ? mv.roadNames[i] : 'A Road'; box.appendChild(atDemoExit(v, ctx) ? h('div.tt-line.demo-leave', told(ctx, 'demoLeave', n.id) ? `${rn}. ${demoLeaveLine(ctx, v)}` : `${rn}: leads to ${roadTo(v, ctx)}`) : h('div.tt-line', `${rn}: leads to ${roadTo(v, ctx)}`)); }
   if (n.road && n.closed) box.appendChild(h('div.tt-warn.rclosed', closedRoadLine(ctx.data) || 'Closed for now.')); // D143
   if (n.shardfall) box.appendChild(h('div.tt-line', mv.texts && mv.texts.shardfall ? mv.texts.shardfall : 'The Shardfall: the Dimming starts here.'));
-  if (n.dimmed) box.appendChild(h('div.tt-warn', 'Dimmed: entering or staying here starts a fight with this zone\'s creatures, made stronger by the dark; what it held is lost.'));
+  // R3-6 (draft): the full line once per screen, then the short one
+  if (n.dimmed) box.appendChild(h('div.tt-warn', told(ctx, 'dimmed', n.id) ? 'Dimmed: entering or staying here starts a fight with this zone\'s creatures, made stronger by the dark; what it held is lost.' : 'Dimmed: a fight, and what it held is lost.'));
   // M3 guided run (D138): Gorrak's node is barred until the scripted fights are done; the gate line says how many are left.
   // D150 item 8: no "Dims in N" here (the node's own clock on the map and the Dimming panel say it)
   const gl = n.barred ? gateLine(ctx.data, v.tutorial) : null;
@@ -1484,7 +1493,7 @@ function buildLoot(v, ctx) {
   if (L.xp) rows.appendChild(h('div.lrow', { style: { cursor: 'default' } }, h('img', { src: icon('stars3', 'epic'), alt: '' }), h('div', h('div.nm', { style: { color: '#d0a8ff' } }, `${fmtNum(L.xp)} experience`))));
   if (L.trap) rows.appendChild(h('div.lrow', { style: { cursor: 'default' } }, h('img', { src: icon('trap', 'blood'), alt: '' }), h('div', h('div.nm.bad', 'A needle trap!'), h('div.meta', 'You lost some health opening it.'))));
   // R2-3 (draft): the junk of these spoils was sold as it was picked up (the bridge's CASH_JUNK): one row with its price
-  if (L.junk && L.junk.count) rows.appendChild(h('div.lrow.junksold', { style: { cursor: 'default' } }, h('img', { src: icon('junk', 'earth'), alt: '' }), h('div', h('div.nm.r-junk', junkRowText(L.junk.count)), h('div.meta', moneyEl(L.junk.gold), ' · at the vendor\'s price'))));
+  if (L.junk && L.junk.count) rows.appendChild(h('div.lrow.junksold', { style: { cursor: 'default' } }, h('img', { src: icon('junk', 'earth'), alt: '' }), h('div', h('div.nm.r-junk', junkRowText(L.junk.count)), h('div.meta', moneyEl(L.junk.gold), junkPriceSaid(ctx, v) ? ' · at the vendor\'s price' : null))));
   (L.items || []).forEach((it, i) => {
     const worn = it.kind === 'gear' && !!p.equip[it.slot] && p.equip[it.slot].uid === it.uid; // put on from this window
     const up = ctx.bridge.upgrade(it).up; // blind Legacy v2 (s0502): never for another class's main stat
@@ -1764,11 +1773,15 @@ function buildSummary(v, ctx) {
   const E = (id, vars) => econLine(ctx.data.content.texts, id, vars);
   const carry = econShown() && s.hero ? h('div.s-carry', h('div.s-kept', E('run_kept', { level: s.hero.level, was: s.hero.from })), h('div.s-left', E('run_left'))) : null;
   const balance = econShown() && after ? h('div.s-balance', after.nextHall ? E('run_balance', { legacy: after.echoes, next: after.nextHall.name, cost: hallCost(after.nextHall) }) : s.demoRun ? DEMO_TEXT.hallAllOwned : `You have ${fmtNum(after.echoes)} Legacy points. Every entry in the hall is yours.`) : null;
+  const reachOnCard = !(ctx.coach && ctx.coach.summaryNudge(v)); // the nudge line under the buttons says the same
   const card3 = h('div.card', h('h3', 'Echoes earned'), carry, s.echoes.map(([k, n, id]) => h('div.echo' + (id === 'welcome' ? '.welcome' : ''), { dataset: { line: id || '' } }, h('span.dim', k), h('b', `+${n}`))), oathLine, devLine, h('div.echo.total', h('span', 'Total'), h('span', `${s.echoTotal} Echoes`)),
-    after ? h('div.echo.after', h('span.dim', 'Your Echoes after this run'), echoAmt(after.echoes)) : null, balance,
-    h('div.muted', { style: { marginTop: '.8rem', fontSize: '1.1rem' } }, after
+    // R3-6 (draft; returning s0397, newcomer: three lines said one thing, the points and what they buy): with the balance line ("You have 112
+    // Legacy points. Next in the hall: ...") the separate "after this run" figure goes, and so does the "within reach" line while the
+    // button's own line (the first unlock is ready) says it
+    after && !balance ? h('div.echo.after', h('span.dim', 'Your Echoes after this run'), echoAmt(after.echoes)) : null, balance,
+    reachOnCard ? h('div.muted', { style: { marginTop: '.8rem', fontSize: '1.1rem' } }, after
       ? (after.affordable ? `${cap(numWord(after.affordable))} ${plural(after.affordable, 'unlock')} within reach.` : 'Keep them for the next run.')
-      : 'Echoes buy lasting unlocks between runs.'));
+      : 'Echoes buy lasting unlocks between runs.') : null);
   // heat (H.4, engine-api.md 11.3): the tolls-against-the-line track per zone, tolls by state, the end against the line or the par
   win.appendChild(h('div.sbody', card1, card2, card3, s.heat ? buildHeatSummary(s, ctx) : null));
   // Demo blind round 2 R2-5 (returning player item 14: the buttons differed between the death and the demo-end screens, and

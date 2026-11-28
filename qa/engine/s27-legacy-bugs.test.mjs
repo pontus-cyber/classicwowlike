@@ -57,17 +57,32 @@ describe('Legacy bugs: a Rogue is offered no bows and no shields (s0122, s0206)'
     }
   }));
 
-  test('a Legacy run: the Hunter keeps its lists (Agility weapons from AGI, offhands the quivers); a Mage\'s Intellect items as before', () => gates(BOTH, () => {
+  test('a Legacy run: a Hunter\'s Agility weapons are all bows (weapon.hunter, R3-6) and its offhands the quivers; a Mage\'s Intellect items as before', () => gates(BOTH, () => {
     const h = started('hunter');
     const hw = drops(h, 'weapon').filter((it) => it.stats.AGI >= it.stats.INT);
-    assert.ok(hw.length && hw.every((it) => baseIn(it.name, union('weapon', 'AGI'))), hw.map((x) => x.name).slice(0, 5).join(', '));
-    assert.ok(hw.some((it) => BOW.test(it.name)), 'Hunters still find bows');
+    assert.ok(hw.length > 50 && hw.every((it) => baseIn(it.name, union('weapon', 'hunter')) && BOW.test(it.name)), hw.map((x) => x.name).slice(0, 5).join(', '));
     const ho = drops(h, 'offhand').filter((it) => it.stats.AGI >= it.stats.INT);
     assert.ok(ho.length && ho.every((it) => baseIn(it.name, union('offhand', 'hunter'))));
     const m = started('mage');
     const mw = drops(m, 'weapon').filter((it) => it.stats.INT > it.stats.AGI);
     assert.ok(mw.length && mw.every((it) => baseIn(it.name, union('weapon', 'INT'))));
   }));
+
+  test('content: every band has weapon.hunter, three bows (a bow word in each name)', () => {
+    for (const b of CONTENT.itemNames) {
+      assert.equal(b.weapon.hunter.length, 3);
+      for (const x of b.weapon.hunter) assert.ok(BOW.test(x), x);
+    }
+    assert.deepEqual(R.validateContent(CONTENT, { strict: true }), []);
+  });
+
+  test('the switch off: a Hunter\'s weapon names come from the AGI lists as before (the recorded runs keep their names)', () => {
+    assert.equal(C.GATES.legacy, false);
+    const s = started('hunter', { mapMode: 'rows' });
+    const w = drops(s, 'weapon').filter((it) => it.stats.AGI >= it.stats.INT);
+    assert.ok(w.every((it) => baseIn(it.name, union('weapon', 'AGI'))));
+    assert.ok(w.some((it) => !BOW.test(it.name)), 'unchanged: the AGI list has its knives');
+  });
 
   test('the switch off: a Rogue\'s names come from the AGI lists as before (the recorded runs keep their names)', () => {
     assert.equal(C.GATES.legacy, false);

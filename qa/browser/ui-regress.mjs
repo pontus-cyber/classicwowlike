@@ -6,7 +6,7 @@
  * (docs/specs/changes-m2-v3.md: zone danger, Second Breath not in the final fight, Ricochet Bolt at 40 %).
  *
  *   node qa/browser/ui-regress.mjs [--file <build>]   (no --file: builds /tmp/tbwcr-<worktree>/game.html from src/ first, build-path.mjs)
- *   node qa/browser/ui-regress.mjs [--sizes 1366x768,1920x1080] [--shots dir] [--parts A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG]
+ *   node qa/browser/ui-regress.mjs [--sizes 1366x768,1920x1080] [--shots dir] [--parts A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG,AH,AI]
  *
  * Every check drives the game's own controls: mouse clicks, hovers and keys on buttons, cards, map nodes,
  * the action bar, the bags and the Autoplay switch. window.__ui is used to read the view and to wait for
@@ -238,7 +238,7 @@ const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const FILE = resolveBuild(arg('--file', null));
 const SIZES = arg('--sizes', '1366x768,1920x1080').split(',').map((s) => s.split('x').map(Number));
 const SHOTS = arg('--shots', null);
-const PARTS = arg('--parts', 'A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG,AH').split(',');
+const PARTS = arg('--parts', 'A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG,AH,AI').split(',');
 const URL = pathToFileURL(FILE).href;
 const NEUTRAL = 'rgb(240, 224, 192)'; // label colour of map nodes that hold no fight
 const NBSP = /\u00a0/g;
@@ -8003,6 +8003,141 @@ async function partAH(browser, W, H) {
   }
 }
 
+/**
+ * Part AI - demo blind round 3, R3-6 "Smaller" (docs/handoffs/ui-2026-11-29b.md, draft), real engine.
+ *   AI1 the class-select title plate leaves no star behind the subtitle gap ("from run to.run": a dot read as a full stop).
+ *   AI2 "Space or click: skip this hit" sits clear of Autoplay and Speed.
+ *   AI3 a click on a seen place that is not next to the hero gives one short error toast, and no step is taken.
+ *   AI4 an item's score sentence is said by the first tip of a screen only (and again when that tip is built again); two
+ *       pieces with one name are told apart by where each is.
+ *   AI5 the trainer's rows snap to the top of the list, so a scrolled list never rests on a half row.
+ */
+async function partAI(browser, W, H) {
+  const tipOn = (page) => page.evaluate(() => { const t = document.querySelector('.tooltip'); return t && t.classList.contains('on') ? t.innerText.replace(/ /g, ' ') : null; });
+  const load = async (page, st) => { await idle(page); const ok = await page.evaluate((x) => window.__ui.loadState(x), R.serialize(st)); await idle(page); return ok; };
+  // ---- AI1
+  {
+    const { context, page, errors } = await open(browser, W, H, 'seed=3&speed=instant&prep=1');
+    try {
+      await idle(page);
+      const r = await page.evaluate(() => { const t = document.querySelector('#create .ctitle'); const q = t.getBoundingClientRect(); return { x: q.x, y: q.y, w: q.width, h: q.height }; });
+      await page.addStyleTag({ content: '#create .ctitle > * { visibility: hidden !important }' });
+      await page.waitForTimeout(500);
+      const png = (await page.screenshot({ clip: { x: r.x, y: r.y, width: r.w, height: r.h } })).toString('base64');
+      const probe = await context.newPage();
+      const max = await probe.evaluate(async (b64) => {
+        const img = new Image(); img.src = `data:image/png;base64,${b64}`; await img.decode();
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+        const d = g.getImageData(0, 0, c.width, c.height).data; let m = 0;
+        for (let i = 0; i < d.length; i += 4) m = Math.max(m, Math.max(d[i], d[i + 1], d[i + 2]));
+        return m;
+      }, png);
+      await probe.close();
+      check('AI-1', `behind the title text the plate is dark: no star or dot shows through (brightest channel ${max}, limit 110)`, max <= 110, String(max));
+    } catch (e) { await shot(page, 'AI1-error'); check('AI-1', 'part AI1 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('AI-1', 'part AI1: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // ---- AI2
+  {
+    const { context, page, errors } = await open(browser, W, H, 'seed=3&speed=1&guide=0&classic=1&prep=1');
+    try {
+      await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+      for (let i = 0; i < 40; i++) {
+        const v = await page.evaluate(() => ({ ph: window.__ui.view().phase, c: !!window.__ui.view().combat }));
+        if (v.c) break;
+        if (v.ph === 'MAP') { const reach = page.locator('#screens button.mnode.reach'); if (await reach.count()) { await reach.first().click(); await idle(page); } }
+        else { await page.evaluate(() => window.__ui.act({ type: 'AUTO' })); await idle(page); }
+      }
+      await page.keyboard.press('KeyQ');
+      let got = null;
+      for (let i = 0; i < 24 && !got; i++) {
+        await page.waitForTimeout(250);
+        got = await page.evaluate(() => {
+          const hint = document.querySelector('#skiphint'); if (!hint || !hint.classList.contains('on')) return null;
+          const q = (e) => { const el = document.querySelector(e); if (!el) return null; const b = el.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width }; };
+          const ctl = [...document.querySelectorAll('#actionbar .ctrl button, #actionbar .ctrl .btn, #actionbar .ctrl [role="button"]')].map((e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width }; }).filter((b) => b.w > 0);
+          return { hint: q('#skiphint'), ctl };
+        });
+      }
+      if (!got) check('AI-2', 'the skip hint showed in a fight', false, 'it did not show');
+      else {
+        const o = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+        check('AI-2', `the skip hint (${Math.round(got.hint.w)} px wide) covers none of the ${got.ctl.length} controls`, got.hint.w > 20 && got.ctl.length > 0 && !got.ctl.some((b) => o(got.hint, b)), JSON.stringify(got));
+      }
+    } catch (e) { await shot(page, 'AI2-error'); check('AI-2', 'part AI2 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('AI-2', 'part AI2: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // ---- AI3
+  {
+    const { context, page, errors } = await open(browser, W, H, 'seed=3&speed=instant&prep=1&guide=0');
+    try {
+      await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+      let st = R.debug.build({ content: CONTENT, classId: 'hunter', zone: 2, level: 6, seed: 3 }).state;
+      st = R.step(st, { type: 'LEAVE_HUB' }).state;
+      st.zone.seen = st.zone.seen.map(() => true); st.zone.typed = st.zone.typed.map(() => true);
+      await load(page, st); await page.waitForTimeout(1000);
+      const far = await page.evaluate(() => [...document.querySelectorAll('#screens button.mnode')].filter((n) => !/reach|xhub|here/.test(n.className)).map((n) => { const b = n.getBoundingClientRect(); return { id: n.dataset.node, x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }; }).filter((n) => n.x > 0 && n.y > 0 && n.x < innerWidth && n.y < innerHeight));
+      const before = await page.evaluate(() => window.__ui.engineLog().length);
+      let toast = null;
+      for (const n of far.slice(0, 4)) {
+        await page.mouse.click(n.x, n.y); await page.waitForTimeout(250);
+        toast = await page.evaluate(() => [...document.querySelectorAll('.toast')].map((x) => x.textContent.trim()).find((t) => /Too far/.test(t)) || null);
+        if (toast) break;
+      }
+      const after = await page.evaluate(() => window.__ui.engineLog().length);
+      check('AI-3', `a click on a seen place that is not next to the hero says "${TOO_FAR}" and how many steps away it is, in one toast`, !!toast && toast.startsWith(TOO_FAR) && /\d+ steps? away/.test(toast) && toast.length < 60, JSON.stringify({ toast, tried: far.length }));
+      check('AI-3', 'the click took no step', after === before, `${before} -> ${after}`);
+    } catch (e) { await shot(page, 'AI3-error'); check('AI-3', 'part AI3 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('AI-3', 'part AI3: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // ---- AI4
+  {
+    const { context, page, errors } = await open(browser, W, H, 'seed=3&speed=instant&prep=1&guide=0');
+    try {
+      await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+      const st = R.debug.build({ content: CONTENT, classId: 'rogue', zone: 2, level: 6, seed: 3 }).state;
+      const p0 = st.player; const worn = p0.equipped.chest;
+      const mk = (uid, up, name) => { const c = JSON.parse(JSON.stringify(worn)); c.uid = uid; c.stats = { ...c.stats, STA: (c.stats.STA || 0) + up }; if (name) c.name = name; return c; };
+      p0.bag.push(mk('ah4a', 6), mk('ah4b', 9), mk('ah4c', 4, worn.name));
+      await load(page, st);
+      await page.keyboard.press('KeyB'); await idle(page);
+      const hov = async (uid) => { await page.locator(`#win-bags .baggrid .slot[data-uid="${uid}"]`).hover(); await page.waitForTimeout(150); return tipOn(page); };
+      const SC = 'Score adds up the item';
+      const a1 = await hov('ah4a'); await page.mouse.move(2, 2);
+      const b1 = await hov('ah4b'); await page.mouse.move(2, 2);
+      const a2 = await hov('ah4a'); await page.mouse.move(2, 2);
+      check('AI-4', 'the first compared item of a screen explains the score; the next one does not; the first does again when built again', !!a1 && a1.includes(SC) && !!b1 && !b1.includes(SC) && !!a2 && a2.includes(SC), JSON.stringify({ a1: a1 && a1.slice(-120), b1: b1 && b1.slice(-120) }));
+      const c1 = await hov('ah4c'); await page.mouse.move(2, 2);
+      check('AI-4', 'a piece with the name of the one worn says where it is: "In your bags" (the worn one is "the X you wear" when it is called the weaker)', !!c1 && c1.startsWith(worn.name) && /In your bags/.test(c1), JSON.stringify({ c1: c1 && c1.slice(0, 260) }));
+    } catch (e) { await shot(page, 'AI4-error'); check('AI-4', 'part AI4 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('AI-4', 'part AI4: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // ---- AI5
+  {
+    const { context, page, errors } = await open(browser, W, H, 'seed=3&speed=instant&guide=0&prep=1');
+    try {
+      await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+      const st = R.debug.build({ content: CONTENT, classId: 'hunter', zone: 1, level: 12, seed: 3 }).state;
+      st.player.gold = 99999;
+      await load(page, st);
+      await page.evaluate(() => window.__ui.act({ type: 'HUB_SERVICE', service: 'trainer' })); await idle(page); await page.waitForTimeout(800);
+      const lay = await page.evaluate(() => { const l = document.querySelector('.svc .list'); return l ? { snap: getComputedStyle(l).scrollSnapType, over: l.scrollHeight - l.clientHeight } : null; });
+      check('AI-5', 'the trainer list snaps its rows (scroll-snap) and is long enough to scroll at this size', !!lay && /y/.test(lay.snap), JSON.stringify(lay));
+      if (lay && lay.over > 8) {
+        await page.locator('.svc .list').hover(); await page.mouse.wheel(0, 70); await page.waitForTimeout(700);
+        const edge = await page.evaluate(() => { const l = document.querySelector('.svc .list'); const lt = l.getBoundingClientRect().top; const rows = [...l.querySelectorAll('.trow')]; const first = rows.find((r) => r.getBoundingClientRect().bottom > lt + 4); const pad = parseFloat(getComputedStyle(l).scrollPaddingTop) || 0; return { off: first ? Math.round(first.getBoundingClientRect().top - lt) : null, pad, top: l.scrollTop }; });
+        check('AI-5', 'after a wheel step the list rests with a whole row at its top, not a cut one', edge.off != null && edge.off >= -1, JSON.stringify(edge));
+      }
+    } catch (e) { await shot(page, 'AI5-error'); check('AI-5', 'part AI5 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('AI-5', 'part AI5: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+}
+
 /** fmtNum's digits with a plain space between thousands (the game's thin space: texts compared after \s+ to ' '). */
 const fmtN = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
@@ -8041,6 +8176,7 @@ for (const [W, H] of SIZES) {
   if (PARTS.includes('AF')) await partAF(browser, W, H);
   if (PARTS.includes('AG')) await partAG(browser, W, H);
   if (PARTS.includes('AH')) await partAH(browser, W, H);
+  if (PARTS.includes('AI')) await partAI(browser, W, H);
 }
 await browser.close();
 const bad = results.filter((r) => !r.ok);

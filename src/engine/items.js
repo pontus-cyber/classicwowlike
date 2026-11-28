@@ -125,7 +125,10 @@ function gearName(s, item) {
     // Legacy bugs 2026-11-19 (blind returning player s0122, s0206: a Rogue offered a "Yew Shortbow" and shields): the Rogue's
     // own lists (weapon.rogue: blades; offhand.rogue: parrying blades) name its items in Legacy runs only, so a run with the
     // switch off keeps the names it had (the recorded runs of s18 and s23)
-    const own = Array.isArray(names[cls]) && CLASS[cls].primary === k && (cls !== 'rogue' || isLegacy(s));
+    // R3-6 (draft; returning s0343: a Hunter's weapon upgrades were knives and a cutlass): the Hunter's weapon list (bows) the same way: Legacy
+    // runs and the demo only; its offhand list (quivers) names its items in every run, as before
+    const gated = cls === 'rogue' || (cls === 'hunter' && item.slot === 'weapon');
+    const own = Array.isArray(names[cls]) && CLASS[cls].primary === k && (!gated || isLegacy(s));
     names = (own ? names[cls] : names[k]) || names.AGI;
   }
   const base = pick(names, h, 0);

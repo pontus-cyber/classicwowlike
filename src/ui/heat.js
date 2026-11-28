@@ -469,7 +469,10 @@ export function costText(p) {
   const ownTolls = own.reduce((a, x) => a + (x.tolls || 0), 0);
   if (dim && own.length && ownTolls > 0 && !p.perWave) {
     const why = own[0].why; const word = PART_WORD[why] || `the ${why}`;
-    return `Costs ${tolls(p.time)}: ${ownTolls} for ${word}, +${dim.tolls} for a fight in the Dimming${PART_WORD[why] ? '' : ' (it dims before you finish)'}.`;
+    // R3-6 (draft; newcomer s0441: the Inn's tooltip named a fight in the Dimming): the engine's preview says a fight follows only when
+    // the Dimming takes the hub while the service's tolls are spent (qa/ui/r3-6.test.mjs: the preview and the step agree); the line now says why
+    const hub = why === 'inn' || why === 'trainer' || why === 'vendor';
+    return `Costs ${tolls(p.time)}: ${ownTolls} for ${word}, +${dim.tolls} for a fight in the Dimming${hub ? ' (it reaches the hub meanwhile)' : PART_WORD[why] ? '' : ' (it dims before you finish)'}.`;
   }
   return `Costs ${tolls(p.time)}${p.perWave ? ' a wave' : ''}${p.dimFight ? ', then a fight in the Dimming' : ''}.`;
 }

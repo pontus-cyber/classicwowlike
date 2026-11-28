@@ -499,7 +499,7 @@ export function trackRows(box, e, ctx) {
     let sub = '';
     if (cancel && soft) sub = `${cap(CONTROL_WORD[cancel.by] || 'controlled')}: ${SOFT_WORDS[soft]}`;
     else if (cancel) sub = `${cap(CONTROL_WORD[cancel.by] || 'controlled')}${cancel.offBalance || (wu && wu.kind !== 'open') ? '' : ': skipped'}`;
-    else if (x.replaced) sub = `${x.replaced.from} → ${x.name}: ${x.replaced.reason}`;
+    else if (x.replaced) sub = `${x.name} instead of ${x.replaced.from}: ${x.replaced.reason}`; // R3-6 (draft): no arrow, as the log's line
     else if (petHit) sub = 'Your pet takes it (Send the Pet)';
     else { const w = targetWord({ ...x, target: tgt }, v); sub = isDamage(x) ? `Hits ${w}` : w && w !== 'itself' && x.kind !== 'curse' ? `On ${w}` : supportWord(x); }
     if (wu && x.heavy && !cancel && !x.replaced) sub = `Heavy · ${sub ? sub[0].toLowerCase() + sub.slice(1) : ''}`;

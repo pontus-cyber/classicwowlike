@@ -20,7 +20,7 @@
 // floats not with the fight's (its window shows it), so the fight's floats add up to the spoils' experience.
 import { wait, SkipToken, fmtNum, deepClone, lv, econShown } from './util.js'; // lv: Legacy's hero scale (identity off)
 import { settings } from './settings.js';
-import { linkedText, dangerBanner, CONTROL_WORD as CONTROL_LOG, HEAT_WORDS, freeActionText, trainerWaiting, econLine, goldLogLine, sellLogLine } from './ui-text.js';
+import { linkedText, dangerBanner, replaceLine, stoppedLine, CONTROL_WORD as CONTROL_LOG, HEAT_WORDS, freeActionText, trainerWaiting, econLine, goldLogLine, sellLogLine } from './ui-text.js';
 import { capLevelText } from './demo.js';
 import { timeline, roundPace, hitShare, STATUS_LABEL } from './combat-feel.js';
 import { CAST, token as themeToken } from './theme.js'; // not `token`: play() has its own SkipToken of that name
@@ -415,8 +415,9 @@ export class Director {
           case 'bossPhase': scene.bossPhase = e.phase; scene.screenFlash(e.phase === 3 ? '#ff5a2a' : '#8a6aff', 0.35, 0.8); scene.shake(14); ctx.ui.banner(`Phase ${e.phase}: ${e.name}`, e.text, 'phase', 2400); hud.log(`${e.name}: ${e.text}`, 'lg-warn'); await WM(M.bossPhase); break;
           case 'summon': if (!shown.combat) break; for (const idx of e.idxs) { const en = shown.combat.enemies.find((x) => x.idx === idx); if (en) en.hidden = false; } ctx.syncScene(shown, { enter: true }); push(); hud.log(e.signal ? `${e.names[0]} answers the signal!` : `${e.names.length} ${e.names[0]}s appear!`, 'lg-warn'); await W(tm.wait); break;
           // combat v2 (engine-api.md 5): what control, traps, Signal and Bolster do to the tracks, in the log (no extra wait)
-          case 'cancel': hud.log(`${cap(e.who)}: ${e.name} stopped (${CONTROL_LOG[e.by] || 'controlled'})${e.offBalance ? ' → off-balance!' : '.'}`, e.offBalance ? 'lg-loot' : 'lg-you'); break;
-          case 'replace': hud.log(`${cap(e.who)}: ${e.fromName} → ${e.toName} (${e.reason}).`, 'lg-sys'); break;
+          case 'cancel': hud.log(stoppedLine(cap(e.who), e.name, e.by, e.offBalance), e.offBalance ? 'lg-loot' : 'lg-you'); break; // R3-6 (draft): a sentence, not "X stopped (frozen)"
+          case 'replace': hud.log(replaceLine(cap(e.who), e.fromName, e.toName, e.reason), 'lg-sys'); break; // R3-6 (draft): not "Mend → Strike (no wounded ally)"
+
           case 'offBalance': {
             const en = enemy(e.dst.idx); const ob = (statusSource(next, e.dst) || {}).offBalance;
             if (en && ob) { en.offBalance = deepClone(ob); push(); }
