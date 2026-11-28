@@ -7237,12 +7237,14 @@ async function partBC(browser, W, H) {
         await page.mouse.move(2, 2); await b.hover(); await page.waitForTimeout(200);
         met.tip = await page.evaluate(() => { const t = document.querySelector('.tooltip.on .lw-fight'); return t ? t.textContent : null; });
         await b.click(); await idle(page);
-        met.dlg = await page.evaluate(() => { const d = document.querySelector('#screens .leavewarn'); const f = d && d.querySelector('.lw-fight'); return { first: d ? d.querySelector('.lw-t + *') === f : false, text: f ? f.textContent : null }; });
+        // R2-4 (fbe910e): the first line under the title is the engine's own fight ("First a fight in the Dimming: N enemies at
+        // level L, ... Threat: X. Autoplay and fast speed pause ...", .lw-foes); the generic line (.lw-fight) is only its fallback
+        met.dlg = await page.evaluate(() => { const d = document.querySelector('#screens .leavewarn'); const f = d && d.querySelector('.lw-foes, .lw-fight'); return { first: d ? d.querySelector('.lw-t + *') === f : false, foes: !!(f && f.classList.contains('lw-foes')), text: f ? f.textContent : null }; });
         await shot(page, 'BC3-bell-fight');
         await page.keyboard.press('Escape'); await idle(page);
       }
       check('BC-3', 'the Bell\'s preview holds a Dimming fight: its tip and its dialog (first line under the title) say so before the click',
-        !!met && met.tip === met.line && met.dlg.first && met.dlg.text === met.line, JSON.stringify(met));
+        !!met && met.tip === met.line && met.dlg.first && (met.dlg.foes ? /^First a fight in the Dimming: \d+ enem(y|ies) at level \d+, .+ Threat: (Deadly|High|Even|Low)\. Autoplay and fast speed pause for this fight\.$/.test(met.dlg.text) : met.dlg.text === met.line), JSON.stringify(met));
     } catch (e) { await shot(page, 'BC3-error'); check('BC-3', 'part BC3 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
     check('BC-3', 'part BC3: no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
@@ -7394,6 +7396,10 @@ async function partAA0(browser, W, H) {
       const slot = ['chest', 'legs', 'head', 'hands', 'feet'].find((k) => s.player.equipped[k]);
       const w = s.player.equipped[slot];
       const codex = { ...JSON.parse(JSON.stringify(w)), uid: 'aa-int', name: 'Test Mirewater Vestment', stats: { STA: (w.stats.STA || 0) + 6, AGI: 0, INT: 8, SPI: 0 } };
+      // The loot rules moved (R2-3 junk sale, other drops on the same seed), so the worn piece's Agility can outweigh a fixed
+      // +6 Stamina. The piece must out-score the worn one by item score with no Agility, which is what the check guards: add
+      // Stamina until it does (no Agility, so it is still not an upgrade for a Hunter).
+      for (let i = 0; i < 400 && !(R.itemScore(codex, 'hunter') > R.itemScore(w, 'hunter')); i++) codex.stats.STA++;
       s.player.bag = s.player.bag.filter((x) => x.kind !== 'gear').slice(0, R.bagCapacity(s) - 1); s.player.bag.push(codex);
       if (!(R.itemScore(codex, 'hunter') > R.itemScore(w, 'hunter'))) throw new Error('the test piece does not out-score the worn one');
       await load(page, s);
