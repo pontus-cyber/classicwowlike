@@ -18,3 +18,5 @@ Everything only the owner can do. The Lead adds tasks here as they appear, each 
 
 - 2026-11-25 14:18: "Lets get to work ! we need to work towards getting a demo out". Chain restarted; milestone MD (Demo) active.
 - 2026-11-25 14:43: "We dont slow hero xp. smart play should be rewarded." (D172)
+- 2026-11-26: zone scaling: "Lag 2 per 3" (zones 1-2 trail the hero, 2 levels per 3 hero levels; D180).
+- 2026-11-28 15:46: "Continue" after a two-day server stop; chain restarted.
