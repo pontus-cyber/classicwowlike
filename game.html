@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="build" content="9489eed 2026-11-28T16:47:52Z">
+<meta name="build" content="45ad47a 2026-11-28T18:17:12Z">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Classic MMO Roguelike</title>
@@ -1934,6 +1934,12 @@ body.in-fight #heat .ht-calm, body.in-fight #heat .ht-core::before, body.in-figh
    level's own colour says the danger */
 .expmap .mnode .xfoes { right: auto; left: 50%; bottom: auto; top: 100%; transform: translate(.9rem, .2rem); white-space: nowrap; background: rgba(40, 28, 12, .88); color: var(--accent-cream); box-shadow: 0 0 0 1px var(--shade); font-family: var(--font-ui); }
 .expmap .xk-badges i { width: auto; height: auto; min-width: 1.2rem; border-radius: var(--radius-sm-1); padding: 0 var(--sp-30); font: var(--fw-heavy) var(--fs-micro-3)/var(--lh-box-5) var(--font-num); font-style: normal; text-align: center; background: rgba(40, 28, 12, .88); box-shadow: 0 0 0 1px var(--shade); }
+/* ui-2026-11-28 (draft): the danger cue, a madder-red mark top right of a fight node autoplay is likely to lose at the hero's
+   level; red is danger's alone (D120), so it stands only for clear danger (3 of up to 5 tries lost) and carries no words */
+.expmap .mnode .xhard { position: absolute; right: -.55rem; top: -.55rem; width: 1.4rem; height: 1.4rem; border-radius: var(--radius-round); background: var(--danger-deep); box-shadow: 0 0 0 1px var(--danger-ink), 0 0 .6rem var(--danger); pointer-events: none; }
+.expmap .mnode .xhard::after { content: '!'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: var(--fw-heavy) var(--fs-micro-12)/1 var(--font-num); color: var(--danger-pale); }
+.expmap .xk-badges .xk-hard { position: relative; width: 1.2rem; height: 1.2rem; min-width: 1.2rem; padding: 0; border-radius: var(--radius-round); background: var(--danger-deep); box-shadow: 0 0 0 1px var(--danger-ink), 0 0 .5rem var(--danger); }
+.expmap .xk-badges .xk-hard::after { content: '!'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: var(--fw-heavy) var(--fs-micro-12)/1 var(--font-num); color: var(--danger-pale); }
 .expmap .xk-badges .xk-foes { color: var(--accent-cream); font-family: var(--font-ui); white-space: nowrap; }
 .foes-calls, .tt-calls { color: #ffd9a0; font-weight: var(--fw-semibold); }
 .foes-calls { margin-top: var(--sp-40); }
@@ -2249,8 +2255,8 @@ body.coach-up #skiphint { visibility: hidden; }
 <noscript>This game needs JavaScript.</noscript>
 <script type="module">
 "use strict";
-// Built by tools/build.mjs (9489eed 2026-11-28T16:47:52Z) from 71 modules.
-const __BUILD__ = "9489eed 2026-11-28T16:47:52Z"; globalThis.__BUILD__ = __BUILD__;
+// Built by tools/build.mjs (45ad47a 2026-11-28T18:17:12Z) from 72 modules.
+const __BUILD__ = "45ad47a 2026-11-28T18:17:12Z"; globalThis.__BUILD__ = __BUILD__;
 const __bundle = (() => {
   const defs = new Map(), recs = new Map(), setters = [];
   const rec = (id) => {
@@ -22864,7 +22870,7 @@ const deepClone = (o) => (o === undefined ? o : structuredClone(o));
 
 });
 __bundle.def("src/ui/ui-text.js", function* (__ns, __link) {
-let SPELLS, TALENTS, BASE_STATUS, CONSUMABLES, BOONS, CLASSES, PETS; __link.imp("src/ui/mock-data.js", [["SPELLS", (v) => { SPELLS = v; }], ["TALENTS", (v) => { TALENTS = v; }], ["STATUS_INFO", (v) => { BASE_STATUS = v; }], ["CONSUMABLES", (v) => { CONSUMABLES = v; }], ["BOONS", (v) => { BOONS = v; }], ["CLASSES", (v) => { CLASSES = v; }], ["PETS", (v) => { PETS = v; }]]); let lv, lvLearn, legacyShown, econShown, fmtN, moneyText; __link.imp("src/ui/util.js", [["lv", (v) => { lv = v; }], ["lvLearn", (v) => { lvLearn = v; }], ["legacyShown", (v) => { legacyShown = v; }], ["econShown", (v) => { econShown = v; }], ["fmtNum", (v) => { fmtN = v; }], ["moneyText", (v) => { moneyText = v; }]]); __link.exp({ "econLine": () => econLine, "BAGS_FULL": () => BAGS_FULL, "AUTO_DIM_LINE": () => AUTO_DIM_LINE, "goldLogLine": () => goldLogLine, "sellLogLine": () => sellLogLine, "junkSoldName": () => junkSoldName, "leftBehindLine": () => leftBehindLine, "junkRowText": () => junkRowText, "campPoints": () => campPoints, "HEAT_WORDS": () => HEAT_WORDS, "tolls": () => tolls, "STATUS_INFO": () => STATUS_INFO, "windupAnswers": () => windupAnswers, "deathblowStakes": () => deathblowStakes, "deathblowAnswers": () => deathblowAnswers, "deathblowKind": () => deathblowKind, "sapWaitText": () => sapWaitText, "windupStakes": () => windupStakes, "ROLE_INFO": () => ROLE_INFO, "CONTROL_WORD": () => CONTROL_WORD, "engageText": () => engageText, "engageHint": () => engageHint, "ENGAGE_KIND": () => ENGAGE_KIND, "CLASS_UI": () => CLASS_UI, "spellText": () => spellText, "bounceText": () => bounceText, "talentText": () => talentText, "talentTotals": () => talentTotals, "consumableText": () => consumableText, "boonText": () => boonText, "petText": () => petText, "UNIQUE_EFFECT_TEXT": () => UNIQUE_EFFECT_TEXT, "ECHO_LINE": () => ECHO_LINE, "reachCount": () => reachCount, "ZONE_MATCH_LINE": () => ZONE_MATCH_LINE, "heroLevelsLine": () => heroLevelsLine, "humanize": () => humanize, "CONTRACT_KIND": () => CONTRACT_KIND, "familyName": () => familyName, "bandText": () => bandText, "contractTarget": () => contractTarget, "contractTitle": () => contractTitle, "contractSentence": () => contractSentence, "contractDoneLine": () => contractDoneLine, "hubOfferSentence": () => hubOfferSentence, "contractKindText": () => contractKindText, "contractSitesText": () => contractSitesText, "contractItemsText": () => contractItemsText, "levelsText": () => levelsText, "xpPayText": () => xpPayText, "prepOptionEffect": () => prepOptionEffect, "prepFlavour": () => prepFlavour, "numWord": () => numWord, "plural": () => plural, "pct1": () => pct1, "pct2": () => pct2, "strengthText": () => strengthText, "freeActionText": () => freeActionText, "statusEffect": () => statusEffect, "RES_NAME": () => RES_NAME, "resurrectText": () => resurrectText, "DANGER_LEVELS": () => DANGER_LEVELS, "dangerRule": () => dangerRule, "dangerBanner": () => dangerBanner, "META_KIND": () => META_KIND, "metaEffect": () => metaEffect, "passiveEffect": () => passiveEffect, "metaReqText": () => metaReqText, "oathEffect": () => oathEffect, "nextRunLines": () => nextRunLines, "linkedText": () => linkedText, "trainerWaiting": () => trainerWaiting, "trainerWaitingShort": () => trainerWaitingShort, "UI_HINTS": () => UI_HINTS, "NEAREST_ROAD_TAIL": () => NEAREST_ROAD_TAIL, "hopsText": () => hopsText, "nearestRoad": () => nearestRoad, "EXIT_WORDS": () => EXIT_WORDS, "bellLabel": () => bellLabel, "bellLine": () => bellLine, "bellCharges": () => bellCharges, "roadLine": () => roadLine, "roadSignWord": () => roadSignWord, "leaveFightLine": () => leaveFightLine, "bellFightInfo": () => bellFightInfo, "BELL_FIGHT_PAUSE": () => BELL_FIGHT_PAUSE, "BELL_FIGHT_LOG": () => BELL_FIGHT_LOG });
+let SPELLS, TALENTS, BASE_STATUS, CONSUMABLES, BOONS, CLASSES, PETS; __link.imp("src/ui/mock-data.js", [["SPELLS", (v) => { SPELLS = v; }], ["TALENTS", (v) => { TALENTS = v; }], ["STATUS_INFO", (v) => { BASE_STATUS = v; }], ["CONSUMABLES", (v) => { CONSUMABLES = v; }], ["BOONS", (v) => { BOONS = v; }], ["CLASSES", (v) => { CLASSES = v; }], ["PETS", (v) => { PETS = v; }]]); let lv, lvLearn, legacyShown, econShown, fmtN, moneyText; __link.imp("src/ui/util.js", [["lv", (v) => { lv = v; }], ["lvLearn", (v) => { lvLearn = v; }], ["legacyShown", (v) => { legacyShown = v; }], ["econShown", (v) => { econShown = v; }], ["fmtNum", (v) => { fmtN = v; }], ["moneyText", (v) => { moneyText = v; }]]); __link.exp({ "econLine": () => econLine, "BAGS_FULL": () => BAGS_FULL, "AUTO_DIM_LINE": () => AUTO_DIM_LINE, "goldLogLine": () => goldLogLine, "sellLogLine": () => sellLogLine, "junkSoldName": () => junkSoldName, "leftBehindLine": () => leftBehindLine, "junkRowText": () => junkRowText, "campPoints": () => campPoints, "HEAT_WORDS": () => HEAT_WORDS, "tolls": () => tolls, "STATUS_INFO": () => STATUS_INFO, "windupAnswers": () => windupAnswers, "deathblowStakes": () => deathblowStakes, "deathblowAnswers": () => deathblowAnswers, "deathblowKind": () => deathblowKind, "sapWaitText": () => sapWaitText, "windupStakes": () => windupStakes, "ROLE_INFO": () => ROLE_INFO, "CONTROL_WORD": () => CONTROL_WORD, "engageText": () => engageText, "engageHint": () => engageHint, "ENGAGE_KIND": () => ENGAGE_KIND, "CLASS_UI": () => CLASS_UI, "spellText": () => spellText, "bounceText": () => bounceText, "talentText": () => talentText, "talentTotals": () => talentTotals, "consumableText": () => consumableText, "boonText": () => boonText, "petText": () => petText, "UNIQUE_EFFECT_TEXT": () => UNIQUE_EFFECT_TEXT, "ECHO_LINE": () => ECHO_LINE, "reachCount": () => reachCount, "ZONE_MATCH_LINE": () => ZONE_MATCH_LINE, "heroLevelsLine": () => heroLevelsLine, "humanize": () => humanize, "CONTRACT_KIND": () => CONTRACT_KIND, "familyName": () => familyName, "bandText": () => bandText, "contractTarget": () => contractTarget, "contractTitle": () => contractTitle, "contractSentence": () => contractSentence, "contractDoneLine": () => contractDoneLine, "hubOfferSentence": () => hubOfferSentence, "contractKindText": () => contractKindText, "contractSitesText": () => contractSitesText, "contractItemsText": () => contractItemsText, "levelsText": () => levelsText, "xpPayText": () => xpPayText, "prepOptionEffect": () => prepOptionEffect, "prepFlavour": () => prepFlavour, "numWord": () => numWord, "plural": () => plural, "pct1": () => pct1, "pct2": () => pct2, "strengthText": () => strengthText, "freeActionText": () => freeActionText, "statusEffect": () => statusEffect, "RES_NAME": () => RES_NAME, "resurrectText": () => resurrectText, "DANGER_LEVELS": () => DANGER_LEVELS, "dangerRule": () => dangerRule, "dangerBanner": () => dangerBanner, "META_KIND": () => META_KIND, "metaEffect": () => metaEffect, "passiveEffect": () => passiveEffect, "metaReqText": () => metaReqText, "oathEffect": () => oathEffect, "nextRunLines": () => nextRunLines, "linkedText": () => linkedText, "trainerWaiting": () => trainerWaiting, "trainerWaitingShort": () => trainerWaitingShort, "UI_HINTS": () => UI_HINTS, "NEAREST_ROAD_TAIL": () => NEAREST_ROAD_TAIL, "hopsText": () => hopsText, "nearestRoad": () => nearestRoad, "EXIT_WORDS": () => EXIT_WORDS, "bellLabel": () => bellLabel, "bellLine": () => bellLine, "bellCharges": () => bellCharges, "roadLine": () => roadLine, "roadSignWord": () => roadSignWord, "leaveFightLine": () => leaveFightLine, "bellFightInfo": () => bellFightInfo, "BELL_FIGHT_PAUSE": () => BELL_FIGHT_PAUSE, "BELL_FIGHT_LOG": () => BELL_FIGHT_LOG, "hardLine": () => hardLine });
 yield;
 // Display text for tooltips and screens (descriptions of spells, talents, statuses, consumables,
 // boons and classes). Wording follows docs/specs/rules.md; numbers that matter come from the
@@ -23733,6 +23739,14 @@ function bellFightInfo(f, lv = (x) => x) {
 /** R2-4 (draft): the Bell's fight in the Dimming plays at normal speed and without autoplay; said in its confirm and log. */
 const BELL_FIGHT_PAUSE = 'Autoplay and fast speed pause for this fight.';
 const BELL_FIGHT_LOG = 'A fight in the Dimming before the Bell takes you: autoplay and fast speed pause for it.';
+
+/**
+ * Danger cue on map nodes (ui-2026-11-28, draft): the tooltip's one line for a fight autoplay is likely to lose at the hero's
+ * level. h: the bridge's estimate { hard, lost, tries } (src/ui/danger-cue.js: autoplay played the node on copies of the run).
+ */
+function hardLine(h) {
+  return `Hard fight for your level. Autoplay lost ${h.lost} of ${h.tries} tries here.`;
+}
 
 });
 __bundle.def("src/ui/theme.js", function* (__ns, __link) {
@@ -25170,8 +25184,155 @@ function heatChart(recs, H, zc) {
 function signed(v) { const k = v > 0 ? Math.floor(v + 1e-9) : Math.ceil(-v - 1e-9); return v > 0 && k ? `+${k}` : v < 0 && k ? `−${k}` : '0'; }
 
 });
+__bundle.def("src/ui/danger-cue.js", function* (__ns, __link) {
+__link.exp({ "HARD_TRIES": () => HARD_TRIES, "HARD_LOSSES": () => HARD_LOSSES, "createDangerCue": () => createDangerCue });
+yield;
+// Danger cue on map nodes (skipper re-test 2026-11-26, top-3 point 3; BACKLOG 2026-11-28; UI hand-off ui-2026-11-28, draft).
+// A read-only estimate, UI side, no rules: for a fight node the player sees in full, the engine's own autoplay plays the
+// node out on COPIES of the run (R.step is pure) with a few different fight seeds, and the node is "hard" when autoplay
+// loses most of them. Nothing here changes the run, draws from its streams or reaches the simulator; the answer is cached
+// per hero (level, health, gear, spells, bags) and node, and worked out in small slices after the map is drawn.
+//
+// Rule (HARD_TRIES, HARD_LOSSES): up to 5 tries, try 0 on the run's own seed. A try is lost when the hero dies in it or
+// a resurrect has to be spent. Hard = 3 or more of the 5 lost; the count stops as soon as it is decided (3 lost, or 3 won).
+// Types that fight: quest, grind, elite, dungeon, treasure (a guarded chest). Only unresolved nodes seen in full that are
+// not Dimmed or barred; any node can be tried (a node out of reach is entered from a neighbour on the copy).
+const FIGHT_TYPES = new Set(['quest', 'grind', 'elite', 'dungeon', 'treasure']);
+/** Tries per node and how many lost make a node hard (3 of 5: a clear majority; 1 in 12 nodes in the calibration). */
+const HARD_TRIES = 5;
+const HARD_LOSSES = 3;
+/** Fight seeds of tries 1..: the run's seed plus a step (try 0 is the run's own). */
+const SEED_STEP = 7919;
+/** One try never runs longer than this many engine steps (a fight or a dungeon is a few hundred at most). */
+const MAX_STEPS = 700;
+/** The player's fields that decide a fight (xp, gold, rested and the name do not): the cache key. */
+const KEY_FIELDS = ['classId', 'level', 'hp', 'mana', 'spells', 'bar', 'itemBar', 'talents', 'equipped', 'bag', 'buffs', 'res', 'pet'];
+
+/**
+ * R: the rules API (src/rules.js), passed in so this file imports nothing. Returns { read, warm, eligible }.
+ *   read(st, id)          undefined while not worked out, else { hard, lost, tries } (hard false when it is not)
+ *   warm(st, onResult)    works the nodes of st out in slices (setTimeout), calling onResult() after each node; a new
+ *                         state drops the old queue; returns the number of nodes still to do
+ *   eligible(st)          the node ids that get an estimate now (map phase, no node or fight open)
+ */
+function createDangerCue(R) {
+  const cache = new Map(); // `${hero key}|${zone}|${node}` -> result
+  const keys = new WeakMap(); // state -> its hero key
+  const bases = new WeakMap(); // state -> the state a node is entered from (the hub is left first)
+  const lists = new WeakMap(); // state -> eligible node ids
+  let queue = null; // { st, ids, cbs, busy }
+
+  function heroKey(st) {
+    let k = keys.get(st);
+    if (k === undefined) {
+      const p = st.player; const o = {};
+      for (const f of KEY_FIELDS) o[f] = p[f];
+      k = `${JSON.stringify(o)}|${p.d ? p.d.maxHp : 0}`;
+      keys.set(st, k);
+    }
+    return k;
+  }
+  const keyOf = (st, id) => `${heroKey(st)}|${st.zone.z}|${id}`;
+
+  /** The state a MOVE is tried from: the map itself, or the hub's map once the hub is left (a copy; the run is not touched). */
+  function baseOf(st) {
+    if (bases.has(st)) return bases.get(st);
+    let b = null;
+    try {
+      if (st.phase === 'MAP' && !st.node && !st.fight) b = st;
+      else if (st.phase === 'ZONE_HUB' && !st.fight && !st.node && R.isLegal(st, { type: 'LEAVE_HUB' })) b = R.step(st, { type: 'LEAVE_HUB' }).state;
+    } catch { b = null; }
+    bases.set(st, b);
+    return b;
+  }
+
+  function eligible(st) {
+    if (lists.has(st)) return lists.get(st);
+    let out = [];
+    try {
+      const b = st && st.player && st.zone && !st.zone.camp && R.mapView ? baseOf(st) : null;
+      const mv = b && b.mapMode === 'expedition' ? R.mapView(b) : null;
+      if (mv && mv.mode === 'expedition') {
+        out = mv.nodes.filter((n) => !n.hub && FIGHT_TYPES.has(n.type) && n.know === 'full' && !n.done && !n.lost && !n.dimmed && !n.barred && !n.road)
+          .map((n) => ({ id: n.id, nb: n.nb || [] }));
+      }
+    } catch { out = []; }
+    lists.set(st, out);
+    return out;
+  }
+
+  /** A copy of the run (serialize round trip: the public API; content is shared). */
+  const copy = (b) => R.deserialize(R.serialize(b), b.content);
+
+  /** One try: autoplay plays the node out on a copy. true lost, false won, null unfinished (never counted as lost). */
+  function tryOnce(b, e, k) {
+    const c = copy(b);
+    if (k) c.seed = (c.seed + k * SEED_STEP) >>> 0;
+    const move = { type: 'MOVE', nodeId: e.id };
+    if (!R.isLegal(c, move)) { // out of reach: stand next to it on the copy (the Dimming and the tolls do not matter here)
+      let ok = false;
+      for (const nb of e.nb) { c.zone.pos = nb; if (R.isLegal(c, move)) { ok = true; break; } }
+      if (!ok) return undefined;
+    }
+    const res0 = c.stats ? c.stats.resUsed || 0 : 0;
+    let t = R.step(c, move).state;
+    for (let n = 0; n < MAX_STEPS; n++) {
+      if (t.death || t.phase === 'SUMMARY' || t.player.hp <= 0) return true;
+      if (t.stats && (t.stats.resUsed || 0) > res0) return true;
+      if (t.phase === 'MAP' || t.phase === 'ZONE_HUB') return false;
+      const a = R.autoAction(t);
+      if (!a) return null;
+      t = R.step(t, a).state;
+    }
+    return null;
+  }
+
+  /** The estimate of one node: { hard, lost, tries } or null when it cannot be tried. */
+  function evaluate(st, e) {
+    const b = baseOf(st);
+    if (!b) return null;
+    let lost = 0; let won = 0; let tries = 0;
+    for (let k = 0; k < HARD_TRIES; k++) {
+      const r = tryOnce(b, e, k);
+      if (r === undefined) return null;
+      tries++;
+      if (r === true) lost++; else won++;
+      if (lost >= HARD_LOSSES || won > HARD_TRIES - HARD_LOSSES) break;
+    }
+    return { hard: lost >= HARD_LOSSES, lost, tries };
+  }
+
+  function read(st, id) {
+    if (!st || !st.player || !st.zone) return undefined;
+    if (!eligible(st).some((e) => e.id === id)) return undefined;
+    return cache.get(keyOf(st, id));
+  }
+
+  function warm(st, onResult) {
+    const todo = eligible(st).filter((e) => !cache.has(keyOf(st, e.id)));
+    if (!todo.length) return 0;
+    if (queue && queue.st === st) { if (onResult) queue.cbs.push(onResult); return todo.length; }
+    queue = { st, todo, cbs: onResult ? [onResult] : [], busy: false };
+    const q = queue;
+    const tick = () => {
+      if (queue !== q) return; // a newer state took over
+      const e = q.todo.shift();
+      if (!e) { queue = null; return; }
+      try { cache.set(keyOf(q.st, e.id), evaluate(q.st, e) || { hard: false, lost: 0, tries: 0 }); } catch { cache.set(keyOf(q.st, e.id), { hard: false, lost: 0, tries: 0 }); }
+      for (const cb of q.cbs.slice()) { try { cb(); } catch { /* a screen that has gone */ } }
+      if (cache.size > 2000) { const first = cache.keys().next().value; cache.delete(first); }
+      setTimeout(tick, 0);
+    };
+    setTimeout(tick, 0);
+    return todo.length;
+  }
+
+  return { read, warm, eligible: (st) => eligible(st).map((e) => e.id), evaluate: (st, id) => { const e = eligible(st).find((x) => x.id === id); return e ? evaluate(st, e) : null; } };
+}
+
+});
 __bundle.def("src/ui/engine-bridge.js", function* (__ns, __link) {
-const R = __link.ns("src/rules.js"); let CONTENT; __link.imp("src/content/index.js", [["CONTENT", (v) => { CONTENT = v; }]]); const mock = __link.ns("src/ui/mock-engine.js"); const TXT = __link.ns("src/ui/ui-text.js"); let heatKey; __link.imp("src/ui/heat.js", [["heatKey", (v) => { heatKey = v; }]]); let setDisplay; __link.imp("src/ui/util.js", [["setDisplay", (v) => { setDisplay = v; }]]); let store; __link.imp("src/ui/store.js", [["store", (v) => { store = v; }]]); let DEMO_BUILD; __link.imp("src/build-flags.js", [["DEMO_BUILD", (v) => { DEMO_BUILD = v; }]]); __link.exp({ "ENGAGE_KEYS": () => ENGAGE_KEYS, "actionName": () => actionName, "upgradeInfo": () => upgradeInfo, "Bridge": () => Bridge, "createBridge": () => createBridge, "flags": () => flags });
+const R = __link.ns("src/rules.js"); let CONTENT; __link.imp("src/content/index.js", [["CONTENT", (v) => { CONTENT = v; }]]); const mock = __link.ns("src/ui/mock-engine.js"); const TXT = __link.ns("src/ui/ui-text.js"); let heatKey; __link.imp("src/ui/heat.js", [["heatKey", (v) => { heatKey = v; }]]); let createDangerCue; __link.imp("src/ui/danger-cue.js", [["createDangerCue", (v) => { createDangerCue = v; }]]); let setDisplay; __link.imp("src/ui/util.js", [["setDisplay", (v) => { setDisplay = v; }]]); let store; __link.imp("src/ui/store.js", [["store", (v) => { store = v; }]]); let DEMO_BUILD; __link.imp("src/build-flags.js", [["DEMO_BUILD", (v) => { DEMO_BUILD = v; }]]); __link.exp({ "ENGAGE_KEYS": () => ENGAGE_KEYS, "actionName": () => actionName, "upgradeInfo": () => upgradeInfo, "Bridge": () => Bridge, "createBridge": () => createBridge, "flags": () => flags });
 yield;
 // engine-bridge.js - the ONLY module of the visual client that talks to the rules engine.
 //
@@ -25265,6 +25426,7 @@ yield;
 // content ability by its content name), never an id; the summary's Killed by and the combat log use it.
 // bridge.talentInfo(id) = R.talentInfo (talent totals, owner feedback 2026-11-11 08:14); mock: null.
 // bridge.damageView() = R.damageView (the character sheet's damage block, owner feedback 2026-11-11 11:58); mock: null.
+
 
 
 
@@ -25626,6 +25788,7 @@ function engineBackend(seedOpt, runOpts = {}) {
   // engineLog: the engine actions applied to this run, in order (a test hook: a Node twin replays them, qa/browser)
   // heatUp: uid -> the heat state that raised the item one rarity (heatSteps); nodeHeat: node key -> its entry state
   const local = { introSeen: new Set(), spoils: null, hold: null, reward: null, fightNo: 0, lastRun: null, runNo: 0, engineLog: [], heatUp: new Map(), nodeHeat: new Map() };
+  const dangerCue = createDangerCue(R); // map nodes autoplay is unlikely to win (ui-2026-11-28, draft)
   /** A new run on screen: the presentation state and the engine log start afresh. */
   const resetLocal = () => { local.ended = null; local.secondCamp = false; local.introSeen.clear(); local.spoils = null; local.hold = null; local.reward = null; local.engineLog = []; local.heatUp.clear(); local.nodeHeat.clear(); };
 
@@ -27206,6 +27369,14 @@ function engineBackend(seedOpt, runOpts = {}) {
     },
     itemScore(it) { if (!it || it.kind !== 'gear' || !st.player) return 0; try { return R.itemScore(it._raw || it, st.player.classId); } catch { return 0; } },
     /**
+     * Danger cue on map nodes (ui-2026-11-28, draft; src/ui/danger-cue.js): the estimate of a fight node now, read only
+     * (autoplay plays the node on copies of the run), or undefined while it is not worked out or the node gets none.
+     * { hard, lost, tries }: hard when autoplay lost `lost` of `tries` tries (3 of up to 5). hardWarm(cb) works the map's
+     * nodes out in small slices after the map is drawn and calls cb after each; the run, its streams and the log are untouched.
+     */
+    hardFight(id) { return dangerCue.read(st, id); },
+    hardWarm(cb) { return dangerCue.warm(st, cb); },
+    /**
      * The fight a RING_BELL starts first (demo blind round 2 R2-4, returning player item 1: the Bell in the Dimming killed
      * the run with nothing shown): the engine's own step on a copy (R.step is pure; the run is not changed), read back.
      * { level, enemies: [{ name, level, kind }], hero (the hero's level) } or null when the Bell starts no fight.
@@ -27329,6 +27500,10 @@ class Bridge {
   itemScore(item) { return this.backend.itemScore(item); }
   /** The fight ringing the Bell starts first, or null (engine mode; R2-4). */
   bellFight() { return this.backend.bellFight ? this.backend.bellFight() : null; }
+  /** Danger cue (ui-2026-11-28, draft): { hard, lost, tries } of a map node, or undefined (engine mode only). */
+  hardFight(id) { return this.backend.hardFight ? this.backend.hardFight(id) : undefined; }
+  /** Works the map's estimates out in slices; cb runs after each; returns the nodes still to do. */
+  hardWarm(cb) { return this.backend.hardWarm ? this.backend.hardWarm(cb) : 0; }
   /** The upgrade arrow of a gear item against the piece worn in its slot now (upgradeInfo). */
   upgrade(item) {
     const p = this._view && this._view.player;
@@ -34380,7 +34555,7 @@ function gateLine(data, tv) {
 
 });
 __bundle.def("src/ui/screens.js", function* (__ns, __link) {
-let h, add, clear, fmtNum, moneyEl, moneyText, clamp, lv, lvLearn, legacyShown, econShown; __link.imp("src/ui/util.js", [["h", (v) => { h = v; }], ["add", (v) => { add = v; }], ["clear", (v) => { clear = v; }], ["fmtNum", (v) => { fmtNum = v; }], ["moneyEl", (v) => { moneyEl = v; }], ["moneyText", (v) => { moneyText = v; }], ["clamp", (v) => { clamp = v; }], ["lv", (v) => { lv = v; }], ["lvLearn", (v) => { lvLearn = v; }], ["legacyShown", (v) => { legacyShown = v; }], ["econShown", (v) => { econShown = v; }]]); let spellIcon, itemIcon, nodeIcon, icon, consumableIcon, roleIcon, deathblowIcon; __link.imp("src/ui/art-icons.js", [["spellIcon", (v) => { spellIcon = v; }], ["itemIcon", (v) => { itemIcon = v; }], ["nodeIcon", (v) => { nodeIcon = v; }], ["icon", (v) => { icon = v; }], ["consumableIcon", (v) => { consumableIcon = v; }], ["roleIcon", (v) => { roleIcon = v; }], ["deathblowIcon", (v) => { deathblowIcon = v; }]]); let drawPortrait, HERO_LOOKS, PET_LOOKS; __link.imp("src/ui/art-actors.js", [["drawPortrait", (v) => { drawPortrait = v; }], ["HERO_LOOKS", (v) => { HERO_LOOKS = v; }], ["PET_LOOKS", (v) => { PET_LOOKS = v; }]]); let tip, itemTip, spellTip, hideTip, STAT_NAMES; __link.imp("src/ui/tooltip.js", [["tip", (v) => { tip = v; }], ["itemTip", (v) => { itemTip = v; }], ["spellTip", (v) => { spellTip = v; }], ["hide", (v) => { hideTip = v; }], ["STAT_NAMES", (v) => { STAT_NAMES = v; }]]); let conColor, heroPortrait, travelState; __link.imp("src/ui/hud.js", [["conColor", (v) => { conColor = v; }], ["heroPortrait", (v) => { heroPortrait = v; }], ["travelState", (v) => { travelState = v; }]]); let numWord, plural, contractDoneLine, pct1, ROLE_INFO, humanize, tolls, HEAT_WORDS, trainerWaitingShort, econLine, BAGS_FULL, reachCount, ZONE_MATCH_LINE, junkRowText; __link.imp("src/ui/ui-text.js", [["numWord", (v) => { numWord = v; }], ["plural", (v) => { plural = v; }], ["contractDoneLine", (v) => { contractDoneLine = v; }], ["pct1", (v) => { pct1 = v; }], ["ROLE_INFO", (v) => { ROLE_INFO = v; }], ["humanize", (v) => { humanize = v; }], ["tolls", (v) => { tolls = v; }], ["HEAT_WORDS", (v) => { HEAT_WORDS = v; }], ["trainerWaitingShort", (v) => { trainerWaitingShort = v; }], ["econLine", (v) => { econLine = v; }], ["BAGS_FULL", (v) => { BAGS_FULL = v; }], ["reachCount", (v) => { reachCount = v; }], ["ZONE_MATCH_LINE", (v) => { ZONE_MATCH_LINE = v; }], ["junkRowText", (v) => { junkRowText = v; }]]); let EXIT_WORDS, bellLabel, bellLine, bellCharges, roadLine, roadSignWord, leaveFightLine, bellFightInfo, BELL_FIGHT_PAUSE; __link.imp("src/ui/ui-text.js", [["EXIT_WORDS", (v) => { EXIT_WORDS = v; }], ["bellLabel", (v) => { bellLabel = v; }], ["bellLine", (v) => { bellLine = v; }], ["bellCharges", (v) => { bellCharges = v; }], ["roadLine", (v) => { roadLine = v; }], ["roadSignWord", (v) => { roadSignWord = v; }], ["leaveFightLine", (v) => { leaveFightLine = v; }], ["bellFightInfo", (v) => { bellFightInfo = v; }], ["BELL_FIGHT_PAUSE", (v) => { BELL_FIGHT_PAUSE = v; }]]); let createMeta, buildOaths, echoAmt; __link.imp("src/ui/meta.js", [["createMeta", (v) => { createMeta = v; }], ["buildOaths", (v) => { buildOaths = v; }], ["echoAmt", (v) => { echoAmt = v; }]]); let heatKey, previewBlock, costText, heatBadge, buildHeatSummary, fmtTime, HEAT_NAME, dimsLine, arrivalLine, atArrival; __link.imp("src/ui/heat.js", [["heatKey", (v) => { heatKey = v; }], ["previewBlock", (v) => { previewBlock = v; }], ["costText", (v) => { costText = v; }], ["heatBadge", (v) => { heatBadge = v; }], ["buildHeatSummary", (v) => { buildHeatSummary = v; }], ["fmtTime", (v) => { fmtTime = v; }], ["HEAT_NAME", (v) => { HEAT_NAME = v; }], ["dimsLine", (v) => { dimsLine = v; }], ["arrivalLine", (v) => { arrivalLine = v; }], ["atArrival", (v) => { atArrival = v; }]]); let createPrepScreen, buildHubOffer, siteBadge, siteLines, contractTip, kindIcon; __link.imp("src/ui/prep.js", [["createPrepScreen", (v) => { createPrepScreen = v; }], ["buildHubOffer", (v) => { buildHubOffer = v; }], ["siteBadge", (v) => { siteBadge = v; }], ["siteLines", (v) => { siteLines = v; }], ["contractTip", (v) => { contractTip = v; }], ["kindIcon", (v) => { kindIcon = v; }]]); let contractTitle; __link.imp("src/ui/ui-text.js", [["contractTitle", (v) => { contractTitle = v; }]]); let gateLine, closedRoadLine; __link.imp("src/ui/onboarding.js", [["gateLine", (v) => { gateLine = v; }], ["closedRoadLine", (v) => { closedRoadLine = v; }]]); let token, artStyle; __link.imp("src/ui/theme.js", [["token", (v) => { token = v; }], ["artStyle", (v) => { artStyle = v; }]]); let DEMO_TEXT, demoFill, buildDemoBlock, atDemoExit, demoLeaveLine, capLevelText, demoOn, demoEarly, bellLabelDemo, demoProgress, buildLeftHead; __link.imp("src/ui/demo.js", [["DEMO_TEXT", (v) => { DEMO_TEXT = v; }], ["fill", (v) => { demoFill = v; }], ["buildDemoBlock", (v) => { buildDemoBlock = v; }], ["atDemoExit", (v) => { atDemoExit = v; }], ["leaveLine", (v) => { demoLeaveLine = v; }], ["capLevelText", (v) => { capLevelText = v; }], ["demoOn", (v) => { demoOn = v; }], ["demoEarly", (v) => { demoEarly = v; }], ["bellLabelDemo", (v) => { bellLabelDemo = v; }], ["demoProgress", (v) => { demoProgress = v; }], ["buildLeftHead", (v) => { buildLeftHead = v; }]]); __link.exp({ "TOO_FAR": () => TOO_FAR, "ROAD_FIRST": () => ROAD_FIRST, "foeCount": () => foeCount, "callsText": () => callsText, "nodeLevel": () => nodeLevel, "expNodeDesc": () => expNodeDesc, "createScreens": () => createScreens, "INN_ASK_SHARE": () => INN_ASK_SHARE, "nearlyFull": () => nearlyFull, "disarmSpyglass": () => disarmSpyglass, "expiringHere": () => expiringHere, "expiryText": () => expiryText, "trainerMeta": () => trainerMeta, "trainerIdle": () => trainerIdle, "trainerGreyed": () => trainerGreyed, "idleTrainer": () => idleTrainer, "idleTrainerLine": () => idleTrainerLine, "buildMap": () => buildMap, "spreadAngles": () => spreadAngles, "defaultPick": () => defaultPick, "vendorMeta": () => vendorMeta, "hallCost": () => hallCost });
+let h, add, clear, fmtNum, moneyEl, moneyText, clamp, lv, lvLearn, legacyShown, econShown; __link.imp("src/ui/util.js", [["h", (v) => { h = v; }], ["add", (v) => { add = v; }], ["clear", (v) => { clear = v; }], ["fmtNum", (v) => { fmtNum = v; }], ["moneyEl", (v) => { moneyEl = v; }], ["moneyText", (v) => { moneyText = v; }], ["clamp", (v) => { clamp = v; }], ["lv", (v) => { lv = v; }], ["lvLearn", (v) => { lvLearn = v; }], ["legacyShown", (v) => { legacyShown = v; }], ["econShown", (v) => { econShown = v; }]]); let spellIcon, itemIcon, nodeIcon, icon, consumableIcon, roleIcon, deathblowIcon; __link.imp("src/ui/art-icons.js", [["spellIcon", (v) => { spellIcon = v; }], ["itemIcon", (v) => { itemIcon = v; }], ["nodeIcon", (v) => { nodeIcon = v; }], ["icon", (v) => { icon = v; }], ["consumableIcon", (v) => { consumableIcon = v; }], ["roleIcon", (v) => { roleIcon = v; }], ["deathblowIcon", (v) => { deathblowIcon = v; }]]); let drawPortrait, HERO_LOOKS, PET_LOOKS; __link.imp("src/ui/art-actors.js", [["drawPortrait", (v) => { drawPortrait = v; }], ["HERO_LOOKS", (v) => { HERO_LOOKS = v; }], ["PET_LOOKS", (v) => { PET_LOOKS = v; }]]); let tip, itemTip, spellTip, hideTip, STAT_NAMES; __link.imp("src/ui/tooltip.js", [["tip", (v) => { tip = v; }], ["itemTip", (v) => { itemTip = v; }], ["spellTip", (v) => { spellTip = v; }], ["hide", (v) => { hideTip = v; }], ["STAT_NAMES", (v) => { STAT_NAMES = v; }]]); let conColor, heroPortrait, travelState; __link.imp("src/ui/hud.js", [["conColor", (v) => { conColor = v; }], ["heroPortrait", (v) => { heroPortrait = v; }], ["travelState", (v) => { travelState = v; }]]); let numWord, plural, contractDoneLine, pct1, ROLE_INFO, humanize, tolls, HEAT_WORDS, trainerWaitingShort, econLine, BAGS_FULL, reachCount, ZONE_MATCH_LINE, junkRowText; __link.imp("src/ui/ui-text.js", [["numWord", (v) => { numWord = v; }], ["plural", (v) => { plural = v; }], ["contractDoneLine", (v) => { contractDoneLine = v; }], ["pct1", (v) => { pct1 = v; }], ["ROLE_INFO", (v) => { ROLE_INFO = v; }], ["humanize", (v) => { humanize = v; }], ["tolls", (v) => { tolls = v; }], ["HEAT_WORDS", (v) => { HEAT_WORDS = v; }], ["trainerWaitingShort", (v) => { trainerWaitingShort = v; }], ["econLine", (v) => { econLine = v; }], ["BAGS_FULL", (v) => { BAGS_FULL = v; }], ["reachCount", (v) => { reachCount = v; }], ["ZONE_MATCH_LINE", (v) => { ZONE_MATCH_LINE = v; }], ["junkRowText", (v) => { junkRowText = v; }]]); let EXIT_WORDS, bellLabel, bellLine, bellCharges, roadLine, roadSignWord, leaveFightLine, bellFightInfo, BELL_FIGHT_PAUSE, hardLine; __link.imp("src/ui/ui-text.js", [["EXIT_WORDS", (v) => { EXIT_WORDS = v; }], ["bellLabel", (v) => { bellLabel = v; }], ["bellLine", (v) => { bellLine = v; }], ["bellCharges", (v) => { bellCharges = v; }], ["roadLine", (v) => { roadLine = v; }], ["roadSignWord", (v) => { roadSignWord = v; }], ["leaveFightLine", (v) => { leaveFightLine = v; }], ["bellFightInfo", (v) => { bellFightInfo = v; }], ["BELL_FIGHT_PAUSE", (v) => { BELL_FIGHT_PAUSE = v; }], ["hardLine", (v) => { hardLine = v; }]]); let createMeta, buildOaths, echoAmt; __link.imp("src/ui/meta.js", [["createMeta", (v) => { createMeta = v; }], ["buildOaths", (v) => { buildOaths = v; }], ["echoAmt", (v) => { echoAmt = v; }]]); let heatKey, previewBlock, costText, heatBadge, buildHeatSummary, fmtTime, HEAT_NAME, dimsLine, arrivalLine, atArrival; __link.imp("src/ui/heat.js", [["heatKey", (v) => { heatKey = v; }], ["previewBlock", (v) => { previewBlock = v; }], ["costText", (v) => { costText = v; }], ["heatBadge", (v) => { heatBadge = v; }], ["buildHeatSummary", (v) => { buildHeatSummary = v; }], ["fmtTime", (v) => { fmtTime = v; }], ["HEAT_NAME", (v) => { HEAT_NAME = v; }], ["dimsLine", (v) => { dimsLine = v; }], ["arrivalLine", (v) => { arrivalLine = v; }], ["atArrival", (v) => { atArrival = v; }]]); let createPrepScreen, buildHubOffer, siteBadge, siteLines, contractTip, kindIcon; __link.imp("src/ui/prep.js", [["createPrepScreen", (v) => { createPrepScreen = v; }], ["buildHubOffer", (v) => { buildHubOffer = v; }], ["siteBadge", (v) => { siteBadge = v; }], ["siteLines", (v) => { siteLines = v; }], ["contractTip", (v) => { contractTip = v; }], ["kindIcon", (v) => { kindIcon = v; }]]); let contractTitle; __link.imp("src/ui/ui-text.js", [["contractTitle", (v) => { contractTitle = v; }]]); let gateLine, closedRoadLine; __link.imp("src/ui/onboarding.js", [["gateLine", (v) => { gateLine = v; }], ["closedRoadLine", (v) => { closedRoadLine = v; }]]); let token, artStyle; __link.imp("src/ui/theme.js", [["token", (v) => { token = v; }], ["artStyle", (v) => { artStyle = v; }]]); let DEMO_TEXT, demoFill, buildDemoBlock, atDemoExit, demoLeaveLine, capLevelText, demoOn, demoEarly, bellLabelDemo, demoProgress, buildLeftHead; __link.imp("src/ui/demo.js", [["DEMO_TEXT", (v) => { DEMO_TEXT = v; }], ["fill", (v) => { demoFill = v; }], ["buildDemoBlock", (v) => { buildDemoBlock = v; }], ["atDemoExit", (v) => { atDemoExit = v; }], ["leaveLine", (v) => { demoLeaveLine = v; }], ["capLevelText", (v) => { capLevelText = v; }], ["demoOn", (v) => { demoOn = v; }], ["demoEarly", (v) => { demoEarly = v; }], ["bellLabelDemo", (v) => { bellLabelDemo = v; }], ["demoProgress", (v) => { demoProgress = v; }], ["buildLeftHead", (v) => { buildLeftHead = v; }]]); __link.exp({ "TOO_FAR": () => TOO_FAR, "ROAD_FIRST": () => ROAD_FIRST, "foeCount": () => foeCount, "callsText": () => callsText, "nodeLevel": () => nodeLevel, "expNodeDesc": () => expNodeDesc, "createScreens": () => createScreens, "INN_ASK_SHARE": () => INN_ASK_SHARE, "nearlyFull": () => nearlyFull, "disarmSpyglass": () => disarmSpyglass, "expiringHere": () => expiringHere, "expiryText": () => expiryText, "trainerMeta": () => trainerMeta, "trainerIdle": () => trainerIdle, "trainerGreyed": () => trainerGreyed, "idleTrainer": () => idleTrainer, "idleTrainerLine": () => idleTrainerLine, "buildMap": () => buildMap, "spreadAngles": () => spreadAngles, "defaultPick": () => defaultPick, "vendorMeta": () => vendorMeta, "hallCost": () => hallCost });
 yield;
 // Centre screens by phase: class select, hub/camp, zone map, node dialogs, loot, quest rewards,
 // vendor, trainer, shrine, rest, treasure and the run summary (its Killed by line names the killing blow, never an id).
@@ -35174,6 +35349,7 @@ function buildExpMap(v, ctx, readOnly) {
   const front = off ? -Infinity : dm.front ?? -1;
   const sfHops = sf ? hopsFrom(mv, mv.shardfall) : mv.nodes.map(() => Infinity);
   const moves = new Map(mv.moves.map((m) => [m.nodeId, m]));
+  const hardEls = [];
   const finite = (x) => x != null && Number.isFinite(x);
   for (const n of mv.nodes) {
     const [x, y] = XY(n); const m = readOnly ? null : moves.get(n.id);
@@ -35198,6 +35374,7 @@ function buildExpMap(v, ctx, readOnly) {
     // included (mapView `calls`), on a neutral chip (red is danger's alone, D120; the level's colour says the danger)
     const foes = full && !n.hub && !n.done && !n.lost ? (n.type === 'dungeon' ? null : n.archetypes && n.archetypes.length ? foeCount(n) : null) : null;
     if (foes) el.appendChild(h('div.xfoes', { dataset: { foes, ...(n.calls ? { calls: n.calls.count } : {}) } }, foesWord(foes)));
+    hardEls.push({ n, el }); // danger cue (ui-2026-11-28, draft): painted below, and again as the estimates come in
     const marks = siteBadge(n, v); // contract site marks (prep): only the ones the player sees; a hidden node stays unnamed
     if (marks) el.appendChild(marks);
     // the Dimming's clock: "dims in N" on every node within two hops of its front; the player's own count stands out at 2 or less
@@ -35225,6 +35402,20 @@ function buildExpMap(v, ctx, readOnly) {
     // while the node or the button is hovered or has the focus (the button follows the node in the tab order)
     if (m && m.passTime != null && !(m.barred || n.barred)) disc.appendChild(passButton(n, m, el, v, ctx));
   }
+
+  // ---- danger cue (ui-2026-11-28, draft): a madder-red mark on a fight node autoplay is likely to lose at the hero's level.
+  // The bridge works it out on copies of the run in small slices; the marks are painted from what is ready now and again
+  // as each node's estimate comes in. Red is danger's alone (D120): the mark shows only for clear danger (3 of up to 5 lost).
+  const paintHard = () => {
+    for (const { n, el } of hardEls) {
+      const r = ctx.bridge.hardFight && !n.hub && !n.done && !n.lost && !n.dimmed ? ctx.bridge.hardFight(n.id) : undefined;
+      const mark = el.querySelector(':scope > .xhard');
+      if (r && r.hard) { if (!mark) el.appendChild(h('div.xhard', { dataset: { lost: r.lost, tries: r.tries } })); el.classList.add('hard'); }
+      else { if (mark) mark.remove(); el.classList.remove('hard'); }
+    }
+  };
+  paintHard();
+  if (ctx.bridge.hardWarm && hardEls.length) ctx.bridge.hardWarm(() => { if (hardEls[0].el.isConnected) paintHard(); });
 
   // ---- side columns: the Dimming and the key (left), regions and moves (right)
   const me = mv.nodes[mv.pos];
@@ -35254,7 +35445,8 @@ function buildExpMap(v, ctx, readOnly) {
     h('div.xk', h('i.xk-seen'), 'In sight'), h('div.xk', h('i.xk-rem'), 'Remembered'), h('div.xk', h('i.xk-typed'), 'Seen from afar'), h('div.xk', h('i.xk-unk'), 'Unknown'),
     h('div.xk', h('i.xk-dim'), 'Dimmed'), h('div.xk', h('i.xk-clock', '3'), 'Dims in 3 tolls'), h('div.xk', h('i.xk-shard'), 'Shardfall'),
     // blind demo round 1 (A, draft): the node badges, so the level and the enemy count read with hints off
-    h('div.xk.xk-badges', h('i.xk-lvl', { style: { color: conColor(p.level, p.level) } }, String(lv(p.level))), 'Fight level'), h('div.xk.xk-badges', h('i.xk-foes', '3 foes'), 'Every enemy'));
+    h('div.xk.xk-badges', h('i.xk-lvl', { style: { color: conColor(p.level, p.level) } }, String(lv(p.level))), 'Fight level'), h('div.xk.xk-badges', h('i.xk-foes', '3 foes'), 'Every enemy'),
+    h('div.xk.xk-badges', h('i.xk-hard'), 'Hard fight'));
   tip(key, () => h('div', h('div.tt-name', 'What you see'),
     h('div.tt-line.xk-lvltip', 'A fight\'s level is coloured against yours: green easier, yellow about your level, orange harder, red deadly.'), h('div.tt-line', `Places up to ${mv.vision.radius} ${plural(mv.vision.radius, 'step')} away are in full view; a place once seen stays on the map.`),
     mv.vision.typeRadius ? h('div.tt-line', `Pathfinder: place types up to ${mv.vision.typeRadius} steps away.`) : null, mv.vision.regions ? h('div.tt-line', 'Your charts show every region.') : h('div.tt-line', 'A region shows where you have seen its land.')),
@@ -35516,6 +35708,8 @@ function expNodeTip(n, mv, v, ctx, m, here, readOnly, act) {
       if (n.calls) box.appendChild(h('div.tt-line.tt-calls', callsText(n.calls)));
     } else if (n.type === 'treasure' && n.guarded === false) box.appendChild(h('div.tt-line', 'Unguarded'));
     if (n.type && !n.lost) box.appendChild(h('div.tt-line.desc', expNodeDesc(n, p, ctx.data.rules)));
+    const hd = !n.done && !n.lost && !n.dimmed && ctx.bridge.hardFight ? ctx.bridge.hardFight(n.id) : undefined; // danger cue (draft)
+    if (hd && hd.hard) box.appendChild(h('div.tt-warn.danger.tt-hard', hardLine(hd)));
     if (idleTrainer(n, v) && !n.lost) box.appendChild(h('div.tt-warn.tt-idle', idleTrainerLine(v)));
     if (n.done && !n.lost) box.appendChild(h('div.tt-hint', 'Done'));
   }
