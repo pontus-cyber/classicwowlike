@@ -453,7 +453,7 @@ export function cast(s, ev, id, tgt, opts = {}) {
       break;
     }
     case 'arcane_ward': {
-      const amt = rnd(base(s, sp.ward, tl) * (1 + tr(s, 'm_b7') * TALENT.m_b7.pct + tr(s, 'm_c4') * TALENT.m_c4.pct));
+      const amt = wardAmount(s, id, tl);
       addStatus(s, ev, 'player', { id: 'WARD', dur: sp.rounds, amount: amt, lattice: tr(s, 'm_b7') > 0, src: id });
       break;
     }
@@ -670,13 +670,21 @@ export function twinFangs(s, ev, tgt, res, b, o) {
   if (nextFloat(f.rng) < rank * TALENT.r_a7.chance && f.enemies[tgt].alive) pHit(s, ev, tgt, b * TALENT.r_a7.frac, o);
 }
 
+/**
+ * The WARD a ward spell lays now (rules 7.6 Arcane Ward): its base at trained level tl × (1 + Warding Lattice and the other
+ * ward talents' pct). The cast and every preview read this one number (R4-2: the tooltip and the lethal forecast's `saves`).
+ */
+export function wardAmount(s, id, tl = s.player.spells[id] ? spellTl(s, id) : s.player.level) {
+  return rnd(base(s, SPELL[id].ward, tl) * (1 + tr(s, 'm_b7') * TALENT.m_b7.pct + tr(s, 'm_c4') * TALENT.m_c4.pct));
+}
+
 /** Base amount of a spell for tooltips (before level, target, crit and variance modifiers). */
 export function spellAmount(s, id) {
   const sp = SPELL[id];
   const tl = s.player.spells[id] ? spellTl(s, id) : s.player.level;
   const cp = s.fight ? Math.max(1, s.fight.p.cp) : 1;
   if (sp.dot) return { kind: 'dot', perTick: rnd(base(s, sp.dot, tl, cp)), rounds: sp.dot.rounds, school: sp.dot.status === 'BURN' ? 'fire' : 'phys' };
-  if (sp.ward) return { kind: 'ward', amount: rnd(base(s, sp.ward, tl)), rounds: sp.rounds };
+  if (sp.ward) return { kind: 'ward', amount: wardAmount(s, id, tl), rounds: sp.rounds }; // R4-2: the talents' pct as the cast
   if (sp.heal) return { kind: 'heal', amount: rnd(base(s, sp.heal, tl)) };
   if (sp.healPct) return { kind: 'heal', amount: rnd(sp.healPct * s.player.d.maxHp) };
   if (sp.gjFrac) return { kind: 'damage', amount: rnd(sp.gjFrac * gjAmount(s)), hits: sp.hits, school: 'phys' };

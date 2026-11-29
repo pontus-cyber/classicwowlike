@@ -195,6 +195,9 @@
  *   AF demo blind round 2, R2-3 to R2-5 (docs/handoffs/ui-2026-11-26d.md): the Bell's fight in the Dimming (enemies and threat in
  *      the confirm, autoplay and speed paused, the last moment before the fallen screen), Leave in one click, Space with full
  *      bags, Buy and equip, the reward's default pick, Accept's key, the run end's buttons, Autoplay kept: see partAF.
+ *   AUT demo blind round 4, R4-2 items 1-3 (docs/handoffs/design-2026-11-29b.md): autoplay waits at 1× for a dungeon boss and
+ *      a Deathblow with a banner in the fight ("Let autoplay play"), goes on after; a potion autoplay drinks is said; the Bell's
+ *      fight has the banner, and 'Avoid' only when it saves you (item 2): see partAUT.
  *
  * D116 (the flip): new runs start on the expedition map with the start camp. The parts written for the classic map (A-L, O,
  * P) open the page with ?classic=1 (open() adds it unless the query names a map) and their Node twins pass mapMode 'rows';
@@ -238,7 +241,7 @@ const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const FILE = resolveBuild(arg('--file', null));
 const SIZES = arg('--sizes', '1366x768,1920x1080').split(',').map((s) => s.split('x').map(Number));
 const SHOTS = arg('--shots', null);
-const PARTS = arg('--parts', 'A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG,AH,AI').split(',');
+const PARTS = arg('--parts', 'A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG,AH,AI,AUT').split(',');
 const URL = pathToFileURL(FILE).href;
 const NEUTRAL = 'rgb(240, 224, 192)'; // label colour of map nodes that hold no fight
 const NBSP = /\u00a0/g;
@@ -3602,7 +3605,9 @@ function pTelegraph(d, w, opts = {}) {
   return bad;
 }
 /** D150 item 2: the turn prompt's head for windupView item w: "Round 3: Tidefall Slam, about 130." ("on your pet" when aimed at it). */
-const pHead = (w) => `Round ${w.round}: ${w.name}${w.est ? `, about ${w.est}` : ''}${w.target === 'pet' ? ' on your pet' : ''}.`;
+const pHead = (w, hp = null) => `Round ${w.round}: ${w.name}${w.est ? `, about ${w.est}${hp != null && w.crit && (w.est >= hp || w.crit >= hp) ? `, up to ${w.crit} on a crit` : ''}` : ''}${w.target === 'pet' ? ' on your pet' : ''}.`;
+/** R4-2 (draft): a prompt without its crit worst case (", up to 215 on a crit"), for checks written before it. */
+const noCrit = (t) => (typeof t === 'string' ? t.replace(/, up to [\d ]+ on a crit/, '') : t);
 async function partP(browser, W, H) {
   // ---- (1) Hunter: telegraph, answers, autoplay hint, no answer ready, landed (MAIMED, potions, +100 %), the map tooltips
   {
@@ -3668,7 +3673,7 @@ async function partP(browser, W, H) {
       const red = (c) => { const m = /rgba?\((\d+), (\d+), (\d+)/.exec(c || ''); return !!m && Number(m[1]) >= 200 && Number(m[2]) < 110 && Number(m[3]) < 110; };
       // D150 item 2: "No answer ready" is the prompt's (the line keeps its stakes only)
       check('M2b-v13', `round 2: windupView ready ${w2 && w2.ready}: the turn prompt says "${pHead(w2 || w)} No answer ready: kill it first or brace for it."; the line no instruction`,
-        !!w2 && !w2.ready && !!L2 && !L2.text.includes('No answer ready') && L2.ready === '' && !!d.prompt && d.prompt.kind === 'deathblow-no' && d.prompt.text.includes(`${pHead(w2)} No answer ready: kill it first or brace for it.`), `${JSON.stringify(L2)}; prompt ${JSON.stringify(d.prompt)}; red ${typeof red}`);
+        !!w2 && !w2.ready && !!L2 && !L2.text.includes('No answer ready') && L2.ready === '' && !!d.prompt && d.prompt.kind === 'deathblow-no' && noCrit(d.prompt.text).includes(`${pHead(w2)} No answer ready: kill it first or brace for it.`), `${JSON.stringify(L2)}; prompt ${JSON.stringify(d.prompt)}; red ${typeof red}`);
       // it lands: MAIMED, the cut potion amount, "+100 %" on the enemy, the log
       for (let n = 0; n < 3; n++) { const t = await twin(); if (t.fight.p.st.some((x) => x.id === 'MAIMED')) break; await page.keyboard.press('KeyX'); await idle(page); }
       await page.mouse.move(2, 2); await page.waitForTimeout(150);
@@ -3856,7 +3861,8 @@ async function partP(browser, W, H) {
         return R.deserialize(ser, CONTENT);
       };
       // full health: no LETHAL anywhere
-      let t = await load((o) => { o.player.hp = Math.max(o.player.hp, w0.est + 50); o.player.d.maxHp = Math.max(o.player.d.maxHp, o.player.hp); });
+      // R4-2: above the crit worst case too (a crit that kills is "LETHAL ON A CRIT", part AUT5)
+      let t = await load((o) => { o.player.hp = Math.max(o.player.hp, (w0.crit || w0.est) + 50); o.player.d.maxHp = Math.max(o.player.d.maxHp, o.player.hp); });
       let d = await pDom(page);
       const wF = R.windupView(t).find((x) => x.deathblow);
       const noL = (dd, w) => { const np = dd.np.find((x) => x.idx === w.u); return !!np && !!np.wub && !np.wub.lethal && !np.chips.some((c) => c.lethal) && !dd.rows.some((r) => r.lethal) && !!dd.prompt && !dd.prompt.lethal && !/LETHAL/.test(dd.prompt.text); };
@@ -3871,7 +3877,7 @@ async function partP(browser, W, H) {
       const np = d.np.find((x) => x.idx === w.u); const chip = np && np.chips.find((c) => c.turn === w.turn); const row = d.rows.find((r) => r.turn === w.turn);
       check('QA-2026-11-12', `health ${t.player.hp} under the Deathblow's estimate ${w.est}: LETHAL on the line, its chip, its row and the prompt; MAIMED: the prompt's heal hint "+${pot && pot.heal} (maimed)" = R.potionInfo (maim ${pot && pot.maim})`,
         w.est >= t.player.hp && !!np && !!np.wub && np.wub.lethal === '1' && np.wub.text.includes('LETHAL') && !!chip && chip.lethal === '1' && !!row && row.lethal === '1' && row.text.includes('Lethal')
-          && !!d.prompt && d.prompt.lethal === '1' && d.prompt.text.includes(`LETHAL ${pHead(w)}`) && !!pot && pot.maim > 0 && slot >= 0 && d.prompt.text.includes(`${['8', '9', '0'][slot]} Healing Draught +${pot.heal} (maimed)`),
+          && !!d.prompt && d.prompt.lethal === '1' && d.prompt.text.includes(`LETHAL ${pHead(w, t.player.hp)}`) && !!pot && pot.maim > 0 && slot >= 0 && d.prompt.text.includes(`${['8', '9', '0'][slot]} Healing Draught +${pot.heal} (maimed)`),
         JSON.stringify({ wub: np && np.wub, chip, row, prompt: d.prompt, pot, slot }));
     } catch (e) {
       await shot(page, 'P-error-lethal');
@@ -5471,11 +5477,11 @@ async function partT(browser, W, H) {
       const g15Want = fillLine(T.beats.find((b) => b.id === 'G15').byClass.rogue, {}).text;
       check('D150-G15', `a bar key refused for its energy while G15 is open: G15's line on the coach line ("${g15Want}"), ringing the resource bar; no refusal toast; nothing sent`,
         !!g15 && !!g15.shown && g15.shown.id === 'G15.rogue' && g15.shown.text === g15Want && g15.ring && !g15.toasts.some((x) => /^Not enough/.test(x)) && g15.sent === 0, JSON.stringify(g15));
-      check('D150-2', `Gorrak's engage round: the turn prompt says it once, "${pWant}" (windupView), tagged "Deathblow" (no "· R1": the line names its round)`, !!elite && elite.prompt === pWant && elite.tag === 'Deathblow', JSON.stringify(elite && { prompt: elite.prompt, tag: elite.tag }));
+      check('D150-2', `Gorrak's engage round: the turn prompt says it once, "${pWant}" (windupView), tagged "Deathblow" (no "· R1": the line names its round)`, !!elite && noCrit(elite.prompt) === pWant && elite.tag === 'Deathblow', JSON.stringify(elite && { prompt: elite.prompt, tag: elite.tag }));
       check('D150-2', 'no Deathblow box in the engage panel, no "how to stop it" on the cards (the Sap card keeps its crimson mark), no answers or estimate over Gorrak; no "Sap, then wait" or "Pass X" on the panel, the nameplates, the target frame or the Furnace',
         !!elite && elite.egDb === 0 && elite.sapMark && elite.wubAns === 0 && /^Deathblow R\d MAIMS if it lands$/.test(elite.wub || '') && !/then wait|Answer:|Wait:|Sap now|Pass X/.test(elite.rest), JSON.stringify(elite && { egDb: elite.egDb, sapMark: elite.sapMark, wub: elite.wub, wubAns: elite.wubAns, rest: elite.rest.slice(0, 600) }));
       const p2Want = elite2 && elite2.w ? `Round ${elite2.w.round}: ${elite2.w.name}, about ${elite2.w.est}. Pass X. Attacking breaks Sap.` : null;
-      check('D150-2', `round 2 after Sap: the prompt "${p2Want}"; the line over Gorrak gives no instruction`, !!elite2 && elite2.prompt === p2Want && !/Wait|Pass|answered/.test(elite2.wub || ''), JSON.stringify(elite2));
+      check('D150-2', `round 2 after Sap: the prompt "${p2Want}"; the line over Gorrak gives no instruction`, !!elite2 && noCrit(elite2.prompt) === p2Want && !/Wait|Pass|answered/.test(elite2.wub || ''), JSON.stringify(elite2));
       const sWant = stopped ? `Deathblow stopped. It is weakened${stopped.off ? ': hit it now' : ''}.` : null;
       check('D150-24', `the Deathblow stopped: one line over Gorrak, "${sWant}", and one status chip (Staggered); no off-balance marks, no STOPPED ribbon, no H05 line meanwhile`,
         !!stopped && stopped.line === sWant && !stopped.npObal && !stopped.tfObal && !stopped.tfStk && stopped.npStacks.length === 1 && /^Staggered/.test(stopped.npStacks[0]) && stopped.ribbon.length === 0 && !(stopped.coach && stopped.coach.id === 'H05'), JSON.stringify(stopped));
@@ -6455,7 +6461,7 @@ async function partX(browser, W, H) {
       await shot(page, 'X4-deathblow-later');
       check('X-db', 'the first Deathblow fight of the class: the prompt names the answer with key chips and the crimson ring shows', a.first === true && a.ready && a.kbd > 0 && a.rings.length > 0, JSON.stringify(a));
       check('X-db', 'after the class\'s first Deathblow fight (windupView firstDeathblow false): "Round N: <name>, about X. Stop it.", no key chip, no crimson answer ring',
-        b.first === false && b.prompt === `Round ${b.w.round}: ${b.w.name}, about ${b.w.est}. Stop it.` && b.kbd === 0 && b.rings.length === 0, JSON.stringify(b));
+        b.first === false && noCrit(b.prompt) === `Round ${b.w.round}: ${b.w.name}, about ${b.w.est}. Stop it.` && b.kbd === 0 && b.rings.length === 0, JSON.stringify(b));
     } catch (e) { await shot(page, 'X4-error'); check('X-4', 'part X4 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
     check('X-4', 'part X4: no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
@@ -8004,6 +8010,138 @@ async function partAH(browser, W, H) {
 }
 
 /**
+ * Part AUT - demo blind round 4, R4-2 items 1 and 3 (docs/handoffs/design-2026-11-29b.md, draft), real engine at Instant speed,
+ * fight states loaded with autoplay on (R.debug.build, R.debug.encounter):
+ *   AUT1 a dungeon boss's fight: autoplay waits (no engine step in 1.5 s), the speed is held at 1×, the banner names the boss and
+ *       the turn prompt is the player's; "Let autoplay play" hides the banner and autoplay plays the fight on.
+ *   AUT2 an elite's Deathblow: the banner names it and autoplay waits; the player's steps (the engine's own choices sent by hand)
+ *       until it has landed or been stopped; then the banner goes, "Autoplay goes on." is logged and autoplay steps by itself.
+ *   AUT3 a potion autoplay drinks at low health is said in a toast ("Autoplay used Healing Draught: +N health").
+ *   AUT4 the Bell's fight in the Dimming: the banner says autoplay is off for it (no button); Z hands the fight back and the
+ *       banner goes.
+ *   AUT5 (item 2) a heavy Deathblow this round that kills only on a crit: no "Avoid" on Arcane Ward while its ward does not
+ *       carry the player through the crit (windupView `saves`), the prompt's worst case and LETHAL ON A CRIT; with more
+ *       health, "Avoid" is back.
+ */
+async function partAUT(browser, W, H) {
+  const load = async (page, st) => { await idle(page); const ok = await page.evaluate((x) => window.__ui.loadState(x), R.serialize(st)); await idle(page); return ok; };
+  const fightState = (ids, opts = {}) => {
+    let st = R.debug.build({ content: CONTENT, classId: opts.cls || 'mage', zone: opts.zone || 1, level: opts.level || 3, seed: opts.seed || 5 }).state;
+    st = R.debug.encounter(st, { ids, level: opts.foeLevel ?? null }).state;
+    st.autoplay = true;
+    if (opts.hp) st.player.hp = Math.max(1, Math.round(st.player.d.maxHp * opts.hp));
+    return st;
+  };
+  const read = (page) => page.evaluate(() => { const e = document.querySelector('#autohold'); const v = window.__ui.view(); return { held: window.__ui.autoHeld(), shown: !!e && !e.classList.contains('hidden') && getComputedStyle(e).display !== 'none', text: e ? e.querySelector('.ah-t').textContent : '', btn: e ? !e.querySelector('.ah-b').classList.contains('hidden') : false, speedHeld: window.__ui.settings.held, speedBtn: (document.querySelector('#actionbar .speedbtn b') || {}).textContent || '', prompt: (document.querySelector('#turnprompt:not(.hidden)') || {}).textContent || null, n: window.__ui.engineLog().length, over: !v.combat || v.combat.over, round: v.combat ? v.combat.round : null, auto: v.autoplay }; });
+  const inside = (page) => page.evaluate(() => { const e = document.querySelector('#autohold'); const b = e.getBoundingClientRect(); const vis = (q) => [...document.querySelectorAll(q)].map((x) => x.getBoundingClientRect()).filter((r) => r.width > 0); const hit = (r) => r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top; return { inView: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight, overlaps: ['#target-frame', '#turnprompt:not(.hidden)', '#actionbar', '#nameplates .np', '#heat'].filter((q) => vis(q).some(hit)) }; });
+  // ---- AUT1
+  {
+    const { context, page, errors } = await open(browser, W, H, 'seed=5&speed=instant&prep=1');
+    try {
+      await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+      check('AUT-1', 'a dungeon boss fight with autoplay on loads', await load(page, fightState(['z1_belk'])), '');
+      const a = await read(page);
+      await page.waitForTimeout(1500);
+      const b = await read(page);
+      const box = await inside(page);
+      await shot(page, 'AUT1-boss-hold');
+      check('AUT-1', 'the dungeon boss: autoplay waits (no step in 1.5 s), 1× held, the banner names the boss with its button, the prompt is the player\'s, the banner clear of the frames and the bar', a.held && a.held.kind === 'boss' && a.shown && /^Autoplay paused for Warden Belk of Harrow, the dungeon boss/.test(a.text) && a.btn && a.speedHeld && a.speedBtn === '1×' && !!a.prompt && b.n === a.n && !b.over && box.inView && box.overlaps.length === 0, JSON.stringify({ a, b, box }));
+      await page.locator('#autohold .ah-b').click();
+      await page.waitForFunction(() => { const v = window.__ui.view(); return !v.combat || v.combat.over || v.combat.round >= 3; }, null, { timeout: 60000 });
+      const c = await read(page);
+      check('AUT-1', '"Let autoplay play": the banner goes, the speed setting is back, autoplay plays the fight on by itself', !c.held && !c.shown && !c.speedHeld && c.n > a.n, JSON.stringify(c));
+    } catch (e) { await shot(page, 'AUT1-error'); check('AUT-1', 'part AUT1 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('AUT-1', 'part AUT1: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // ---- AUT2
+  {
+    const { context, page, errors } = await open(browser, W, H, 'seed=5&speed=instant&prep=1');
+    try {
+      await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+      check('AUT-2', 'an elite fight (level 8, so it lasts to its Deathblow) with autoplay on loads', await load(page, fightState(['z1_gorrak'], { foeLevel: 8 })), '');
+      const a = await read(page);
+      await page.waitForTimeout(1200);
+      const a2 = await read(page);
+      await shot(page, 'AUT2-deathblow-hold');
+      check('AUT-2', 'the Deathblow: the banner names it, autoplay waits, 1× held, the prompt is the Deathblow\'s', a.held && a.held.kind === 'deathblow' && /^Autoplay paused: Gorrak the Fieldbreaker's Deathblow lands in round \d\. Your move\./.test(a.text) && a2.n === a.n && a.speedHeld && /Deathblow/.test(a.prompt || ''), JSON.stringify({ a, a2 }));
+      let s = a; let k = 0;
+      for (; k < 12 && s.held && !s.over; k++) { await page.evaluate(() => window.__ui.act({ type: 'AUTO' })); await idle(page); s = await read(page); }
+      const n0 = s.n;
+      const resumed = s.over ? null : await page.waitForFunction((n) => window.__ui.engineLog().length > n || window.__ui.view().combat.over, n0, { timeout: 20000 }).then(() => true).catch(() => false);
+      const log = await page.evaluate(() => [...document.querySelectorAll('#combatlog .lines > *')].map((x) => x.textContent));
+      check('AUT-2', `after ${k} steps by hand the Deathblow is over (round ${s.round}): the banner goes, "Autoplay goes on." is logged, autoplay steps by itself`, !s.held && !s.shown && !s.over && s.round >= 3 && resumed && log.includes('Autoplay goes on.'), JSON.stringify({ k, s, resumed, log: log.slice(-4) }));
+    } catch (e) { await shot(page, 'AUT2-error'); check('AUT-2', 'part AUT2 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('AUT-2', 'part AUT2: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // ---- AUT3
+  {
+    const { context, page, errors } = await open(browser, W, H, 'seed=5&speed=instant&prep=1');
+    try {
+      await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+      const st = fightState(['z1_hedge_ogre', 'z1_furrow_boar'], { hp: 0.2, level: 3 });
+      check('AUT-3', 'a normal fight at 20 % health with potions and autoplay on loads', await load(page, st) && st.player.hp < st.player.d.maxHp * R.C.AUTO_POTION_HP, JSON.stringify({ hp: st.player.hp, max: st.player.d.maxHp }));
+      await page.evaluate(() => window.__ui.act({ type: 'SET_AUTOPLAY', on: true })); // the player's own switch: autoplay steps
+      const t = await page.waitForFunction(() => [...document.querySelectorAll('#toasts .toast')].map((x) => x.textContent).find((x) => /^Autoplay used .+: \+\d+ health/.test(x)) || null, null, { timeout: 15000 }).then((h) => h.jsonValue()).catch(() => null);
+      await shot(page, 'AUT3-potion-toast');
+      check('AUT-3', `the potion autoplay drank is said in a toast: "${t}"`, !!t, String(t));
+    } catch (e) { await shot(page, 'AUT3-error'); check('AUT-3', 'part AUT3 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('AUT-3', 'part AUT3: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // ---- AUT5 (item 2): a heavy Deathblow this round that kills only on a crit; Arcane Ward's ward is too small for the crit
+  {
+    const { context, page, errors } = await open(browser, W, H, 'seed=5&speed=instant&prep=1');
+    try {
+      await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+      let st = R.debug.build({ content: CONTENT, classId: 'mage', zone: 1, level: 5, seed: 5 }).state;
+      st = R.debug.encounter(st, { ids: ['z1_gorrak'], level: 9 }).state;
+      for (let i = 0; i < 4 && (R.windupView(st).find((x) => x.deathblow) || { inRounds: 9 }).inRounds !== 0; i++) st = R.step(st, { type: 'PASS' }).state;
+      const w = R.windupView(st).find((x) => x.deathblow);
+      const ward = R.spellInfo(st, 'arcane_ward').amount.amount;
+      const tag = (page) => page.evaluate(() => { const i = window.__ui.view().player.bar.indexOf('arcane_ward'); const b = document.querySelector(`#actionbar button.ab[data-slot="${i}"]`); const t = b && b.querySelector('.atag'); return { tag: t ? t.textContent : null, prompt: (document.querySelector('#turnprompt:not(.hidden)') || {}).textContent || null, lethal: (document.querySelector('#turnprompt') || { dataset: {} }).dataset.lethal || '' }; });
+      st.player.hp = Math.max(w.est + 1, w.crit - ward - 20); // the estimate does not kill, the crit does through the ward
+      const sv = R.windupView(st).find((x) => x.deathblow).answers.find((a) => a.id === 'arcane_ward');
+      await load(page, st);
+      const a = await tag(page);
+      await shot(page, 'AUT5-no-avoid');
+      check('AUT-5', `Deathblow about ${w.est}, up to ${w.crit} on a crit at ${st.player.hp} health, a ward of ${ward}: no "Avoid" on Arcane Ward; the prompt gives the worst case, "LETHAL ON A CRIT" and does not offer the ward as the answer`, sv && sv.saves === false && a.tag !== 'Avoid' && !/Avoid/.test(a.tag || '') && a.prompt && a.prompt.includes(`about ${w.est}, up to ${w.crit} on a crit`) && /LETHAL ON A CRIT/.test(a.prompt) && /is not enough on a crit/.test(a.prompt) && a.lethal === 'crit', JSON.stringify({ a, sv, hp: st.player.hp, ward }));
+      st.player.hp = w.crit - ward + 5; // the ward now outlasts the crit
+      await load(page, st);
+      const b = await tag(page);
+      check('AUT-5', 'with health that the ward carries through the crit: "Avoid" on Arcane Ward', /Avoid/.test(b.tag || ''), JSON.stringify({ b, hp: st.player.hp }));
+    } catch (e) { await shot(page, 'AUT5-error'); check('AUT-5', 'part AUT5 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('AUT-5', 'part AUT5: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // ---- AUT4 (the Bell's fight, as AF-1 sets it up)
+  {
+    const { context, page, errors } = await open(browser, W, H, 'seed=3&speed=instant&prep=1');
+    try {
+      await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+      let st = R.debug.build({ content: CONTENT, classId: 'rogue', zone: 2, level: 6, seed: 3 }).state;
+      st = R.step(st, { type: 'LEAVE_HUB' }).state;
+      const n = [...R.mapView(st).nodes].filter((x) => !x.hub).sort((p, q) => p.dimAt - q.dimAt)[0];
+      st.zone.pos = n.id; st.zone.start -= n.dimAt + 3; st.autoplay = true;
+      await load(page, st);
+      await page.locator('#screens .expmap .mhead [data-leave="RING_BELL"]').click(); await idle(page);
+      await page.locator('.leavewarn [data-go="RING_BELL"]').click();
+      await page.waitForFunction(() => { const v = window.__ui.view(); return v.combat && !v.combat.over && !v.autoplay; }, null, { timeout: 10000 });
+      await idle(page);
+      const a = await read(page);
+      await shot(page, 'AUT4-bell-banner');
+      check('AUT-4', 'the Bell\'s fight: the banner in the fight says autoplay is off for it, at 1×, with no button', a.held && a.held.kind === 'bell' && a.shown && /^Autoplay is off for this fight in the Dimming, at 1×\./.test(a.text) && !a.btn && a.speedHeld, JSON.stringify(a));
+      await page.keyboard.press('KeyZ'); await idle(page);
+      const b = await read(page);
+      check('AUT-4', 'Z hands the fight back to autoplay: the banner goes', !b.shown && (b.auto || b.over), JSON.stringify(b));
+    } catch (e) { await shot(page, 'AUT4-error'); check('AUT-4', 'part AUT4 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('AUT-4', 'part AUT4: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+}
+
+/**
  * Part AI - demo blind round 3, R3-6 "Smaller" (docs/handoffs/ui-2026-11-29b.md, draft), real engine.
  *   AI1 the class-select title plate leaves no star behind the subtitle gap ("from run to.run": a dot read as a full stop).
  *   AI2 "Space or click: skip this hit" sits clear of Autoplay and Speed.
@@ -8177,6 +8315,7 @@ for (const [W, H] of SIZES) {
   if (PARTS.includes('AG')) await partAG(browser, W, H);
   if (PARTS.includes('AH')) await partAH(browser, W, H);
   if (PARTS.includes('AI')) await partAI(browser, W, H);
+  if (PARTS.includes('AUT')) await partAUT(browser, W, H);
 }
 await browser.close();
 const bad = results.filter((r) => !r.ok);

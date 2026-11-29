@@ -131,12 +131,25 @@ export function isLethal(v, x, est = x.est) {
   const hp = v && v.player ? v.player.hp : 0;
   return !!(hp > 0 && est && est >= hp && isDamage(x) && (x.target === 'player' || x.target === 'both'));
 }
+/**
+ * R4-2 (demo blind round 4 newcomer s0331-s0337, draft): the hit kills you on a crit at its worst roll (`crit`: R.hitWorst,
+ * on the bridge's track entries and windupView items) though its estimate does not. The current ward's absorb counts.
+ */
+export function critLethal(v, x, crit) {
+  const hp = v && v.player ? v.player.hp : 0;
+  const ward = v && v.player ? ((v.player.statuses || []).find((q) => q.id === 'WARD') || {}).value || 0 : 0;
+  return !!(hp > 0 && crit && crit >= hp + ward && isDamage(x) && (x.target === 'player' || x.target === 'both'));
+}
+/** ", up to 240 on a crit" (R4-2, draft): the worst case beside an estimate; '' without one. */
+export const critText = (crit) => (crit ? `, up to ${fmtNum(crit)} on a crit` : '');
 /** A hard cancel (not soft, not a preview) stops the entry: it cannot be lethal. */
 const hardCancel = (c) => !!(c && !c.breaks && !c.preview);
 /** "MAIMS if it lands"; a Deathblow aimed at your pet lands when it hits your pet, and still maims you (rules 7.12, 7.13 (3)). */
 export const maimsText = (target) => (target === 'pet' ? 'MAIMS you if it hits your pet' : 'MAIMS if it lands');
 /** The LETHAL badge (a skull and the word). */
 const lethalBadge = (tag = 'span.db-lethal') => h(tag, { title: 'Its estimate is at least your health: it kills you if it lands' }, h('img', { src: deathblowIcon(), alt: '' }), 'LETHAL');
+/** R4-2 (draft): the faint badge of a hit that kills you only on a crit at its worst roll. */
+const critBadge = () => h('span.db-lethal.maybe', { title: 'Its worst roll as a crit is at least your health: it can kill you' }, h('img', { src: deathblowIcon(), alt: '' }), 'CAN KILL');
 
 // ------------------------------------------------------------------ M2b v13: Deathblows (rules 7.12; engine-api.md 6.2)
 /** The engine's windupView item (estimate, stakes, answers, ready) of wind-up x of enemy e, or null (view.combat.windups). */
@@ -163,7 +176,8 @@ export function answerName(a, ctx) {
 export function answersToShow(w, v, ctx) {
   if (!w) return { list: [], when: 'now' };
   const uniq = (xs) => { const seen = new Set(); return xs.filter((a) => { const k = `${a.via}:${a.id}:${a.spellId || ''}`; if (seen.has(k)) return false; seen.add(k); return true; }); };
-  const order = (xs) => [...xs].sort((p, q) => (q.sure ? 1 : 0) - (p.sure ? 1 : 0));
+  // R4-2: answers that keep you alive through the crit (windupView `saves`) first, then sure ones
+  const order = (xs) => [...xs].sort((p, q) => (q.saves !== false ? 1 : 0) - (p.saves !== false ? 1 : 0) || (q.sure ? 1 : 0) - (p.sure ? 1 : 0));
   const now = uniq(order(w.answers.filter((a) => a.now)));
   const list = now.length ? now : uniq(order(w.answers));
   return { list: list.map((a) => ({ a, key: answerKey(v, a), name: answerName(a, ctx) })), when: now.length ? 'now' : 'later' };
@@ -233,7 +247,7 @@ export function windupLines(e, x, ctx, st) {
   const w = x.deathblow ? windupItem(v, e, x) : null;
   const lines = x.deathblow
     ? [h('div.tt-line.wu.db', h('img', { src: deathblowIcon(), alt: '' }), h('b', `Deathblow${x.round != null ? `, round ${x.round}` : ''}`), `: ${e.name}'s signature${n.deathblowMult && isDamage(x) ? `, at ×${n.deathblowMult} damage` : ''}. It decides the fight.`),
-      (w ? w.est : x.est) && isDamage(x) ? h('div.tt-line.num.db', `Estimated damage to ${targetWord(x, v) || 'you'}: about ${fmtNum(w ? w.est : x.est)}`) : null,
+      (w ? w.est : x.est) && isDamage(x) ? h('div.tt-line.num.db', `Estimated damage to ${targetWord(x, v) || 'you'}: about ${fmtNum(w ? w.est : x.est)}${critText(w ? w.crit : x.crit)}`) : null,
       h('div.tt-line.num', w ? deathblowStakes(w) : windupStakes(n)), h('div.tt-hint', windupAnswers(x.heavy, !!e.ccImmune))]
     : [h('div.tt-line.wu', h('img', { src: windupIcon(), alt: '' }), h('b', `Wind-up${x.round != null ? `, round ${x.round}` : ''}`), `: ${e.name}'s strongest move, shown on its track ahead of time.`),
       h('div.tt-line.num', windupStakes(n)), h('div.tt-hint', windupAnswers(x.heavy, !!e.ccImmune))];
@@ -249,7 +263,8 @@ export function windupLines(e, x, ctx, st) {
     lines.push(h('div.tt-line', { style: { color: '#ffd36a' } }, `On your bar: ${bar.map(word).join(', ')}.`));
   } else if (!x.now && !nothingStops) lines.push(h('div.tt-sub', 'Nothing on your bar stops it: plan your engage round, or kill it first.'));
   if (x.deathblow && x.target === 'pet' && isDamage(x)) lines.push(h('div.tt-warn', 'Aimed at your pet: if it hits your pet, it still lands (it is empowered and you are maimed). Send the Pet has your pet take it on purpose, which stops it.'));
-  if (isLethal(v, x, w ? w.est : x.est) && !(st && st.kind === 'answered' && !st.soft)) lines.push(h('div.tt-warn.lethal', `LETHAL: about ${fmtNum(w ? w.est : x.est)} against your ${fmtNum(v.player.hp)} health.`));
+  if (isLethal(v, x, w ? w.est : x.est) && !(st && st.kind === 'answered' && !st.soft)) lines.push(h('div.tt-warn.lethal', `LETHAL: about ${fmtNum(w ? w.est : x.est)}${critText(w ? w.crit : x.crit)} against your ${fmtNum(v.player.hp)} health.`));
+  else if (critLethal(v, x, w ? w.crit : x.crit) && !(st && st.kind === 'answered' && !st.soft)) lines.push(h('div.tt-warn.lethal', `LETHAL ON A CRIT: about ${fmtNum(w ? w.est : x.est)}${critText(w ? w.crit : x.crit)} against your ${fmtNum(v.player.hp)} health.`));
   const soft = softPending(v, e, x, st);
   if (soft === 'wait') lines.push(h('div.tt-hint.ans', `${cap(answeredBy(st))}: ${SOFT_WORDS.wait} (press Pass); it will be staggered. ${SAP_BREAK_WARN}.`));
   else if (st && st.kind === 'answered') lines.push(h('div.tt-hint.ans', st.by === 'SILENCED' ? 'Silenced: it cannot cast it. Stopped: staggered.' : `${answeredBy(st)[0].toUpperCase()}${answeredBy(st).slice(1)}: stopped${st.soft ? ' while it takes no damage' : ''}; it will be staggered.`));
@@ -287,7 +302,7 @@ export function windupBanner(box, e, ctx) {
   const w = e.alive ? firstWindup(e, ctx) : null;
   const wi = w && w.x.deathblow ? windupItem(ctx.view, e, w.x) : null;
   const key = w ? JSON.stringify([e.idx, w.x.turn, w.x.round, w.x.now, w.state, w.x.name, !!(w.cancel && w.cancel.done), w.cancel && w.cancel.by, w.x.deathblow, wi && [wi.est, wi.ready, wi.maims, wi.empower],
-    w.x.target, w.x.est, isLethal(ctx.view, w.x, wi ? wi.est : w.x.est), !!e.offBalance, softPending(ctx.view, e, w.x, w.state)]) : '';
+    w.x.target, w.x.est, isLethal(ctx.view, w.x, wi ? wi.est : w.x.est), critLethal(ctx.view, w.x, wi ? wi.crit : w.x.crit), !!e.offBalance, softPending(ctx.view, e, w.x, w.state)]) : '';
   if (box.dataset.key === key) return;
   box.dataset.key = key; clear(box);
   box.classList.toggle('hidden', !w);
@@ -308,10 +323,12 @@ export function windupBanner(box, e, ctx) {
     box.append(h('span.wu-b', h('img', { src: deathblowIcon(), alt: '' }), `Deathblow ${whenText(x)}`));
     const soft = softPending(ctx.view, e, x, state);
     const lethal = isLethal(ctx.view, x, est) && (state.kind === 'open' || !!soft);
-    box.dataset.lethal = lethal ? '1' : '';
+    const maybe = !lethal && critLethal(ctx.view, x, wi ? wi.crit : x.crit) && (state.kind === 'open' || !!soft); // R4-2
+    box.dataset.lethal = lethal ? '1' : maybe ? 'crit' : '';
     if (wi) box.dataset.ready = wi.ready ? '1' : '';
     if (state.kind === 'open' || soft) {
       if (lethal) box.append(lethalBadge());
+      else if (maybe) box.append(critBadge());
       if (x.target === 'pet' && isDamage(x)) box.append(h('span.db-pet', '▸ your pet'));
       if (!wi || wi.maims) box.append(h('span.db-m', maimsText(x.target)));
       else box.append(h('span.db-m', `+${Math.round((wi.empower || 0) * 100)} % if it lands`));
@@ -334,8 +351,16 @@ export function windupBanner(box, e, ctx) {
  */
 export function deathblowPrompt(w, list, v, ctx, tgt = null) {
   if (!w) return null;
-  const head = `Round ${w.round}: ${w.name}${w.est && DAMAGE_KINDS.has(w.kind) ? `, about ${fmtNum(w.est)}` : ''}${w.target === 'pet' ? ' on your pet' : ''}. `;
+  // R4-2 (draft): the worst case beside the estimate when a crit would kill you ("about 179, up to 295 on a crit")
+  const dmg = w.est && DAMAGE_KINDS.has(w.kind);
+  const worst = dmg && (isLethal(v, w, w.est) || critLethal(v, w, w.crit)) ? critText(w.crit) : '';
+  const head = `Round ${w.round}: ${w.name}${dmg ? `, about ${fmtNum(w.est)}${worst}` : ''}${w.target === 'pet' ? ' on your pet' : ''}. `;
   if (!w.ready) return [head, 'No answer ready: kill it first or brace for it.'];
+  // R4-2: every answer ready leaves you dead on a crit (a ward too small, a dodge): said, not offered as the answer
+  if (worst && !(list.list || []).some((q) => q.a.saves !== false)) {
+    const q = (list.list || [])[0];
+    return q ? [head, `${q.name} `, ...(q.key ? [{ key: q.key }, ' '] : []), 'is not enough on a crit.'] : [head, 'Nothing ready is enough on a crit: kill it first or heal.'];
+  }
   // D153 (changes-m3-v3.md 4; engine-2026-11-17 UI need 1): after the class's first Deathblow fight (firstDeathblow false)
   // the prompt names the threat and leaves the answer to the player: no key chip (draft)
   if (w.firstDeathblow === false) return [`${head}Stop it.`];

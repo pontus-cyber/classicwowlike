@@ -6,6 +6,8 @@ import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../../src/rules.js';
 import { CONTENT } from '../../src/content/index.js';
+import { damage } from '../../src/engine/damage.js';
+import { cast as castSpell } from '../../src/engine/spells.js';
 
 const C = R.C;
 const PET = (c) => (c === 'hunter' ? 'ridgewolf' : null);
@@ -125,5 +127,75 @@ describe('demo.md 4.3 (R4-2 item 5): the first contract offered is a Cull', () =
       for (let seed = 1; seed <= 200; seed++) kinds.add(board(seed)[0].kind);
       assert.ok(kinds.has('bounty') && kinds.has('delve') && kinds.has('cull'), [...kinds].join());
     });
+  });
+});
+
+describe('R4-2 item 2: the lethal forecast\'s worst case and the answers that save you', () => {
+  gates('demo');
+  /** The guided Mage run (seed 9) at its first decision with a Deathblow that Arcane Ward answers (Gorrak's Threshing Blow). */
+  function atWardDeathblow() {
+    let s = start('mage', 9, null, { tutorial: true });
+    for (let n = 0; n < 20000 && !ended(s); n++) {
+      const w = s.fight ? R.windupView(s) : null;
+      const db = w && w.find((x) => x.deathblow && x.answers.some((a) => a.how === 'ward'));
+      if (db) return { s, db };
+      s = R.step(s, R.autoAction(s)).state;
+    }
+    throw new Error('no Deathblow with a ward answer');
+  }
+  test('hitWorst: the top roll and the top crit roll of the estimate (rules 7.2: ±DMG_VARIANCE, × CRIT_MULT)', () => {
+    assert.deepEqual(R.hitWorst(179), { hi: Math.round(179 * (1 + C.DMG_VARIANCE)), crit: Math.round(179 * C.CRIT_MULT * (1 + C.DMG_VARIANCE)) });
+    assert.deepEqual(R.hitWorst(100, 2), { hi: 2 * Math.round(50 * (1 + C.DMG_VARIANCE)), crit: 2 * Math.round(50 * C.CRIT_MULT * (1 + C.DMG_VARIANCE)) });
+    assert.deepEqual(R.hitWorst(0), { hi: 0, crit: 0 });
+  });
+  test('windupView items carry hi and crit of their estimate', () => {
+    const { db } = atWardDeathblow();
+    assert.deepEqual({ hi: db.hi, crit: db.crit }, R.hitWorst(db.est, 1));
+    assert.ok(db.crit > db.est);
+  });
+  test('the forecast is the damage rules: 3 000 hits of the Deathblow through damage.js stay within [est - 10 %, hi], crits within crit', () => {
+    const { s, db } = atWardDeathblow();
+    const t = R.deserialize(R.serialize(s), CONTENT);
+    const e = t.fight.enemies[db.u];
+    const x = e.track.find((y) => y.turn === db.turn);
+    t.fight.p.st = t.fight.p.st.filter((q) => q.id !== 'WARD');
+    const norm = []; const crits = [];
+    for (let i = 0; i < 3000; i++) {
+      t.player.hp = 1e7;
+      const r = damage(t, [], e.idx, 'player', { base: x.pct * e.dmg, school: x.school, spell: x.id, noMiss: true });
+      (r.crit ? crits : norm).push(r.raw);
+    }
+    const mean = norm.reduce((a, b) => a + b, 0) / norm.length;
+    assert.ok(Math.abs(mean - db.est) <= db.est * 0.01 + 1, `mean ${mean.toFixed(1)} vs est ${db.est}`);
+    assert.ok(Math.max(...norm) <= db.hi && Math.max(...norm) >= db.hi - 2, `top ${Math.max(...norm)} vs hi ${db.hi}`);
+    assert.ok(Math.min(...norm) >= Math.floor(db.est * (1 - C.DMG_VARIANCE)) - 1);
+    assert.ok(crits.length > 60 && crits.length < 240, `crits ${crits.length} of 3 000 (ENEMY_CRIT ${C.ENEMY_CRIT})`);
+    assert.ok(Math.max(...crits) <= db.crit && Math.max(...crits) >= db.crit - 4, `top crit ${Math.max(...crits)} vs crit ${db.crit}`);
+  });
+  test('Arcane Ward saves only when health + its ward outlast the crit; a sure control always does', () => {
+    const { s, db } = atWardDeathblow();
+    const ward = R.spellInfo(s, 'arcane_ward').amount.amount;
+    assert.ok(ward > 0);
+    const at = (hp) => { const t = R.deserialize(R.serialize(s), CONTENT); t.player.hp = hp; return R.windupView(t).find((w) => w.u === db.u && w.turn === db.turn); };
+    // the newcomer's case: the estimate is survivable with the ward, the crit is not
+    const hpMid = Math.max(1, db.crit - ward); // hp + ward = crit: dead on the crit
+    const mid = at(hpMid);
+    assert.equal(mid.answers.find((a) => a.how === 'ward').saves, false, `hp ${hpMid}, ward ${ward}, crit ${db.crit}`);
+    const sure = mid.answers.find((a) => a.how === 'control' && a.sure);
+    if (sure) assert.equal(sure.saves, true);
+    const ok = at(db.crit - ward + 1);
+    assert.equal(ok.answers.find((a) => a.how === 'ward').saves, true);
+    const safe = at(db.crit + 1); // not lethal even on a crit: every answer "saves"
+    assert.ok(safe.answers.every((a) => a.saves === true));
+  });
+  test('the ward the tooltip names is the ward the cast lays (spellInfo = the WARD status after CAST)', () => {
+    const { s } = atWardDeathblow();
+    const t = R.deserialize(R.serialize(s), CONTENT);
+    t.fight.p.st = t.fight.p.st.filter((q) => q.id !== 'WARD');
+    t.fight.p.cds.arcane_ward = 0;
+    const named = R.spellInfo(t, 'arcane_ward').amount.amount;
+    const ev = [];
+    castSpell(t, ev, 'arcane_ward', null);
+    assert.equal(t.fight.p.st.find((q) => q.id === 'WARD').amount, named);
   });
 });

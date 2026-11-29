@@ -39,7 +39,7 @@ import { THEMES } from './art-world.js';
 import { tip, spellTip, basicTip, itemTip, statusTip, refreshTip } from './tooltip.js';
 import { settings } from './settings.js';
 import { linkedText, resurrectText, dangerRule, freeActionText } from './ui-text.js';
-import { trackChips, trackRows, roleBadge, roleTags, offBalanceText, offBalanceTip, createEngagePanel, windupBanner, stackBadges, entriesOf, answerKind, answersToShow, isLethal, SAP_BREAK_WARN, stoppedNow, deathblowPrompt } from './tracks.js';
+import { trackChips, trackRows, roleBadge, roleTags, offBalanceText, offBalanceTip, createEngagePanel, windupBanner, stackBadges, entriesOf, answerKind, answersToShow, isLethal, critLethal, critText, windupItem, SAP_BREAK_WARN, stoppedNow, deathblowPrompt } from './tracks.js';
 import { createHeatMeter, bossText } from './heat.js';
 import { trackerContracts } from './prep.js';
 import { CON, token, artStyle } from './theme.js';
@@ -668,7 +668,8 @@ export function createHud(root, ctx) {
       .map((e) => ({ e, x: entriesOf(e).find((x) => x.now && x.windup) || { windup: true, heavy: !!e.intent.heavy, now: true } })) : [];
     // M2b v13: the bar spells that answer an open Deathblow (R.windupView answers via 'spell'): now, or ready by its round
     const dbSp = {}; // D153: no crimson answer ring after the class's first Deathblow fight (windupView firstDeathblow false)
-    if (fight) for (const w of (c.windups || []).filter((q) => q.deathblow && q.firstDeathblow !== false && !(q.cancel && q.cancel.stagger && !q.cancel.breaks))) for (const a of w.answers) if (a.via === 'spell') { const o = dbSp[a.id]; if (!o || (a.now && !o.now)) dbSp[a.id] = { now: a.now, sure: a.sure, round: w.round, inRounds: w.inRounds }; }
+    // R4-2 (draft): an answer that does not keep you alive through the crit (windupView `saves` false) gets no ring
+    if (fight) for (const w of (c.windups || []).filter((q) => q.deathblow && q.firstDeathblow !== false && !(q.cancel && q.cancel.stagger && !q.cancel.breaks))) for (const a of w.answers) if (a.via === 'spell' && a.saves !== false) { const o = dbSp[a.id]; if (!o || (a.now && !o.now)) dbSp[a.id] = { now: a.now, sure: a.sure, round: w.round, inRounds: w.inRounds }; }
     // QA 2026-11-12 (finding 2): while waiting answers a Deathblow (windupView's PASS answer: every enemy sapped), the attack
     // and every bar spell that would damage the sapped enemy are marked: attacking breaks Sap and the Deathblow lands
     const sapW = fight ? (c.windups || []).find((w) => w.deathblow && w.answers.some((a) => a.via === 'pass' && a.now)) || null : null;
@@ -722,7 +723,10 @@ export function createHud(root, ctx) {
       b.classList.toggle('precast', !!(eg && eg.spells.some((x) => x.spellId === id)));
       // combat v2.1: answer the wind-up now ("Answer": stops it; "Avoid": a defensive spell against a heavy one; "⇄ target"
       // when the wind-up is on another enemy than the target), and every spell that can answer a hovered wind-up
-      const kinds = wuNow.map((w) => ({ w, k: answerKind(sp.raw, w.x) })).filter((z) => z.k);
+      // R4-2 (demo blind round 4 newcomer s0331: "Avoid" on Arcane Ward, then a 240 crit through its 55): a defensive is an
+      // "Avoid" only when the engine says casting it keeps you alive through the wind-up's crit (windupView answers' `saves`)
+      const saves = (w) => { const wi = windupItem(v, w.e, w.x); const a = wi && wi.answers.find((q) => q.via === 'spell' && q.id === id); return !(a && a.saves === false); };
+      const kinds = wuNow.map((w) => ({ w, k: answerKind(sp.raw, w.x) })).filter((z) => z.k && (z.k !== 'avoid' || saves(z.w)));
       const usable = !!(ok && kinds.length);
       const onTgt = kinds.some((z) => z.k === 'avoid' || sp.target !== 'enemy' || z.w.e.idx === ctx.ui.target);
       const stop = usable && kinds.some((z) => z.k === 'stop'); const avoid = usable && !stop;
@@ -785,7 +789,10 @@ export function createHud(root, ctx) {
     els.flee.firstChild.textContent = ctx.ui.fleeArmed ? 'Confirm?' : 'Flee';
     els.flee.classList.toggle('armed', !!(fight && ctx.ui.fleeArmed));
     fleeAsk(v, !!(fight && ctx.ui.fleeArmed && L.flee));
-    turnPrompt(v, fight && !v.autoplay, fight && v.autoplay);
+    // R4-2: while autoplay waits for the player (a dungeon boss, a Deathblow about to land) the prompt is the player's
+    const held = !!(ctx.ui && ctx.ui.autoHeld);
+    els.auto.classList.toggle('held', !!(v.autoplay && held));
+    turnPrompt(v, fight && (!v.autoplay || held), fight && v.autoplay && !held);
   }
 
   /** The flee ask over the control row (app.js ui.flee): the chance, how to run, how to stay. */
@@ -834,13 +841,15 @@ export function createHud(root, ctx) {
     const healHint = (lead) => { if (healSlot < 0) return []; const it = L.items[healSlot]; const b = els.items[healSlot]; return [lead, kb(key(b)), ` ${name(b)} +${fmtNum(it.heal)}${it.maim > 0 ? ' (maimed)' : ''}`]; };
     // a lethal hit (its estimate at least your health) this round or the next, from the tracks (not one a hard cancel stops)
     let lethalHit = null;
+    let critHit = null; // R4-2 (draft): a hit that kills only on a crit (its worst roll, R.hitWorst), this round or the next
     for (const e of c.enemies) {
       if (!e.alive || e.hidden) continue;
       for (const x of entriesOf(e)) {
         if (!(x.now || x.round === c.round + 1) || (x.cancel && !x.cancel.breaks) || (x.now && e.intent && (e.intent.interrupted || e.intent.cancelled))) continue;
         const w = x.deathblow ? (c.windups || []).find((q) => q.u === e.idx && q.turn === x.turn) : null;
-        const est = w ? w.est : x.est;
-        if (isLethal(v, x, est) && (!lethalHit || est > lethalHit.est)) lethalHit = { e, x, est };
+        const est = w ? w.est : x.est; const crit = w ? w.crit : x.crit;
+        if (isLethal(v, x, est) && (!lethalHit || est > lethalHit.est)) lethalHit = { e, x, est, crit };
+        else if (critLethal(v, x, crit) && (!critHit || crit > critHit.crit)) critHit = { e, x, est, crit };
       }
     }
     const lethalB = () => h('b.tp-lethal', 'LETHAL');
@@ -850,14 +859,18 @@ export function createHud(root, ctx) {
     const dbSh = dbw ? answersToShow(dbw, v, ctx) : null;
     let dbKind = null;
     let dbLethal = false;
+    let dbCrit = false; // R4-2: the Deathblow kills only on a crit
     if (dbw && (c.engage || dbw.inRounds <= 1)) {
       // D150 item 2: the Deathblow's one instruction, built from the view: "Round 3: Threshing Blow, about 85. Sap now [W],
       // then Pass [X]." (tracks.js deathblowPrompt; keys as key chips)
       k = 'Deathblow';
       dbLethal = isLethal(v, { kind: dbw.kind, target: dbw.target, est: dbw.est }, dbw.est);
+      dbCrit = !dbLethal && critLethal(v, { kind: dbw.kind, target: dbw.target }, dbw.crit);
       const pp = deathblowPrompt(dbw, dbSh, v, ctx, ctx.ui.target ?? c.target) || [];
       parts = pp.map((x) => (typeof x === 'string' ? x : kb(x.key)));
-      if (!dbw.ready && dbLethal) parts.push(...healHint(' Heal: '));
+      // R4-2: no answer, or none that keeps you alive through the crit: the heal, if one is ready
+      const noSave = (dbLethal || dbCrit) && !(dbSh.list || []).some((q) => q.a.saves !== false);
+      if ((!dbw.ready || noSave) && (dbLethal || dbCrit)) parts.push(...healHint(' Heal: '));
       dbKind = !dbw.ready ? 'deathblow-no' : 'deathblow';
     }
     if (dbKind) { /* the Deathblow's line above */ }
@@ -867,20 +880,24 @@ export function createHud(root, ctx) {
     else if (els2) parts = ['Wind-up on another enemy: ', kb('Tab'), ' to it, then ', kb(key(els2)), ` ${name(els2)}`];
     else if (avoid) parts = ['Heavy wind-up now: ', kb(key(avoid)), ` ${name(avoid)} can stop it`];
     else if (wuLive) parts = ['Wind-up now: nothing on your bar can stop it this round'];
-    else if (lethalHit && !lethalHit.x.deathblow) { k = 'Lethal'; parts = [`${lethalHit.e.name}'s ${lethalHit.x.name} ${lethalHit.x.now ? 'this round' : `in round ${lethalHit.x.round}`}: about ${fmtNum(lethalHit.est)} on your ${fmtNum(p.hp)} health`, ...healHint('. Heal: ')]; }
+    else if (lethalHit && !lethalHit.x.deathblow) { k = 'Lethal'; parts = [`${lethalHit.e.name}'s ${lethalHit.x.name} ${lethalHit.x.now ? 'this round' : `in round ${lethalHit.x.round}`}: about ${fmtNum(lethalHit.est)}${critText(lethalHit.crit)} on your ${fmtNum(p.hp)} health`, ...healHint('. Heal: ')]; }
+    // R4-2 (draft): a hit that kills you only on a crit is said too, with its worst case
+    else if (critHit && !critHit.x.deathblow && !c.engage) { k = 'Danger'; parts = [`${critHit.e.name}'s ${critHit.x.name} ${critHit.x.now ? 'this round' : `in round ${critHit.x.round}`}: about ${fmtNum(critHit.est)}${critText(critHit.crit)}, on your ${fmtNum(p.hp)} health`, ...healHint('. Heal: ')]; }
     else if (pot) { const pi = els.items.indexOf(pot); const it = L.items && L.items[pi]; parts = ['Low health: ', kb(key(pot)), ` ${name(pot)}${it && it.heal > 0 ? ` +${fmtNum(it.heal)}${it.maim > 0 ? ' (maimed)' : ''}` : ''}`]; }
     // D150 item 24: a wind-up stopped this round already says "hit it now" over the enemy: the prompt stays plain then
     else if (win && !c.enemies.some((e) => e.alive && !e.hidden && stoppedNow(e, ctx))) parts = ['Off-balance: ', kb(key(win)), ` ${name(win)} hits ${(win.querySelector('.wtag') || {}).textContent || 'harder'}`];
     else parts = ['Choose ', kb('1'), '–', kb('7'), ', ', kb('A'), ' attack or ', kb('X'), ' pass'];
     // QA 2026-11-12 (finding 3): LETHAL first when the Deathblow, or another hit this round or the next, would kill you
     const lethal = dbKind ? dbLethal : !!(lethalHit && !c.engage);
+    const maybe = !lethal && (dbKind ? dbCrit : !!(critHit && !c.engage)); // R4-2: lethal only on a crit
     if (lethal && k !== 'Lethal') parts = [lethalB(), ' ', ...parts];
-    els.turn.dataset.lethal = lethal ? '1' : '';
+    else if (maybe && k !== 'Danger') parts = [h('b.tp-lethal.maybe', 'LETHAL ON A CRIT'), ' ', ...parts];
+    els.turn.dataset.lethal = lethal ? '1' : maybe ? 'crit' : '';
     const kEl = els.turn.querySelector('.tp-k'); const tEl = els.turn.querySelector('.tp-t');
     kEl.textContent = dbKind ? k : `${k} · R${c.round}`; // D150 (Lead): a Deathblow line says its own round ("Round 3: ..."), no "· R1"
     const sig = parts.map((x) => (typeof x === 'string' ? x : `[${x.textContent}]`)).join('');
     if (tEl.dataset.sig !== sig) { tEl.dataset.sig = sig; clear(tEl); tEl.append(...parts); }
-    els.turn.dataset.kind = dbKind || (c.engage ? 'engage' : ans || els2 || avoid || wuLive ? 'windup' : k === 'Lethal' ? 'lethal' : pot ? 'potion' : win ? 'window' : 'plain');
+    els.turn.dataset.kind = dbKind || (c.engage ? 'engage' : ans || els2 || avoid || wuLive ? 'windup' : k === 'Lethal' || k === 'Danger' ? 'lethal' : pot ? 'potion' : win ? 'window' : 'plain');
   }
 
   function updateTracker(v) {

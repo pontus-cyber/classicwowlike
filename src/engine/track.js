@@ -16,7 +16,7 @@
 // predicted `cancel`, recomputed each round (refreshTrack).
 import {
   ARCHETYPE, ABILITY_TEMPLATE, PET, INTENT_TRACK_LEN, OPENING_TURNS, SIGNATURE_TURN, SIGNATURE_TURN_2,
-  HEAVY_SCRIPT_MULT, CAST_SCRIPT_MULT, OPENING_SCRIPT, SCRIPT_ACTION, OFFBAL_DURATION, DEATHBLOW_MULT,
+  HEAVY_SCRIPT_MULT, CAST_SCRIPT_MULT, OPENING_SCRIPT, SCRIPT_ACTION, OFFBAL_DURATION, DEATHBLOW_MULT, DMG_VARIANCE, CRIT_MULT,
 } from '../constants.js';
 import { nextFloat, weightedIndex } from '../rng.js';
 import { rnd } from './util.js';
@@ -359,6 +359,17 @@ export function hitEst(s, e, a, tgt) {
   let x = snapshot(s, e.idx, tgt, a.pct * e.dmg, {});
   if (a.school === 'phys') x *= 1 - mitigation(tgt === 'pet' ? s.player.d.petArmor : s.player.d.armor, e.level);
   return rnd(x) * (a.hits || 1);
+}
+
+/**
+ * The worst rolls of a hit whose estimate is `est` over `hits` hits (rules 7.2: the estimate is the middle roll; variance
+ * ±DMG_VARIANCE, an enemy crit × CRIT_MULT at ENEMY_CRIT): { hi: every hit at the top roll, crit: every hit a crit at the
+ * top roll }. Pure arithmetic on the estimate (R4-2, demo blind round 4: "about 179" crit for 240 after a ward's 55).
+ */
+export function hitWorst(est, hits = 1) {
+  const n = Math.max(1, hits || 1);
+  const per = (est || 0) / n;
+  return { hi: rnd(per * (1 + DMG_VARIANCE)) * n, crit: rnd(per * CRIT_MULT * (1 + DMG_VARIANCE)) * n };
 }
 
 function estOf(s, e, x) {

@@ -9,9 +9,9 @@
 
 import { SPELL, ENGAGE_OPTION, ENGAGE_OPTIONS, DEATHBLOW_EMPOWER, EMPOWER_DMG, STAGGER_DMG, MAIM_HEAL, GATES } from '../constants.js';
 import { findSt, hasSt, petAlive } from './damage.js';
-import { isEngageRound, isSingle, turnOf } from './track.js';
+import { isEngageRound, isSingle, turnOf, hitWorst } from './track.js';
 import { engageAct, engageError, engagePreview, isDisrupt, windupTurn } from './engage.js';
-import { castError, passKeepsStealth, spellHitChance } from './spells.js';
+import { castError, passKeepsStealth, spellHitChance, wardAmount } from './spells.js';
 import { allSapped } from './combat.js';
 import { engageAnswer } from './autoplay.js';
 
@@ -118,6 +118,33 @@ function passAnswer(s, e, x) {
   return [{ via: 'pass', id: 'pass', name: 'Pass', target: null, how: 'wait', sure: true, now: true, stealth: passKeepsStealth(s) && hasSt(f.p.st, 'STEALTH') }];
 }
 
+/** Damaging kinds whose estimate is a hit on the player (track.js DAMAGING; a heal or a curse costs no HP). */
+const HITS_PLAYER = ['hit', 'rend', 'cleave'];
+/**
+ * R4-2 (demo blind round 4 newcomer s0331-s0337: "Avoid" on Arcane Ward, the Deathblow crit for 240 through its 55): does
+ * answer `a` leave the player alive if wind-up x lands at its worst roll (`crit`: every hit a crit at the top roll), played
+ * in round R? True when the worst case does not kill anyway (not aimed at the player, no damage, or the health left after
+ * the current WARD's absorb covers it), for a sure stop (interrupt, stun, control, Disrupt, the pet taking it, IMMUNE, a
+ * Sap the player waits on, the PASS answer), and for a ward whose WARD (the larger of the one held and the one it lays, as
+ * addStatus keeps it) leaves at least 1 HP after the crit. False for a chance (a hit roll, Sap or Hexbind that any damage
+ * wakes, a dodge, an image, STEALTH) when the worst case kills. Read-only.
+ */
+function savesFrom(s, x, crit, a, R) {
+  const f = s.fight;
+  const held = findSt(f.p.st, 'WARD');
+  const ward0 = held && held.dur != null && R - f.round >= held.dur ? 0 : held ? held.amount : 0;
+  const onYou = HITS_PLAYER.includes(x.kind) && (x.target === 'player' || x.kind === 'cleave');
+  if (!onYou || s.player.hp + ward0 > crit) return true;
+  if (a.how === 'ward') {
+    const sp = SPELL[a.id];
+    const lays = R - f.round < (sp.rounds || 1) ? wardAmount(s, a.id) : 0;
+    return s.player.hp + Math.max(ward0, lays) > crit;
+  }
+  if (['immune', 'pet', 'wait'].includes(a.how)) return true;
+  if (['image', 'dodge', 'stealth'].includes(a.how)) return false;
+  return !!(a.sure || a.wait); // interrupt, stun, control, disrupt: sure unless a hit roll or a breakable control
+}
+
 /**
  * Wind-up view (M2b v13, engine-api.md 6.2): one item per wind-up in the living enemies' tracks (enemy index order, then
  * turn), null outside a fight. Item: { u, enemy, turn, round, inRounds, id, name, kind, deathblow, firstMeet, heavy,
@@ -131,7 +158,9 @@ function passAnswer(s, e, x) {
  * breaks (Sap, Hexbind: any damage ends it before the wind-up's turn), wait and stealth (M2b v14: Sap, sure if the player
  * then passes; the passes keep STEALTH) }]: engage answers only in the engage round; the PASS answer (`via` 'pass', how
  * 'wait'; M2b v14) while every living enemy is SAPPED and Sap will cancel it; bar answers whose cooldown is over by the
- * wind-up's round. ready: an answer or a cancel that does not break exists. firstDeathblow (M3 v3, D153, on a Deathblow
+ * wind-up's round. ready: an answer or a cancel that does not break exists. R4-2 (draft): hi and crit, the estimate at its
+ * worst roll and as a crit at its worst roll (track.js hitWorst); every answer's `saves` (savesFrom: the player lives
+ * through the crit with it). firstDeathblow (M3 v3, D153, on a Deathblow
  * only): the class has ended no fight with a Deathblow on this profile (profile `deathblowMet`), so the prompt names the
  * answer and its key; false from the next such fight on ("Stop it.", changes-m3-v3.md 4).
  */
@@ -150,9 +179,11 @@ export function windupView(s) {
       const R = e.turn0 + x.turn - 1;
       const answers = [...(acts.length ? engageAnswers(s, e, x, acts) : []), ...passAnswer(s, e, x), ...barAnswers(s, e, x, R)];
       const cancel = x.cancel || null;
+      const worst = hitWorst(x.est, x.hits);
+      for (const a of answers) a.saves = savesFrom(s, x, worst.crit, a, R);
       out.push({
         u: e.idx, enemy: e.name, turn: x.turn, round: R, inRounds: R - f.round, id: x.id, name: x.name, kind: x.kind,
-        deathblow: !!x.deathblow, firstMeet: !!x.firstMeet, heavy: !!x.heavy, target: x.target, est: x.est,
+        deathblow: !!x.deathblow, firstMeet: !!x.firstMeet, heavy: !!x.heavy, target: x.target, est: x.est, hi: worst.hi, crit: worst.crit,
         empower: x.deathblow ? DEATHBLOW_EMPOWER : EMPOWER_DMG, maims: !!x.deathblow && !maimed, maimHeal: x.deathblow ? MAIM_HEAL : 0,
         stagger: STAGGER_DMG, cancel, answers, ready: answers.length > 0 || !!(cancel && cancel.stagger && !cancel.breaks),
         ...(x.deathblow ? { firstDeathblow: first } : {}),

@@ -1199,6 +1199,18 @@ body.in-fight #toasts { top: calc(11.2rem + var(--furnace-h)); }
 #turnprompt { position: absolute; right: 0; bottom: calc(100% + .7rem); width: 38.4rem; min-height: 3rem; display: flex; align-items: center; gap: var(--sp-70); padding: var(--sp-35) var(--sp-80); border-radius: var(--radius-md-2); pointer-events: none;
   background: linear-gradient(180deg, rgba(40, 32, 14, .94), rgba(16, 12, 6, .94)); box-shadow: inset 0 0 0 1px rgba(255, 214, 120, .55), 0 0 1.2rem rgba(255, 200, 90, .25); animation: tp-in var(--dur-base-2) ease-out; }
 #turnprompt.hidden { display: none; }
+/* R4-2 items 1 and 3 (draft): the banner while autoplay waits for the player (a dungeon boss, a Deathblow, the Bell's fight),
+   centred under the target frame and over the nameplates, clear of the toasts (right) and the action bar */
+#autohold { position: absolute; left: 50%; top: calc(13.6rem + var(--furnace-h)); transform: translateX(-50%); width: 58rem; max-width: 70vw; min-height: 3rem; box-sizing: border-box; display: flex; align-items: center; gap: var(--sp-70); z-index: var(--z-toast);
+  padding: var(--sp-35) var(--sp-80); border-radius: var(--radius-md-2); background: linear-gradient(180deg, rgba(58, 16, 18, .95), rgba(24, 8, 8, .95));
+  box-shadow: inset 0 0 0 1px rgba(255, 120, 110, .7), 0 0 1.2rem rgba(255, 60, 50, .3); font: var(--fw-bold) var(--fs-small-7)/var(--lh-normal-2) var(--font-ui); color: #ffe9e4; animation: tp-in var(--dur-base-2) ease-out; }
+#autohold.hidden { display: none; }
+body:not(.in-fight) #autohold, body.dying #autohold { display: none; }
+#autohold[data-kind="bell"] { background: linear-gradient(180deg, rgba(30, 22, 52, .95), rgba(12, 8, 26, .95)); box-shadow: inset 0 0 0 1px rgba(190, 160, 255, .7), 0 0 1.2rem rgba(140, 100, 255, .3); color: #efe8ff; }
+#autohold .ah-t { flex: 1 1 auto; }
+#autohold .ah-b { flex: none; font: var(--fw-heavy) var(--fs-small-1) var(--font-ui); color: #1c1404; background: linear-gradient(180deg, #ffe7a0, #e8b44a); border: 0; border-radius: var(--radius-sm-1); padding: var(--sp-25) var(--sp-60); cursor: pointer; pointer-events: auto; }
+#autohold .ah-b.hidden { display: none; }
+#hud .ctrl .auto.held, #actionbar .auto.held { outline: 2px dashed #ff8a7a; outline-offset: 1px; }
 @keyframes tp-in { from { opacity: 0; transform: translateY(.4rem); } }
 #turnprompt .tp-k { flex: none; font: var(--fw-heavy) var(--fs-small-1) var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: #1c1404; background: linear-gradient(180deg, #ffe7a0, #e8b44a); border-radius: var(--radius-sm-1); padding: var(--sp-15) var(--sp-45); }
 #turnprompt .tp-t { flex: 1 1 auto; min-width: 0; font: var(--fw-bold) var(--fs-body-1)/var(--lh-snug-3) var(--font-ui); color: var(--ink); text-shadow: 0 1px 1px var(--shade); }
@@ -1602,6 +1614,8 @@ body.in-fight #heat .ht-calm, body.in-fight #heat .ht-core::before, body.in-figh
 .np .wub .db-lethal, .np .wub .db-warn .db-lethal, #turnprompt .tp-lethal { display: inline-flex; align-items: center; gap: var(--sp-20); padding: 0 var(--sp-35) var(--sp-2) var(--sp-15); border-radius: var(--radius-xs-3);
   font: var(--fw-black) var(--fs-micro-12)/var(--lh-box-7) var(--font-ui); letter-spacing: .07em; color: #fff4f4; background: linear-gradient(180deg, var(--danger-lethal), #b00010); box-shadow: 0 0 0 1px var(--shade), 0 0 .8rem rgba(255, 30, 40, .9); white-space: nowrap; }
 .np .wub .db-lethal img { width: 1.15rem; height: 1.15rem; border-radius: var(--radius-xs-1); }
+/* R4-2 (draft): lethal only on a crit at its worst roll: the same badge, dark, with the crimson rim */
+.np .wub .db-lethal.maybe, #turnprompt .tp-lethal.maybe { background: rgba(48, 4, 10, .94); color: #ffd6d6; box-shadow: 0 0 0 1px var(--danger-lethal), 0 0 .5rem rgba(255, 30, 40, .45); }
 .np .wub .db-pet { font: var(--fw-heavy) var(--fs-micro-12) var(--font-ui); color: var(--danger-soft); white-space: nowrap; text-shadow: 0 1px 1px var(--shade); }
 .tk.lethal { box-shadow: 0 0 0 2px #ff2a3a, 0 0 .8rem rgba(255, 30, 40, .8); }
 .flag.lethal { background: linear-gradient(180deg, var(--danger-lethal), #b00010); color: #fff4f4; box-shadow: 0 0 .6rem rgba(255, 30, 40, .8); letter-spacing: .04em; }

@@ -905,6 +905,22 @@ export const LOST_TO_DIMMING_LINE = 'The Dimming swallowed the places this contr
 /** R2-4 (draft): the Bell's fight in the Dimming plays at normal speed and without autoplay; said in its confirm and log. */
 export const BELL_FIGHT_PAUSE = 'Autoplay and fast speed pause for this fight.';
 export const BELL_FIGHT_LOG = 'A fight in the Dimming before the Bell takes you: autoplay and fast speed pause for it.';
+/**
+ * Demo blind round 4 R4-2 items 1 and 3 (draft): the in-fight banner while autoplay waits for the player (app.js noteAutoHold):
+ * a Deathblow about to land, a dungeon boss, or the Bell's fight in the Dimming (autoplay off for it, R2-4). The button
+ * gives the fight back to autoplay; a potion autoplay drinks is said in a toast.
+ */
+export const AUTO_HOLD = {
+  deathblow: "Autoplay paused: {enemy}'s Deathblow lands in round {round}. Your move. Autoplay goes on once it is over.",
+  boss: 'Autoplay paused for {boss}, the dungeon boss: you play this fight at 1×. Autoplay goes on after it.',
+  bell: 'Autoplay is off for this fight in the Dimming, at 1×. Both come back once you win it.',
+  button: 'Let autoplay play',
+  resumed: 'Autoplay goes on.',
+  potion: 'Autoplay used {item}: +{n} health',
+  used: 'Autoplay used {item}',
+};
+/** An AUTO_HOLD line with its {x} filled. */
+export const autoHoldLine = (id, vars = {}) => AUTO_HOLD[id].replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? String(vars[k]) : m));
 
 /**
  * Danger cue on map nodes (ui-2026-11-28, draft): the tooltip's one line for a fight autoplay is likely to lose at the hero's

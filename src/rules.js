@@ -56,7 +56,7 @@ import { heatView as heatMeter, heatPreview as previewHeat } from './engine/heat
 import { prepView as prepScreen, contractView as contractTracker } from './engine/contracts.js';
 import { createDebug } from './engine/debug.js';
 import { windupView as windups, autoplayEngage as autoEngage } from './engine/answers.js';
-import { deathblowOf, deathblowType, signalPlan, fightSignal as fightSignalOf } from './engine/track.js';
+import { deathblowOf, deathblowType, signalPlan, fightSignal as fightSignalOf, hitWorst } from './engine/track.js';
 import { damageView as dmgView } from './engine/damageview.js';
 import { heroView as heroNow, heroesView as heroList, shownLevelOf, powerOf, heroXpToNext, learnHeroLevel, zoneTierDmg as tierDmgOf, econV2, xpRef } from './engine/legacy.js';
 
@@ -383,14 +383,20 @@ export function potionInfo(state, itemId) {
 
 /**
  * Wind-ups and Deathblows on the enemies' tracks with their answers (M2b v13; engine-api.md 6.2): [{ u, enemy, turn, round,
- * inRounds, id, name, kind, deathblow, firstMeet, heavy, target, est, empower, maims, maimHeal, stagger, cancel, answers,
- * ready }], null outside a fight. answers: the player's options that answer it now (engage control or Disrupt in the
- * engage round, interrupt, stun and control spells off cooldown by its round, defensives for a heavy one); ready: "answers
- * ready" (false: show "no answer ready").
+ * inRounds, id, name, kind, deathblow, firstMeet, heavy, target, est, hi, crit, empower, maims, maimHeal, stagger, cancel,
+ * answers, ready }], null outside a fight. answers: the player's options that answer it now (engage control or Disrupt in
+ * the engage round, interrupt, stun and control spells off cooldown by its round, defensives for a heavy one), each with
+ * `saves` (R4-2: the player lives through the crit with it); ready: "answers ready" (false: show "no answer ready").
  */
 export function windupView(state) {
   return windups(state);
 }
+/**
+ * R4-2 (engine-api.md 6.2, draft): the worst rolls of a hit with estimate `est` over `hits` hits: { hi (every hit at the
+ * top of DMG_VARIANCE), crit (every hit an enemy crit, CRIT_MULT, at the top roll) }. The lethal forecast's "up to N on a
+ * crit" for any track entry; windupView items carry the same numbers.
+ */
+export { hitWorst };
 
 /**
  * The reinforcement the fight under way calls in (rules 7.12 Signal; blind demo round 1 A, engine-api.md 6.2):

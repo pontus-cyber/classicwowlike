@@ -36,7 +36,7 @@ import { enemyLook } from './art-actors.js';
 // telegraph colours (tokens.css --fx-tele-*): a heavy blow in orange (the target ring is red), a cast in its school's colour
 // (an unknown school: magic's), a wind-up in ember red
 import { TELE, TELE_CAST } from './theme.js';
-import { HEAT_WORDS, tolls, BAGS_FULL, AUTO_DIM_LINE, BELL_FIGHT_LOG } from './ui-text.js';
+import { HEAT_WORDS, tolls, BAGS_FULL, AUTO_DIM_LINE, BELL_FIGHT_LOG, AUTO_HOLD, autoHoldLine } from './ui-text.js';
 
 export class App {
   constructor() {
@@ -58,6 +58,8 @@ export class App {
     const ui = {
       target: null, overlay: false, dragging: false, fleeArmed: false, chestOpen: false,
       get playing() { return app.director.playing; },
+      /** R4-2: autoplay waits for the player in this fight (app.noteAutoHold): { kind, key } or null. */
+      get autoHeld() { return app.autoHeld; },
       setTarget: (idx) => { ui.target = idx; app.scene.target = idx == null ? null : `enemy:${idx}`; app.queueRender(); },
       retarget: (v) => app.retarget(v),
       toast: (t, k) => app.toast(t, k), banner: (a, b, k, ms) => app.banner(a, b, k, ms), hideBanner: () => app.hideBanner(),
@@ -154,7 +156,11 @@ export class App {
     this.skipHint = h('div#skiphint', 'Space or click to skip');
     this.next = null; // the one queued next action during a combat round: { make, key, label }
     this.deathEl = h('div.hidden', h('div.overlay-dark'), h('div.deathmsg', h('div.d1', 'You have died'), h('div.d2', 'No resurrection remains. Your journey ends here.')));
-    this.root.append(this.bannerEl, this.toasts, this.skipHint, this.deathEl);
+    // demo blind round 4 R4-2 items 1 and 3 (draft): the in-fight banner while autoplay waits for the player (noteAutoHold)
+    this.holdEl = h('div#autohold.hidden', { role: 'status' }, h('span.ah-t'), h('button.ah-b', { type: 'button' }, AUTO_HOLD.button));
+    this.holdEl.querySelector('.ah-b').addEventListener('click', () => this.releaseHold());
+    this.autoHeld = null; this.holdFree = new Set(); this.fightSeq = 0; this.freeFight = -1;
+    this.root.append(this.bannerEl, this.toasts, this.skipHint, this.deathEl, this.holdEl);
     this.bindInput();
     // "Classic map (old)" (Dev menu, World): the map of new runs; at class select the run changes now (D116: off by default)
     settings.on('change', (k) => {
@@ -234,6 +240,7 @@ export class App {
         this.noteBagsFull(prev, res.view);
         this.noteAutoStop(prev, res.view, res.events, action);
         this.keepAutoplay(action, res.view);
+        this.noteAutoHold(prev, res.view, action);
         return res;
       } catch (err) { console.error(err); this.shown = this.bridge.view; this.queueRender(); return { ok: false, error: String(err) }; } finally {
         this.pending--;
@@ -485,20 +492,95 @@ export class App {
     }
   }
 
+  /**
+   * Demo blind round 4 R4-2 item 1 (returning player s0362, s0244: on INSTANT the dungeon boss and its Deathblow played
+   * unseen) and item 3 (skipper s0130-s0135: the Bell fight's switch-off said only in its confirm), draft, demo and full game.
+   * While autoplay is on, it waits for the player (a pause: autoplay stays switched on) and the game plays at 1x
+   * (settings.holdSpeed, the Speed setting kept) in a dungeon boss's fight (the whole fight) and at a Deathblow about to
+   * land (from the engage round or the round before it until it has landed or been stopped: the turn prompt's Deathblow
+   * line, R.windupView). A banner in the fight says why and how it goes on; its button gives that fight (the boss) or that
+   * Deathblow back to autoplay; so does the player's own Autoplay switch turned on in the fight (Z or the button: the rest of
+   * that fight). The Bell's fight in the Dimming (noteBellFight, autoplay off) shows the same banner while autoplay is off.
+   * Nothing is sent to the engine, so the Node twins need no mirror. A potion autoplay drinks: noteAutoItem.
+   */
+  autoHoldOf(v) {
+    const c = v && v.combat;
+    if (!c || c.over || v.loot || v.phase === 'SUMMARY') return null;
+    // the Bell's fight: autoplay is off (noteBellFight); the banner says so until the player turns it on again
+    if (this.bellHold) return v.autoplay ? null : { kind: 'bell', key: `bell:${this.fightSeq}` };
+    if (!v.autoplay || this.freeFight === this.fightSeq) return null;
+    if (c.kind === 'dboss') {
+      const b = c.enemies.find((e) => e.rank === 'boss' || e.kind === 'dboss') || c.enemies[0] || {};
+      return { kind: 'boss', key: `boss:${this.fightSeq}`, vars: { boss: b.name || (v.node && v.node.bossName) || 'the boss' } };
+    }
+    const w = (c.windups || []).find((q) => q.deathblow && !(q.cancel && q.cancel.stagger && !q.cancel.breaks) && (c.engage || q.inRounds <= 1));
+    if (w) return { kind: 'deathblow', key: `db:${this.fightSeq}:${w.u}:${w.turn}`, vars: { enemy: w.enemy, round: w.round } };
+    return null;
+  }
+  noteAutoHold(prev, next, action = null) {
+    const inFight = (x) => !!(x && x.combat && !x.combat.over);
+    if (inFight(next) && !inFight(prev)) { this.fightSeq += 1; this.holdFree.clear(); }
+    // the player's own Autoplay switch (Z or the button, not one the UI sent) turned on in a fight: that fight is autoplay's
+    if (action && action.type === 'SET_AUTOPLAY' && action.on && !this.ownActions.includes(action) && inFight(next)) this.freeFight = this.fightSeq;
+    if (!inFight(next)) this.holdFree.clear();
+    let hold = this.autoHoldOf(next);
+    if (hold && hold.kind !== 'bell' && this.holdFree.has(hold.key)) hold = null;
+    const was = this.autoHeld;
+    this.autoHeld = hold;
+    settings.holdSpeed(!!(hold || this.bellHold));
+    const el = this.holdEl;
+    el.classList.toggle('hidden', !hold);
+    document.body.classList.toggle('auto-held', !!hold);
+    if (!hold) { if (was && was.kind !== 'bell' && next.autoplay && inFight(next)) this.hud.log(AUTO_HOLD.resumed, 'lg-sys'); return; }
+    el.dataset.kind = hold.kind;
+    el.querySelector('.ah-b').classList.toggle('hidden', hold.kind === 'bell');
+    const t = autoHoldLine(hold.kind, hold.vars);
+    const te = el.querySelector('.ah-t');
+    if (te.textContent !== t) te.textContent = t;
+    if (!was || was.key !== hold.key) { clearTimeout(this.autoTimer); if (hold.kind !== 'bell') this.hud.log(t, 'lg-sys'); }
+  }
+  /** The banner's button: this boss fight or this Deathblow goes back to autoplay (and to the Speed setting). */
+  releaseHold() {
+    const h0 = this.autoHeld;
+    if (!h0 || h0.kind === 'bell') return;
+    this.holdFree.add(h0.key);
+    this.noteAutoHold(this.bridge.view, this.bridge.view);
+    this.scheduleAuto();
+  }
+
+  /**
+   * R4-2 item 1 (returning player s0362: "potions 3 -> 0 with no notice"; draft): an item autoplay used in a fight is said
+   * in a toast (and the log): "Autoplay used Healing Draught: +120 health".
+   */
+  noteAutoItem(sent, res) {
+    const a = sent && sent.type === 'ENGINE' ? sent.action : sent;
+    if (!a || a.type !== 'USE_ITEM' || !res || !res.ok) return;
+    const used = (res.events || []).find((e) => e.t === 'used');
+    const item = (used && used.name) || (this.data.consumables[(this.bridge.view.player || {}).itemBar && a.slot != null ? this.bridge.view.player.itemBar[a.slot] : a.itemId] || {}).name || 'an item';
+    const heal = (res.events || []).filter((e) => e.t === 'heal' && e.dst && e.dst.side === 'player').reduce((n, e) => n + (e.amount || 0), 0);
+    const t = heal > 0 ? autoHoldLine('potion', { item, n: heal }) : autoHoldLine('used', { item });
+    this.toast(t, 'info'); this.hud.log(`${t}.`, 'lg-sys');
+  }
+
   /** While autoplay is on in a fight, play the engine's autoplay choice after the autoplay pause. */
   scheduleAuto() {
     clearTimeout(this.autoTimer);
     const v = this.bridge.view;
     if (!v.autoplay || !v.combat || v.combat.over || this.pending > 0) return;
+    // R4-2: autoplay waits for the player (noteAutoHold; also for a fight that did not start through act, a dev tool's)
+    if (!this.autoHeld) { const hd = this.autoHoldOf(v); if (hd && !this.holdFree.has(hd.key)) this.noteAutoHold(v, v); }
+    if (this.autoHeld && this.autoHeld.kind !== 'bell') return;
     let delay = settings.instant ? 30 : settings.get('autoDelay') / Math.max(1, settings.speedNow || 1);
     // M2b v13 (UI needs 8): in an engage round where autoplay answers a wind-up (rule E2), its hint stays readable a moment
     if (!settings.instant && v.combat.engage && v.combat.autoEngage) delay = Math.max(delay, AUTO_HINT_MS / Math.max(1, settings.speedNow || 1));
     this.autoTimer = setTimeout(() => {
       const vv = this.bridge.view;
-      if (!vv.autoplay || !vv.combat || vv.combat.over || this.pending > 0) return;
-      this.act(() => this.bridge.autoAction()).then((res) => {
+      if (!vv.autoplay || !vv.combat || vv.combat.over || this.pending > 0 || (this.autoHeld && this.autoHeld.kind !== 'bell')) return;
+      let sent = null;
+      this.act(() => (sent = this.bridge.autoAction())).then((res) => {
         // never retry a refused choice in a loop: switch autoplay off and say why
-        if (res && !res.ok && this.bridge.view.autoplay) { this.toast('Autoplay stopped', 'err'); this.act({ type: 'SET_AUTOPLAY', on: false }); }
+        if (res && !res.ok && this.bridge.view.autoplay) { this.toast('Autoplay stopped', 'err'); this.act({ type: 'SET_AUTOPLAY', on: false }); return; }
+        this.noteAutoItem(sent, res);
       });
     }, delay);
   }
@@ -937,6 +1019,8 @@ export class App {
       floats: () => app.scene.floatBoxes(),
       /** Actions the UI sent on its own since the page loaded (copies), e.g. a new potion put on the item bar. */
       ownActions: () => app.ownActions.map((a) => ({ ...a })),
+      /** R4-2: autoplay waits for the player: { kind ('boss' | 'deathblow' | 'bell'), key } or null. */
+      autoHeld: () => (app.autoHeld ? { kind: app.autoHeld.kind, key: app.autoHeld.key } : null),
       /** The engage hover preview now shown on the tracks (combat v2), or null. */
       preview: () => (app.ui.preview ? { option: app.ui.preview.option, target: app.ui.preview.target, data: app.ui.preview.data } : null),
       /** The current target (enemy index) or null. */
@@ -954,6 +1038,7 @@ export class App {
         app.ui.target = null; app.ui.preview = null; app.ui.precastArmed = false; app.ui.wuHover = null;
         app.scene.clearFx(); app.hud.clearLog();
         app.shown = app.bridge.view; app.syncScene(app.shown, { instant: true, enter: true }); app.retarget(app.shown); app.screens.refresh(); app.queueRender();
+        app.noteAutoHold(null, app.bridge.view); // R4-2: a loaded fight is a new fight for the autoplay hold (nothing is sent)
         return true;
       },
       canDebug: app.bridge.canDebug,

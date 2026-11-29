@@ -764,6 +764,8 @@ function engineBackend(seedOpt, runOpts = {}) {
   // ---------------------------------------------------------------- combat v2: intent track, roles (docs/specs/combat-v2.md 3, 4, 10)
   /** Control statuses that cancel an enemy's now-entry (engine-api.md 6: intent.cancelled.by); HEXED and SAPPED break on damage. */
   const CONTROL = ['STUN', 'FROZEN', 'HEXED', 'SAPPED'];
+  /** Track kinds that cost the target HP (track.js DAMAGING): their estimate has a worst roll (R4-2). */
+  const DMG_KINDS = new Set(['hit', 'rend', 'cleave']);
   const BREAKS = new Set(['HEXED', 'SAPPED']);
   /**
    * An enemy's intent track for the view (rules 7.11), oldest first, or null (no track: dead, an older engine, the mock).
@@ -817,6 +819,8 @@ function engineBackend(seedOpt, runOpts = {}) {
       return { turn: x.turn, round, id: src.id, name: src.name, kind: src.kind, cast: !!src.cast, heavy: !!src.heavy, scripted: !!x.scripted, signature: sig,
         school: src.school || 'phys', hits: src.hits || 1, target: viewTarget(tg), allyIdx: typeof tg === 'number' ? tg : null,
         est: (live ? it.est : x.est) || 0, support: SUPPORT.includes(src.kind), now, cancel, replaced, boss: null,
+        // R4-2 (draft): the estimate's worst rolls (R.hitWorst): `crit` for the lethal forecast's "up to N on a crit"
+        ...(R.hitWorst && DMG_KINDS.has(src.kind) && ((live ? it.est : x.est) || 0) > 0 ? { crit: R.hitWorst((live ? it.est : x.est) || 0, src.hits || 1).crit } : {}),
         // combat v2.1: the wind-up flag, and the wind-up's own name and heavy flag when the shown action replaced it
         windup: wu, ...(wu && src !== x ? { windupOf: { id: x.id, name: x.name, heavy: !!x.heavy } } : {}),
         // M2b v13 (rules 7.12): the entry is a Deathblow (its est includes DEATHBLOW_MULT), or a first meeting's wind-up
