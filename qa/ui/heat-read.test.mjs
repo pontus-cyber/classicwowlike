@@ -39,23 +39,23 @@ function bridgeRun(seed, legacy, fn) {
 }
 
 test('the draft lines read as written', () => {
-  assert.deepEqual(CLOCK_TAG, { run: 'Set by your tolls', dim: 'Set by this place' });
+  assert.deepEqual(CLOCK_TAG, { run: 'Because of your tolls', dim: 'Because of this place' }); // R4-4 (draft wording)
   // demo blind round 1 B (2026-11-26, draft): while the Dimming sets the state the meter's line says so; no tag
   assert.equal(clockTag({ by: 'dim', dimIn: 3, stateDim: 'warm' }), null);
-  assert.deepEqual(clockTag({ by: 'run', dimIn: 9, stateDim: 'clear' }), { by: 'run', glyph: '▼', text: 'Set by your tolls' });
+  assert.deepEqual(clockTag({ by: 'run', dimIn: 9, stateDim: 'clear' }), { by: 'run', glyph: '▼', text: 'Because of your tolls' });
   assert.equal(clockTag({ by: 'run', dimIn: null, stateDim: null }), null, 'one clock only (today\'s map, the Camp): no tag');
-  assert.equal(countsLine({ node: { state: 'clear' }, state: 'clear' }), 'This place counts as Calm');
+  assert.equal(countsLine({ node: { state: 'clear' }, state: 'clear' }), 'This place pays as Calm');
   // demo blind round 1 B (draft): a hotter meter than the place's state says why; only inside a place, not at a hub service
-  assert.equal(countsLine({ node: { state: 'clear' }, state: 'warm' }), 'Entered while Calm: this place still counts as Calm');
-  assert.equal(countsLine({ node: { state: 'warm' }, state: 'warm' }, { phase: 'NODE', node: { type: 'quest' } }), 'This place counts as Smouldering');
+  assert.equal(countsLine({ node: { state: 'clear' }, state: 'warm' }), 'You entered this place in Calm: it pays as Calm, whatever the bar shows now');
+  assert.equal(countsLine({ node: { state: 'warm' }, state: 'warm' }, { phase: 'NODE', node: { type: 'quest' } }), 'This place pays as Smouldering');
   assert.equal(countsLine({ node: { state: 'clear' }, state: 'clear' }, { phase: 'ZONE_HUB', node: { type: 'vendor', origin: 'hub' } }), '');
   assert.equal(countsLine({ node: { state: 'clear' }, state: 'clear' }, { phase: 'MAP', node: null }), '');
   assert.equal(countsLine({ node: null }), '');
   const hv = (carried, share = 20, z = 2) => ({ z, heat: carried - share, carry: { cumulative: true, carried, share } });
-  assert.equal(arrivalLine(hv(-10)), 'Zone 2 gives you 20 tolls, plus the 10 you saved: 30 to spare.');
-  assert.equal(arrivalLine(hv(5)), 'Zone 2 gives you 20 tolls, less the 5 you overspent: 15 to spare.');
-  assert.equal(arrivalLine(hv(20)), 'Zone 2 gives you 20 tolls, less the 20 you overspent: none to spare.');
-  assert.equal(arrivalLine(hv(25, 20, 3)), 'Zone 3 gives you 20 tolls, less the 25 you overspent: still 5 overspent.');
+  assert.equal(arrivalLine(hv(-10)), 'Zone 2 gives you 20 tolls. The 10 you saved before are added: 30 to spare.');
+  assert.equal(arrivalLine(hv(5)), 'Zone 2 gives you 20 tolls. The 5 you overspent before come off: 15 to spare.');
+  assert.equal(arrivalLine(hv(20)), 'Zone 2 gives you 20 tolls. The 20 you overspent before come off: none to spare.');
+  assert.equal(arrivalLine(hv(25, 20, 3)), 'Zone 3 gives you 20 tolls. The 25 you overspent before come off: still 5 overspent.');
   assert.equal(arrivalLine(hv(0)), 'Zone 2 gives you 20 tolls: 20 to spare.');
   assert.equal(arrivalLine(hv(0, 20, 1)), '', 'zone 1: nothing carried');
   assert.equal(arrivalLine(hv(-3, 0, 7)), '', 'the Camp: no share');
@@ -85,7 +85,8 @@ for (const [arm, legacy] of [['Legacy on', true], ['Legacy off', false]]) {
           inNode += 1;
           const was = HEAT_NAME[hv.node.state];
           // demo blind round 1 B (draft): a meter in another state says why the place still counts as its entry state
-          assert.equal(m.counts, hv.node.state !== hv.state ? `Entered while ${was}: this place still counts as ${was}` : `This place counts as ${was}`);
+          // R4-4 (draft): said under the bar only where the place's state differs from the bar's
+          assert.equal(m.counts, hv.node.state !== hv.state ? `You entered this place in ${was}: it pays as ${was}, whatever the bar shows now` : '');
           if (hv.node.state !== hv.state) differs += 1;
         } else assert.equal(m.counts, '');
       });

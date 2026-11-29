@@ -68,15 +68,17 @@ test('nearestGate and the chip: no Bell charge left after the demo end', () => {
   const nodes = [{ id: 0, closed: false }, { id: 1 }, { id: 2 }, { id: 3, closed: false }, { id: 4, closed: false }];
   const edges = [[0, 1], [1, 2], [2, 3], [0, 4]];
   const v = (pos, charges, closedFar = false) => ({ zone: { exp: { pos, nodes: nodes.map((n) => (n.id === 4 && closedFar ? { ...n, closed: true } : n)), edges, roads: [3, 4], bell: { charges, hidden: false } } } });
-  assert.deepEqual(nearestGate(v(0, 0)), { id: 4, hops: 1 });
-  assert.deepEqual(nearestGate(v(2, 0)), { id: 3, hops: 1 });
-  assert.deepEqual(nearestGate(v(3, 0)), { id: 3, hops: 0 });
-  assert.deepEqual(nearestGate(v(0, 0, true)), { id: 3, hops: 3 }, 'a closed Road is not a way out');
+  // R4-4: `path` lists the places from the hero's to the Road's (the map draws it)
+  assert.deepEqual(nearestGate(v(0, 0)), { id: 4, hops: 1, path: [0, 4] });
+  assert.deepEqual(nearestGate(v(2, 0)), { id: 3, hops: 1, path: [2, 3] });
+  assert.deepEqual(nearestGate(v(3, 0)), { id: 3, hops: 0, path: [3] });
+  assert.deepEqual(nearestGate(v(0, 0, true)), { id: 3, hops: 3, path: [0, 1, 2, 3] }, 'a closed Road is not a way out');
   assert.equal(nearestGate({ zone: { exp: { pos: 0, nodes, edges, roads: [] } } }), null);
   assert.equal(bellLeft(v(0, 0)), false);
   assert.equal(bellLeft(v(0, 1)), true);
   assert.equal(bellLeft({ zone: { exp: { bell: { charges: 1, hidden: true } } } }), false);
   assert.match(DEMO_TEXT.progressDoneRoad, /nearest Road/);
+  assert.match(DEMO_TEXT.progressDoneRoad, /gold path/); // R4-4: the route is drawn
 });
 
 test('bellFightInfo: the same fight reads the same word at hero level 2 and 3 (R3-5)', () => {

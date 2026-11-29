@@ -6,7 +6,7 @@
  * (docs/specs/changes-m2-v3.md: zone danger, Second Breath not in the final fight, Ricochet Bolt at 40 %).
  *
  *   node qa/browser/ui-regress.mjs [--file <build>]   (no --file: builds /tmp/tbwcr-<worktree>/game.html from src/ first, build-path.mjs)
- *   node qa/browser/ui-regress.mjs [--sizes 1366x768,1920x1080] [--shots dir] [--parts A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG,AH,AI]
+ *   node qa/browser/ui-regress.mjs [--sizes 1366x768,1920x1080] [--shots dir] [--parts A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG,AH,AI,AUT,AX]
  *
  * Every check drives the game's own controls: mouse clicks, hovers and keys on buttons, cards, map nodes,
  * the action bar, the bags and the Autoplay switch. window.__ui is used to read the view and to wait for
@@ -241,7 +241,7 @@ const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const FILE = resolveBuild(arg('--file', null));
 const SIZES = arg('--sizes', '1366x768,1920x1080').split(',').map((s) => s.split('x').map(Number));
 const SHOTS = arg('--shots', null);
-const PARTS = arg('--parts', 'A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG,AH,AI,AUT').split(',');
+const PARTS = arg('--parts', 'A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG,AH,AI,AUT,AX').split(',');
 const URL = pathToFileURL(FILE).href;
 const NEUTRAL = 'rgb(240, 224, 192)'; // label colour of map nodes that hold no fight
 const NBSP = /\u00a0/g;
@@ -1575,7 +1575,7 @@ const lineS = (l) => Math.ceil(l - 1e-9); // the Star's line as shown: the engin
 // D150 (items 1, 25): the meter's one line, "Calm · 18 tolls to spare" ("8 tolls overspent"), and "Boss +N %" only above 0
 // D152 (changes-m3-v2.md 4): when the Dimming sets the state (heatView `by` 'dim') the line is the Dimming's own words
 // newcomer check 2026-11-15: "The Dimming is near" (heat.js DIM_NEAR_WORDS) says why; the node's clock is in the tooltip
-const stand = (x) => { if (x.by === 'dim' && x.dimIn != null) return x.dimIn > 0 ? DIM_NEAR_WORDS : 'You stand in the Dimming'; // demo blind round 1 B: "Raised by the Dimming nearby"
+const stand = (x) => { if (x.by === 'dim' && x.dimIn != null) return x.dimIn > 0 ? DIM_NEAR_WORDS : 'You stand in the Dimming'; // demo blind round 1 B: "Hotter: the Dimming is close"
   const past = Math.floor(x.heat + 1e-9); const hand = Math.ceil(-x.heat - 1e-9); return x.heat > 0 && past > 0 ? `${tolls(past)} overspent` : x.heat < 0 && hand > 0 ? `${tolls(hand)} to spare` : 'No tolls to spare'; };
 const bossTxt = (a) => (Math.round((a || 0) * 100) > 0 ? `Boss +${Math.round((a || 0) * 100)} %` : '');
 const barPct = (x) => (100 * (Math.min(R.C.HEAT_BAR_MAX, Math.max(R.C.HEAT_BAR_MIN, x)) - R.C.HEAT_BAR_MIN)) / (R.C.HEAT_BAR_MAX - R.C.HEAT_BAR_MIN);
@@ -2064,7 +2064,7 @@ async function partIExp(browser, W, H) {
     check('M2b-heat-exp', `the Dimming sets the state (zone toll ${s.time - s.zone.start}: ${HNAME[hv.stateDim]} by the Dimming, ${HNAME[hv.stateRun]} by the line): "${HNAME[hv.state]} · ${stand(hv)}" (D150 item 25), its marker in ${hv.stateDim} and marked as the clock that sets it`,
       !diff.length && hv.by === 'dim' && d.by === 'dim', diff.join(' | ') || JSON.stringify(d));
     // D152 (changes-m3-v2.md 4): the tolls figure moves to the tooltip's first line
-    const tipWant = `Tolls: ${hv.heat > 0 ? `${hv.heat} overspent` : hv.heat < 0 ? `${-hv.heat} to spare` : 'none to spare'}. The dark near you sets the Furnace now.`;
+    const tipWant = `Tolls: ${hv.heat > 0 ? `${hv.heat} overspent` : hv.heat < 0 ? `${-hv.heat} to spare` : 'none to spare'}. The Dimming near you sets the state now.`;
     check('M2b-heat-exp', `the meter's tooltip, first line under the name: "${tipWant}" (D152); no "Raised by"`, tip.includes(tipWant) && tip.indexOf(tipWant) < tip.indexOf('Every move costs tolls') && !/Raised by|hotter clock/.test(tip), tip);
     await partIExpD163(page, twin);
   } catch (e) {
@@ -2129,7 +2129,7 @@ async function partIExpD163(page, twin) {
   if (!arrived || arrived.phase !== 'ZONE_HUB' || arrived.z !== 2) { check('M2b-heat-exp', 'D163: zone 2 reached by the Road', false, JSON.stringify(arrived)); return; }
   const s = await twin.sync(page); const hv = R.heatView(s); const c = hv.carry;
   const n = Math.abs(c.carried); const left = c.carried - c.share;
-  const want = `Zone 2 gives you ${tolls(c.share)}${!n ? '' : c.carried > 0 ? `, less the ${n} you overspent` : `, plus the ${n} you saved`}: ${left < 0 ? `${-left} to spare` : left === 0 ? 'none to spare' : `still ${left} overspent`}.`;
+  const want = `Zone 2 gives you ${tolls(c.share)}${!n ? ':' : c.carried > 0 ? `. The ${n} you overspent before come off:` : `. The ${n} you saved before are added:`} ${left < 0 ? `${-left} to spare` : left === 0 ? 'none to spare' : `still ${left} overspent`}.`;
   const got = await page.evaluate(() => ({ hub: (document.querySelector('#screens .hubcarry') || {}).textContent || null, log: [...document.querySelectorAll('#combatlog .lg-sys')].map((x) => x.textContent).slice(-6) }));
   await shot(page, 'I-exp-arrival');
   check('M2b-heat-exp', `D163: on arrival in zone 2 the hub and the log say "${want}" (heatView.carry; the meter reads ${standText0(hv.heat)})`,
@@ -3201,7 +3201,7 @@ async function partM(browser, W, H) {
     // QA playtest 2026-11-11 finding 3: the tracker says this zone's contracts expire on leaving; the Bell asks first
     const act1 = here.filter((c) => c.status === 'active');
     const expL = await page.evaluate(() => { const e = document.querySelector('#tracker .tk-exp'); return e ? e.textContent : null; });
-    check('M-track', `the tracker says this zone's ${act1.length} held ${act1.length === 1 ? 'contract expires' : 'contracts expire'} on leaving ("${expL}")`, act1.length > 0 && expL === (act1.length === 1 ? 'Expires when you leave this zone' : `${act1.length === 2 ? 'Both' : `All ${act1.length}`} expire when you leave this zone`), expL);
+    check('M-track', `the tracker says this zone's ${act1.length} held ${act1.length === 1 ? 'contract expires' : 'contracts expire'} on leaving ("${expL}")`, act1.length > 0 && expL === (act1.length === 1 ? 'This contract expires when you leave the zone' : `${act1.length === 2 ? 'Both contracts' : `All ${act1.length} contracts`} expire when you leave the zone`), expL);
     const nLog = () => page.evaluate(() => window.__ui.engineLog().length);
     const n0 = await nLog();
     const wantWarn = `${act1.length === 1 ? '1 contract' : `${act1.length} contracts`} here will expire: ${act1.map((c) => `${T.contractTitle(c, CONTENT)} (${c.progress} / ${c.need} ${c.need === 1 ? 'place' : 'places'})`).join('; ')}`;
@@ -3288,7 +3288,7 @@ async function partMReward(browser, W, H) {
     // D144 (engine-2026-11-13d UI need 10; casual s0079: "Contracts 1/4" read "0/4" after one was done): the header says slots
     // (held of CONTRACT_SLOTS, R.contractView) and the contracts done
     const hd = await page.evaluate(() => { const e = document.querySelector('#tracker .tk-ch'); const cv = window.__ui.view().contracts; return { text: e ? e.textContent : null, held: cv.held, slots: cv.slots, reserve: cv.reserve, done: cv.contracts.filter((c) => c.status === 'complete').length }; });
-    check('D144-10', `the tracker's contract header after one is done: "Contract slots ${hd.held}/${hd.slots} · ${hd.done} done · Reserve ${hd.reserve}" (R.contractView)`, hd.done >= 1 && hd.text === `Contract slots ${hd.held}/${hd.slots} · ${hd.done} done · Reserve ${hd.reserve}`, JSON.stringify(hd));
+    check('D144-10', `the tracker's contract header after one is done: "Contracts: ${hd.held} of ${hd.slots} held · ${hd.done} done · Reserve ${hd.reserve}" (R.contractView)`, hd.done >= 1 && hd.text === `Contracts: ${hd.held} of ${hd.slots} held · ${hd.done} done · Reserve ${hd.reserve}`, JSON.stringify(hd));
   } catch (e) {
     await shot(page, 'M-reward-error');
     check('-', 'part M (contract reward) ran to the end', false, e.message.split('\n').slice(0, 3).join(' / '));
@@ -4776,7 +4776,7 @@ async function partS(browser, W, H) {
       check('D143-1', 'the closed line shown and put away does not count for the Bell\'s hint H19 (no showing, not seen)', !!closed && !closed.h19.seen && closed.h19.shows === 0, JSON.stringify(closed && closed.h19));
       check('D143-1', `a toast when the Roads open ("${T.guide.roadsOpenLine}")`, Array.isArray(roadsOpened) && roadsOpened.some((x) => x.startsWith(T.guide.roadsOpenLine)), JSON.stringify(roadsOpened));
       check('S-3', `Gorrak's barred node next to the player has a tooltip: titled "Gorrak the Fieldbreaker" (mapView name; engine-2026-11-15 UI need 3), "${DB_LINE}" (D150 item 23), the gate line, no "Click to enter", no "Not here yet.", no error`, !!barredTip && !!barredTip.text && /^Gorrak the Fieldbreaker/.test(barredTip.text) && barredTip.text.includes(DB_LINE) && barredTip.text.includes('Gorrak is out on the downs') && !/Click to enter|Not here yet/.test(barredTip.text) && barredTip.errors === 0, JSON.stringify(barredTip));
-      check('S-5', 'the Furnace header fits its frame when the Dimming sets the state: "State · Raised by the Dimming nearby" (demo blind round 1 B) or "Infernal · You stand in the Dimming" (D152; newcomer check 2026-11-15)', !!furnace && furnace.sw <= furnace.cw + 1 && furnace.inside && new RegExp(`^(Calm|Smouldering|Burning|Infernal)\\s*·\\s*(${DIM_NEAR_WORDS}|You stand in the Dimming)`, 'i').test(furnace.text) && !/to spare|overspent/.test(furnace.text), JSON.stringify(furnace));
+      check('S-5', 'the Furnace header fits its frame when the Dimming sets the state: "State · Hotter: the Dimming is close" (demo blind round 1 B) or "Infernal · You stand in the Dimming" (D152; newcomer check 2026-11-15)', !!furnace && furnace.sw <= furnace.cw + 1 && furnace.inside && new RegExp(`^(Calm|Smouldering|Burning|Infernal)\\s*·\\s*(${DIM_NEAR_WORDS}|You stand in the Dimming)`, 'i').test(furnace.text) && !/to spare|overspent/.test(furnace.text), JSON.stringify(furnace));
       // Legacy bugs 2026-11-19 (engine-2026-11-19b): one CHOOSE_REWARD with `equip` (worn in the same step; it was CHOOSE_REWARD
       // then EQUIP, which a Dimmed encounter starting at once refused)
       check('S-9', 'a reward that is an upgrade offers "Equip now": one click sends CHOOSE_REWARD with equip, and the item is worn', !!eqNow && eqNow.acts.length === 1 && eqNow.acts[0] === 'CHOOSE_REWARD:equip' && eqNow.worn, JSON.stringify(eqNow));
@@ -4918,7 +4918,7 @@ async function partS(browser, W, H) {
       await page.locator('#screens .expmap .leavewarn').getByRole('button', { name: 'Ring the Bell', exact: true }).click(); await idle(page);
       const last = (await lastActs(page, 1))[0];
       check('S-8', 'Ring the Bell asks first ("Ring the Homeward Bell?", its charge named); Stay sends nothing; "Ring the Bell" sends RING_BELL',
-        /Ring the Homeward Bell\?/.test(ask) && /only charge|charges left/.test(ask) && n1 === n0 && gone && n2 === n0 && last && last.type === 'RING_BELL', JSON.stringify({ ask, n: [n0, n1, n2], last }));
+        /Ring the Homeward Bell\?/.test(ask) && /last Bell charge|Bell charges left/.test(ask) && n1 === n0 && gone && n2 === n0 && last && last.type === 'RING_BELL', JSON.stringify({ ask, n: [n0, n1, n2], last }));
       // rim names: zone 2 with only the two ring-2 nodes next to the border of two regions seen: the names would meet
       await page.evaluate(() => window.__ui.dev('build', { classId: 'rogue', zone: 2, level: 12, mapMode: 'expedition', prep: true })); await idle(page);
       await page.evaluate(() => window.__ui.act({ type: 'LEAVE_HUB' })); await idle(page);
@@ -5158,7 +5158,7 @@ async function partS(browser, W, H) {
       // need 6: the unguarded chest: nothing of it in the log before "Open the chest"; its gold and loot after, once
       const logLines = () => page.evaluate(() => [...document.querySelectorAll('#combatlog .lines > div')].map((e) => e.textContent));
       const fmtN = (x) => String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); // util.js fmtNum (part S's fmt is for boxes)
-      const inChest = (x) => new RegExp(`^You receive ${MONEY_RE}`).test(x) || /^You receive loot:/.test(x) || /Needle trap/.test(x);
+      const inChest = (x) => new RegExp(`^You receive ${MONEY_RE}`).test(x) || /^You find /.test(x) || /Needle trap/.test(x);
       const n0 = (await logLines()).length;
       await page.evaluate((id) => window.__ui.act({ type: 'MOVE', nodeId: id }), chest.id); await idle(page);
       const held = await page.evaluate(() => { const v = window.__ui.view(); return { phase: v.phase, step: v.node && v.node.step }; });
@@ -5169,7 +5169,7 @@ async function partS(browser, W, H) {
       const spoils = await page.evaluate(() => { const l = window.__ui.view().loot; return l ? { title: l.title, gold: l.gold, items: l.items.length } : null; });
       check('D144-6', `an unguarded chest: no gold, loot or trap in the log while it waits for "Open the chest" (${before.length} lines); after it, its gold once and one line per item (${spoils ? spoils.items : '?'})`,
         held.phase === 'NODE' && held.step === 'chest' && !before.some(inChest) && !!spoils && spoils.title === 'Treasure chest'
-        && after.filter((x) => x === `You receive ${moneyTxt(spoils.gold)}.`).length === 1 && after.filter((x) => /^You receive loot:/.test(x)).length === spoils.items && after.filter((x) => /Needle trap/.test(x)).length <= 1,
+        && after.filter((x) => x === `You receive ${moneyTxt(spoils.gold)}.`).length === 1 && after.filter((x) => /^You find /.test(x)).length === spoils.items && after.filter((x) => /Needle trap/.test(x)).length <= 1,
         JSON.stringify({ held, before, after, spoils }));
       await auto(page);
       // need 8: the Grind's fight: the tracker says the wave being fought ("Wave 1 of 1", not "Wave 0 of 1"); its spoils, the wave done
@@ -5564,7 +5564,7 @@ async function partT(browser, W, H) {
       const knownNames = Object.keys(s1.player.spells).map((id) => R.C.SPELL[id].name);
       const badRows = tr.rows.filter((r) => (knownNames.includes(r.nm) ? /^Level \d+ ·/.test(r.meta) : !/^Level \d+ ·/.test(r.meta)));
       check('D150-21', `the trainer: "Train spells to bring them up to your level."; "Level N ·" only on spells not known (${tr.rows.length} rows); Train all with its cost, the engine's dry TRAIN_ALL (${dry} copper: a rank and ${R.C.SPELL[forget].name})`,
-        tr.sub === 'Train spells to bring them up to your level.' && tr.rows.length > 0 && !badRows.length && !!tr.btn && tr.btn.money && tr.cost === dry && dry > 0, JSON.stringify({ sub: tr.sub, badRows, btn: tr.btn, cost: tr.cost, dry }));
+        tr.sub.startsWith('Train spells to bring them up to your level.') && tr.rows.length > 0 && !badRows.length && !!tr.btn && tr.btn.money && tr.cost === dry && dry > 0, JSON.stringify({ sub: tr.sub, badRows, btn: tr.btn, cost: tr.cost, dry }));
       await shot(page, 'T2-trainer');
     } catch (e) { await shot(page, 'T2-error'); check('T-2', 'part T2 (not guided) ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
     check('T-2', 'part T2: no console errors', errors.length === 0, errors.join(' | '));
@@ -6274,7 +6274,7 @@ async function partW(browser, W, H) {
  * on) on the engine's autoplay choices to zone 2: on every map screen each Road (mapView roads) has its post line
  * (svg .xroadln) from its sign towards its own rim node, which carries the Road ring (.xrd, an outline); every Dimming clock is
  * pinned to its node (no translate, touching its ring) and shows the number alone (the player's own at 2 or less "Dims in
- * N!"); while the Dimming sets the Furnace (heatView `by` 'dim') the meter reads "<State> · Raised by the Dimming nearby" and its tip
+ * N!"); while the Dimming sets the Furnace (heatView `by` 'dim') the meter reads "<State> · Hotter: the Dimming is close" and its tip
  * has the diamond's line; when the Roads open, the "Take a Road" line (G12.road) ends with "Nearest: N hops, M tolls."
  * (nearestRoad on mapView) and U01 counts as seen; the Key's tip does not cover the Key; at the first loot window with
  * items the Bags (B) open beside it, Continue on top, and the "+N items" note on the Bags button goes when they open. X2 a
@@ -6944,7 +6944,7 @@ async function partY6(browser, W, H) {
         fits: (() => { const r = document.querySelector('.summary').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1; })() }));
       await shot(page, `${tag}-summary`);
       check('Y-6', 'the run\'s end: Kept (level now, was), Left behind, the balance against the next hall entry; no reserve line, no Reserve word; it fits',
-        sv.kept === econFill('run_kept', { level: sm.hero.level, was: sm.hero.start.level }) && sv.left === ECON.run_left && next && sv.bal === econFill('run_balance', { legacy: pAfter.legacy, next: next.name, cost: next.cost }) && !sv.reserve && !bad.test(sv.all) && sv.fits,
+        sv.kept === econFill('run_kept', { level: sm.hero.level, was: sm.hero.level === sm.hero.start.level ? 'no change' : `was ${sm.hero.start.level}`, talents: Object.values((sm.talents && sm.talents.ranks) || {}).reduce((a, b) => a + b, 0) > 0 ? ' · talents' : '' }) && sv.left === ECON.run_left && next && sv.bal === econFill('run_balance', { legacy: pAfter.legacy, next: next.name, cost: next.cost }) && !sv.reserve && !bad.test(sv.all) && sv.fits,
         `${JSON.stringify({ kept: sv.kept, left: sv.left, bal: sv.bal, fits: sv.fits })} want next ${JSON.stringify(next)} legacy ${pAfter.legacy}`);
       check('Y-6', 'the summary\'s hero line reads "Level A → B" with the hero\'s XP bar', sv.hero && sv.hero.startsWith(`${econFill('level_progress', { from: sm.hero.start.level, to: sm.hero.level })} · +`) && sv.xpbar, sv.hero);
       await page.locator('.summary .sfoot [data-end="hero"]').click(); // R2-5: "Choose a hero" await idle(page);
@@ -7040,7 +7040,7 @@ async function partZ(browser, W, H) {
       check('Z-1', 'Abandon run: no "You have died" screen, no toast over the summary ("You abandon the run." in the log only; s0236, s0247)',
         !sv.death && tt.length === 0 && lines.join(' ').includes('You abandon the run.'), JSON.stringify({ death: sv.death, tt, last: lines.slice(-3) }));
       check('Z-1', 'a run without a fight shows no time estimate (s0247); the Furnace names no "0 Infernal" (s0059)',
-        sm.fights === 0 && !sv.kv.includes('Play time') && sv.kv.includes('Fights') && !/\b0 (Calm|Smouldering|Burning|Infernal)\b/.test(sv.foot) && /^No place entered\./.test(sv.foot), JSON.stringify(sv));
+        sm.fights === 0 && !sv.kv.includes('Play time') && sv.kv.includes('Fights') && !/\b0 (Calm|Smouldering|Burning|Infernal)\b/.test(sv.foot) && /^You entered no place\./.test(sv.foot), JSON.stringify(sv));
     } catch (e) { await shot(page, 'Z1b-error'); check('Z-1', 'part Z1b ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
     check('Z-1', 'part Z1b: no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
@@ -7065,7 +7065,7 @@ async function partZ(browser, W, H) {
       check('Z-2', 'the summary of a death: the Furnace\'s last line is in view without a scroll and not under the buttons (s0059), the body ends above them',
         s.outcome === 'death' && fullyShown(p0) && geo.bodyBottom <= geo.footTop + 0.5 && geo.scroll <= 1, `${placeText(p0)} ${JSON.stringify(geo)}`);
       check('Z-2', `the Furnace line names only the states places were entered in (${ent.map(([st, n]) => `${n} ${name[st]}`).join(' · ')}) and the Dimmed encounters (${dim})`,
-        geo.text.startsWith(`Places entered, by the state you entered them in: ${ent.map(([st, n]) => `${n} ${name[st]}`).join(' · ')}.`) && (dim ? geo.text.includes(`The Dimming caught you ${dim === 1 ? 'once' : `${dim} times`} (Infernal where it stands).`) : !/Dimming/.test(geo.text)) && geo.kv.includes('Play time'),
+        geo.text.startsWith(`You entered ${ent.map(([st, n]) => `${n} ${n === 1 ? 'place' : 'places'} in ${name[st]}`).join(', ')}.`) && (dim ? geo.text.includes(`The Dimming forced ${dim === 1 ? 'one fight' : `${dim} fights`} on you.`) : !/Dimming/.test(geo.text)) && geo.kv.includes('Play time'),
         geo.text);
     } catch (e) { await shot(page, 'Z2-error'); check('Z-2', 'part Z2 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
     check('Z-2', 'part Z2: no console errors', errors.length === 0, errors.join(' | '));
@@ -7901,7 +7901,7 @@ async function partAH(browser, W, H) {
       const d = mv0.nodes.map(() => Infinity); d[mv0.pos] = 0; const q = [mv0.pos]; while (q.length) { const x = q.shift(); for (const y of nb[x]) if (d[y] === Infinity) { d[y] = d[x] + 1; q.push(y); } }
       const best = Math.min(...mv0.roads.map((r) => d[r])); const want = mv0.roads.filter((r) => d[r] === best);
       await shot(page, 'AH2-gate-marked');
-      check('AH-2', `done and no Bell charge: the chip names the nearest Road, "${m0.chip}" (about ${best} steps), and its sign and node (one of ${want.join('/')}) are marked, no Bell button`, /^Demo end reached: leave by the nearest Road, marked on the map \(\w+ steps? away\)\.$/.test(m0.chip) && m0.sign.length === 1 && m0.node.length === 1 && m0.sign[0] === m0.node[0] && want.includes(m0.sign[0]) && !m0.bell, JSON.stringify({ m0, want }));
+      check('AH-2', `done and no Bell charge: the chip names the nearest Road, "${m0.chip}" (about ${best} steps), and its sign and node (one of ${want.join('/')}) are marked, no Bell button`, /^Demo end reached: follow the gold path to the nearest Road \(\w+ steps? away\)\.$/.test(m0.chip) && m0.sign.length === 1 && m0.node.length === 1 && m0.sign[0] === m0.node[0] && want.includes(m0.sign[0]) && !m0.bell, JSON.stringify({ m0, want }));
       const glow = await page.evaluate(() => { const s = document.querySelector('#screens .expmap .xroad.gate .xsign'); const o = document.querySelector('#screens .expmap .xroad:not(.gate) .xsign'); return { gate: getComputedStyle(s).boxShadow, other: o ? getComputedStyle(o).boxShadow : '' }; });
       check('AH-2', 'the marked sign glows and the others do not', glow.gate !== glow.other && /255, 2\d\d, 1\d\d/.test(glow.gate), JSON.stringify(glow));
       await load(page, zone2(5, 3, 1, false));
@@ -8243,7 +8243,7 @@ async function partAI(browser, W, H) {
       await load(page, st);
       await page.keyboard.press('KeyB'); await idle(page);
       const hov = async (uid) => { await page.locator(`#win-bags .baggrid .slot[data-uid="${uid}"]`).hover(); await page.waitForTimeout(150); return tipOn(page); };
-      const SC = 'Score adds up the item';
+      const SC = 'Score ranks the item for your class';
       const a1 = await hov('ah4a'); await page.mouse.move(2, 2);
       const b1 = await hov('ah4b'); await page.mouse.move(2, 2);
       const a2 = await hov('ah4a'); await page.mouse.move(2, 2);
@@ -8272,6 +8272,147 @@ async function partAI(browser, W, H) {
       }
     } catch (e) { await shot(page, 'AI5-error'); check('AI-5', 'part AI5 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
     check('AI-5', 'part AI5: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+}
+
+/**
+ * Part AX - demo blind round 4, R4-4 Exits and smaller (BACKLOG 2026-11-29; docs/handoffs/ui-2026-11-29d.md; every line a draft), real engine.
+ *   AX1 after the demo end with no Bell charge the route to the nearest Road is drawn (a gold line, one segment per step, the places on
+ *       it ringed) and the chip says how many steps; with a Bell charge, before the demo end, or on a Road, no route.
+ *   AX2 a Road that is also a Rest place: the tooltip has the place's own action first, then its Road block, apart; tips of map nodes
+ *       keep off the Regions legend.
+ *   AX3 a contract of zone 2 still open at the demo end: the chip names it; "End the demo run?" has no charge or toll line.
+ *   AX4 the vendor's last whole row is clear of the fade; the vendor and the trainer say what the visit cost.
+ *   AX5 the death screen's Kept line says "no change"; a Deathblow's "MAIMS if it lands" has a tooltip.
+ */
+async function partAX(browser, W, H) {
+  const load = async (page, st) => { await idle(page); const ok = await page.evaluate((x) => window.__ui.loadState(x), R.serialize(st)); await idle(page); return ok; };
+  /** Zone 2's map, `wins` fights won, `bell` charges; `seed` picks the zone; `contract`: hold a hub contract (needs Reserve). */
+  const zone2 = (seed, wins, bell, opts = {}) => {
+    R.applyDemo();
+    // a profile with runs behind it and the start camp: the hub offers a contract (Reserve 10)
+    let st = R.debug.build({ content: CONTENT, classId: 'rogue', zone: 2, level: 5, seed, ...(opts.contract ? { profile: { ...R.newProfile(), runs: 3, welcome: true, guide: 'done' }, prep: true } : {}) }).state;
+    if (opts.contract) st = R.step(st, { type: 'TAKE_HUB_CONTRACT', mode: 'reserve' }).state;
+    st = R.step(st, { type: 'LEAVE_HUB' }).state;
+    st.demoWins = wins; st.exp.bell = bell;
+    return st;
+  };
+  /** The place of this zone `hops` steps from its first Road (ring above 0), and that Road's id. */
+  const farFrom = (st, hops) => {
+    const road = st.zone.roads[0]; const dist = new Map([[road, 0]]); const q = [road];
+    while (q.length) { const x = q.shift(); for (const y of st.zone.nodes[x].nb) if (!dist.has(y)) { dist.set(y, dist.get(x) + 1); q.push(y); } }
+    const at = [...dist.entries()].find(([k, d]) => d === hops && st.zone.nodes[k].ring > 0);
+    return { road, at: at ? at[0] : null };
+  };
+  // ---- AX1, AX2
+  {
+    const { context, page, errors } = await open(browser, W, H, 'seed=3&speed=instant&prep=1&demo=1');
+    try {
+      await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+      const route = () => page.evaluate(() => { const g = document.querySelector('#screens .expmap .xroute'); return { has: !!g, steps: g ? Number(g.dataset.steps) : 0, to: g ? Number(g.dataset.to) : null, segs: g ? g.querySelectorAll('.xroute-line').length : 0, ringed: document.querySelectorAll('#screens .expmap .mnode.onroute').length, gate: [...document.querySelectorAll('#screens .expmap .mnode.xrd.gate')].map((x) => Number(x.dataset.node)), chip: (document.querySelector('#screens .expmap .mhead .demoprog') || {}).textContent || '' }; });
+      const base = zone2(5, 3, 0);
+      const { road, at } = farFrom(base, 3);
+      base.zone.pos = at;
+      await load(page, base);
+      const r0 = await route();
+      await shot(page, 'AX1-route');
+      check('AX-1', `after the demo end, no Bell charge, three steps from a Road: the route is drawn (${r0.segs} segments, ${r0.ringed} places ringed besides the Road), the chip says three steps`, r0.has && r0.segs === 3 && r0.steps === 3 && r0.ringed === 2 && r0.gate.length === 1 && r0.gate[0] === r0.to && /follow the gold path to the nearest Road \(three steps away\)\./.test(r0.chip), JSON.stringify(r0));
+      const draws = await page.evaluate(() => { const l = document.querySelector('#screens .expmap .xroute-line'); const cs = getComputedStyle(l); return { stroke: cs.stroke, w: parseFloat(cs.strokeWidth) }; });
+      check('AX-1', 'the route is a gold line wider than the paths', /255, 212, 90/.test(draws.stroke) && draws.w >= 5, JSON.stringify(draws));
+      await load(page, zone2(5, 3, 1)); const r1 = await route();
+      check('AX-1', 'with a Bell charge left no route is drawn', !r1.has && r1.ringed === 0, JSON.stringify(r1));
+      const early = zone2(5, 1, 0); early.zone.pos = at; await load(page, early); const r2 = await route();
+      check('AX-1', 'before the demo end no route is drawn', !r2.has, JSON.stringify(r2));
+      const onRoad = zone2(5, 3, 0); onRoad.zone.pos = road; await load(page, onRoad); const r3 = await route();
+      check('AX-1', 'standing on a Road: no route (there is nowhere to walk), the chip says to take it', !r3.has && /take the Road you stand on/.test(r3.chip), JSON.stringify(r3));
+      // ---- AX2: seed 5's first Road is a Rest place
+      const near = zone2(5, 3, 0); near.zone.pos = farFrom(near, 1).at; near.exp.spyglass = 3;
+      const seen = R.step(near, { type: 'USE_SPYGLASS', nodeId: road }).state;
+      await load(page, seen);
+      await page.locator(`#screens .expmap .mnode[data-node="${road}"]`).hover(); await page.waitForTimeout(300);
+      const t = await page.evaluate(() => { const tp = document.querySelector('.tooltip.on'); const r = tp ? tp.getBoundingClientRect() : null; const panels = [...document.querySelectorAll('#screens .expmap .xside .xpanel')].map((p) => p.getBoundingClientRect()); const hit = !!r && panels.some((p) => Math.min(r.right, p.right) > Math.max(r.left, p.left) && Math.min(r.bottom, p.bottom) > Math.max(r.top, p.top)); return { text: tp ? tp.innerText.replace(/ /g, ' ') : '', hit, hasRoad: !!(tp && tp.querySelector('.tt-road')) }; });
+      await shot(page, 'AX2-road-rest-tip');
+      const iEnter = t.text.indexOf('Click to enter'); const iRoad = t.text.indexOf('Road: '); const iLeave = t.text.indexOf('Leaving Greywater Fens ends this demo run');
+      check('AX-2', 'a Road that is also a Rest place: the place first ("Rest", "Click to enter", "Costs N tolls"), then its own Road block with the demo leave line and the second step', /^Rest\b/.test(t.text) && iEnter > 0 && iRoad > iEnter && iLeave > iRoad && /Costs \d tolls?\./.test(t.text.slice(iEnter, iRoad)) && /To leave: reach this place, then use Take the Road\./.test(t.text) && t.hasRoad, JSON.stringify(t.text.slice(0, 400)));
+      check('AX-2', 'the node\'s tooltip does not cover the Regions legend or the other side panels', !t.hit, JSON.stringify(t));
+    } catch (e) { await shot(page, 'AX1-error'); check('AX-1', 'part AX1/2 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('AX-2', 'part AX1/2: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // ---- AX3: an open contract at the demo end; the ask without the charge line
+  {
+    const { context, page, errors } = await open(browser, W, H, 'seed=3&speed=instant&prep=1&demo=1');
+    try {
+      await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+      const st = zone2(5, 3, 1, { contract: true });
+      const held = R.contractView(st).contracts.filter((c) => c.status === 'active' && c.z === 2);
+      await load(page, st);
+      const chip = await page.evaluate(() => { const c = document.querySelector('#screens .expmap .mhead .demoprog'); return { text: c ? c.textContent : '', open: c && c.querySelector('.dp-open') ? c.querySelector('.dp-open').textContent : null }; });
+      await shot(page, 'AX3-open-contract');
+      check('AX-3', `a zone 2 contract still open at the demo end (${held.length} held): the chip names it and says leaving earns nothing for it`, held.length > 0 && !!chip.open && /^Still open: .*\(\d+ \/ \d+ places?\)\. Leaving earns nothing for (it|them)\.$/.test(chip.open), JSON.stringify({ chip, held: held.length }));
+      await page.locator('#screens .expmap .mhead [data-leave="RING_BELL"]').click(); await idle(page);
+      const ask = await page.evaluate(() => { const a = document.querySelector('#screens .leavewarn'); return { title: a ? (a.querySelector('.lw-t') || {}).textContent : null, bell: !!(a && a.querySelector('.lw-bell')), text: a ? a.innerText : '' }; });
+      await shot(page, 'AX3-ask');
+      check('AX-3', '"End the demo run?" has no Bell charge or toll line, and still names the open contract', ask.title === 'End the demo run?' && !ask.bell && !/charge|Costs \d/i.test(ask.text) && /will expire/.test(ask.text), JSON.stringify(ask));
+      await page.keyboard.press('Escape'); await idle(page);
+    } catch (e) { await shot(page, 'AX3-error'); check('AX-3', 'part AX3 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('AX-3', 'part AX3: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // ---- AX4: the vendor and trainer windows (the visit's toll, the last whole row clear of the fade)
+  {
+    const { context, page, errors } = await open(browser, W, H, 'seed=3&speed=instant&prep=1&demo=1');
+    try {
+      await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+      R.applyDemo();
+      const st = R.debug.build({ content: CONTENT, classId: 'rogue', zone: 2, level: 5, seed: 3 }).state;
+      await load(page, st);
+      await page.getByText('Vendor', { exact: true }).first().click(); await idle(page); await page.mouse.move(2, 2); await page.waitForTimeout(250);
+      const v = await page.evaluate(() => { const list = document.querySelector('.vendor-cols .list'); const L = list.getBoundingClientRect(); const rows = [...list.querySelectorAll('.trow')].map((r) => r.getBoundingClientRect()); const cue = parseFloat(getComputedStyle(document.documentElement).fontSize) * 2.4; const whole = rows.filter((r) => r.bottom <= L.bottom + 0.5 && r.top >= L.top - 0.5); return { sub: (document.querySelector('.svc .wtitle .subtitle') || {}).textContent, rows: rows.length, whole: whole.length, clear: whole.every((r) => r.bottom <= L.bottom - cue + 1), more: list.classList.contains('more-below') }; });
+      await shot(page, 'AX4-vendor');
+      check('AX-4', `the vendor says what the visit cost; every whole row is clear of the fade at the foot (${v.whole} of ${v.rows} rows whole, more below ${v.more})`, /^Buy and sell\. The visit cost 1 toll\.$/.test(v.sub) && v.whole >= 4 && v.clear, JSON.stringify(v));
+      await page.getByRole('button', { name: 'Done' }).click(); await idle(page);
+      await page.getByText('Trainer', { exact: true }).first().click({ timeout: 3000 }).catch(() => {}); await idle(page);
+      const tsub = await page.evaluate(() => { const x = document.querySelector('.svc .wtitle .subtitle'); return x ? x.textContent : null; });
+      if (tsub) check('AX-4', 'the trainer says the visit cost a toll and training costs gold', /The visit cost 1 toll\. Training costs gold\.$/.test(tsub), tsub);
+    } catch (e) { await shot(page, 'AX4-error'); check('AX-4', 'part AX4 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('AX-4', 'part AX4: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // ---- AX5: the death screen's Kept line; "MAIMS if it lands" explained
+  {
+    const profile = { ...R.newProfile(), runs: 3, welcome: true, guide: 'done' };
+    const { context, page, errors } = await open(browser, W, H, 'seed=3&speed=instant&prep=1&demo=1', profile);
+    try {
+      await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+      R.applyDemo();
+      let st = R.newRun({ classId: 'rogue', seed: 3, content: CONTENT, profile, mapMode: 'expedition', prep: true });
+      st = R.step(st, { type: 'START_RUN' }).state; st = R.step(st, { type: 'SET_OUT' }).state; st = R.step(st, { type: 'LEAVE_HUB' }).state;
+      st.player.hp = 1;
+      for (let i = 0; i < 3000 && st.phase !== 'SUMMARY'; i++) st = R.step(st, R.autoAction(st)).state;
+      await load(page, st);
+      for (let i = 0; i < 40 && (await page.evaluate(() => window.__ui.view().phase)) !== 'SUMMARY'; i++) await idle(page);
+      const sm = R.summary(st);
+      const kept = await page.evaluate(() => (document.querySelector('.summary .s-kept') || {}).innerText || null);
+      await shot(page, 'AX5-summary');
+      const same = sm.hero && sm.hero.level === sm.hero.start.level;
+      check('AX-5', `the death screen's Kept line (hero level ${sm.hero && sm.hero.start.level} to ${sm.hero && sm.hero.level}): ${JSON.stringify(kept)}`, same ? kept === `Kept: level ${sm.hero.level} (no change) · spells and ranks · Legacy unlocks` : /^Kept: level \d+ \(was \d+\) · spells and ranks · Legacy unlocks$/.test(kept), String(kept));
+    } catch (e) { await shot(page, 'AX5-error'); check('AX-5', 'part AX5 (Kept) ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('AX-5', 'part AX5 (Kept): no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  {
+    const { context, page, errors } = await open(browser, W, H, 'seed=5&speed=instant');
+    try {
+      await page.evaluate(() => window.__ui.dev('build', { classId: 'hunter', zone: 2 })); await idle(page);
+      await page.getByRole('button', { name: 'Set out' }).click(); await idle(page); await page.mouse.move(2, 2);
+      await page.evaluate((id) => window.__ui.dev('fight', { ids: [id] }), P_ELITE); await idle(page); await page.mouse.move(2, 2);
+      const t = await tipText(page, page.locator('.wub .db-m').first());
+      await shot(page, 'AX5-maims-tip');
+      check('AX-5', `"MAIMS if it lands" has a tooltip: ${JSON.stringify(t.slice(0, 160))}`, /^Maimed\b/.test(t) && /healing you receive is .*lower for the rest of the fight, potions included/.test(t) && /Stopping the Deathblow avoids it/.test(t), t);
+    } catch (e) { await shot(page, 'AX5-maims-error'); check('AX-5', 'part AX5 (MAIMS) ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('AX-5', 'part AX5 (MAIMS): no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
 }
@@ -8316,6 +8457,7 @@ for (const [W, H] of SIZES) {
   if (PARTS.includes('AH')) await partAH(browser, W, H);
   if (PARTS.includes('AI')) await partAI(browser, W, H);
   if (PARTS.includes('AUT')) await partAUT(browser, W, H);
+  if (PARTS.includes('AX')) await partAX(browser, W, H);
 }
 await browser.close();
 const bad = results.filter((r) => !r.ok);

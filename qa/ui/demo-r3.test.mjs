@@ -22,7 +22,7 @@ test('R3-2: "Since last run" names the levels, the health and the new spells; no
 });
 
 test('R3-1: the welcome label carries its part in the demo, and stays as content has it otherwise', () => {
-  assert.equal(T.welcomeLabel('First-run welcome', { part: 2, of: 3, amount: 20 }), 'First-run welcome, part 2 of 3');
+  assert.equal(T.welcomeLabel('First-run welcome', { part: 2, of: 3, amount: 20 }), 'Welcome bonus, part 2 of 3'); // R4-4: not "First-run welcome" on a later run
   assert.equal(T.welcomeLabel('First-run welcome', null), 'First-run welcome');
   assert.equal(T.welcomeLabel('First-run welcome', { part: 1, of: 1, amount: 60 }), 'First-run welcome');
 });

@@ -29,13 +29,13 @@ test('B: the Furnace says what overspending costs, in the demo and in the full g
 });
 
 test('B: while the Dimming sets the state the line says so and no tag stands beside it', () => {
-  assert.equal(DIM_NEAR_WORDS, 'Raised by the Dimming nearby');
+  assert.equal(DIM_NEAR_WORDS, 'Hotter: the Dimming is close');
   assert.equal(DIM_IN_WORDS, 'You stand in the Dimming');
   assert.equal(meterText({ by: 'dim', heat: -9, dimIn: 2 }), DIM_NEAR_WORDS);
   assert.equal(meterText({ by: 'dim', heat: -9, dimIn: 0 }), DIM_IN_WORDS);
   assert.equal(meterText({ by: 'run', heat: -9, dimIn: 7 }), '9 tolls to spare');
   assert.equal(clockTag({ by: 'dim', dimIn: 2, stateDim: 'hot' }), null);
-  assert.deepEqual(clockTag({ by: 'run', dimIn: 7, stateDim: 'clear' }), { by: 'run', glyph: '▼', text: 'Set by your tolls' });
+  assert.deepEqual(clockTag({ by: 'run', dimIn: 7, stateDim: 'clear' }), { by: 'run', glyph: '▼', text: 'Because of your tolls' });
 });
 
 test('B: "counts as" only inside a place, and with its reason when the meter shows another state', () => {
@@ -44,14 +44,14 @@ test('B: "counts as" only inside a place, and with its reason when the meter sho
   assert.equal(insidePlace({ phase: 'ZONE_HUB', node: { type: 'trainer', origin: 'hub' } }), false);
   assert.equal(insidePlace({ phase: 'CAMP', node: { type: 'camp_grind', origin: 'camp' } }), false);
   assert.equal(insidePlace({ phase: 'MAP', node: null }), false);
-  assert.equal(countsLine({ state: 'warm', node: { state: 'clear' } }, inNode), 'Entered while Calm: this place still counts as Calm');
-  assert.equal(countsLine({ state: 'hot', node: { state: 'hot' } }, inNode), 'This place counts as Burning');
+  assert.equal(countsLine({ state: 'warm', node: { state: 'clear' } }, inNode), 'You entered this place in Calm: it pays as Calm, whatever the bar shows now');
+  assert.equal(countsLine({ state: 'hot', node: { state: 'hot' } }, inNode), 'This place pays as Burning');
   assert.equal(countsLine({ state: 'warm', node: { state: 'clear' } }, { phase: 'ZONE_HUB', node: { origin: 'hub' } }), '');
 });
 
 test('B: a coloured toll tag says what its colour means; a plain one says nothing', () => {
-  assert.equal(tagLine({ change: true, state: 'warm', time: 3 }), 'Tag colour: after this the Furnace turns Smouldering.');
-  assert.equal(tagLine({ change: true, state: 'clear', time: 0 }), 'Tag colour: after this the Furnace turns Calm.');
+  assert.equal(tagLine({ change: true, state: 'warm', time: 3 }), 'After this move the Furnace reads Smouldering: the tag shows that colour.');
+  assert.equal(tagLine({ change: true, state: 'clear', time: 0 }), 'After this move the Furnace reads Calm: the tag shows that colour.');
   assert.equal(tagLine({ change: false, state: 'warm', time: 3 }), '');
   assert.equal(tagLine(null), '');
 });

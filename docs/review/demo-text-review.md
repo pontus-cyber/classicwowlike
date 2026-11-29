@@ -19,6 +19,7 @@ This is every player-facing line, name and number a demo player can see, grouped
 | Part 2: **open: needs logic** (text change alone cannot fix it; hand-off docs/handoffs/content-2026-11-25.md L1-L6) | **0** (L1-L6 built, docs/handoffs/ui-2026-11-26.md; FT5, FT11, HL2, HL3, HL4, HL5, HL7, ST8 moved to fixed) |
 | Part 2: **open: owner name** (a rename is proposed on the owner page; not applied, see below) | **7** (FU2, EN15, EN31, EN32, IT1, IT4, IT5) |
 | Still flagged (open) | **7** (the owner-name rows) |
+| Blind round 4, R4-4 (2026-11-29, ui-2026-11-29d) | **20** new rows (R4-4.1 to R4-4.20), covering about 45 reworded lines. All draft |
 | Blind round 3, R3-6 (2026-11-29, ui-2026-11-29b) | **10** new rows (R3-1 to R3-10). All draft |
 | Blind round 2, R2-6 (2026-11-26, ui-2026-11-26e) | **34** earlier rows reworded ("place" for a map location, N27, and the rows named in the section R2), **8** new rows (R2-1 to R2-8). All draft |
 
@@ -713,6 +714,33 @@ Lines added by R4-2 (docs/handoffs/design-2026-11-29b.md). Every line is a draft
 | R4-2f | Turn prompt, a Deathblow whose crit would kill: Round 3: Final Receipt, about 179, up to 295 on a crit. · when no answer ready saves you: Arcane Ward [3] is not enough on a crit. · Nothing ready is enough on a crit: kill it first or heal. | draft | new (item 2) | ui/tracks.js deathblowPrompt, critText |
 | R4-2g | Turn prompt badge and nameplate badge of a hit that kills only on a crit: LETHAL ON A CRIT · CAN KILL; tooltip: LETHAL ON A CRIT: about {x}, up to {y} on a crit against your {hp} health. · Estimated damage to you: about {x}, up to {y} on a crit | draft | new (item 2) | ui/hud.js turnPrompt, ui/tracks.js critBadge, windupLines |
 | R4-2h | Level-up banner, demo: New spell learned: {spell}. (in place of "New spell: {spell}. Learn it at a trainer.") | draft | new (item 4): in the demo the level teaches the spell | ui/demo.js levelNewSpell |
+
+## R4 Blind round 4: exits and smaller (R4-4, draft)
+
+All rows are draft. Hand-off docs/handoffs/ui-2026-11-29d.md. The unclear and machine-written lists of the three round 4 feedback files (docs/feedback/2026-11-29-blind-demo-r4-*.md) are answered by rows R4-4.10 to R4-4.19.
+
+| ID | Where and the line | Draft | Note | Source |
+|---|---|---|---|---|
+| R4-4.1 | Demo end chip, no Bell charge left: Demo end reached: follow the gold path to the nearest Road ({n} steps away). (the gold path is drawn on the map) | draft | **fixed** (R4-4): was "leave by the nearest Road, marked on the map"; the route is now drawn | ui/demo.js, screens.js |
+| R4-4.2 | Demo end chip, a contract of this zone still open: Still open: {contract} ({n} / {m} places). Leaving earns nothing for it. (them, for several) | draft | **fixed** (R4-4): new: the demo end no longer strands a contract unsaid | ui/demo.js |
+| R4-4.3 | Demo end chip, welcome bonus held back: Your welcome bonus waits for a run that is not left early. | draft | **fixed** (R4-4): was "Your first-run welcome waits for the next run." | ui/demo.js |
+| R4-4.4 | Exit node tooltip, a Road place: a block headed Road: {name}; Leads to {hub}. (demo: the demo leave line, once per screen, then Taking this Road ends the demo run.); To leave: reach this place, then use Take the Road. (on it: Use Take the Road above to leave.) | draft | **fixed** (R4-4): Rest and Road are two steps, each with its own line | ui/screens.js roadTipBlock |
+| R4-4.5 | "End the demo run?" dialog: no Bell charge or toll line (the other Bell asks keep it; the last charge reads This is your last charge.) | draft | **fixed** (R4-4): the run ends, so neither matters | ui/screens.js |
+| R4-4.6 | Death and run end screen, Kept line: Kept: level 2 (no change) · spells and ranks · Legacy unlocks; with a rise: level 4 (was 2); " · talents" only for a hero that has spent a talent point; the Same hero tooltip says talents only then | draft | **fixed** (R4-4): was "level 2 (was 2)" and talents always | content/texts.js run_kept, ui/ui-text.js keptLine, screens.js |
+| R4-4.7 | Trainer window subtitle: Train spells to bring them up to your level. The visit cost 1 toll. Training costs gold.; vendor: Buy and sell. The visit cost 1 toll.; hub contract Take tooltip: It costs no tolls. | draft | **fixed** (R4-4): the engine charges the visit on entering a service, not the contract: the text now says where | ui/screens.js visitToll, prep.js |
+| R4-4.8 | Deathblow's MAIMS tag: tooltip Maimed: If the Deathblow lands you are Maimed: the healing you receive is {n} % lower for the rest of the fight, potions included. Stopping the Deathblow avoids it. | draft | **fixed** (R4-4): new | ui/tracks.js maimTip |
+| R4-4.9 | Talent hint (H14): shown once; the end screen's Next run line says talents only if the hero has any | draft | **fixed** (R4-4): was prompted on every screen | ui/onboarding.js, screens.js |
+| R4-4.10 | Heat, counts line: This place pays as {state}. / You entered this place in {state}: it pays as {state}, whatever the bar shows now (only when the two differ); the sentence Rewards and the end screen go by the state you entered a place in. | draft | **fixed** (R4-4): was "This place counts as Calm", "Entered while Calm: ..." on every screen | ui/heat.js |
+| R4-4.11 | Heat, tooltip words: Hotter: the Dimming is close (was Raised by the Dimming nearby); Because of your tolls / Because of this place (was Set by ...); ◆ is the Dimming near you, ▼ is your tolls. The state follows whichever is further right.; After this move the Furnace reads {state}: the tag shows that colour.; Not seen yet. The ring (its distance from the hub) gives the level range.; Seen from afar: only what kind of place it is. | draft | **fixed** (R4-4): unclear lines of the three blind reports | ui/heat.js, screens.js |
+| R4-4.12 | Heat, zone share: Zone 2 gives you 20 tolls. The 3 you overspent before come off: 17 to spare. (saved tolls: The 3 you saved before are added:) | draft | **fixed** (R4-4): was a sum read backwards | ui/heat.js |
+| R4-4.13 | Heat summary card: caption Tolls by zone: higher is more overspent, lower is more to spare; foot You entered 3 places in Calm, 1 place in Smouldering. Fights won in places entered Burning or Infernal: 0. The Dimming forced 2 fights on you. Hover a point for its tolls. (a run with no place: You entered no place.) | draft | **fixed** (R4-4): was machine-written, and a count of fights that read as 0 after an Infernal run | ui/heat.js |
+| R4-4.14 | Furnace sentence, once: not repeated in the meter tooltip while its hint or first-map note is on screen | draft | **fixed** (R4-4): same sentence as hint and tooltip | ui/heat.js furnaceSaid |
+| R4-4.15 | Welcome bonus, run summary: Welcome bonus, part 2 of 3 (was First-run welcome, part 2 of 3, which read wrong on a later run) | draft | **fixed** (R4-4): unclear | ui/ui-text.js welcomeLabel |
+| R4-4.16 | Hub offer: Stilt Haven has a job for you: {contract}; Cull contract: Defeat the {family} at {n} marked places on the map, mostly around {region}.; progress message: {contract}: 1 of 2 places won | draft | **fixed** (R4-4): were "has work on the board", "Marked place won for ..." | content/texts.js, ui/engine-bridge.js |
+| R4-4.17 | Tracker: Contracts: 0 of 4 held · 1 done · Reserve 3; This contract expires when you leave the zone (Both contracts / All N contracts expire ...); Waiting for zone 2: 1 contract (quest log: L) | draft | **fixed** (R4-4): named subject; was "Contract slots 0/4" and "Later: ..." | ui/prep.js |
+| R4-4.18 | Item score line: Score ranks the item for your class. Higher is better.; loot log: You find {item}. (it waits in the loot window) | draft | **fixed** (R4-4): machine-written | ui/tooltip.js, director.js |
+| R4-4.19 | Quest turn-in lines of zones 1-2 (eleven lines) and Cutpurse text, rewritten with a reason in each; no two share a thank-you | draft | **fixed** (R4-4): short generic quest-giver lines | content/quests.js |
+| R4-4.20 | Item names in a demo run: one gear name at most once in a zone (a second one takes another affix, then the plain base) | draft | **fixed** (R4-4): same item from a chest and then a quest; names only, no draw or stat moves | engine/items.js gearName |
 
 ## Method and limits
 
