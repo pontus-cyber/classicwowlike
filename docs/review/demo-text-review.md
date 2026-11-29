@@ -8,9 +8,9 @@ This is every player-facing line, name and number a demo player can see, grouped
 
 | | Rows |
 |---|---|
-| Total rows | **449** (438 in part 1, plus DM13-DM15: lines D.3 added, D176; plus R2-1 to R2-8: blind round 2, R2-6) |
+| Total rows | **461** (438 in part 1, plus DM13-DM15: lines D.3 added, D176; plus R2-1 to R2-8: blind round 2, R2-6; plus R3-a and R3-b: blind round 3 R3-1 to R3-3, design; plus R3-1 to R3-10: blind round 3, R3-6) |
 | Approved earlier (decision named in the Status column) | 24 |
-| Draft | **425** |
+| Draft | **437** |
 | of which "to come" in part 1 (the demo spec adds them); built in D.3 since | 18 |
 | Flagged in part 1 (any flag) | **137** |
 | Part 2: **fixed** (the text in src changed, or the logic it needed is built) | **84** (76, plus the 8 that needed logic: L2-L5, built in ui-2026-11-26) |
@@ -19,6 +19,7 @@ This is every player-facing line, name and number a demo player can see, grouped
 | Part 2: **open: needs logic** (text change alone cannot fix it; hand-off docs/handoffs/content-2026-11-25.md L1-L6) | **0** (L1-L6 built, docs/handoffs/ui-2026-11-26.md; FT5, FT11, HL2, HL3, HL4, HL5, HL7, ST8 moved to fixed) |
 | Part 2: **open: owner name** (a rename is proposed on the owner page; not applied, see below) | **7** (FU2, EN15, EN31, EN32, IT1, IT4, IT5) |
 | Still flagged (open) | **7** (the owner-name rows) |
+| Blind round 3, R3-6 (2026-11-29, ui-2026-11-29b) | **10** new rows (R3-1 to R3-10). All draft |
 | Blind round 2, R2-6 (2026-11-26, ui-2026-11-26e) | **34** earlier rows reworded ("place" for a map location, N27, and the rows named in the section R2), **8** new rows (R2-1 to R2-8). All draft |
 
 Part 1 flag letters, kept in brackets in each row's Flag cell: R repetition 40, M machine-sounding 11, U unclear 43, N naming 12, B wrong in the demo 2, X not for the demo 45 (a row can carry several).
@@ -680,6 +681,23 @@ Lines added for the third blind demo round (docs/handoffs/design-2026-11-29.md; 
 |---|---|---|---|---|
 | R3-a | Start camp, under the heading, from the second run of a hero (demo only): Since last run: +1 level, +67 health, new spell Mark Prey · +2 levels · new spells {a} and {b} (no line when nothing changed) | draft | new (R3-2) | ui/ui-text.js sinceLastLine |
 | R3-b | Run summary, Legacy points card, the welcome line in the demo: First-run welcome, part 1 of 3 · part 2 of 3 · part 3 of 3 (30, 20, 10 points) | draft | new (R3-1): the full game keeps "First-run welcome" (60) | ui/ui-text.js welcomeLabel |
+
+## R3 Blind round 3: smaller items (R3-6, draft)
+
+Lines added or changed for the third blind demo round, item R3-6 (docs/handoffs/ui-2026-11-29b.md). Every line is a draft for the owner. The Hunter's weapon names (R3-9) show in Legacy runs and the demo only; every other line shows in the full game and the demo alike.
+
+| ID | Text | Status | Flag | Source |
+|---|---|---|---|---|
+| R3-1 | Click on a seen place that is not next to the hero (error toast): Too far: click a lit place ({n} steps away) | draft | **fixed** (R3-6): the toast was queued behind two others; it now replaces one, and says how far | ui/screens.js TOO_FAR |
+| R3-2 | Trainer place already used while a spell waits (tooltip warning; the hint reads Used, not Done): Used already: a Trainer place teaches once. What waits for you is taught at the hub's Trainer or at a Trainer place you have not used. | draft | **fixed** (R3-6): the place said Done while the level-up said to learn a spell at a trainer | ui/screens.js trainerDoneLine |
+| R3-3 | Item comparison with two pieces of one name: {item} / Chest · Item level 6 · In your bags / the {item} you wear (in the Weaker line) | draft | **fixed** (R3-6): "Weaker than Boarhide Quiver" on an item called Boarhide Quiver | ui/tooltip.js |
+| R3-4 | Combat log, an enemy that cannot play its planned move: {enemy} has no wounded ally, so it uses {move} instead of {move}. (other reasons: is not ready, is silenced, has no ally to shield, is not hurt, is already shielded, has already called for help, has no help to call; otherwise: cannot use {move} now, so it uses {move}.) | draft | **fixed** (R3-6): was "Mend -> Strike (no wounded ally)". The enemy track's small line uses the same words | ui/ui-text.js replaceLine, ui/tracks.js |
+| R3-5 | Combat log, a move stopped by a control effect: {enemy} is frozen: its {move} is stopped. (stunned, hexed, sapped, trapped, interrupted; then "It is off balance!" when it is) | draft | **fixed** (R3-6): was "Frenzy stopped (frozen)" | ui/ui-text.js stoppedLine |
+| R3-6 | Combat log, experience of a fight, one line with the total: You gain {n} experience ({n} rested bonus) (+{n} from the Furnace). | draft | **fixed** (R3-6): the loot panel and the log gave two numbers for one fight | ui/director.js xpLine |
+| R3-7 | Sentences said once per screen: the item score line (R2-4), the quest's general text, the full Dimmed line (the next dark places say: Dimmed: a fight, and what it held is lost.), the demo leave line, and "at the vendor's price" once a run | draft | **fixed** (R3-6): the same sentence stood on every item, every quest, every dark node and every loot panel | ui/tooltip.js told(), ui/screens.js |
+| R3-8 | Inn tooltip cost, a Dimming fight at the hub: Costs {n} tolls: {n} for the rest, +{n} for a fight in the Dimming (it reaches the hub meanwhile). | draft | **fixed** (R3-6): said only when the fight happens there; the words say the Dimming reaches the hub | ui/heat.js costText |
+| R3-9 | Hunter weapon names, Legacy runs and the demo (three bows per level band; see src/content/item-names.js) | draft | **fixed** (R3-6): the hero drew a bow while "wielding" a knife. The Hunter's Legacy golden hashes re-recorded; run records are identical | content/item-names.js, engine/items.js gearName |
+| R3-10 | Run summary, Legacy points card: one message, not three (the "after this run" figure goes when the hall balance shows) | draft | **fixed** (R3-6) | ui/screens.js summary |
 
 ## Method and limits
 
