@@ -1313,7 +1313,11 @@ function engineBackend(seedOpt, runOpts = {}) {
       // yet; they come with "Open the chest" (OPEN_CHEST), as its log lines do. The engine's state is not changed.
       if (local.hold.node.step === 'chest' && v.player) v.player = { ...v.player, gold: v.player.gold - (local.hold.gold || 0), hp: Math.min(v.player.maxHp, v.player.hp + (local.hold.trap || 0)) };
     }
-    if (local.spoils) {
+    // demo blind round 4 R4-3 (skipper s0180, s0328-s0331; draft): a reward choice waiting at the node shows in one panel with
+    // the fight's spoils and any item still in the loot window (loot.found), so neither a Loot window nor "Items waiting"
+    // stands before the choice (with full bags a quest's item waited there and the contract's choice seemed skipped)
+    const choice = !!(s.node && s.node.stage === 'reward' && s.node.rewards[0] && s.node.rewards[0].kind === 'items' && !(local.hold && local.hold.node.step === 'chest'));
+    if (local.spoils && !choice) {
       const sp = local.spoils;
       v.phase = sp.phase || 'NODE'; v.node = sp.node; v.combat = sp.combat;
       v.loot = { kind: 'loot', title: sp.title, gold: sp.gold, xp: sp.xp, trap: sp.trap, junk: sp.junk || null, items: stackJunk([...win, ...sp.items.filter((it) => it.inBag)]), next: nextOf(pend), fit: fitOf(s) };
@@ -1321,9 +1325,9 @@ function engineBackend(seedOpt, runOpts = {}) {
       // Demo blind round 2 R2-3 (returning player item 2, skipper s0239; bug): with full bags the closed chest's item waits in
       // the engine's loot window. It showed as "Items waiting" before the chest was opened; leaving that window kept the chest
       // closed, so it was opened (and its gold shown) a second time. The chest's own window (OPEN_CHEST) lists the item.
-    } else if (win.length) {
+    } else if (win.length && !choice) {
       v.loot = { kind: 'loot', title: 'Items waiting', gold: 0, xp: 0, items: stackJunk(win), windowOnly: true, fit: fitOf(s) };
-    } else if (s.node && s.node.stage === 'reward' && s.node.rewards[0].kind === 'items') {
+    } else if (choice) {
       const r0 = s.node.rewards[0]; const q = CONTENT.quests[s.node.quest] || {};
       const rw = local.reward || {};
       // a completed contract's item choice (prep, expedition.md 3.1, 9.3): after the node's own rewards, as the story's
@@ -1338,6 +1342,9 @@ function engineBackend(seedOpt, runOpts = {}) {
         ? { kind: 'story', title: `${v.zone.name}: the story is told`, text: 'Three tasks done; the people of this land will remember your name.', xp: rw.storyXp || 0, gold: 0, choices: r0.items.map((it) => item(it, s.player.classId)) }
         : { kind: 'reward', title: q.title || 'Quest', giver: q.giver, text: q.turnIn || '', xp: rw.xp || 0, gold: rw.gold || 0, choices: r0.items.map((it) => item(it, s.player.classId)) };
       v.loot.next = nextOf(pend.slice(1));
+      const sp = local.spoils;
+      const found = stackJunk([...win, ...(sp ? sp.items.filter((it) => it.inBag) : [])]);
+      if (sp || found.length) v.loot.found = { title: sp ? sp.title : 'Items waiting', gold: sp ? sp.gold : 0, xp: sp ? sp.xp : 0, trap: sp ? sp.trap : false, junk: (sp && sp.junk) || null, items: found, fit: fitOf(s) };
     }
     v.legal = convLegal(s);
     if (local.hold || local.spoils) { v.legal = { ...v.legal, lanes: [], travelOn: false, attack: false, flee: false }; }
@@ -1550,6 +1557,7 @@ function engineBackend(seedOpt, runOpts = {}) {
     const r = R.step(st, action);
     st = r.state;
     local.engineLog.push(JSON.parse(JSON.stringify(action)));
+    if (action.type === 'CHOOSE_REWARD') local.spoils = null; // R4-3: the spoils were shown in the reward's panel
     events.push(...r.events);
     for (const e of r.events) if (e.t === 'node' && e.heat && st.zone) local.nodeHeat.set(e.id != null ? `${st.zone.z}:#${e.id}` : `${st.zone.z}:${e.r}:${e.l}`, e.heat);
     // Legacy (legacy.md 1.5; UI need 5): the hero checkpoint at every zone and Camp arrival is stored at once, so a closed
@@ -1660,6 +1668,18 @@ function engineBackend(seedOpt, runOpts = {}) {
       switch (action.type) {
         case 'ENGINE': apply(action.action, events); break;
         case 'CHOOSE_REWARD': {
+          // demo blind round 4 R4-3 (draft): the loot shown in the reward's panel (loot.found: the items in the loot window) is
+          // taken first, as Take all takes it (the engine chooses only with the window empty): what fits while a bag slot stays
+          // free for the reward (none needed when it is put on), the rest left behind with one log line
+          const keep = action.equip ? 0 : 1;
+          const left = [];
+          for (const it of [...(st.loot || [])]) {
+            const a = { type: 'LOOT_TAKE', itemId: it.uid };
+            const fits = R.isLegal(st, a) && R.bagCapacity(R.step(st, a).state) - R.step(st, a).state.player.bag.length >= keep;
+            if (fits) apply(a, events); else left.push(it);
+          }
+          for (const it of left) apply({ type: 'LOOT_DROP', itemId: it.uid }, events);
+          if (left.length) tail.push({ t: 'msg', text: TXT.leftBehindLine(left.map((x) => x.name || (C.CONSUMABLE[x.id] || {}).name || 'an item')), kind: 'info', quiet: true });
           apply(translate(action), events);
           // blind Legacy v2 (2026-11-20, s0318, s0518, s0546): Equip now on a reward with full bags put the worn piece in
           // the loot window, a second "Items waiting" window after every reward. Equip now is offered only for an upgrade
@@ -1700,7 +1720,7 @@ function engineBackend(seedOpt, runOpts = {}) {
           if (local.hold && local.hold.node.type === 'rest') { local.hold = null; return { ok: true, events: [] }; }
           apply({ type: 'LEAVE' }, events); break;
         case 'LOOT_TAKE': {
-          const v = view(); const it = v.loot && v.loot.items[action.i];
+          const v = view(); const it = lootItems(v)[action.i];
           if (!it || !it.pending) return { ok: false, error: 'Already in your bags' };
           if (it.uids && it.uids.length > 1) {
             // a stack of junk pieces: take each piece the bags can hold; a refusal on the first names the reason
@@ -1711,8 +1731,8 @@ function engineBackend(seedOpt, runOpts = {}) {
           }
           apply({ type: 'LOOT_TAKE', itemId: it.uid }, events); break;
         }
-        case 'LOOT_EQUIP': { const v = view(); const it = v.loot && v.loot.items[action.i]; if (!it) return { ok: false, error: 'No such item' }; apply({ type: 'EQUIP', itemId: it.uid }, events); break; }
-        case 'LOOT_DROP': { const v = view(); const it = v.loot && v.loot.items[action.i]; if (!it || !it.pending) return { ok: false, error: 'No such item' }; for (const u of it.uids || [it.uid]) apply({ type: 'LOOT_DROP', itemId: u }, events); break; }
+        case 'LOOT_EQUIP': { const v = view(); const it = lootItems(v)[action.i]; if (!it) return { ok: false, error: 'No such item' }; apply({ type: 'EQUIP', itemId: it.uid }, events); break; }
+        case 'LOOT_DROP': { const v = view(); const it = lootItems(v)[action.i]; if (!it || !it.pending) return { ok: false, error: 'No such item' }; for (const u of it.uids || [it.uid]) apply({ type: 'LOOT_DROP', itemId: u }, events); break; }
         case 'LOOT_TAKE_ALL': {
           // Demo blind round 2 R2-3 (skipper re-test: "Space stops working with full bags"; draft): Space always moves on. It
           // takes what fits and leaves the rest (the window's foot said so before the press); one log line names what stayed
@@ -2142,6 +2162,9 @@ function engineBackend(seedOpt, runOpts = {}) {
     },
   };
 }
+
+/** The item rows a loot action's index refers to: the loot window's, or (R4-3) the loot shown in a reward's panel. */
+const lootItems = (v) => (v && v.loot ? (v.loot.found ? v.loot.found.items : v.loot.items) || [] : []);
 
 /**
  * The upgrade arrow of a gear item (loot rows, reward cards, bag slots, the item tooltip): { up, diff, empty, off }. diff:

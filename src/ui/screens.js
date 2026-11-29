@@ -1409,10 +1409,17 @@ function nodeTip(n, v, ctx, reach, hp = null) {
 }
 
 // ------------------------------------------------------------------ node dialogs
+/**
+ * A right-side dialog. Demo blind round 4 R4-3 (skipper s0328-s0336; draft): the buttons (and opts.note, a line such as the
+ * bags-full warning) stand in a foot outside the part that scrolls, so the primary button and its Space hint stay in view at
+ * 1366x768 however long the body grows (a contract's three cards, the loot shown with a reward, the bags-full line).
+ */
 function dialog(title, sub, content, actions, opts = {}) {
-  const el = h('div.dialog.panel.rightside' + (opts.cls ? '.' + opts.cls : ''), { style: opts.style || {} },
+  const has = (actions && actions.length) || opts.note;
+  const el = h('div.dialog.panel.rightside' + (opts.cls ? '.' + opts.cls : '') + (has ? '.hasfoot' : ''), { style: opts.style || {} },
     h('div.wtitle', h('div', h('div.title', { style: { fontSize: '2.2rem' } }, title), sub ? h('div.subtitle', sub) : null), opts.badge || null),
-    h('div.body', content, actions && actions.length ? h('div.actions', actions) : null));
+    h('div.body', content),
+    has ? h('div.dfoot', opts.note || null, actions && actions.length ? h('div.actions', actions) : null) : null);
   return el;
 }
 function btn(label, onClick, cls = '') { const b = h('button.btn' + cls, label); b.addEventListener('click', onClick); return b; }
@@ -1521,38 +1528,7 @@ function buildLoot(v, ctx) {
   const leaveFn = () => ctx.act({ type: 'LOOT_CLOSE' });
   win.appendChild(h('div.wtitle', h('div.row', { style: { gap: '.8rem', alignItems: 'center' } }, h('div.title', L.title || 'Loot'), heatBadge(v.node && v.node.heat, ctx)), closeLootBtn(leaveFn)));
   const rows = h('div.rows');
-  // D150 item 19: no notes under the coins and the experience (Continue already says they are yours)
-  if (L.gold) rows.appendChild(h('div.lrow', { style: { cursor: 'default' } }, h('img', { src: icon('coin', 'gold'), alt: '' }), h('div', h('div.nm', moneyEl(L.gold)))));
-  if (L.xp) rows.appendChild(h('div.lrow', { style: { cursor: 'default' } }, h('img', { src: icon('stars3', 'epic'), alt: '' }), h('div', h('div.nm', { style: { color: '#d0a8ff' } }, `${fmtNum(L.xp)} experience`))));
-  if (L.trap) rows.appendChild(h('div.lrow', { style: { cursor: 'default' } }, h('img', { src: icon('trap', 'blood'), alt: '' }), h('div', h('div.nm.bad', 'A needle trap!'), h('div.meta', 'You lost some health opening it.'))));
-  // R2-3 (draft): the junk of these spoils was sold as it was picked up (the bridge's CASH_JUNK): one row with its price
-  if (L.junk && L.junk.count) rows.appendChild(h('div.lrow.junksold', { style: { cursor: 'default' } }, h('img', { src: icon('junk', 'earth'), alt: '' }), h('div', h('div.nm.r-junk', junkRowText(L.junk.count)), h('div.meta', moneyEl(L.junk.gold), junkPriceSaid(ctx, v) ? ' · at the vendor\'s price' : null))));
-  (L.items || []).forEach((it, i) => {
-    const worn = it.kind === 'gear' && !!p.equip[it.slot] && p.equip[it.slot].uid === it.uid; // put on from this window
-    const up = ctx.bridge.upgrade(it).up; // blind Legacy v2 (s0502): never for another class's main stat
-    const meta = it.kind === 'gear' ? `${cap(it.slot)} · item level ${lv(it.ilvl)}` : it.kind === 'junk' ? 'Junk' : 'Consumable';
-    const tag = worn ? h('span.good', ' · equipped') : up ? h('span.good', ' · ▲ upgrade') : null; // D150 item 19: no "in your bags" note
-    const r = h('div.lrow.' + (it.rarity || 'common'), { dataset: { uid: it.uid } }, h('img', { src: itemIcon(it), alt: '' }), h('div.grow', h('div.nm.r-' + it.rarity, it.name + (it.count > 1 ? ` ×${it.count}` : ''), it.heatUp ? heatBadge(it.heatUp, ctx, 'item') : null), h('div.meta', meta, tag)));
-    // blind round 2 (casual re-run s0071-s0079): every gear row of the spoils and of a chest offers "Equip now", and a click
-    // on the row does the same: from the bags (EQUIP), or from the loot window when the bags were full (LOOT_EQUIP)
-    const inBags = () => { const b = ctx.bridge.view.player; return !!(b && b.bag.some((x) => x && x.uid === it.uid)); };
-    const equip = it.kind === 'gear' && !worn ? () => ctx.act(it.pending ? { type: 'LOOT_EQUIP', i } : () => (inBags() ? { type: 'EQUIP', uid: it.uid } : null)) : null;
-    if (it.pending) {
-      const acts = h('div.row', { style: { gap: '.35rem' } });
-      if (equip) acts.appendChild(miniBtn('Equip now', equip, '.eqnow'));
-      acts.appendChild(miniBtn('Take', () => ctx.act({ type: 'LOOT_TAKE', i })));
-      acts.appendChild(miniBtn('Drop', () => ctx.act({ type: 'LOOT_DROP', i })));
-      r.appendChild(acts);
-      r.style.cursor = 'default';
-    } else if (equip) {
-      r.appendChild(miniBtn('Equip now', equip, '.eqnow'));
-      r.addEventListener('click', equip);
-    } else if (!it.inBag) r.addEventListener('click', () => ctx.act({ type: 'LOOT_TAKE', i }));
-    else r.style.cursor = 'default';
-    const hint = it.pending ? 'Waiting in the loot window: equip, take or drop it' : equip ? 'Click or Equip now: put it on' : worn ? null : it.inBag ? 'Already in your bags' : 'Click to take';
-    tip(r, () => itemTip(it, ctx, { hint }), { avoid: '.loot .lrow, .loot .foot' });
-    rows.appendChild(r);
-  });
+  lootRows(L, v, ctx, rows);
   if (!(L.items || []).length && !L.gold && !L.xp) rows.appendChild(h('div.muted', { style: { padding: '1rem' } }, 'Nothing of value.'));
   win.appendChild(rows);
   const pending = (L.items || []).filter((it) => it.pending || (!it.inBag && L.items && !('inBag' in it))).length;
@@ -1570,6 +1546,47 @@ function buildLoot(v, ctx) {
   if (leave) leave.dataset.leave = String(waiting);
   win.appendChild(h('div.foot', note, h('div.row', { style: { gap: '.6rem' } }, leave, take)));
   return win;
+}
+/**
+ * The rows of a loot window (L: the view's loot, or the loot shown with a reward, loot.found): gold, experience, the needle
+ * trap, the junk sold and each item with its actions. Appends to rows.
+ */
+function lootRows(L, v, ctx, rows) {
+  const p = v.player;
+  // D150 item 19: no notes under the coins and the experience (Continue already says they are yours)
+  if (L.gold) rows.appendChild(h('div.lrow', { style: { cursor: 'default' } }, h('img', { src: icon('coin', 'gold'), alt: '' }), h('div', h('div.nm', moneyEl(L.gold)))));
+  if (L.xp) rows.appendChild(h('div.lrow', { style: { cursor: 'default' } }, h('img', { src: icon('stars3', 'epic'), alt: '' }), h('div', h('div.nm', { style: { color: '#d0a8ff' } }, `${fmtNum(L.xp)} experience`))));
+  if (L.trap) rows.appendChild(h('div.lrow', { style: { cursor: 'default' } }, h('img', { src: icon('trap', 'blood'), alt: '' }), h('div', h('div.nm.bad', 'A needle trap!'), h('div.meta', 'You lost some health opening it.'))));
+  // R2-3 (draft): the junk of these spoils was sold as it was picked up (the bridge's CASH_JUNK): one row with its price
+  if (L.junk && L.junk.count) rows.appendChild(h('div.lrow.junksold', { style: { cursor: 'default' } }, h('img', { src: icon('junk', 'earth'), alt: '' }), h('div', h('div.nm.r-junk', junkRowText(L.junk.count)), h('div.meta', moneyEl(L.junk.gold), junkPriceSaid(ctx, v) ? ' · at the vendor\'s price' : null))));
+  (L.items || []).forEach((it, i) => {
+    const worn = it.kind === 'gear' && !!p.equip[it.slot] && p.equip[it.slot].uid === it.uid; // put on from this window
+    const up = ctx.bridge.upgrade(it).up; // blind Legacy v2 (s0502): never for another class's main stat
+    const meta = it.kind === 'gear' ? `${cap(it.slot)} · item level ${lv(it.ilvl)}` : it.kind === 'junk' ? 'Junk' : 'Consumable';
+    const tag = worn ? h('span.good', ' · equipped') : up ? h('span.good', ' · ▲ upgrade') : null; // D150 item 19: no "in your bags" note
+    const r = h('div.lrow.' + (it.rarity || 'common'), { dataset: { uid: it.uid } }, h('img', { src: itemIcon(it), alt: '' }), h('div.grow', h('div.nm.r-' + it.rarity, it.name + (it.count > 1 ? ` ×${it.count}` : ''), it.heatUp ? heatBadge(it.heatUp, ctx, 'item') : null), h('div.meta', meta, tag)));
+    // blind round 2 (casual re-run s0071-s0079): every gear row of the spoils and of a chest offers "Equip now", and a click
+    // on the row does the same: from the bags (EQUIP), or from the loot window when the bags were full (LOOT_EQUIP)
+    const inBags = () => { const b = ctx.bridge.view.player; return !!(b && b.bag.some((x) => x && x.uid === it.uid)); };
+    // demo blind round 4 R4-3 (skipper s0308, s0313: level 3 trousers swapped for level 2 Waders; draft): Equip now only on an
+    // upgrade (or an empty slot), as on the reward cards; another piece is taken (or dropped) and put on from the bags
+    const equip = it.kind === 'gear' && !worn && up ? () => ctx.act(it.pending ? { type: 'LOOT_EQUIP', i } : () => (inBags() ? { type: 'EQUIP', uid: it.uid } : null)) : null;
+    if (it.pending) {
+      const acts = h('div.row', { style: { gap: '.35rem' } });
+      if (equip) acts.appendChild(miniBtn('Equip now', equip, '.eqnow'));
+      acts.appendChild(miniBtn('Take', () => ctx.act({ type: 'LOOT_TAKE', i })));
+      acts.appendChild(miniBtn('Drop', () => ctx.act({ type: 'LOOT_DROP', i })));
+      r.appendChild(acts);
+      r.style.cursor = 'default';
+    } else if (equip) {
+      r.appendChild(miniBtn('Equip now', equip, '.eqnow'));
+      r.addEventListener('click', equip);
+    } else if (!it.inBag) r.addEventListener('click', () => ctx.act({ type: 'LOOT_TAKE', i }));
+    else r.style.cursor = 'default';
+    const hint = it.pending ? (equip ? 'Waiting in the loot window: equip, take or drop it' : 'Waiting in the loot window: take or drop it') : equip ? 'Click or Equip now: put it on' : worn ? null : it.inBag ? 'Already in your bags' : 'Click to take';
+    tip(r, () => itemTip(it, ctx, { hint }), { avoid: '.loot .lrow, .loot .foot' });
+    rows.appendChild(r);
+  });
 }
 /**
  * The reward windows that follow the one on screen (the bridge's loot.next), in one line: "Next  Quest complete: The Lost
@@ -1633,15 +1650,21 @@ function buildReward(v, ctx) {
     tip(dBtn, () => h('div', h('div.tt-name', dIt.name), h('div.tt-line', pick.equip ? 'The biggest upgrade here: chosen and put on.' : 'None of these is an upgrade; this one is the closest to what you wear.'), h('div.tt-hint', 'Or click the reward you want.')));
   }
   const btns = dBtn ? [dBtn] : [];
+  // demo blind round 4 R4-3 (skipper top 3, point 3: "one panel for loot and reward"; draft): the fight's loot (or an item
+  // still waiting for room) shows in the reward's own panel, above the choice; choosing a reward takes it too (the bridge's
+  // CHOOSE_REWARD: what fits, the rest left behind with one log line). The bags-full line stands in the foot, by the button
+  const found = foundBlock(L, v, ctx);
+  const full = p.bag.every(Boolean) || !!(L.found && L.found.fit && L.found.fit.left);
+  const note = h('div.rnote', full ? h('div.warn.bfull', BAGS_FULL) : null, nextStrip(L));
+  const opts = (o) => ({ ...o, cls: o.cls ? `${o.cls}.rwd` : 'rwd', note: note.childNodes.length ? note : null });
   if (L.kind === 'bounty') {
     // D152 (changes-m3-v2.md 1.4): Gorrak's bounty on a first run: its line (content guide.bountyLine, draft), what it paid
     // (the bridge's sums of its `why: 'bounty'` XP and gold) and its item choice
     return dialog(L.title, '', [
       L.text ? h('div.qtext.parchment.bounty', h('div.turnin', L.text)) : null,
       h('div.row', { style: { gap: '2rem' } }, L.xp ? h('span', { style: { color: '#d0a8ff', fontWeight: 700, fontSize: '1.35rem' } }, `+${fmtNum(L.xp)} XP`) : null, L.gold ? h('span', moneyEl(L.gold)) : null),
-      h('div.subtitle', 'Choose one reward'), cards,
-      p.bag.every(Boolean) ? h('div.warn.bfull', BAGS_FULL) : null, nextStrip(L),
-    ], btns, { style: { width: '60rem' }, cls: 'bounty-reward' });
+      found, h('div.subtitle', 'Choose one reward'), cards,
+    ], btns, opts({ style: { width: '60rem' }, cls: 'bounty-reward' }));
   }
   if (L.kind === 'contract') {
     // a completed contract (expedition.md 3.1, 9.3): paid at once on its last site; its item choice as the story's
@@ -1650,18 +1673,31 @@ function buildReward(v, ctx) {
     if (c) tip(head, () => contractTip(c, ctx, { status: 'Complete' }));
     return dialog('Contract complete', c ? `Zone ${c.z} · ${c.zoneName}` : '', [head,
       h('div.row', { style: { gap: '2rem' } }, L.xp ? h('span', { style: { color: '#d0a8ff', fontWeight: 700, fontSize: '1.35rem' } }, `+${fmtNum(L.xp)} XP`) : null, L.gold ? h('span', moneyEl(L.gold)) : null),
-      h('div.subtitle', 'Choose one reward'), cards,
-      p.bag.every(Boolean) ? h('div.warn.bfull', BAGS_FULL) : null, nextStrip(L),
-    ], btns, { style: { width: '60rem' }, cls: 'contract-reward' });
+      found, h('div.subtitle', 'Choose one reward'), cards,
+    ], btns, opts({ style: { width: '60rem' }, cls: 'contract-reward' }));
   }
   const story = L.kind === 'story';
   return dialog(story ? 'Zone story complete' : 'Quest complete', L.title, [
     h('div.qtext.parchment', L.giver ? h('div.giver', `${L.giver} says:`) : null, h('div.turnin', `“${L.text}”`)),
     h('div.row', { style: { gap: '2rem' } }, L.xp ? h('span', { style: { color: '#d0a8ff', fontWeight: 700, fontSize: '1.35rem' } }, `+${fmtNum(L.xp)} XP`) : null, L.gold ? h('span', moneyEl(L.gold)) : null),
-    h('div.subtitle', story ? 'Choose one rare reward' : 'Choose your reward'), cards,
-    p.bag.every(Boolean) ? h('div.warn.bfull', BAGS_FULL) : null, nextStrip(L),
-  ], btns, { style: { width: '60rem' } });
+    found, h('div.subtitle', story ? 'Choose one rare reward' : 'Choose your reward'), cards,
+  ], btns, opts({ style: { width: '60rem' } }));
 }
+/**
+ * Demo blind round 4 R4-3 (draft): the loot shown with a reward (the bridge's loot.found: the fight's spoils, or an item
+ * waiting for room in the bags), as compact loot rows under one heading that says choosing takes it; null without.
+ */
+function foundBlock(L, v, ctx) {
+  const F = L.found; if (!F) return null;
+  const rows = h('div.rows.frows');
+  lootRows(F, v, ctx, rows);
+  if (!rows.childNodes.length) return null;
+  const waits = (F.items || []).some((it) => it.pending);
+  return h('div.found', { dataset: { found: String((F.items || []).length) } }, h('div.fhead', h('span.ft', F.title || 'Loot'), heatBadge(v.node && v.node.heat, ctx), h('span.muted.fs', waits ? FOUND_TAKEN : FOUND_YOURS)), rows);
+}
+/** R4-3 (draft): the line by the loot in a reward's panel: choosing takes what waits, or it is in the bags already. */
+export const FOUND_TAKEN = 'Taken with your reward, as far as your bags allow';
+export const FOUND_YOURS = 'In your bags';
 
 // ------------------------------------------------------------------ vendor & trainer
 /**

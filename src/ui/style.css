@@ -474,6 +474,14 @@ body:not(.in-fight) #actionbar .ctrl .btn { display: none; }
 .dialog { width: 54rem; max-width: calc(100vw - 4rem); }
 .dialog .body { padding: var(--sp-140) var(--sp-180) var(--sp-160); display: flex; flex-direction: column; gap: var(--sp-120); }
 .dialog .actions { display: flex; gap: var(--sp-100); justify-content: flex-end; flex-wrap: wrap; }
+/* demo blind round 4 R4-3 (draft): the buttons in a foot that never scrolls away; only the body scrolls in the right-side slot */
+.dialog.rightside.hasfoot { display: flex; flex-direction: column; overflow: hidden; }
+.dialog.rightside.hasfoot > .wtitle, .dialog.rightside.hasfoot > .dfoot { flex: none; }
+.dialog.rightside.hasfoot > .body { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--edge-scroll) transparent; padding-bottom: var(--sp-80); }
+/* a reward's panel reaches down to the action bar's top (it was cut at the hub panels' height: three cards and the loot shown with it) */
+.dialog.rightside.rwd { max-height: calc(100vh - 32.6rem); }
+.dialog .dfoot { padding: var(--sp-60) var(--sp-180) var(--sp-140); display: flex; flex-direction: column; gap: var(--sp-60); }
+.dialog .dfoot > .warn { font-size: var(--fs-body-3); }
 .qtext { padding: var(--sp-140) var(--sp-160); font: var(--fs-label-7)/var(--lh-loose-2) var(--font-title); }
 .qtext .giver { font: italic var(--fs-body-5) var(--font-title); color: #6a4a22; margin-bottom: var(--sp-60); }
 .qtext .turnin { font-style: italic; }
@@ -512,6 +520,15 @@ body:not(.in-fight) #actionbar .ctrl .btn { display: none; }
 .loot .foot > .row .btn { white-space: nowrap; }
 .loot .rows { display: flex; flex-direction: column; gap: var(--sp-50); padding: var(--sp-100) var(--sp-120); max-height: 46rem; overflow-y: auto; }
 /* QA 2026-11-12: in the right-side slot (max-height of .rightside) only the rows scroll; the title, the next strip and Continue stay in view */
+/* demo blind round 4 R4-3 (draft): the loot shown in a reward's panel, compact rows above the choice */
+.found { border: 1px solid var(--edge-hi-20); border-radius: var(--radius-md-1); padding: var(--sp-50) var(--sp-80); background: var(--shade-30); }
+.found .fhead { display: flex; align-items: baseline; gap: var(--sp-80); margin-bottom: var(--sp-40); }
+.found .fhead .ft { font: var(--fw-bold) var(--fs-body-5) var(--font-title); color: var(--accent-pale); }
+.found .fhead .fs { font-size: var(--fs-body-1); margin-left: auto; }
+.found .rows.frows { display: flex; flex-direction: column; gap: var(--sp-30); padding: 0; max-height: none; overflow: visible; }
+.found .lrow { padding: var(--sp-20) var(--sp-40); }
+.found .lrow img { width: 3rem; height: 3rem; }
+.dialog .dfoot .rnote { display: flex; flex-direction: column; gap: var(--sp-40); }
 .loot.rightside { display: flex; flex-direction: column; overflow: hidden; }
 .loot.rightside > :not(.rows) { flex: none; }
 .loot.rightside .rows { flex: 1 1 auto; min-height: 4rem; }
