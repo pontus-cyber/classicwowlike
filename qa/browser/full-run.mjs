@@ -603,8 +603,13 @@ async function playOne(browser, W, H, cls) {
           s = R.step(s, { type: 'SET_AUTOPLAY', on: true }).state;
           continue;
         }
+        // R4-2 (design-2026-11-29b, draft): autoplay waits for the player at a dungeon boss and a Deathblow; the banner's
+        // button hands that fight or that Deathblow back to autoplay, as a player would (nothing is sent to the engine)
+        const held = page.locator('#autohold:not(.hidden) .ah-b:not(.hidden)');
+        if (await held.count()) { await click(held, 'Let autoplay play'); res.autoHolds = (res.autoHolds || 0) + 1; continue; }
         const r0 = v.combat ? v.combat.round : 0;
         const moved = await page.waitForFunction((r) => { const x = window.__ui.view(); return x.phase === 'SUMMARY' || !(x.combat && !x.combat.over) || x.combat.round > r; }, r0, { timeout: AUTOPLAY_WAIT, polling: 50 }).then(() => true, () => false);
+        if (!moved && (await held.count())) { await click(held, 'Let autoplay play'); res.autoHolds = (res.autoHolds || 0) + 1; continue; }
         if (!moved) {
           autoplayBroken = true;
           res.problems.push(`Autoplay is on but the fight does not advance: round ${r0} for ${AUTOPLAY_WAIT / 1000} s (zone ${s.zone ? s.zone.z : '?'}, ${s.fight.kind} fight); the rest of the run clicks autoplay's choice each round`);
