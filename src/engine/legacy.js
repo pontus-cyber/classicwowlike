@@ -110,6 +110,8 @@ export function heroRecord(s) {
     spellOrder: p.spellOrder.slice(), bar: p.bar.slice(), runs: old ? old.runs : 0, wins: old ? old.wins : 0,
     // demo.md 3.3 (R3-2, draft): a demo run writes the hero as it was at this run's start (`last`), for the next camp's line
     ...(isDemo(s) && s.hero && s.hero.snap ? { last: deepClone(s.hero.snap) } : {}),
+    // R4-3 (draft): a demo run writes the quests it completed (`quests`), offered last in the hero's next demo run
+    ...(isDemo(s) && s.hero && s.hero.quests ? { quests: s.hero.quests.slice() } : {}),
   };
 }
 

@@ -47,7 +47,10 @@ function rollStats(rng, ilvl, rarity, slot, clsPrimary, fixed, pad = false, bias
   const primary = fixed ? fixed.primary : (nextFloat(rng) < bias ? clsPrimary : otherPrimary(clsPrimary));
   const st = { AGI: 0, INT: 0, STA: 0, SPI: 0 };
   if (R.stats === 1) {
-    if (fixed || split < STAT1_PRIMARY_CHANCE) st[primary] = S; else st.STA = S;
+    // R4-3 (demo blind round 4, newcomer s0641; draft): the Wayfarer's kit (fixed.main, KIT_MAIN_SHARE) splits its one
+    // stat's points between the main stat and fixed.second, so a found uncommon, rare or epic piece of the same level
+    // carries clearly more of the main stat; other fixed pieces keep it all in the main stat
+    if (fixed && fixed.main != null) { const m = S > 0 ? Math.max(1, rnd(fixed.main * S)) : 0; st[primary] = m; st[fixed.second] += S - m; } else if (fixed || split < STAT1_PRIMARY_CHANCE) st[primary] = S; else st.STA = S;
   } else if (R.stats === 2) {
     const main = rnd(SPLIT2_MAIN * S);
     st[primary] = main;
@@ -182,11 +185,12 @@ export function makeUnique(s, uniqueId, ilvl) {
 
 /**
  * Starting / heirloom gear: deterministic stats (no draws). name null (the dev tools' gear, engine-api.md 12): the
- * generated name of rules 12.5.
+ * generated name of rules 12.5. main (R4-3, the Wayfarer's kit): the share of a one-stat item's points in the main stat,
+ * the rest Stamina (null: all in the main stat).
  */
-export function makeFixedGear(s, slot, rarity, ilvl, name) {
+export function makeFixedGear(s, slot, rarity, ilvl, name, main = null) {
   const primary = CLASS[s.player.classId].primary;
-  const item = buildGear(s, null, { rarity, slot, ilvl, fixed: { primary, second: 'STA', affix: 'power' } });
+  const item = buildGear(s, null, { rarity, slot, ilvl, fixed: { primary, second: 'STA', affix: 'power', ...(main != null ? { main } : {}) } });
   if (name !== null) item.name = name;
   return item;
 }

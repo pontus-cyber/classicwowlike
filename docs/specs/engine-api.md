@@ -1190,7 +1190,8 @@ rows map's bands (simulator and Dev menu only).
   the trainer teaches up to the power level, learned and trained to it free (rank = the hero level; `trainerView(state).useful`
   is false at the start); its bar (a hero without one: the class's start bar, new spells placed while a slot is free); the
   Wayfarer's kit, a `C.KIT_RARITY` item of the power level in each of the ten slots (weapon and chest keep the class's start
-  names; Heirloom Blade makes the weapon uncommon); gold `C.START_GOLD_V × V(power level)`. `state.hero` is the run's record:
+  names; Heirloom Blade makes the weapon uncommon; R4-3, draft: `C.KIT_MAIN_SHARE` of a kit item's stat points in the main
+  stat, the rest Stamina); gold `C.START_GOLD_V × V(power level)`. `state.hero` is the run's record:
   `{ start: { level, xp }, bands: { z: band }, camp, gained, over }`.
 - **Zones.** Each zone's band is fixed when it is generated (the hero's arrival): `clamp(P + C.ZONE_TIER[z - 1], 1, C.CL_MAX)`;
   rings `C.RING_CL_BASE_HERO` with spread `C.RING_CL_SPREAD_HERO`, quests ±1, elites +1, dungeon trash at the band +
@@ -1342,6 +1343,10 @@ Read at each use, as `oruvathLegacy` (legacy.js `econV2(state)`: `state.legacy` 
   spellbook order) } (after the hall's effects, before the camp); the hero record (zone checkpoints and the run's end) gains
   `last` = that snap. When the profile's hero has a `last`, `state.hero.since` = { levels, maxHp (this start minus the last),
   spells (ids known now, not then) } and `heroView(state)` adds `since`. The full game writes neither.
+- Quests of the last run (demo.md 4.4, R4-3, draft): a demo run keeps `state.hero.lastQuests` (the profile hero's `quests`, read
+  at START_RUN) and `state.hero.quests` (quest ids completed this run, in order); the hero record gains `quests`. A demo zone's
+  Quest node draws from its open quests that are not in `lastQuests`, and from the other open ones only when none is left
+  (the same one draw). The full game writes neither.
 - Arcane Ward (demo.md 3.4, R3-3, draft): under `C.GATES.demo`, `C.SPELL.arcane_ward.lvl` reads `C.DEMO_SPELL.arcane_ward.lvl`
   (1; a getter, as `ORUVATH_SPELL`), so a demo Mage learns it at the start camp from hero 1 and `learnLevel(state,
   'arcane_ward')` is 1; off, 4 (hero 3).

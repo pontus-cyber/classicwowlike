@@ -202,6 +202,7 @@ The guided first run and its beats; first-time hints; the lean first run; the st
 [source: docs/feedback/2026-11-26-blind-demo-skipper.md items 2-3: the same quest three times in one run; a level 3 quest in a "Levels 1-2" zone, accepted on reflex and lost.]
 - **No quest twice:** a demo zone sets up each of its quests on one Quest node at most (each Quest node draws from the quests not yet set up). Content gives a zone 8-12 quests and a zone has more Quest nodes in about half the seeds; those extra Quest nodes become Grind nodes. Zone 1 of a guided run keeps its scripted quest roles.
 - **No quest above the band:** a demo quest's level is at most the zone's band top (the outer ring's highest level; QUEST_LEVEL_OFFSETS' +1 is cut there). On the hero scale a "Levels 1-2" zone then shows quests of level 1-2 only.
+- **Not the last run's quests first (R4-3, draft):** the quests a hero completed in its last demo run are set up only after every other quest of their zone (Quest nodes are set up from the hub outward, so the near ones get the others). The same one draw per Quest node; with fewer open quests than Quest nodes a quest of the last run can still come back. [source: docs/feedback/2026-11-29-blind-demo-r4-skipper.md "Stilts and Snares" in runs 2 and 3]
 - The full game is unchanged (sim/blindahash.mjs: run hashes identical with the demo switch off).
 
 ---

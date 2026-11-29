@@ -1560,6 +1560,14 @@ export const LEGACY_PER_LEVEL = 20;
 export const START_GOLD_V = 3;
 /** legacy.md 1.6: the Wayfarer's kit, an item of this rarity at the hero's power level in every slot (KIT_SLOTS: all ten). */
 export const KIT_RARITY = 'common';
+/**
+ * legacy.md 1.6 (R4-3, demo blind round 4 newcomer s0641; draft): the share of a kit item's stat points in the class's main
+ * stat (at least 1 point), the rest Stamina. A common item put all its points in one stat, so the kit carried more of the
+ * main stat than found rare and epic gear of its level (hero 4: 24 Intellect against a rare set's 16); at this share a found
+ * rare or epic piece of the same level carries 1.6 to 2.5 times the kit's main stat from hero 3 on (hero 1-2: equal, the
+ * budgets are 1-2 points).
+ */
+export const KIT_MAIN_SHARE = 0.4;
 /** legacy.md 2.1-2.2: power levels added to zones 1-6's band at arrival (band = clamp(P + ZONE_TIER[z - 1], 1, CL_MAX)). */
 export const ZONE_TIER = [-2, -1, 0, 1, 2, 3];
 /** legacy.md 2.2: × the damage of every template enemy in zones 1-6 (the Camp: zone 6's), on top of zone danger. */

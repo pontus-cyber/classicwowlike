@@ -232,6 +232,8 @@ export function generateExpZone(s, z) {
   // 6. Node setup; the contract sites (expedition.md 3.3, contracts.js) continue the map(z) stream from here (siteRng).
   // blind demo round 1 (A; demo.md 4.4, draft): in a demo run every quest of a zone is offered once (the guided zone keeps its own)
   const used = demoQuests(s, z) ? new Set() : null;
+  // R4-3 (draft): the quests the hero completed in its last demo run come after every other quest of the zone (no draw changes)
+  if (used) used.later = new Set((s.hero && s.hero.lastQuests) || []);
   for (const n of nodes) setupExpNode(s, z, n, regs, used);
   if (GATES.eliteSpread) spreadElites(c, zoneContent(c, z), nodes);
   const zone = {
@@ -310,7 +312,9 @@ export function setupExpNode(s, z, n, regs, used = null) {
   // and once every quest of the zone is out it is a Grind node instead (no quest is offered twice)
   if (used && n.type === 'quest' && zn.quests.every((q) => used.has(q))) n.type = 'grind';
   if (n.type === 'quest') {
-    const qid = pickFrom(rng, used ? zn.quests.filter((q) => !used.has(q)) : zn.quests);
+    const open = used ? zn.quests.filter((q) => !used.has(q)) : zn.quests;
+    const fresh = used && used.later ? open.filter((q) => !used.later.has(q)) : open;
+    const qid = pickFrom(rng, fresh.length ? fresh : open);
     if (used) used.add(qid);
     const q = c.quests[qid];
     const drawn = 1 + weightedIndex(rng, q.sizeWeights || [QUEST_SIZE_W1, QUEST_SIZE_W2, QUEST_SIZE_W3]);

@@ -101,7 +101,7 @@ Sized on what the simulator measures (section 6):
 | Talents | as last set at the start camp (4.3) | kept; changed only at the start camp |
 | Spells and ranks | every spell the hero's level allows, learned and trained to its level, free (1.7) | kept |
 | Action bar | the hero's last layout; new spells go to the spellbook | kept |
-| Gear | **the Wayfarer's kit**: a common item of the hero's power level in each of the ten slots (rules 8.1; weapon and chest keep the class's start names); banked set pieces chosen at the camp replace the kit's Neck, Ring and Trinket (4.4) | everything found is lost; set pieces go back to the Armoury |
+| Gear | **the Wayfarer's kit**: a common item of the hero's power level in each of the ten slots (rules 8.1; weapon and chest keep the class's start names; R4-3, draft: KIT_MAIN_SHARE of each item's stat points in the main stat, the rest Stamina, so found uncommon, rare and epic gear of the same level carries clearly more of the main stat); banked set pieces chosen at the camp replace the kit's Neck, Ring and Trinket (4.4) | everything found is lost; set pieces go back to the Armoury |
 | Gold | START_GOLD_V × V(power level) (3 V: two Healing Draughts at the first vendor, at every level; was 50 copper) | lost |
 | Consumables | START_RATIONS Trail Rations; Packed Satchel's draughts (4.2) | lost |
 | Camp points, contracts, Reserve | as today (expedition.md 2; D152's first run) | lost |
@@ -781,6 +781,7 @@ Order inside phase 1: engine (hero and zones), then sim (warmed tables, campaign
 | XP_RATE_ADJ | 1.08 | × XP_RATE_MEASURED in HERO_XP: the middle of the planner on today's tables (× 1) and the warmed planner (× 1.17) (1.4, 6.3) |
 | START_GOLD_V | 3 | × V(power level), gold at Set out (was START_GOLD 50 copper) (1.6) |
 | KIT_RARITY / KIT_SLOTS | common / all ten | the Wayfarer's kit, item level = the hero's power level (1.6) |
+| KIT_MAIN_SHARE | 0.4 | R4-3 (draft): share of a kit item's stat points in the main stat (at least 1), the rest Stamina (1.6) |
 | SPELL.id.heroLvl | table of 1.7 | hero level a spell is learnable (1.7) |
 | TALENT_POINTS | levels 1-4: 0; 5-25: 1, 2, 4, 5, 6, 7, 9, 10, 11, 12, 13, 15, 16, 17, 18, 20, 21, 22, 23, 25, 26 | talent points by hero level (1.8) |
 | ZONE_TIER | -2, -1, 0, +1, +2, +3 | power levels added to zones 1-6's band at arrival (2.1, 2.2) |

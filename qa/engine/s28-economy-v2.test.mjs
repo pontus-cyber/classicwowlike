@@ -511,9 +511,13 @@ describe('golden: the switch off plays every Legacy run as on 708841f; level-60 
   // content-2026-11-20: re-recorded for the content-2026-11-20 item names (draft words); with every name masked, 108 runs over three gate arms hash as before (scratch check, docs/handoffs/content-2026-11-20.md section 4); WANT60 too.
   // R3-6 (draft; ui-2026-11-29b): the Hunter's Legacy weapon names are bows now; the two hunter:9:43 hashes re-recorded (same step counts; only a name differs, as for content-2026-11-20).
   const RUNS = [['rogue', 1, 41, 'first'], ['mage', 3, 42, 'later'], ['hunter', 9, 43, 'later'], ['rogue', 20, 44, 'later'], ['mage', 25, 45, 'later']];
+  // R4-3 (draft; ui-2026-11-29c): the Wayfarer's kit puts KIT_MAIN_SHARE of its points in the main stat, so every run from hero
+  // 3 on changes; re-recorded. With KIT_MAIN_SHARE null (the kit as before) the old hashes below still came out (scratch check):
+  // legacy 1c8a8f1861fa0de7:643, f6492d326da4e963:546, 3824fc0c4ee820bb:280, 1bf64ca79cb58599:335;
+  // +oruvathLegacy f66ca1ed8b4526ca:624, 856f55f8d57fc450:560, 3824fc0c4ee820bb:280, 71c3adb24a66ef9e:335 (hero 1 is unchanged).
   const WANT = {
-    legacy: ['336f40b6e0671f69:657', '1c8a8f1861fa0de7:643', 'f6492d326da4e963:546', '3824fc0c4ee820bb:280', '1bf64ca79cb58599:335'],
-    'legacy+oruvathLegacy': ['ffd21f2bba28150e:644', 'f66ca1ed8b4526ca:624', '856f55f8d57fc450:560', '3824fc0c4ee820bb:280', '71c3adb24a66ef9e:335'],
+    legacy: ['336f40b6e0671f69:657', 'b52b4d4332cb791a:644', 'f09f1b4ce73639ec:555', 'e2f7a97ce18ccf52:519', '1967b148a18432db:347'],
+    'legacy+oruvathLegacy': ['ffd21f2bba28150e:644', '93b90f158e6114f4:631', 'b5d4709f131717f4:572', '5d9dc0ece57f7ab9:514', '86d14c719a491813:347'],
   };
 
   // D162 (autoplay's Legacy quest gate, AUTO_QUEST_LEVEL_SLACK) changes Legacy autoplay on purpose, so these hashes are

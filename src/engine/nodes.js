@@ -29,7 +29,7 @@ import {
   MAX_LEVEL, TRAIN_NEW_V, TRAIN_RANK_V, TRAVEL_EARLY_LEVELS,
   RESPEC_V, CONSUMABLE, ELIXIR_NODES, RES_META_CHARGES, BOSS_LEVEL, UNIQUE_POTION_PCT, TIME_WALK, DIM_PACK_SIZE,
   DIM_LEVEL_PER_DEPTH, BELL_START_CHARGES, BELL_MAX_CHARGES, BELL_CHANNEL_TIME, TRACKER_RADIUS, ROAD_SWIFT_TOLLS,
-  ONB_RESCUE_TOLLS, GATES, DIM_FRONT_HOPS, DIM_RESCUE_MAX_SHARE, START_GOLD_V, KIT_RARITY, META_HERO, KEEN_RICOCHET,
+  ONB_RESCUE_TOLLS, GATES, DIM_FRONT_HOPS, DIM_RESCUE_MAX_SHARE, START_GOLD_V, KIT_RARITY, KIT_MAIN_SHARE, META_HERO, KEEN_RICOCHET,
   DEMO_LAST_ZONE, DEMO_END_WINS,
 } from '../constants.js';
 import { STREAM, nextFloat, nextInt } from '../rng.js';
@@ -160,6 +160,10 @@ export function startRun(s, ev) {
     s.hero.snap = startSnap(s);
     const was = heroOf(s.profile, c.classId);
     if (was && was.last) s.hero.since = sinceLast(was.last, s.hero.snap);
+    // R4-3 (demo blind round 4 skipper: "Stilts and Snares" and its text in back-to-back runs; draft): the quests this hero
+    // completed in its last demo run (the hero's `quests`), offered after every other quest of their zone (expedition.js)
+    s.hero.lastQuests = was && Array.isArray(was.quests) ? was.quests.slice() : [];
+    s.hero.quests = [];
   }
   addToBag(s, makeConsumable(s, 'trail_rations', START_RATIONS));
   if (s.meta.satchel) addToBag(s, makeConsumable(s, 'healing_draught', META.satchel.potions));
@@ -228,9 +232,10 @@ function startHero(s, txt) {
   if (own) p.bar = hero.bar.slice(0, SPELL_BAR_SLOTS).map((id) => (id && p.spells[id] ? id : null)).concat(new Array(SPELL_BAR_SLOTS).fill(null)).slice(0, SPELL_BAR_SLOTS);
   // the Wayfarer's kit (legacy.md 1.6): weapon and chest first (their uids as before), then the other slots in SLOT_IDS order
   const P = p.level;
-  p.equipped.weapon = s.meta.heirloom ? makeFixedGear(s, 'weapon', META.heirloom_blade.rarity, P, txt.heirloomWeapon) : makeFixedGear(s, 'weapon', KIT_RARITY, P, txt.startWeapon);
-  p.equipped.chest = makeFixedGear(s, 'chest', KIT_RARITY, P, txt.startChest);
-  for (const slot of SLOT_IDS) if (!p.equipped[slot]) p.equipped[slot] = makeFixedGear(s, slot, KIT_RARITY, P, null);
+  // R4-3 (draft): the kit's main stat is KIT_MAIN_SHARE of its points (the rest Stamina), below found gear of its level
+  p.equipped.weapon = s.meta.heirloom ? makeFixedGear(s, 'weapon', META.heirloom_blade.rarity, P, txt.heirloomWeapon) : makeFixedGear(s, 'weapon', KIT_RARITY, P, txt.startWeapon, KIT_MAIN_SHARE);
+  p.equipped.chest = makeFixedGear(s, 'chest', KIT_RARITY, P, txt.startChest, KIT_MAIN_SHARE);
+  for (const slot of SLOT_IDS) if (!p.equipped[slot]) p.equipped[slot] = makeFixedGear(s, slot, KIT_RARITY, P, null, KIT_MAIN_SHARE);
   p.gold = rnd(START_GOLD_V * V(P));
 }
 
@@ -911,6 +916,7 @@ export function finishFight(s, ev) {
     s.stats.quests += 1;
     s.zone.questsDone += 1;
     ev.push({ t: 'questComplete', quest: n.quest });
+    if (isDemo(s) && s.hero && s.hero.quests) s.hero.quests.push(n.quest); // R4-3: written to the hero (legacy.js heroRecord)
     gainXp(s, ev, eventXp(s, QUEST_TURNIN_XP_FRAC * xpWeight(s), n.cl), 'quest');
     gainGold(s, ev, QUEST_GOLD_V * V(n.cl), 'quest');
     n.rewards = [{ kind: 'items', items: genChoices(s, 'quest', QUEST_REWARD_CHOICES, n.cl) }];
