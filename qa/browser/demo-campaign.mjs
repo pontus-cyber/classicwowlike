@@ -182,7 +182,7 @@ async function oneRun(n, cls) {
       const fit = await page.evaluate(() => {
         const b = document.querySelector('.summary .sbody'); const f = document.querySelector('.summary .heatcard'); const foot = document.querySelector('.summary .sfoot');
         const last = f ? f.lastElementChild : null; const lr = last ? last.getBoundingClientRect() : null; const fr = foot ? foot.getBoundingClientRect() : null;
-        return { scroll: b ? b.scrollHeight : null, client: b ? b.clientHeight : null, lastBottom: lr ? Math.round(lr.bottom) : null, footTop: fr ? Math.round(fr.top) : null };
+        return { cards: [...document.querySelectorAll('.summary .sbody > .card')].map((c) => Math.round(c.getBoundingClientRect().height)), scroll: b ? b.scrollHeight : null, client: b ? b.clientHeight : null, lastBottom: lr ? Math.round(lr.bottom) : null, footTop: fr ? Math.round(fr.top) : null };
       });
       check(fit.scroll != null && fit.scroll <= fit.client + 1 && fit.lastBottom != null && fit.lastBottom <= fit.footTop, `run ${n}: the demo-end screen's body scrolls (the Furnace text is cut): ${JSON.stringify(fit)}`);
     }

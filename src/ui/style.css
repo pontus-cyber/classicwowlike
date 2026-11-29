@@ -1783,15 +1783,22 @@ body.coach-up #skiphint { visibility: hidden; }
    chart note was cut off by the body's scroll. The gear icons get smaller under 800 px (two rows of five, it was the tallest part of the
    middle card) and the demo head tightens; a check in ui-regress part AH reads the body's scroll height against its client height. */
 @media (max-height: 800px) {
-  .summary .slot { width: 3.6rem; height: 3.6rem; }
+  .summary .slot { width: 3.2rem; height: 3.2rem; }
+  /* the Legacy card grew by a line (welcome parts, since-last-run): the cards give back a little room so the Furnace card still fits */
+  .summary.demo-end .card { padding: var(--sp-80) var(--sp-100); }
+  .summary.demo-end .card h3 { margin-bottom: var(--sp-50); }
   .summary.demo-end .shead { padding-top: var(--sp-50); padding-bottom: var(--sp-30); }
   .summary .demoend { margin-bottom: var(--sp-30); }
   .summary .demoend .dm-full { margin-top: var(--sp-20); }
+  /* "Runs so far" and "Legacy hall" share one line at this height (a fifth line, the level cap, fits then) */
+  .summary .demoend { flex-direction: row; flex-wrap: wrap; justify-content: center; column-gap: var(--sp-120); }
+  .summary .demoend > * { text-align: center; }
+  .summary .demoend .dm-h, .summary .demoend .dm-made, .summary .demoend .dm-cap, .summary .demoend .dm-full { flex: 0 0 100%; }
 }
 @media (max-height: 800px) {
   .summary .shead { padding-top: var(--sp-80); padding-bottom: var(--sp-50); }
-  .summary .sbody { padding-bottom: var(--sp-80); gap: var(--sp-100); }
-  .summary .sfoot { padding-top: var(--sp-70); padding-bottom: var(--sp-100); }
+  .summary .sbody { padding-bottom: var(--sp-70); gap: var(--sp-80); }
+  .summary .sfoot { padding-top: var(--sp-50); padding-bottom: var(--sp-80); }
 }
 
 /* demo blind round 2 R2-3: the default reward's button (Space) keeps to one line */
