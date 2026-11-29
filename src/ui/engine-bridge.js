@@ -2087,6 +2087,42 @@ function engineBackend(seedOpt, runOpts = {}) {
     hardFight(id) { return dangerCue.read(st, id); },
     hardWarm(cb) { return dangerCue.warm(st, cb); },
     /**
+     * Demo blind round 4 R4-3 (skipper s0093-s0102: backtracking one click at a time; draft): the walk to node id over places
+     * already cleared, for one click: { path: [node ids, the first a neighbour], time (tolls, as the steps pay them) } or
+     * null. The goal is a cleared place (or the hub) two or more steps away; every step between is a cleared place, not the
+     * hub, not Dimmed, not barred. The engine's own MOVEs on a copy (R.step is pure; the run is not changed) must each stay
+     * on the map with no fight; any other result gives null.
+     */
+    travelPlan(id) {
+      try {
+        const z = st.zone; if (!st.exp || !z || st.phase !== 'MAP' || st.fight || st.node || (st.loot || []).length) return null;
+        const mv = R.mapView(st); const goal = mv.nodes[id];
+        const clear = (n) => !!n && !n.dimmed && !n.barred && !n.lost && n.know !== 'none';
+        if (!clear(goal) || !(goal.done || goal.hub) || id === z.pos || z.nodes[z.pos].nb.includes(id)) return null;
+        const prev = new Map([[z.pos, null]]); const q = [z.pos];
+        while (q.length && !prev.has(id)) {
+          const a = q.shift();
+          for (const b of z.nodes[a].nb) {
+            if (prev.has(b)) continue;
+            const n = mv.nodes[b];
+            if (b === id ? false : !(clear(n) && n.done && !n.hub)) continue;
+            prev.set(b, a); q.push(b);
+          }
+        }
+        if (!prev.has(id)) return null;
+        const path = []; for (let x = id; x !== z.pos; x = prev.get(x)) path.unshift(x);
+        let c = st;
+        for (const [i, nodeId] of path.entries()) {
+          const a = { type: 'MOVE', nodeId };
+          if (!R.isLegal(c, a)) return null;
+          c = R.step(c, a).state;
+          const last = i === path.length - 1;
+          if (c.fight || c.node || !(c.phase === 'MAP' || (last && goal.hub && c.phase === 'ZONE_HUB'))) return null;
+        }
+        return { path, time: Math.round((c.time - st.time) * 1000) / 1000 };
+      } catch { return null; }
+    },
+    /**
      * The fight a RING_BELL starts first (demo blind round 2 R2-4, returning player item 1: the Bell in the Dimming killed
      * the run with nothing shown): the engine's own step on a copy (R.step is pure; the run is not changed), read back.
      * { level, enemies: [{ name, level, kind }], hero (the hero's level) } or null when the Bell starts no fight.
@@ -2218,6 +2254,8 @@ export class Bridge {
   hardFight(id) { return this.backend.hardFight ? this.backend.hardFight(id) : undefined; }
   /** Works the map's estimates out in slices; cb runs after each; returns the nodes still to do. */
   hardWarm(cb) { return this.backend.hardWarm ? this.backend.hardWarm(cb) : 0; }
+  /** R4-3 (draft): the one-click walk to a cleared place, { path, time }, or null (engine mode only). */
+  travelPlan(id) { return this.backend.travelPlan ? this.backend.travelPlan(id) : null; }
   /** The upgrade arrow of a gear item against the piece worn in its slot now (upgradeInfo). */
   upgrade(item) {
     const p = this._view && this._view.player;

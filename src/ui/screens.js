@@ -191,11 +191,13 @@ const leave = { armed: null };
  * first (4 tolls spent by a misclick, no undo). armed: the zone (or camp) where the ask is open.
  */
 const innAsk = { armed: null };
+/** R4-3 (draft): the rest place asked about on the map (its node id), or null. */
+const restAsk = { armed: null };
 /** Health and mana (a mana class) at INN_ASK_SHARE or more of their maximum: a rest would give almost nothing back. */
 export const INN_ASK_SHARE = 0.9;
 export const nearlyFull = (p) => !!p && p.hp >= INN_ASK_SHARE * p.maxHp && (p.res.kind !== 'mana' || p.res.cur >= INN_ASK_SHARE * p.res.max);
 /** Esc or a new screen disarms the Spyglass and puts away the leave prompt and the Inn's ask; true when one was armed. */
-export function disarmSpyglass() { const was = spy.armed || !!leave.armed || innAsk.armed != null; spy.armed = false; leave.armed = null; innAsk.armed = null; return was; }
+export function disarmSpyglass() { const was = spy.armed || !!leave.armed || innAsk.armed != null || restAsk.armed != null; spy.armed = false; leave.armed = null; innAsk.armed = null; restAsk.armed = null; return was; }
 /** The held contracts of this zone that leaving it expires (contractView status 'active'). */
 export function expiringHere(v) { return v.contracts ? v.contracts.contracts.filter((c) => c.status === 'active' && !c.lost) : []; } // a contract the Dimming made impossible (R3-5, draft) has nothing left to lose
 /** "2 contracts here will expire: Cull reedfolk (1 / 3 sites); Delve: The Harrow Cellars (0 / 1 site)". */
@@ -689,6 +691,26 @@ function buildExpMap(v, ctx, readOnly) {
       h('div.row.lw-b', go, stay, h('span.muted', 'Esc: stay'))));
   }
 
+  // R4-3 (draft): the rest place's ask (restAsk), in the leave ask's place: Rest, Pass through when it can be, Stay
+  if (leave.armed || readOnly) restAsk.armed = null;
+  if (restAsk.armed != null) {
+    const rn = mv.nodes[restAsk.armed]; const rm = mv.moves.find((x) => x.nodeId === restAsk.armed);
+    if (!rn || !rm || !restAsks(rn, rm, p)) restAsk.armed = null;
+    else {
+      const ra = { type: 'MOVE', nodeId: rn.id }; const pa = { type: 'PASS_THROUGH', nodeId: rn.id };
+      const rp = heatOf(v, ra); const pp = heatOf(v, pa);
+      const cost = tolls(rp ? rp.time : rm.time);
+      const pc = (a, b) => `${Math.floor((100 * a) / Math.max(1, b))} %`;
+      const yes = btn(`Rest · ${cost}`, () => { restAsk.armed = null; ctx.act(ra); }, '.primary'); yes.dataset.rest = 'rest';
+      const pass = rm.passTime != null ? btn(`Pass through · ${tolls(pp ? pp.time : rm.passTime)}`, () => { restAsk.armed = null; ctx.act(pa); }) : null;
+      if (pass) pass.dataset.rest = 'pass';
+      const stay = btn('Stay', () => { restAsk.armed = null; ctx.ui.refreshScreens(); }); stay.dataset.rest = 'stay';
+      win.appendChild(h('div.leavewarn.restask', { role: 'alertdialog', 'aria-label': 'Rest here?', dataset: { node: rn.id } }, h('div.lw-t', 'Rest here?'),
+        h('div.lw-l', `Health ${pc(p.hp, p.maxHp)}${p.res.kind === 'mana' ? `, mana ${pc(p.res.cur, p.res.max)}` : ''}: you are nearly whole. Resting costs ${cost}.`),
+        h('div.row.lw-b', yes, pass, stay, h('span.muted', 'Esc: stay'))));
+    }
+  }
+
   // ---- the disc
   const disc = h('div.xdisc');
   const svg = svgEl('svg', { viewBox: '0 0 1000 1000', class: 'xsvg' });
@@ -866,7 +888,22 @@ function buildExpMap(v, ctx, readOnly) {
     if (hp) el.appendChild(tollLabel(h('div.mhrs', tolls(hp.time)), hp));
     if (n.done && n.heat && ctx.data.rules.heat && (ctx.data.rules.heat.gain[n.heat] > 0 || ctx.data.rules.heat.rarityUp[n.heat] > 0)) el.appendChild(h('div.mheat', { dataset: { hs: n.heat } }));
     const look = { type: 'USE_SPYGLASS', nodeId: n.id };
-    if (!readOnly) el.addEventListener('click', () => { leave.armed = null; if (spy.armed) { spy.armed = false; ctx.act(look); } else if (n.barred) { const gl = gateLine(ctx.data, v.tutorial); if (gl) ctx.toast(gl, 'info'); } else if (m) ctx.act(act); else if (!here) ctx.toast(n.hops > 1 ? `${TOO_FAR} (${n.hops} steps away)` : TOO_FAR, 'err'); }); // R3-6 (draft): a refusal takes a toast's place when two notes are up (returning s0295: the click looked dead)
+    if (!readOnly) {
+      el.addEventListener('click', () => {
+        leave.armed = null;
+        if (spy.armed) { spy.armed = false; ctx.act(look); return; }
+        if (n.barred) { const gl = gateLine(ctx.data, v.tutorial); if (gl) ctx.toast(gl, 'info'); return; }
+        // R4-3 (draft): a rest place with health (and mana) above REST_ASK_SHARE asks first, on the map (restAsk)
+        if (m && restAsks(n, m, p) && restAsk.armed !== n.id) { restAsk.armed = n.id; ctx.ui.refreshScreens(); return; }
+        restAsk.armed = null;
+        if (m) { ctx.act(act); return; }
+        if (here) return;
+        // R4-3 (draft): a cleared place farther away, reached over cleared places, is one click: the same MOVEs, step by step
+        const plan = ctx.bridge.travelPlan ? ctx.bridge.travelPlan(n.id) : null;
+        if (plan) { walkPlan(ctx, plan); return; }
+        ctx.toast(n.hops > 1 ? `${TOO_FAR} (${n.hops} steps away)` : TOO_FAR, 'err'); // R3-6 (draft): a refusal takes a toast's place when two notes are up (returning s0295: the click looked dead)
+      });
+    }
     if (m) ghostOn(el, ctx, act);
     tip(el, () => expNodeTip(n, mv, v, ctx, m, here, readOnly, act), { avoid: '.xpass.on, .expmap .xside .xpanel, .expmap .xroad.rclosed' }); // R4-4 (draft): a node's tip also keeps off the side panels (Regions, Key, the Dimming) and a Closed sign
     disc.appendChild(el);
@@ -1309,7 +1346,12 @@ function expNodeTip(n, mv, v, ctx, m, here, readOnly, act) {
     if (dl) box.appendChild(h('div.tt-line.xdims', dl));
   } else if (m && !gl) box.appendChild(h('div.tt-hint', 'Not here yet.')); // D150 item 23 (the gate line, when there is one, says more)
   else if (here) box.appendChild(h('div.tt-hint', 'You are here'));
-  else if (!readOnly) box.appendChild(h('div.tt-warn', 'Not next to you'));
+  else if (!readOnly) {
+    const plan = (n.done || n.hub) && ctx.bridge.travelPlan ? ctx.bridge.travelPlan(n.id) : null;
+    if (plan) box.appendChild(h('div.tt-line.xwalk', travelLine(plan)));
+    else box.appendChild(h('div.tt-warn', 'Not next to you'));
+  }
+  if (m && !readOnly && restAsks(n, m, ctx.view.player)) box.appendChild(h('div.tt-hint.xrestask', REST_ASK_HINT));
   if (roadBlock) box.appendChild(roadBlock);
   return box;
 }
@@ -1329,6 +1371,26 @@ function roadTipBlock(n, mv, v, ctx, here) {
   box.appendChild(h('div.tt-sub.tt-road-step', here ? 'Use Take the Road above to leave.' : 'To leave: reach this place, then use Take the Road.'));
   return box;
 }
+/** R4-3 (draft): the tooltip line of a one-click walk over cleared places. */
+export const travelLine = (plan) => `Click to walk here over cleared places: ${plan.path.length} steps, ${tolls(plan.time)}.`;
+/** R4-3: send a travel plan's MOVEs one after another; each is sent only while the walk can go on (on the map, no fight). */
+function walkPlan(ctx, plan) {
+  for (const id of plan.path) {
+    ctx.act(() => {
+      const v = ctx.bridge.view;
+      if (!v || v.phase !== 'MAP' || v.loot || (v.combat && !v.combat.over)) return null;
+      const a = { type: 'MOVE', nodeId: id };
+      return ctx.bridge.why && ctx.bridge.why(a) ? null : a;
+    });
+  }
+}
+/**
+ * R4-3 (skipper s0338: a rest place rested for 4 tolls at 410/445 health; draft): a rest place the player can enter asks
+ * first while health (and a mana class's mana) is above this share of its maximum.
+ */
+export const REST_ASK_SHARE = 0.8;
+const restAsks = (n, m, p) => !!(m && n && n.type === 'rest' && m.via === 'enter' && p && p.hp > REST_ASK_SHARE * p.maxHp && (p.res.kind !== 'mana' || p.res.cur > REST_ASK_SHARE * p.res.max));
+const REST_ASK_HINT = 'You are nearly whole: the click asks before you rest.';
 /**
  * M2b v13 (UI needs 7): a node's Deathblow line from mapView (`deathblow` of an elite, `bossDeathblow` of a dungeon): its name,
  * kind (heavy blow or cast) and what answers it; null when the view gives none. M2b v14 (UI need 3): an elite whose name is

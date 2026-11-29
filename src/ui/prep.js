@@ -213,7 +213,7 @@ export function createPrepScreen(v, ctx) {
       h('div.tt-sub', `${pv.held} of ${pv.slots} contract slots used`));
   });
   const go = h('button.btn.primary.big#pp-go', { type: 'button' }, 'Set out', h('span.k', 'Enter'));
-  go.addEventListener('click', () => { go.blur(); if (ctx.coach && ctx.coach.holdSetOut(ctx.view)) return; ctx.act({ type: 'SET_OUT' }); });
+  go.addEventListener('click', () => { go.blur(); if (ctx.coach && ctx.coach.holdSetOut(ctx.view)) return; setOut(ctx); });
   tip(go, () => {
     const pv = ctx.view.prep; if (!pv) return null;
     if (pv.first) return h('div', h('div.tt-name', 'Set out'), h('div.tt-line', `Leave the camp for ${zone1}. Supplies go into your bags.`), pv.left ? h('div.tt-line.num', verbatim(unspentLine(pv, ctx))) : null);
@@ -339,13 +339,39 @@ export function prepKey(e, ctx) {
     const age = el ? performance.now() - Number(el.dataset.mounted || 0) : 0;
     if (e.repeat || age < PREP_ENTER_GUARD_MS) return true;
     if (ctx.coach && ctx.coach.holdSetOut(ctx.view)) return true; // M3 G1: the first Set out without a contract asks once
-    ctx.act({ type: 'SET_OUT' });
+    setOut(ctx);
     return true;
   }
   if (code === 'Space') { e.preventDefault(); return true; }
   return true; // the game's other keys (spells, windows) do nothing at the camp
 }
 const PREP_ENTER_GUARD_MS = 700;
+
+/**
+ * Set out (SET_OUT). Demo blind round 4 R4-3 (skipper s0180, s0182: "a second Set out at every hub"; draft): when zone 1's
+ * hub has nothing that needs a choice (hubNoChoice), the same press leaves it for the map (LEAVE_HUB).
+ */
+export function setOut(ctx) {
+  ctx.act({ type: 'SET_OUT' });
+  ctx.act(() => (hubNoChoice(ctx.bridge.view) ? { type: 'LEAVE_HUB' } : null));
+}
+/**
+ * R4-3 (draft): a hub with nothing that needs a choice: no contract on offer, no lesson the Trainer would give now
+ * (trainerView `useful`), no talent point to spend, health and mana nearly full (as the Inn's ask, 90 %), and a Healing
+ * Draught in the bags (otherwise the Vendor is where the start gold buys one). Never in the guided run (its coach reads
+ * the hub).
+ */
+export function hubNoChoice(v) {
+  if (!v || v.phase !== 'ZONE_HUB' || !v.zone || !v.player || v.tutorial || v.loot) return false;
+  const p = v.player;
+  if (v.contracts && v.contracts.hub) return false;
+  if (v.trainer && v.trainer.useful) return false;
+  if (p.talentPoints) return false;
+  if (p.hp < HUB_FULL_SHARE * p.maxHp || (p.res && p.res.kind === 'mana' && p.res.cur < HUB_FULL_SHARE * p.res.max)) return false;
+  return (p.bag || []).some((x) => x && x.id === 'healing_draught');
+}
+/** R4-3: health and mana at this share or more count as nearly full for hubNoChoice (screens.js INN_ASK_SHARE, the Inn's ask). */
+export const HUB_FULL_SHARE = 0.9;
 
 // ------------------------------------------------------------------ the tracker (HUD), the quest log, the hub, the map
 /** "1 / 2 places", "Complete", ... for a contract of the tracker. */
