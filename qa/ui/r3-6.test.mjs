@@ -1,7 +1,7 @@
 // Demo blind round 3, R3-6 "Smaller" (docs/feedback/2026-11-28-blind-demo-r3-*.md; docs/handoffs/ui-2026-11-29b.md; draft): the pure
 // parts in Node. The "+0" upgrade, the once-per-screen sentence, the log sentences of the two enemy lines, the Hunter's weapon
 // names (bows, gated to Legacy runs and the demo so the full game's run hashes keep their names). The browser checks are
-// ui-regress part AH.
+// ui-regress part AI.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
