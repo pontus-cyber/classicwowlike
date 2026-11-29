@@ -368,7 +368,7 @@ export function trackerContracts(v, ctx) {
   // D144 (engine-2026-11-13d UI need 10; casual s0079: "Contracts 1/4" became "0/4" on completing one): the slots held,
   // said as slots, and the contracts done this run
   const won = cv.contracts.filter((c) => c.status === 'complete').length;
-  const out = [h('div.tk-h.tk-ch', `Contract slots ${cv.held}/${cv.slots}`, won ? h('span.tk-done', ` · ${won} done`) : null, h('span.tk-res', ` · ${econShown() ? econ(ctx, 'tracker', { points: cv.reserve }) : `Reserve ${cv.reserve}`}`))];
+  const out = [h('div.tk-h.tk-ch', `Contracts: ${cv.held} of ${cv.slots} held`, won ? h('span.tk-done', ` · ${won} done`) : null, h('span.tk-res', ` · ${econShown() ? econ(ctx, 'tracker', { points: cv.reserve }) : `Reserve ${cv.reserve}`}`))];
   if (!here.length) out.push(h('div.tk-l.tk-none', z ? 'None in this zone' : 'None'));
   for (const c of here) {
     const el = h('div.tk-c' + (c.status === 'complete' ? '.done' : c.status === 'expired' || c.lost ? '.gone' : '') + (c.lost ? '.lost' : ''), { dataset: { contract: c.id, status: c.status }, style: { '--cc': colors.get(c.id) || OFF_COLOR } },
@@ -379,8 +379,8 @@ export function trackerContracts(v, ctx) {
   }
   // held contracts of this zone expire when the player leaves it (expedition.md 3.1; QA playtest 2026-11-11 finding 3)
   const active = here.filter((c) => c.status === 'active' && !c.lost).length; // a lost one has nothing left to expire (R3-5)
-  if (active) out.push(h('div.tk-l.tk-exp', { dataset: { expire: String(active) } }, active === 1 ? 'Expires when you leave this zone' : `${active === 2 ? 'Both' : `All ${active}`} expire when you leave this zone`));
-  if (later.length) out.push(h('div.tk-l.tk-later', `Later: ${later.length} ${plural(later.length, 'contract')} (zone ${[...new Set(later.map((c) => c.z))].join(', ')}) · L`));
+  if (active) out.push(h('div.tk-l.tk-exp', { dataset: { expire: String(active) } }, active === 1 ? 'This contract expires when you leave the zone' : `${active === 2 ? 'Both contracts' : `All ${active} contracts`} expire when you leave the zone`));
+  if (later.length) out.push(h('div.tk-l.tk-later', `Waiting for zone ${[...new Set(later.map((c) => c.z))].join(', ')}: ${later.length} ${plural(later.length, 'contract')} (quest log: L)`));
   return out;
 }
 /** The quest log's body in a run with the start camp: every contract by status, with slots and Reserve. */
@@ -424,7 +424,7 @@ export function buildHubOffer(v, ctx, state = { swap: false }) {
   // blind panel 2026-11-13 (item 8): the hub keeps the offer's height after a take (screens.js buildHub), so nothing moves
   const taken = () => { state.taken = { z: v.zone.idx, h: Math.round(box.getBoundingClientRect().height), title: contractTitle(o, ctx.data.content) }; };
   take.addEventListener('click', () => { if (o.reserve) taken(); ctx.act({ type: 'TAKE_HUB_CONTRACT', mode: 'reserve' }); });
-  tip(take, () => h('div', h('div.tt-name', econShown() ? 'Take it for camp points' : 'Take it from Reserve'), h('div.tt-line', econShown() ? `Pay ${pts(o.price)} of your ${cv.reserve}. It needs a free slot (${cv.held} of ${cv.slots} used). Only before you leave this hub.` : `Pay ${pts(o.price)} of your ${cv.reserve} Reserve. It needs a free slot (${cv.held} of ${cv.slots} used). Only before you leave this hub.`),
+  tip(take, () => h('div', h('div.tt-name', econShown() ? 'Take it for camp points' : 'Take it from Reserve'), h('div.tt-line', econShown() ? `Pay ${pts(o.price)} of your ${cv.reserve}. It needs a free slot (${cv.held} of ${cv.slots} used). Only before you leave this hub. It costs no tolls.` : `Pay ${pts(o.price)} of your ${cv.reserve} Reserve. It needs a free slot (${cv.held} of ${cv.slots} used). Only before you leave this hub. It costs no tolls.`),
     o.reserve ? h('div.tt-hint', 'Click to take it') : h('div.tt-warn', ctx.bridge.why({ type: 'TAKE_HUB_CONTRACT', mode: 'reserve' }) || 'Not now')));
   const swapBtn = h('button.btn.small' + (o.swap.length ? '' : '.disabled'), { type: 'button', dataset: { hub: 'swap' } }, state.swap ? 'Keep my contracts' : 'Swap…');
   tip(swapBtn, () => h('div', h('div.tt-name', 'Swap'), h('div.tt-line', 'Give up one contract you hold and take this one for free. No refund; its progress is lost.')));

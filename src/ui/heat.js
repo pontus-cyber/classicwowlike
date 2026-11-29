@@ -93,7 +93,7 @@ export function meterText(x) {
  * Demo blind round 1 B (draft; was "The Dimming is near", newcomer check 2026-11-15): the meter's line while the Dimming
  * near the player sets the state, so a hotter state than the tolls give is explained in the label itself.
  */
-export const DIM_NEAR_WORDS = 'Raised by the Dimming nearby';
+export const DIM_NEAR_WORDS = 'Hotter: the Dimming is close';
 /** The meter's line while the player stands in the Dimming (it sets the state). */
 export const DIM_IN_WORDS = 'You stand in the Dimming';
 /**
@@ -103,7 +103,7 @@ export const DIM_IN_WORDS = 'You stand in the Dimming';
 export function dimTipLine(x) {
   const n = Math.abs(x.heat || 0);
   const mine = x.dimIn > 0 ? `Your place dims in ${tolls(x.dimIn)}. ` : '';
-  return `${mine}Tolls: ${x.heat > 0 ? `${n} overspent` : x.heat < 0 ? `${n} to spare` : 'none to spare'}. The dark near you sets the Furnace now.`;
+  return `${mine}Tolls: ${x.heat > 0 ? `${n} overspent` : x.heat < 0 ? `${n} to spare` : 'none to spare'}. The Dimming near you sets the state now.`;
 }
 /**
  * engine-2026-11-15 UI need 8 (newcomer check s0142: does overspending carry over?): the tooltip's line from heatView.carry
@@ -116,14 +116,14 @@ export function carryLine(hv) {
   return `Tolls carry over: ${n} ${c.carried > 0 ? 'overspent' : 'saved'} before this zone; this zone gives ${c.share}.`;
 }
 /** Newcomer check 2026-11-15 (s0017-s0133, draft): the tooltip's one line on the diamond (the Dimming's marker). */
-export const DIM_MARK_LINE = '◆ The dark near you. The marker further right sets the state.';
+export const DIM_MARK_LINE = '◆ is the Dimming near you, ▼ is your tolls. The state follows whichever is further right.';
 /**
  * D163 (engine-2026-11-20b recommendation 1; draft): the tag on the meter's label that names the clock that sets the state,
  * shown where two clocks run (an expedition zone: the run clock and the Dimming of the place the player stands on). Its
  * glyph is the marker that clock moves: the needle (▼) for the tolls, the diamond (◆) for the Dimming.
  */
 // content-2026-11-20 section 3 row 1 (draft): one tag for both clocks; the glyph (▼ the needle, ◆ the diamond) names the clock
-export const CLOCK_TAG = { run: 'Set by your tolls', dim: 'Set by this place' }; // draft (Lead 2026-11-20): names the clock without repeating 'Dimming'
+export const CLOCK_TAG = { run: 'Because of your tolls', dim: 'Because of this place' }; // draft (Lead 2026-11-20): names the clock without repeating 'Dimming'
 export const CLOCK_GLYPH = { run: '▼', dim: '◆' };
 /** The clock tag of a heatView: { by, glyph, text }, or null where only the run clock runs (no Dimming clock). */
 export function clockTag(hv) {
@@ -143,12 +143,12 @@ export function countsLine(hv, v = null) {
   if (v && !insidePlace(v)) return '';
   const was = HEAT_NAME[hv.node.state];
   // a hotter (or cooler) state on the meter than the place counts as: the line says why the two differ
-  return hv.node.state !== hv.state ? `Entered while ${was}: this place still counts as ${was}` : `This place counts as ${was}`;
+  return hv.node.state !== hv.state ? `You entered this place in ${was}: it pays as ${was}, whatever the bar shows now` : `This place pays as ${was}`;
 }
 /** Inside a place of the map (a node), not a hub's or the camp's service (view.node.origin 'hub' or 'camp'). */
 export const insidePlace = (v) => !!(v && v.phase === 'NODE' && v.node && v.node.origin !== 'hub' && v.node.origin !== 'camp');
 /** D163 (draft): the meter tooltip's reason for countsLine, inside a node. */
-export const COUNTS_WHY = 'A place counts in the state you entered it in, whatever the Furnace shows later.';
+export const COUNTS_WHY = 'Rewards and the end screen go by the state you entered a place in.';
 /**
  * D163 (engine-2026-11-20b recommendation 4; draft): the toll carry-over on arrival in zone 2 or later, from heatView.carry:
  * "Zone 2 adds 20 tolls; you saved 10: 30 to spare." ("you overspent 5: 15 to spare", "...: still 5 overspent",
@@ -159,10 +159,11 @@ export function arrivalLine(hv) {
   const c = hv && hv.carry;
   if (!c || !c.cumulative || !(c.share > 0) || !(hv.z > 1)) return '';
   const n = Math.abs(Math.round(c.carried || 0));
-  const was = !n ? '' : c.carried > 0 ? `, less the ${n} you overspent` : `, plus the ${n} you saved`;
   const left = c.carried - c.share;
   const end = left < 0 ? `${-left} to spare` : left === 0 ? 'none to spare' : `still ${left} overspent`;
-  return `Zone ${hv.z} gives you ${tolls(c.share)}${was}: ${end}.`;
+  // R4-4 (draft; skipper, returning: "20 tolls, less the 3 you overspent: 17 to spare" did not read as a sum): the carried tolls first
+  const was = !n ? ':' : c.carried > 0 ? `. The ${n} you overspent before come off:` : `. The ${n} you saved before are added:`;
+  return `Zone ${hv.z} gives you ${tolls(c.share)}${was} ${end}.`;
 }
 /**
  * D163 (engine-2026-11-20b recommendation 3; draft): a node tooltip's line on the places the Dimming takes while the player is
@@ -244,7 +245,7 @@ export function meterReading(hv, H, v = null) {
     state: hv.state, name: HEAT_NAME[hv.state], line: meterText(hv), boss: bossShown(hv.ascIfPar), lit: hv.state,
     run, dim, setter: hv.by === 'dim' && dim ? dim : run,
     // D163 (draft): the clock tag (null where only the run clock runs) and, inside a node, the state it counts as
-    clock: dim ? clockTag(hv) : null, counts: countsLine(hv, v), countsState: hv.node ? hv.node.state : null,
+    clock: dim ? clockTag(hv) : null, counts: hv.node && hv.node.state !== hv.state ? countsLine(hv, v) : '', countsState: hv.node ? hv.node.state : null,
   };
 }
 
@@ -429,6 +430,12 @@ export function createHeatMeter(host, ctx, noteRoot = host) {
 /** D150 item 5: the meter's one sentence (its tooltip, and the retired first-time note). */
 // demo blind round 1 B (2026-11-26, draft): what overspending costs in the full game, the demo's line and the final boss
 export const FURNACE_LINE = 'Every move costs tolls. Overspend and fights pay more, but the Dimming spreads with every toll and the final boss gets stronger.';
+/** R4-4 (draft; newcomer: the same sentence as a hint and as the tooltip): the Furnace's sentence is on screen as a coach line (G5, H16) or the first-map note. */
+const furnaceSaid = () => {
+  if (typeof document === 'undefined' || !document.body) return false;
+  const intro = document.getElementById('heat-intro');
+  return /^(G5|H16)(\.|$)/.test(document.body.dataset.coach || '') || !!(intro && !intro.classList.contains('hidden'));
+};
 /** L1 (MD D.5, draft): the meter's sentence; in the demo, which meets no boss, DEMO_TEXT.furnaceLine. */
 export const furnaceLine = (ctx) => (demoOn(ctx) ? DEMO_TEXT.furnaceLine : FURNACE_LINE);
 /** The four states as the tooltip's table rows (D150 item 5): [state, when, bonus or ''] from the engine's thresholds. */
@@ -444,7 +451,7 @@ export function heatTip(ctx) {
   box.appendChild(h('div.tt-name', HW.Name));
   // D152 (changes-m3-v2.md 4): while the Dimming sets the state, the tolls figure moves here, as the first line
   if (hv.by === 'dim') box.appendChild(h('div.tt-line.ht-dimtip', dimTipLine(hv)));
-  box.appendChild(h('div.tt-line.desc', furnaceLine(ctx)));
+  if (!furnaceSaid()) box.appendChild(h('div.tt-line.desc', furnaceLine(ctx))); // R4-4 (draft): said once: not again while its hint or first-map note is on screen
   if (hv.dimIn != null && hv.stateDim) box.appendChild(h('div.tt-line.ht-dimmark', DIM_MARK_LINE)); // the diamond is on the bar
   const cl = carryLine(hv); if (cl) box.appendChild(h('div.tt-line.ht-carry', cl));
   const cw = countsLine(hv, ctx.view); if (cw) box.appendChild(h('div.tt-line.ht-countswhy', `${cw}. ${COUNTS_WHY}`)); // D163 (draft)
@@ -492,7 +499,7 @@ export function previewBlock(p, ctx, opts = null) {
 /** Demo blind round 1 B (draft): the line on a coloured toll tag's colour, '' when the tag is plain (no change of state). */
 export function tagLine(p) {
   if (!p || !p.change || !HEAT_NAME[p.state]) return '';
-  return `Tag colour: after this ${HW.name} turns ${HEAT_NAME[p.state]}.`;
+  return `After this move ${HW.name} reads ${HEAT_NAME[p.state]}: the tag shows that colour.`;
 }
 
 /** A small badge for a node entered Hot or Scorched (its rewards) or an item heat raised; null in Clear and Warm. */
@@ -531,17 +538,19 @@ export function buildHeatSummary(sum, ctx) {
   // share a row, and the chart is lower (HT), so the summary fits without a scroll in the common case
   card.appendChild(h('div.hc-head', h('h3', HW.Name), h('div.hc-time', strip,
     h('span.hc-leg', `${HW.Units} in each state: `, STATES.map((s, i) => h('span', h('i.ht-dot', { dataset: { hs: s } }), `${HEAT_NAME[s]} ${fmtTime(ht.timeByState[i])}`))))));
-  card.appendChild(h('div.hc-sub', h('div.hc-cap', 'Per zone: above 0 overspent, below 0 to spare'), h('span.hc-end', endLine)));
+  card.appendChild(h('div.hc-sub', h('div.hc-cap', 'Tolls by zone: higher is more overspent, lower is more to spare'), h('span.hc-end', endLine)));
   card.appendChild(heatChart(recs, H, zc));
   const hotFights = ht.fightsByState[2] + ht.fightsByState[3];
   // Legacy bugs 2026-11-19 (blind returning player s0059: "0 Infernal" after the meter had shown Infernal): a node counts in
   // the state it was entered in, so only the states with nodes are named; the Dimming (Infernal where it stands) has its
   // own count, the Dimmed encounters
   const entered = STATES.map((s, i) => [s, ht.nodesByState[i]]).filter(([, n]) => n > 0);
-  const nodesLine = entered.length ? `Places entered, by the state you entered them in: ${entered.map(([s, n]) => `${n} ${HEAT_NAME[s]}`).join(' · ')}.` : 'No place entered.';
+  // R4-4 (draft; all three testers: the heat paragraph read as machine text, and "Fights won while Burning or Infernal: 0" came after
+  // a run that showed Infernal): plain sentences, and the fights counted by the state their place was entered in, said so
+  const nodesLine = entered.length ? `You entered ${entered.map(([s, n]) => `${n} ${n === 1 ? 'place' : 'places'} in ${HEAT_NAME[s]}`).join(', ')}.` : 'You entered no place.';
   const dim = ht.dimFights || 0;
-  const dimLine = dim ? ` The Dimming caught you ${dim === 1 ? 'once' : `${dim} times`} (${HEAT_NAME.scorched} where it stands).` : '';
-  card.appendChild(h('div.hc-foot', `${nodesLine} Fights won while ${HEAT_NAME.hot} or ${HEAT_NAME.scorched}: ${hotFights}.${dimLine} Hover a point for its ${HW.units}.`));
+  const dimLine = dim ? ` The Dimming forced ${dim === 1 ? 'one fight' : `${dim} fights`} on you.` : '';
+  card.appendChild(h('div.hc-foot', `${nodesLine} Fights won in places entered ${HEAT_NAME.hot} or ${HEAT_NAME.scorched}: ${hotFights}.${dimLine} Hover a point for its ${HW.units}.`));
   return card;
 }
 

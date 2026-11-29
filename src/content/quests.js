@@ -39,8 +39,8 @@ export const QUESTS = {
   "title": "Hedge and Thorn",
   "giver": "Wardkeeper Ilsa",
   "objective": "slay",
-  "text": "Cutpurses have taken to the hedgerows along the Millbrook road. Clear them out.",
-  "turnIn": "The road is quiet again. Take your fee.",
+  "text": "Cutpurses hide in the hedgerows along the Millbrook road and rob every cart that passes. Drive them out.",
+  "turnIn": "Carts are passing unrobbed. Here is your fee.",
   "sizeWeights": [
    20,
    40,
@@ -125,7 +125,7 @@ export const QUESTS = {
   "giver": "Reeve Hollis",
   "objective": "slay",
   "text": "An ogre and his thieving crew have seized the village threshing floor and the grain with it. Drive them out.",
-  "turnIn": "The floor is ours again. Well fought.",
+  "turnIn": "The threshing floor is ours, and the grain with it. Well fought.",
   "sizeWeights": [
    10,
    40,
@@ -174,7 +174,7 @@ export const QUESTS = {
   "giver": "Jory Larrow",
   "objective": "slay",
   "text": "A slow, heavy ogre keeps smashing through the hedges on the east lane. Send him back to the woods.",
-  "turnIn": "The lane is quiet again. Well struck.",
+  "turnIn": "My hedges will grow back now. Well struck.",
   "enemies": [
    "z1_hedge_ogre"
   ]
@@ -185,7 +185,7 @@ export const QUESTS = {
   "giver": "Tamsy Crake",
   "objective": "slay",
   "text": "A scarecrow walks the turnip field at night, and a boar trots at its heels. When the straw man starts to chant, stop it.",
-  "turnIn": "No more chanting in my field. Thank you.",
+  "turnIn": "The field is quiet at night now. I can sleep.",
   "enemies": [
    "z1_scarecrow_hexer",
    "z1_furrow_boar"
@@ -196,7 +196,7 @@ export const QUESTS = {
   "title": "Tusks in the Verge",
   "giver": "Hayward Tobin",
   "objective": "slay",
-  "text": "Boars come down from the Verge and churn every field they cross. Thin them out for us.",
+  "text": "Boars come down from the Verge and churn every field they cross. Thin out the herd before the sowing.",
   "turnIn": "That will keep them off the fields a while.",
   "enemies": [
    "z1_furrow_boar"
@@ -208,7 +208,7 @@ export const QUESTS = {
   "giver": "Swineherd Brannick",
   "objective": "slay",
   "text": "A barn wolf stalks the boar wallow by the old fence. Clear out the boar and the wolf together.",
-  "turnIn": "Good. The herd can graze in peace again.",
+  "turnIn": "The herd is grazing at last. Good work.",
   "enemies": [
    "z1_furrow_boar",
    "z1_barn_wolf"
@@ -237,7 +237,7 @@ export const QUESTS = {
   "giver": "Harbourwarden Pell",
   "objective": "slay",
   "text": "Mist hounds and the reed stalkers who run with them are snatching the catch from our drying racks. Thin their ranks.",
-  "turnIn": "The racks hold fish again.",
+  "turnIn": "Not a hound in sight, and the racks are full. Well done.",
   "sizeWeights": [
    20,
    40,
@@ -254,7 +254,7 @@ export const QUESTS = {
   "giver": "Surveyor Ansel",
   "objective": "scout",
   "text": "The old causeway has sunk out of sight. Walk the margins and mark where the stones remain.",
-  "turnIn": "This map saves lives. Thank you.",
+  "turnIn": "Every stone you marked is a life saved on this road.",
   "sizeWeights": [
    40,
    40,
@@ -271,7 +271,7 @@ export const QUESTS = {
   "giver": "Ketil Reedman",
   "objective": "deliver",
   "text": "Bring this salt crate across the fen to the smokehouse. The lurkers hunt the shallows and witches hex the path.",
-  "turnIn": "Not a grain wet. You have my thanks.",
+  "turnIn": "Not a grain wet. Stay for a bowl of smoked eel.",
   "sizeWeights": [
    50,
    40,
@@ -339,7 +339,7 @@ export const QUESTS = {
   "giver": "Harbourwarden Pell",
   "objective": "slay",
   "text": "Peat guardians wake near the stilt walkways and crack our footings, and lurkers follow the noise. Break them apart.",
-  "turnIn": "The footings hold. We owe you.",
+  "turnIn": "The planks stand firm now. We owe you.",
   "sizeWeights": [
    40,
    40,
@@ -356,7 +356,7 @@ export const QUESTS = {
   "giver": "Surveyor Ansel",
   "objective": "scout",
   "text": "Something works the floodgates of the old weir at night. Look into the dam-keep and report.",
-  "turnIn": "Someone holds the weir from inside. That tells us plenty. Thank you.",
+  "turnIn": "Someone holds the weir from inside. That tells us plenty.",
   "sizeWeights": [
    20,
    40,
