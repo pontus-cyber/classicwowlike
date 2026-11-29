@@ -13,7 +13,7 @@ import {
   CONTRACT_CL_OFFSET_HERO, ONB_ELITE_LEVEL_MIN, ONB_ELITE_LEVEL_MIN_HERO, META, CLASS, TALENT,
   BOSS_HP_LEVEL, BOSS_DMG_LEVEL_BASE, BOSS_DMG_LEVEL_STEP, BOSS_DMG_LEVEL_MIN, BOSS_DMG_LEVEL_MAX, SHARD_HP_LEVEL_LOW,
   SHARD_HP_RAMP_FROM, SHARD_HP_RAMP_TO, FINAL_DARK_LEVEL_STEP, FINAL_DARK_ROUND_MAX, BOSS_ENRAGE_ROUND, ZONE_DANGER_STEP,
-  ZONE_DANGER_FROM, HERO_XP_ECON2, ZONE_LAG, LEGACY_PER_ZONE, LEGACY_PER_ZONE_HERO, LEGACY_PER_PREP_POINT,
+  ZONE_DANGER_FROM, HERO_XP_ECON2, HERO_XP_DEMO, ZONE_LAG, LEGACY_PER_ZONE, LEGACY_PER_ZONE_HERO, LEGACY_PER_PREP_POINT,
   LEGACY_PER_PREP_POINT_HERO, META_HERO, HERO_MAX_DEMO,
 } from '../constants.js';
 import { rnd, deepClone, clamp } from './util.js';
@@ -75,8 +75,11 @@ export function heroLevelAt(M) {
   while (H < HERO_MAX_LEVEL && POWER_OF_LEVEL[H] <= M) H += 1;
   return H;
 }
-/** The hero XP table (legacy.md 1.4): HERO_XP_ECON2 while GATES.economyV2 is on (4.7 E4; heroes exist only in Legacy), else HERO_XP. */
-export const heroXpTable = () => (GATES.economyV2 ? HERO_XP_ECON2 : HERO_XP);
+/**
+ * The hero XP table (legacy.md 1.4): HERO_XP_ECON2 while GATES.economyV2 is on (4.7 E4; heroes exist only in Legacy), else HERO_XP;
+ * with GATES.demo on as well, HERO_XP_DEMO (demo.md 3.5, R4-2 item 4).
+ */
+export const heroXpTable = () => (GATES.economyV2 ? (GATES.demo ? HERO_XP_DEMO : HERO_XP_ECON2) : HERO_XP); // demo.md 3.5: HERO_XP_DEMO
 /**
  * Hero XP from hero level H to H + 1 (heroXpTable()[H - 1]); at HERO_MAX_LEVEL the XP that pays one more LEGACY_PER_LEVEL
  * at the run's end (HERO_XP_AT_MAX, legacy.md 1.3).

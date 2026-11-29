@@ -43,6 +43,8 @@ export const DEMO_TEXT = {
   leftHeading: '{who} left {last} early',
   leftLine: 'The demo ends after {need} fights won in {last}. This run won {wins} there.',
   welcomeWaits: 'Your first-run welcome waits for the next run.',
+  // demo.md 3.5 (R4-2 item 4, draft): in the demo a level-up teaches its new spells at once (no trainer visit)
+  levelNewSpell: 'New spell learned: {spell}.',
 };
 
 /** A line with its placeholders filled. */

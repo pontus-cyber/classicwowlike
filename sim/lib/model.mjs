@@ -51,15 +51,19 @@ const xpNext = (L) => (L >= C.MAX_LEVEL ? 0 : XN[L]);
 
 // ---------------- Hero XP (Legacy runs, legacy.md 1.3-1.4) ----------------
 const HMAX = C.HERO_MAX_LEVEL || 25;
-/** The hero XP table as legacy.js heroXpTable: C.HERO_XP_ECON2 while C.GATES.economyV2 is on (legacy.md 4.7 E4), else C.HERO_XP. */
-const heroTable = () => (C.GATES && C.GATES.economyV2 && C.HERO_XP_ECON2 ? C.HERO_XP_ECON2 : C.HERO_XP);
+/**
+ * The hero XP table as legacy.js heroXpTable: C.HERO_XP_ECON2 while C.GATES.economyV2 is on (legacy.md 4.7 E4), else C.HERO_XP;
+ * with C.GATES.demo on as well, C.HERO_XP_DEMO (demo.md 3.5, R4-2).
+ */
+const heroTable = () => (C.GATES && C.GATES.economyV2 && C.HERO_XP_ECON2 ? (C.GATES.demo && C.HERO_XP_DEMO ? C.HERO_XP_DEMO : C.HERO_XP_ECON2) : C.HERO_XP);
 /** Hero XP from hero level H to H + 1 (HERO_XP_AT_MAX at the top), as legacy.js heroXpToNext. */
 const hxNext = (H) => (H < HMAX ? heroTable()[H - 1] : C.HERO_XP_AT_MAX);
 /** Hero XP from level 1 to the start of hero level H (cumulative), per table (HERO_XP and HERO_XP_ECON2). */
 const cumul = (T) => { const c = [0, 0]; for (let H = 2; H <= HMAX; H++) c[H] = c[H - 1] + (T ? T[H - 2] : 0); return c; };
 const HXC_OLD = cumul(C.HERO_XP);
 const HXC_ECON2 = C.HERO_XP_ECON2 ? cumul(C.HERO_XP_ECON2) : HXC_OLD;
-const hxc = (H) => (heroTable() === C.HERO_XP ? HXC_OLD : HXC_ECON2)[H];
+const HXC_DEMO = C.HERO_XP_DEMO ? cumul(C.HERO_XP_DEMO) : HXC_ECON2;
+const hxc = (H) => { const T = heroTable(); return (T === C.HERO_XP ? HXC_OLD : T === C.HERO_XP_DEMO ? HXC_DEMO : HXC_ECON2)[H]; };
 const powerOfH = (H) => C.POWER_OF_LEVEL[Math.max(1, Math.min(HMAX, H)) - 1];
 /** XP per level-equivalent of a Legacy award at power level L, over xpCurve(L) (progress.js eventXp under isLegacy). */
 const heroUnit = (L) => (C.HERO_XP_UNIT || 100) / XC[Math.max(1, Math.min(MAXL, L))];

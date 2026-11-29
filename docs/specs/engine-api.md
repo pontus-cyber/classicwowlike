@@ -1344,3 +1344,11 @@ Read at each use, as `oruvathLegacy` (legacy.js `econV2(state)`: `state.legacy` 
 - Arcane Ward (demo.md 3.4, R3-3, draft): under `C.GATES.demo`, `C.SPELL.arcane_ward.lvl` reads `C.DEMO_SPELL.arcane_ward.lvl`
   (1; a getter, as `ORUVATH_SPELL`), so a demo Mage learns it at the start camp from hero 1 and `learnLevel(state,
   'arcane_ward')` is 1; off, 4 (hero 3).
+- The early game (demo.md 3.5, R4-2 item 4, draft): under `C.GATES.demo` (with `economyV2`) the hero XP table is
+  `C.HERO_XP_DEMO` (level 2 at `C.DEMO_HERO_XP_FIRST` 900; the 900 spread over levels 2-6, so level 7 is at 12 050 as
+  before; legacy.js `heroXpTable`, `heroXpToNext`); `C.SPELL.rime_burst.lvl` reads `C.DEMO_SPELL.rime_burst.lvl` (6: hero 3).
+  A hero level-up in a demo run teaches every class spell its new power level allows and the hero does not know, free, at
+  rank = the hero level, on the first free bar slot: event `learn` { spell, tl, free: true, by: 'level' } after the
+  `levelUp` event (progress.js `levelLearns`; no gold, `stats.trainerTx` unchanged). The full game sends the hero to a trainer.
+- The first contract (demo.md 4.3, R4-2 item 5, draft): the one offer of a demo profile's small board (its second run) is a
+  Cull (`C.DEMO_FIRST_CONTRACT`): `drawOffer(content, rng, z, only)` makes the kind draw as always, then takes `only`.

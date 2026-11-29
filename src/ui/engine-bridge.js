@@ -1474,7 +1474,7 @@ function engineBackend(seedOpt, runOpts = {}) {
         case 'boon': out.push({ t: 'boon', id: e.id, name: e.name || (C.BOON[e.id] || {}).name }); break;
         case 'trap': out.push({ t: 'damage', src: ref(null), dst: ref('player'), amount: e.amount, name: 'Needle trap', school: 'phys', hpAfter: s.player.hp, maxHp: s.player.d.maxHp }); break;
         case 'rest': out.push({ t: 'rest', rested: e.rested }); break;
-        case 'learn': out.push({ t: 'learn', id: e.spellId || e.spell, name: spellName(e.spellId || e.spell) }); break;
+        case 'learn': out.push({ t: 'learn', id: e.spellId || e.spell, name: spellName(e.spellId || e.spell), ...(e.free ? { free: true } : {}) }); break;
         case 'train': out.push({ t: 'train', id: e.spellId || e.spell, name: spellName(e.spellId || e.spell), rank: e.rank || '' }); break;
         case 'buy': out.push({ t: 'buy', name: itemName(e.item), price: e.price || 0 }); break;
         case 'sell': out.push({ t: 'sell', name: itemName(e.item), gold: e.value || 0 }); break;

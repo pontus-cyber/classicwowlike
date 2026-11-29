@@ -21,7 +21,7 @@
 import { wait, SkipToken, fmtNum, deepClone, lv, econShown } from './util.js'; // lv: Legacy's hero scale (identity off)
 import { settings } from './settings.js';
 import { linkedText, dangerBanner, replaceLine, stoppedLine, CONTROL_WORD as CONTROL_LOG, HEAT_WORDS, freeActionText, trainerWaiting, econLine, goldLogLine, sellLogLine } from './ui-text.js';
-import { capLevelText } from './demo.js';
+import { capLevelText, fill } from './demo.js';
 import { timeline, roundPace, hitShare, STATUS_LABEL } from './combat-feel.js';
 import { CAST, token as themeToken } from './theme.js'; // not `token`: play() has its own SkipToken of that name
 import { fillLine, rescueLeftLine } from './onboarding.js';
@@ -475,7 +475,8 @@ export class Director {
           case 'trap': break;
           case 'buy': hud.log(`You buy ${e.name}.`, 'lg-loot'); break;
           case 'sell': hud.log(sellLogLine(e.name, e.gold), 'lg-loot'); break;
-          case 'learn': scene.aura('player', '#c8a8ff'); ctx.ui.toast(`Learned ${e.name}`, 'good'); hud.log(`You learn ${e.name}.`, 'lg-sys'); break;
+          // demo.md 3.5 (R4-2): a spell the level-up teaches (free) is named in the level-up banner; no second toast
+          case 'learn': scene.aura('player', '#c8a8ff'); if (!e.free) ctx.ui.toast(`Learned ${e.name}`, 'good'); hud.log(`You learn ${e.name}.`, 'lg-sys'); break;
           case 'train': hud.log(`${e.name} trained to rank ${e.rank}.`, 'lg-sys'); break;
           case 'equip': hud.log(`Equipped ${e.name}.`, 'lg-sys'); break;
           case 'talent': scene.aura('player', themeToken('--accent-hi')); hud.log(`Talent learned: ${e.name} (rank ${e.rank}).`, 'lg-sys'); break;
@@ -533,7 +534,8 @@ export class Director {
     const mana = next.player && next.player.res && next.player.res.kind === 'mana';
     if (mana && z.maxMana) lines.push(E('level_mana', { from: z.maxMana - sum('manaGain'), to: z.maxMana }));
     const spells = [...new Set(list.flatMap((e) => e.heroSpells || []))];
-    if (spells.length) for (const sp of spells.slice(0, 2)) lines.push(E('level_new_spell', { spell: sp }));
+    // demo.md 3.5 (R4-2 item 4, draft): in the demo the level teaches its new spells itself (engine `learn` free, by 'level')
+    if (spells.length) for (const sp of spells.slice(0, 2)) lines.push(ctx.data.demo ? fill('levelNewSpell', { spell: sp }) : E('level_new_spell', { spell: sp }));
     else if (z.ranks > 0) lines.push(E('level_new_ranks', { n: z.ranks }));
     if (sum('talentPoints') > 0) lines.push(E('level_talent', { key_talents: 'N' }));
     const reached = (L) => L != null && list.some((e) => e.heroLevel === L);

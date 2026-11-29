@@ -527,6 +527,12 @@ export const DEMO_HALL = Object.freeze(['satchel', 'vigor', 'edge', 'quick_study
 export const DEMO_HALL_MAX_RANK = 1;
 /** demo.md 4.3: the zone band of each board slot in a demo run from the third run (in place of CONTRACT_BOARD_BANDS). */
 export const CONTRACT_BOARD_BANDS_DEMO = [[1, 1], [1, 2], [2, 2]];
+/**
+ * demo.md 4.3 (R4-2 item 5, draft; blind demo round 4 newcomer s0289-s0305): the kind of the one offer on a demo profile's
+ * small board (its second run, CONTRACT_BOARD_FIRST_BANDS): a Cull (quest and Grind places), not a Bounty (a rare elite with
+ * a Deathblow) or a Delve (the dungeon boss). The kind draw is still made.
+ */
+export const DEMO_FIRST_CONTRACT = 'cull';
 /** demo.md 2.4: the storage keys of the demo build (tbwcr.* keys of the full game read as tbwcr.demo.*; src/ui/store.js). */
 export const DEMO_STORAGE_PREFIX = 'tbwcr.demo.';
 /** demo.md 1.4: words of the demo block on the demo-end screen, at most. */
@@ -1659,6 +1665,9 @@ export const KEEN_RICOCHET = { id: 'keen_ricochet', meta: 'sp_h1', spell: 'keen_
  */
 export const DEMO_SPELL = {
   arcane_ward: { lvl: 1 },
+  // demo.md 3.5 (R4-2 item 4, draft): Rime Burst from power level 6 (hero 3; full game 10, hero 5), so the demo Mage gets a
+  // new spell at hero 3 as the Rogue and the Hunter do (two each), and a wind-up answer that stops it
+  rime_burst: { lvl: 6 },
 };
 (function gateDemoNumbers() {
   for (const [id, now] of Object.entries(DEMO_SPELL)) {
@@ -1691,6 +1700,14 @@ export const XP_ZONE_STEP = 0.10;
 export const ZONE_LAG = [0.48, 0.33, 0, 0, 0, 0];
 /** legacy.md 4.7 E4: HERO_XP with levels 1-3 at 1800 / 1850 / 1900 (was 2000 / 2000 / 2050); 69 300 in all. */
 export const HERO_XP_ECON2 = [1800, 1850, 1900, ...HERO_XP.slice(3)];
+/**
+ * demo.md 3.5 (R4-2 item 4, draft): the hero XP table of a demo run (GATES.demo with GATES.economyV2): level 2 at
+ * DEMO_HERO_XP_FIRST (900), so the first level-up lands inside zone 1 of the guided first run (the guided zone pays about
+ * 1 150-1 250 hero XP, Gorrak's win about 950-1 050 of it), and the 900 moved to level 2 -> 3; from level 3 on (cumulative 3 650 at level 3) the table is HERO_XP_ECON2, so the
+ * minutes to hero 7 stay (DM1).
+ */
+export const DEMO_HERO_XP_FIRST = 900;
+export const HERO_XP_DEMO = HERO_XP_ECON2.map((x, i) => (i === 0 ? DEMO_HERO_XP_FIRST : i < HERO_MAX_DEMO - 1 ? x + (HERO_XP_ECON2[0] - DEMO_HERO_XP_FIRST) / (HERO_MAX_DEMO - 2) : x));
 /**
  * legacy.md 4.7 E5 hall v3d (D167, draft): Vigor of the Line's max HP by rank (rank I, rank II), front-loaded; a profile
  * at rank r has the sum of the first r values (+0.03, then +0.04 in all). Was +0.01 a rank under the v2 hall.

@@ -24,7 +24,7 @@ import {
   CONTRACT_SLOTS,  REROLL_PRICE, REROLL_MAX, CULL_SITES, CULL_SITE_SPARE, CULL_SITE_IN, CULL_SITE_OUT, BOUNTY_PLACED,
   CONTRACT_CL_OFFSET, PREP_OPTION, PREP_OPTION_IDS, PREP_CAMP_OPTIONS, CONTRACT, CONTRACT_KINDS, META, BELL_MAX_CHARGES,
   GUIDE_RADIUS_BONUS, TRACKER_RADIUS, EMBER_MAX_CARRIED, XP_WEIGHT_MULT, DROP_TABLE, RARITY_ORDER, GATES, PREP_POINTS_FIRST,
-  CONTRACT_BOARD_BANDS_DEMO, DEMO_LAST_ZONE,
+  CONTRACT_BOARD_BANDS_DEMO, DEMO_LAST_ZONE, DEMO_FIRST_CONTRACT,
 } from '../constants.js';
 import { STREAM, nextFloat, nextInt, weightedIndex } from '../rng.js';
 import { zoneContent } from './content.js';
@@ -50,10 +50,12 @@ export const contractLevel = (z, s = null) => (s ? contractLevelOf(s, z) : ZONE_
  * One contract offer of zone z (expedition.md 2.2), draws on `rng` in this order: the kind by weight; Cull and Bounty
  * then the target region (uniform over the zone's regions, content order) and its family (uniform over the region's
  * families; always one draw); a Bounty then its elite: a rare template of the zone of that family, else of any family
- * (engine default, content to confirm). Delve targets the zone's dungeon (no region, no family).
+ * (engine default, content to confirm). Delve targets the zone's dungeon (no region, no family). only (demo.md 4.3, R4-2):
+ * the kind is drawn as always, then replaced by `only` (the rest of the draws follow that kind).
  */
-export function drawOffer(c, rng, z) {
-  const kind = CONTRACT_KINDS[weightedIndex(rng, CONTRACT_KINDS.map((k) => CONTRACT[k].weight))];
+export function drawOffer(c, rng, z, only = null) {
+  const drawn = CONTRACT_KINDS[weightedIndex(rng, CONTRACT_KINDS.map((k) => CONTRACT[k].weight))];
+  const kind = only || drawn; // demo.md 4.3 (R4-2 item 5): the kind draw is made, then the kind is fixed
   const o = { z, kind, region: null, family: null, template: null, need: CONTRACT[kind].sites, price: CONTRACT[kind].price };
   if (kind === 'delve') return o;
   const regs = zoneRegions(c, z);
@@ -147,7 +149,9 @@ export function drawBoard(s, k, kept = [], size = boardSize(s)) {
   for (let i = 0; i < size; i++) {
     const [lo, hi] = boardBand(i, first, !!s.demo);
     const z = lo === hi ? lo : lo + nextInt(rng, hi - lo + 1);
-    let o = drawOffer(s.content, rng, z);
+    // demo.md 4.3 (R4-2 item 5, draft): the first contract a demo player is offered (the small board) is a Cull, never a
+    // Bounty's rare elite with its Deathblow nor a Delve's dungeon boss
+    let o = drawOffer(s.content, rng, z, first && s.demo ? DEMO_FIRST_CONTRACT : null);
     if (kept[i]) { out.push(kept[i]); continue; }
     const board = [...out, ...kept.slice(i + 1).filter(Boolean)];
     if (board.some((b) => sameOffer(b, o))) {

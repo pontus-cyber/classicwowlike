@@ -159,6 +159,13 @@ Prices and effects are hall v3d (legacy.md 4.7 E5; `META_HERO`), unchanged.
 - **Why Arcane Ward:** it is the Mage's next spell (hero 3), it is a defensive choice beside two attacks (a real decision, not a third nuke), and autoplay already casts it (as the opening pre-cast), so the guided run's fights use it before the first elite. Learnable at the first hub at level 1 was the other option; it needs gold and a trainer visit, which the newcomer never made.
 - **Class balance:** DM4 deaths per class in zones 1-2, spread at most DEMO_CLASS_SPREAD (8 pp), measured in the handoff.
 
+### 3.5 The first level-up and the first new spell (R4-2 item 4, draft 2026-11-29)
+[source: docs/feedback/2026-11-29-blind-demo-r4-newcomer.md (top change 1: "A new spell or a real choice by level 2 or 3, and the first level-up inside zone 1 of the first run"; "level 1 for all of zone 1, first level-up on the road out"; "One-button combat: no new spell through level 4"); BACKLOG R4-2; measures in docs/handoffs/design-2026-11-29b.md.]
+- **Level 2 inside zone 1:** the guided zone pays about 1 150-1 250 hero XP and Gorrak's bounty 336 more on arrival in zone 2, so at 1 800 to level 2 every bot (and the newcomer) levelled on the Road or in zone 2. In the demo, level 2 costs DEMO_HERO_XP_FIRST (900): the hero levels at about 60 % of zone 1's wins, at Gorrak's fight for both bots. The 900 is spread over levels 2-6 (+180 each: HERO_XP_DEMO 900, 2 030, 2 080, 2 280, 2 330, 2 430), so level 7 still needs 12 050 (DM1 unchanged) and levels 3-6 come 720 / 540 / 360 / 180 XP sooner.
+- **A new spell by level 3 for every class:** the Rogue and the Hunter learn two spells at hero 3 (Shadowstep Strike and Throat Jab; Mark Prey and Mend Companion); the demo Mage, who has had Arcane Ward from hero 1 (3.4), learns Rime Burst at hero 3 (DEMO_SPELL, power 6 in place of 10, hero 5 in the full game): a second attack choice and a wind-up answer that stops it (freeze), on a hit roll.
+- **Learned at the level-up:** in the demo a level-up teaches the spells it opens at once, free, on the bar (the start camp did that only at the next run; a trainer visit cost gold and a toll, and the newcomer made none). The banner line reads "New spell learned: Rime Burst." (draft) in place of "New spell: Rime Burst. Learn it at a trainer." Ranks still come from a trainer, as before.
+- The full game is unchanged (HERO_XP_ECON2, Rime Burst at hero 5, the trainer).
+
 ---
 
 ## 4. Hidden or trimmed in the demo
@@ -179,7 +186,8 @@ Rule: a system that pays off only after zone 2 is not shown; nothing is shown th
 The guided first run and its beats; first-time hints; the lean first run; the start camp and the talent window (one tree; "Your first point chooses your tree until level 20." stays: it is true of the game); respec at the camp; Retire hero; Abandon run; the Furnace, tolls, heat rewards and the Dimming (owner question Q1); the trainer; contracts; autoplay and fast mode; Settings (Hints, Reset hints, Play the guide again).
 
 ### 4.3 Trimmed
-- **Contract board:** from the third run the board draws its three slots from CONTRACT_BOARD_BANDS_DEMO ([[1, 1], [1, 2], [2, 2]]) in place of CONTRACT_BOARD_BANDS, so no offer names a zone the player cannot reach [source: 2026-11-20 returning player: offers for zones 4 and 5, none for zone 1]. The second run's one offer (CONTRACT_BOARD_FIRST_BANDS) and the first run's none are unchanged. Zone 2's hub contract is unchanged.
+- **Contract board:** from the third run the board draws its three slots from CONTRACT_BOARD_BANDS_DEMO ([[1, 1], [1, 2], [2, 2]]) in place of CONTRACT_BOARD_BANDS, so no offer names a zone the player cannot reach [source: 2026-11-20 returning player: offers for zones 4 and 5, none for zone 1]. The first run's none is unchanged. Zone 2's hub contract is unchanged.
+- **The first contract (R4-2 item 5, draft 2026-11-29):** the second run's one offer (CONTRACT_BOARD_FIRST_BANDS, zone 1) is a Cull (DEMO_FIRST_CONTRACT): quest and Grind places of one family. Before, it was a Bounty in a quarter of the seeds (a rare elite with a Deathblow: the newcomer's level 2 Mage died to it as his second fight) and a Delve in another quarter (the dungeon boss) [source: docs/feedback/2026-11-29-blind-demo-r4-newcomer.md s0289-s0337]. The kind draw is still made; later boards are unchanged.
 - **Map:** zone 2's Roads keep their names; their tooltip and the leave confirmation carry the line of 1.3 (once, not on the node chips).
 
 ### 4.4 Quests (draft; blind demo round 1, group A)
@@ -303,7 +311,10 @@ Oruvath's B6 does not gate the demo: no demo run meets him. DM4 is the demo's cl
 | DEMO_END_MAX_WORDS | 80 | words of the demo block on the demo-end screen (1.4) |
 | DEMO_END_WINS | 3 | fights won in zone 2 that the demo end needs; fewer: the run ends early, outcome `left` (1.2a, draft) |
 | DEMO_WELCOME_PARTS | 30, 20, 10 | the welcome's parts, one a run not left early, summing to LEGACY_WELCOME (1.2b, draft) |
-| DEMO_SPELL | arcane_ward lvl 1 | the demo's spell learn levels (3.4, draft); full game 4 |
+| DEMO_SPELL | arcane_ward lvl 1, rime_burst lvl 6 | the demo's spell learn levels (3.4, 3.5, draft); full game 4 and 10 |
+| DEMO_HERO_XP_FIRST | 900 | hero XP to level 2 in the demo (3.5, draft); full game 1 800 |
+| HERO_XP_DEMO | 900, 2 030, 2 080, 2 280, 2 330, 2 430, then HERO_XP_ECON2 | the demo's hero XP table (3.5, draft): DEMO_HERO_XP_FIRST, the rest of 1 800 spread over levels 2-6 |
+| DEMO_FIRST_CONTRACT | cull | the kind of the second run's one offer in the demo (4.3, draft) |
 | DEMO_RUN_XP | 2 000 | hero XP of a later demo run, planner (3.1) [inference] |
 | DEMO_FUZZ_RUNS | 200 | random-action runs per class for A2 |
 | DEMO_BOARD_SEEDS | 200 | seeds for A5 |

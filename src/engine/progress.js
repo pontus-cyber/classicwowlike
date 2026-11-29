@@ -7,10 +7,12 @@
 // (legacy.js xpRef), × (1 + XP_ZONE_STEP × max(0, CL - Z)), no xpCurve ratio and no diffMod; contracts at
 // CONTRACT_CL_OFFSET_HERO. Camp waves (4.7 E7, D161; legacy.js campWaveXp) also × min(1, diffMod(Z - L)), the rules 4.4
 // level-gap falloff against the Camp's level Z, so a hero past the Camp's level earns little there.
+// Demo (demo.md 3.5, R4-2 item 4, draft; a demo run, state.demo): a hero level-up teaches the class spells the new level opens
+// at once, free, on the first free bar slot (event `learn` { free: true, by: 'level' }); the full game sends the hero to a trainer.
 import {
   XP_A, XP_B, XP_C, MAX_LEVEL, XP_DIFF_STEP, XP_DIFF_MAX, XP_DIFF_SOFT_FLOOR, XP_DIFF_FALL, XP_GREY_DIFF,
   XP_GREY_MOD, RESTED_MULT, RESTED_CAP_FRAC, TALENT_FIRST_LEVEL, TALENT_LEVEL_STEP, BOON_XP_PCT, HEAT_GAIN,
-  HERO_XP_UNIT, HERO_MAX_LEVEL, HERO_XP_AT_MAX, XP_ZONE_STEP, CONTRACT_CL_OFFSET_HERO,
+  HERO_XP_UNIT, HERO_MAX_LEVEL, HERO_XP_AT_MAX, XP_ZONE_STEP, CONTRACT_CL_OFFSET_HERO, SPELL,
 } from '../constants.js';
 import { rnd, flr } from './util.js';
 import { refreshDerived } from './stats.js';
@@ -181,12 +183,30 @@ function heroLevelUps(s, ev) {
       maxHp: d.maxHp, maxMana: d.maxMana, petMaxHp: p.pet ? d.petMaxHp : 0,
       ...(s.demo && p.heroLevel >= cap ? { cap: 'demo' } : {}), // demo.md 3.1: the level-up to the demo's highest level
     });
+    if (s.demo) levelLearns(s, ev);
   }
   if (demoCapped(s)) { p.xp = 0; return; } // demo.md 3.1: at the demo's cap the XP stays 0 into the next level
   while (p.heroLevel >= HERO_MAX_LEVEL && p.xp >= HERO_XP_AT_MAX) {
     p.xp -= HERO_XP_AT_MAX;
     s.hero.over += 1;
     ev.push({ t: 'heroMax', over: s.hero.over });
+  }
+}
+
+/**
+ * demo.md 3.5 (R4-2 item 4, draft): in a demo run a hero level-up teaches every class spell the new power level allows and
+ * the hero does not know, free, at rank = the hero level, in content order, each on the first free bar slot (as a
+ * trainer's learn; no gold, no trainer visit counted). Event `learn` { spell, tl, free: true, by: 'level' }.
+ */
+function levelLearns(s, ev) {
+  const p = s.player;
+  for (const sp of Object.values(SPELL)) {
+    if (sp.cls !== p.classId || sp.source !== 'class' || p.spells[sp.id] || sp.lvl > p.level) continue;
+    p.spells[sp.id] = { tl: p.level, rank: p.heroLevel };
+    p.spellOrder.push(sp.id);
+    const i = p.bar.indexOf(null);
+    if (i >= 0 && !p.bar.includes(sp.id)) p.bar[i] = sp.id;
+    ev.push({ t: 'learn', spell: sp.id, tl: p.level, free: true, by: 'level' });
   }
 }
 
