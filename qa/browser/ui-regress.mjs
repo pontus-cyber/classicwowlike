@@ -7721,6 +7721,9 @@ async function partAF(browser, W, H) {
       const tipText = await page.evaluate(() => { const t = document.querySelector('.tooltip.on'); return t ? t.innerText : ''; });
       check('AF-5', '"Same hero" explains itself in its tooltip', /starts at once/.test(tipText) && /start camp/.test(tipText), tipText);
       await page.locator('.summary .sfoot [data-same]').click(); await idle(page);
+      // R3-5 (draft): with an unlock within reach Same hero goes through the Legacy hall first; its Skip starts the next run
+      const skip = page.locator('#meta [data-hall-start]');
+      if (await skip.count()) { await skip.click(); await idle(page); }
       const nx = await page.evaluate(() => ({ phase: window.__ui.view().phase, auto: window.__ui.view().autoplay, own: window.__ui.ownActions().slice(-1)[0] }));
       check('AF-5', 'Autoplay turned on by the player is on again in the next run', stored === true && nx.phase === 'PREP' && nx.auto === true && nx.own && nx.own.type === 'SET_AUTOPLAY' && nx.own.on === true, JSON.stringify({ stored, nx }));
     } catch (e) { await shot(page, 'AF5-error'); check('AF-5', 'part AF5 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
