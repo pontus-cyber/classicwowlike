@@ -939,10 +939,11 @@ at the end of the run."
 ```
 { slots, held, reserve,
   contracts: [{ id, z, zoneName, band, kind, region, regionName, family, template, name, dungeon, need, price, reward,
-    from ('board' | 'hub'), progress, status ('active' | 'later' | 'complete' | 'expired' | 'abandoned') }],
+    from ('board' | 'hub'), progress, status ('active' | 'later' | 'complete' | 'expired' | 'abandoned'),
+    lost (true only on an 'active' one: the Dimming has made it impossible, R3-5, draft) }],
   hub: null or { ...the offer as above, reserve (TAKE_HUB_CONTRACT reserve legal), swap: [contract ids a swap may give up] } }
 ```
-Site locations are never in it: the map shows the marks the player sees (`mapView` node `sites`). (M3 v2, D152) `null` for
+Site locations are never in it: the map shows the marks the player sees (`mapView` node `sites`). `lost` (demo blind round 3 R3-5, draft; view only, no state or event): set on a held contract of this zone whose sites won plus sites still open (not done, not Dimmed: `canEnter`) fall short of `need`; the contract stays held until the zone is left (the UI says "Lost to the Dimming"). (M3 v2, D152) `null` for
 the whole of a lean first run (13.1): no tracker, no slots or Reserve line, no hub contract card.
 
 ### 13.4 Engine defaults (confirmed by the designer, M2b v10, D90)
