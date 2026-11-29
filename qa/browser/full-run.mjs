@@ -399,9 +399,12 @@ async function playOne(browser, W, H, cls) {
       // the fog map (expedition.md 9.2): a node click enters or walks (MOVE); Pass through is offered on the node while it is
       // hovered (D150 items 6-10: no Moves list; "Pass through (1 toll)" beside the node); the Road and the Bell
       case 'MOVE': {
+        const n0 = await page.evaluate(() => window.__ui.engineLog().length);
         const r = await click(page.locator(`#screens .expmap .mnode[data-node="${a.nodeId}"]`), `map node ${a.nodeId}`);
-        // R4-3 (ui-2026-11-29c, draft): a rest place at more than 80 % health asks first; Rest confirms the move
+        // R4-3 (ui-2026-11-29c, draft): a rest place at more than 80 % health asks first; Rest confirms the move. Wait for
+        // the ask or the move (the ask is drawn on the next render)
         const ask = page.locator(`#screens .restask[data-node="${a.nodeId}"]`);
+        await page.waitForFunction(([n, id]) => window.__ui.engineLog().length > n || !!document.querySelector(`#screens .restask[data-node="${id}"]`), [n0, a.nodeId], { timeout: CLICK_TIMEOUT, polling: 50 }).catch(() => {});
         if (await ask.count()) return click(ask.locator('[data-rest="rest"]'), `rest at ${a.nodeId}`);
         return r;
       }

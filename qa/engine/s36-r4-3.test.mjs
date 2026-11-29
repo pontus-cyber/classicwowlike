@@ -19,7 +19,7 @@ const legacyRun = (classId, hero, seed, gates) => {
     let prof = { ...R.newProfile(), runs: 2, welcome: true, guide: 'done' };
     prof = R.debug.setHero(prof, classId, { level: hero, xp: 0 });
     return R.step(R.newRun({ classId, petId: PET(classId), seed, content: CONTENT, profile: prof, mapMode: 'expedition', prep: true }), { type: 'START_RUN' }).state;
-  } finally { Object.assign(C.GATES, old); }
+  } finally { R.setGates(old); }
 };
 const LEG = { legacy: true, oruvathLegacy: true, economyV2: true };
 const MAIN = { mage: 'INT', rogue: 'AGI', hunter: 'AGI' };
@@ -81,7 +81,7 @@ function demoRuns(classId, seeds) {
       out.push({ done, record: R.migrateProfile(prof).heroes[classId].quests });
     }
     return out;
-  } finally { Object.assign(C.GATES, old); }
+  } finally { R.setGates(old); }
 }
 
 test('demo: the hero record keeps the quests completed; the next run sets them up after every other quest of the zone', () => {

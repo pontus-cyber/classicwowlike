@@ -13,7 +13,8 @@ const { CONTENT } = await import('../../src/content/index.js');
 const { createBridge } = await import('../../src/ui/engine-bridge.js');
 const { hubNoChoice } = await import('../../src/ui/prep.js');
 const { travelLine } = await import('../../src/ui/screens.js');
-R.applyDemo(); // the demo's rules (this file runs in its own process)
+/** The demo's rules for one test, then the switches as they were (qa/ui/index.js runs every file in one process). */
+const withDemo = (fn) => () => { const old = { ...R.C.GATES }; R.applyDemo(); try { return fn(); } finally { R.setGates(old); } };
 
 const PROFILE = () => ({ ...R.newProfile(), runs: 2, welcome: true, guide: 'done' });
 /** A run on autoplay (every board contract taken), the bags filled with gear copies before each move; returns the first state `want` accepts. */
@@ -36,7 +37,7 @@ function find(seed, want) {
 }
 const engineState = (b) => R.deserialize(b.backend.serialized(), CONTENT);
 
-test('a quest and a contract with full bags: one panel each, the contract\'s choice comes next with the quest\'s item in it', () => {
+test('a quest and a contract with full bags: one panel each, the contract\'s choice comes next with the quest\'s item in it', withDemo(() => {
   // the fight is won and the node waits at its rewards: the quest's, then the contract's
   const s = find(8, (x) => x.node && x.node.stage === 'reward' && x.node.rewards.length > 1 && x.node.rewards.some((r) => r.contract) && !x.loot.length);
   assert.ok(s, 'a quest node that completes a contract');
@@ -60,9 +61,9 @@ test('a quest and a contract with full bags: one panel each, the contract\'s cho
   const st = engineState(b);
   assert.ok(!(st.node && st.node.stage === 'reward'), 'both rewards chosen');
   assert.ok(!st.loot.some((x) => x.uid === L.found.items[0].uid), 'the quest\'s item was left');
-});
+}));
 
-test('the fight\'s spoils show in the reward\'s panel and are taken with the choice, a slot kept for the reward', () => {
+test('the fight\'s spoils show in the reward\'s panel and are taken with the choice, a slot kept for the reward', withDemo(() => {
   const s = find(8, (x) => x.node && x.node.stage === 'reward' && x.node.rewards.length && !x.loot.length);
   assert.ok(s);
   // room for two: two spoils wait in the loot window
@@ -90,7 +91,7 @@ test('the fight\'s spoils show in the reward\'s panel and are taken with the cho
   assert.ok(r3.ok, r3.error);
   const st2 = engineState(b2);
   assert.ok(['sp1', 'sp2'].every((u) => st2.player.bag.some((x) => x.uid === u)));
-});
+}));
 
 test('hubNoChoice: only with no offer, no lesson, no talent point, nearly full and a Healing Draught; never in the guided run', () => {
   const base = { phase: 'ZONE_HUB', zone: { idx: 0 }, tutorial: null, loot: null, contracts: { hub: null }, trainer: { useful: false },
@@ -107,7 +108,7 @@ test('hubNoChoice: only with no offer, no lesson, no talent point, nearly full a
   assert.equal(w({ phase: 'MAP' }), false);
 });
 
-test('travelPlan: a cleared place over cleared places, the walk\'s tolls as its MOVEs pay them; null next door and on the hub path', () => {
+test('travelPlan: a cleared place over cleared places, the walk\'s tolls as its MOVEs pay them; null next door', withDemo(() => {
   let found = null;
   for (const seed of [3, 4, 5]) {
     let s = R.newRun({ classId: 'rogue', seed, content: CONTENT, profile: PROFILE(), mapMode: 'expedition', prep: true });
@@ -134,4 +135,4 @@ test('travelPlan: a cleared place over cleared places, the walk\'s tolls as its 
   assert.match(travelLine(plan), /^Click to walk here over cleared places: \d+ steps, \d+ tolls?\.$/);
   const b2 = createBridge({ seed: 1 }); b2.testLoad(R.serialize(s));
   for (const n of s.zone.nodes[s.zone.pos].nb) assert.equal(b2.travelPlan(n), null, `neighbour ${n}: no plan`);
-});
+}));
