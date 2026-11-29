@@ -107,11 +107,14 @@ check(!devOp || devOp.ok === false, 'a dev op ran in the demo');
 check(!(await page.evaluate(() => /\bSeed\b/.test(document.body.innerText))), 'hero select shows the word Seed');
 
 const CLASSES = ['rogue', 'mage', 'hunter'];
-let shotEnd = false; let shotHall = false; let hubTip = null; const signs = {}; const z2bell = [];
+let shotEnd = false; let shotHall = false; let hubTip = null; let hubSaid = false; const signs = {}; const z2bell = [];
 let heroPrev = {}; // R3-2: per class, the hero's level at the start and the end of its last run on this profile
 /** L1: the Furnace meter's tooltip text (hover #heat), or '' when it could not be hovered. */
+const FURNACE_SENTENCE = 'Every move costs tolls. Overspend and fights pay more, but the Dimming spreads with every toll.';
 async function heatTipText() {
   try {
+    // R4-4 (draft): the tooltip does not repeat the sentence while its coach line or first-map note is on screen: one of the two says it
+    hubSaid = hubSaid || await page.evaluate((t) => document.body.innerText.includes(t), FURNACE_SENTENCE);
     await page.locator('#heat').hover({ timeout: 3000 });
     const t = await page.getByRole('tooltip').innerText({ timeout: 3000 });
     await page.mouse.move(2, 2);
@@ -235,7 +238,7 @@ async function campaign(label) {
 const c1 = await campaign('A');
 // L1: the meter's tooltip at the first hub
 log(`hub tooltip: ${hubTip && hubTip.replace(/\n/g, ' | ').slice(0, 160)}`);
-check(!!hubTip && hubTip.includes('Every move costs tolls. Overspend and fights pay more, but the Dimming spreads with every toll.') && !/final boss|\bboss\b/i.test(hubTip), `the Furnace tooltip at the hub: "${hubTip}"`);
+check(!!hubTip && (hubTip.includes(FURNACE_SENTENCE) || hubSaid) && !/final boss|\bboss\b/i.test(hubTip), `the Furnace tooltip at the hub (the sentence in it, or on screen once: ${hubSaid}): "${hubTip}"`);
 log(`road signs: ${JSON.stringify(signs)}`);
 check(!!signs[1] && signs[1].every((x) => x === 'Next zone'), `zone 1's Road signs read "Next zone": ${JSON.stringify(signs[1])}`);
 check(!!signs[2] && signs[2].every((x) => x === 'End of the demo'), `zone 2's Road signs read "End of the demo": ${JSON.stringify(signs[2])}`);
