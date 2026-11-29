@@ -91,10 +91,10 @@ const nameWords = (x) => x.toLowerCase().split(/[^a-z']+/).filter((w) => w && w 
  * of the Still Blade") or makes the name longer than CONTENT_RANGE.len.itemName (long names clipped the reward cards), the
  * next one in the list that does not, else none (D150, cut list item 20).
  */
-function affixFor(list, h, salt, base) {
+function affixFor(list, h, salt, base, shift = 0) {
   if (!list || !list.length) return null;
   const have = new Set(nameWords(base));
-  const i0 = (h >>> salt) % list.length;
+  const i0 = ((h >>> salt) + shift) % list.length;
   for (let k = 0; k < list.length; k++) {
     const w = list[(i0 + k) % list.length];
     if (base.length + 1 + w.length <= CONTENT_RANGE.len.itemName && !nameWords(w).some((x) => have.has(x))) return w;
@@ -131,12 +131,29 @@ function gearName(s, item) {
     const own = Array.isArray(names[cls]) && CLASS[cls].primary === k && (!gated || isLegacy(s));
     names = (own ? names[cls] : names[k]) || names.AGI;
   }
-  const base = pick(names, h, 0);
-  const pfx = item.affix ? affixFor(c.affixWords.prefix[item.affix], h, 16, base) : null;
-  if (pfx) return `${pfx} ${base}`;
-  if (/\bof\b/i.test(base)) return base;
-  const sfx = affixFor(c.affixWords.suffix[statKey(item.stats)], h, 8, base);
-  return sfx ? `${base} ${sfx}` : base;
+  // b, sh: how far the base and the affix word are moved on from the hashed pick (0, 0: the name as it always was)
+  const nameAt = (b, sh) => {
+    const base = names[((h >>> 0) + b) % names.length];
+    if (sh < 0) return base; // the plain base name, the last thing tried
+    const pfx = item.affix ? affixFor(c.affixWords.prefix[item.affix], h, 16, base, sh) : null;
+    if (pfx) return `${pfx} ${base}`;
+    if (/\bof\b/i.test(base)) return base;
+    const sfx = affixFor(c.affixWords.suffix[statKey(item.stats)], h, 8, base, sh);
+    return sfx ? `${base} ${sfx}` : base;
+  };
+  const name = nameAt(0, 0);
+  // R4-4 (blind demo round 4, draft; skipper s0299, s0319: the same pendant from a chest and then from a quest in one zone): in a
+  // demo run no gear name stands twice in a zone while another is free: the next base name, then the next affix word. Names are
+  // hashed, never drawn, so no draw moves; a run that is not a demo run keeps every name.
+  if (!s.demo || !s.zone) return name;
+  const used = s.zone.itemNames || (s.zone.itemNames = []);
+  let chosen = name;
+  if (used.includes(name)) {
+    const K = Math.max(2, ...[c.affixWords.prefix[item.affix], c.affixWords.suffix[statKey(item.stats)]].map((l) => (l ? l.length : 0)));
+    search: for (let sh = 0; sh <= K; sh++) for (let b = 0; b < names.length; b++) { const cand = nameAt(b, sh === K ? -1 : sh); if (!used.includes(cand)) { chosen = cand; break search; } }
+  }
+  used.push(chosen);
+  return chosen;
 }
 
 function buildGear(s, rng, { level, rarity, slot, fixed, ilvl, pad = false, bias }) {
