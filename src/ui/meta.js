@@ -176,7 +176,7 @@ export function createMeta(ctx) {
       h('div.mc-fx', marked(e) ? h('span.mexp', 'Expedition') : null, fx.short), req);
     el2.classList.add(state);
     if (o.rank > 0 && state !== 'owned') el2.classList.add('some');
-    tip(el2, () => cardTip(o, e, fx, state, m, nowOf));
+    tip(el2, () => cardTip(o, e, fx, state, m, nowOf), { avoid: '#meta .mcard .buy, #meta .mcard .mtag' }); // R4-4 (draft; newcomer s0285): a card's tip keeps off every card's price and Owned tag
     return el2;
   }
 

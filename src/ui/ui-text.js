@@ -20,6 +20,14 @@ export function econLine(texts, id, vars = {}) {
     .replace(/(^|[^\d\s])(\s?)\b1 (contract|camp point|spell|Legacy point)s\b/g, '$1$2' + '1 $3');
 }
 /**
+ * R4-4 (draft; newcomer s0338: "Kept: level 2 (was 2)"): the run end's Kept line from the content line run_kept: the hero's level
+ * with "(no change)" when the run did not move it, else "(was 1)"; " · talents" only for a hero that has spent a talent point.
+ * hero: the summary's { level, from }; talentRanks: the points spent.
+ */
+export function keptLine(texts, hero, talentRanks = 0) {
+  return econLine(texts, 'run_kept', { level: hero.level, was: hero.level === hero.from ? 'no change' : `was ${hero.from}`, talents: talentRanks > 0 ? ' · talents' : '' });
+}
+/**
  * Blind Legacy v2 (2026-11-20; BACKLOG "bags and loot"): one sentence for full bags everywhere (the loot and reward
  * windows, the toast and log line when the bags fill, a Take the bags cannot hold). Draft, for the owner and content.
  */
@@ -329,9 +337,9 @@ export function sinceLastLine(since) {
 }
 /**
  * The summary's welcome line label (m3-onboarding.md 4.2): content's label; demo.md 1.2b (R3-1, draft): in the demo, with
- * its part ("First-run welcome, part 2 of 3"; summary welcomePart).
+ * its part ("Welcome bonus, part 2 of 3"; summary welcomePart).
  */
-export const welcomeLabel = (label, part) => (part && part.of > 1 ? `${label}, part ${part.part} of ${part.of}` : label);
+export const welcomeLabel = (label, part) => (part && part.of > 1 ? `Welcome bonus, part ${part.part} of ${part.of}` : label); // R4-4 (draft): not "First-run welcome" on a later run
 /**
  * R2-6 (draft): the run summary's line for hero levels: the number of levels in words, because the figure beside it is
  * Legacy points ("Hero levels gained +20" read as twenty levels): "1 hero level gained", "2 hero levels gained".
@@ -396,11 +404,11 @@ export function contractDoneLine(c, hubName, content) {
   if (c && c.kind === 'delve' && c.dungeon) return `${c.dungeon} is quiet at last.`;
   return `A runner from ${hubName || 'the hub'} brings your pay. Well done.`;
 }
-/** The hub's offer as a sentence (texts.contracts.hub): "Millbrook Rest has work on the board: Cull ...". */
+/** The hub's offer as a sentence (texts.contracts.hub): "Millbrook Rest has a job for you: Cull ...". */
 export function hubOfferSentence(c, hubName, content) {
   const g = group(content, 'contracts'); const tpl = g && typeof g.hub === 'string' ? g.hub : null;
   const one = contractSentence(c, content);
-  return tpl ? fill(tpl, { hub: hubName, contract: one }) : `${hubName} has work on the board: ${one}`;
+  return tpl ? fill(tpl, { hub: hubName, contract: one }) : `${hubName} has a job for you: ${one}`;
 }
 /** A contract kind in one line. */
 export function contractKindText(kind) { return CONTRACT_KIND_TEXT[kind] || ''; }

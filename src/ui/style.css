@@ -592,7 +592,7 @@ body:not(.in-fight) #actionbar .ctrl .btn { display: none; }
 .trow.locked { opacity: .5; }
 .vendor-cols { display: grid; grid-template-columns: 1.35fr 1fr; gap: var(--sp-100); padding: var(--sp-100) var(--sp-120); flex: 1 1 auto; min-height: 0; }
 .vendor-cols > div { display: flex; flex-direction: column; min-height: 0; }
-.vendor-cols .list { padding: var(--sp-20) var(--sp-20); }
+.vendor-cols .list { padding: var(--sp-20) var(--sp-20) 2.4rem; } /* R4-4 (draft): room for the fade below the last whole row, so no row looks greyed out at rest */
 .vendor-cols h3 { margin: 0 0 var(--sp-60); font: var(--fw-semibold) var(--fs-label-5) var(--font-title); color: var(--gold); }
 
 /* hub / camp: the body scrolls if it must; the footer with the main button always stays in view */
@@ -755,6 +755,7 @@ body.dying #target-frame, body.dying #boss-frame, body.dying #nameplates, body.d
 .expmap .mhead .btn.demoexit.early { background: transparent; color: var(--danger-pale); border-color: var(--danger-soft); font-weight: var(--fw-semibold); }
 .expmap .mhead .demoprog { margin-top: var(--sp-20); font-size: var(--fs-body-3); color: var(--ink-dim); }
 .expmap .mhead .demoprog.done { color: var(--gold); }
+.expmap .mhead .demoprog .dp-open { color: var(--ink); }
 .leavewarn.demoexit .lw-t { color: var(--gold); }
 .leavewarn.demoexit.early .lw-t { color: var(--danger-pale); }
 .summary .demoleft { display: flex; flex-direction: column; align-items: center; gap: var(--sp-20); margin-bottom: var(--sp-40); }
@@ -784,6 +785,9 @@ body.dying #target-frame, body.dying #boss-frame, body.dying #nameplates, body.d
 .tt-line.num { color: var(--ink-bright); }
 .tt-tags { display: flex; gap: var(--sp-40); flex-wrap: wrap; margin-top: var(--sp-50); }
 .tt-tags .tag { font: var(--fw-bold) var(--fs-micro-14) var(--font-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-dim); padding: var(--sp-5) var(--sp-45); border-radius: var(--radius-sm-1); background: var(--glint-08); }
+/* R4-4 (draft): a Road place's own block in its tip, apart from the place's action above it */
+.tt-road { margin-top: var(--sp-60); padding-top: var(--sp-50); border-top: 1px solid var(--edge-scroll); }
+.tt-road .tt-rh { font: var(--fw-bold) var(--fs-body-1) var(--font-ui); color: var(--gold); }
 .tt-hint { color: #9fc4ff; font-size: var(--fs-small-7); margin-top: var(--sp-50); }
 .tt-warn { color: var(--ink-bad); font-size: var(--fs-body-1); margin-top: var(--sp-40); }
 .tt-price { margin-top: var(--sp-50); color: var(--ink-dim); }
@@ -1446,7 +1450,7 @@ body.in-fight #heat .ht-calm, body.in-fight #heat .ht-core::before, body.in-figh
    scrollbar until one scrolls, the cut row still reads as "more" */
 .more-below { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 3.2rem), rgba(0, 0, 0, .25)); mask-image: linear-gradient(to bottom, #000 calc(100% - 3.2rem), rgba(0, 0, 0, .25)); }
 /* R3-6 (draft): a service list cut to whole rows fades its last row, so the next rows are known to be there */
-.svc .list.more-below { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 5rem), rgba(0, 0, 0, .12)); mask-image: linear-gradient(to bottom, #000 calc(100% - 5rem), rgba(0, 0, 0, .12)); }
+.svc .list.more-below { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.4rem), rgba(0, 0, 0, .12)); mask-image: linear-gradient(to bottom, #000 calc(100% - 2.4rem), rgba(0, 0, 0, .12)); }
 .expmap .expmoves .em { display: flex; gap: var(--sp-30); flex-wrap: wrap; }
 .expmap .expmoves .em .btn.small { font-size: var(--fs-small-5); padding: var(--sp-25) var(--sp-60); flex: 1 1 auto; text-align: left; }
 .expmap .expmoves .em.dimmed .btn { box-shadow: inset 0 0 0 1px var(--map-dimmed); }
@@ -1752,6 +1756,9 @@ body.coach-up #turnprompt[data-kind="engage"] { display: none; }
 .expmap .mnode.xrd.gate .ring { outline-color: #ffd877; outline-width: .36rem; box-shadow: 0 0 1.2rem rgba(255, 214, 120, .9); }
 @keyframes xgate { 50% { box-shadow: 0 0 0 2px #fff0c0, 0 0 .5rem rgba(255, 214, 120, .5); } }
 @media (prefers-reduced-motion: reduce) { .expmap .xroad.gate .xsign { animation: none; } }
+/* demo blind round 4 R4-4 (draft): the route to that Road: its places carry a gold ring, the paths between them the gold line (screens.js .xroute) */
+.expmap .mnode.onroute .ring { box-shadow: 0 0 0 .25rem var(--ink-paper), 0 0 0 .5rem #ffd45a, 0 0 1rem rgba(255, 212, 90, .75), 0 .3rem .8rem var(--shade-55); }
+.expmap .xroute { pointer-events: none; }
 /* the Dimming's clocks: a badge pinned to the node's lower left (the enemy count holds the lower right) */
 .expmap .mnode .xclock.mini { top: auto; left: auto; right: calc(100% - .55rem); bottom: -.35rem; }
 .expmap .mnode .xclock.mini.full { font-size: var(--fs-micro-9); min-width: 1.5rem; }

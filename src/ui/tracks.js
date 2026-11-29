@@ -144,6 +144,11 @@ export function critLethal(v, x, crit) {
 export const critText = (crit) => (crit ? `, up to ${fmtNum(crit)} on a crit` : '');
 /** A hard cancel (not soft, not a preview) stops the entry: it cannot be lethal. */
 const hardCancel = (c) => !!(c && !c.breaks && !c.preview);
+/** R4-4 (draft; newcomer s0331, s0548: "MAIMS if it lands" was never explained): the tooltip of that word (wi: the windupView item, for the number). */
+function maimTip(wi) {
+  const cut = wi && wi.maimHeal ? ` ${Math.round(wi.maimHeal * 100)} % lower` : ' lower';
+  return h('div', h('div.tt-name', 'Maimed'), h('div.tt-line', `If the Deathblow lands you are Maimed: the healing you receive is${cut} for the rest of the fight, potions included.`), h('div.tt-sub', 'Stopping the Deathblow avoids it.'));
+}
 /** "MAIMS if it lands"; a Deathblow aimed at your pet lands when it hits your pet, and still maims you (rules 7.12, 7.13 (3)). */
 export const maimsText = (target) => (target === 'pet' ? 'MAIMS you if it hits your pet' : 'MAIMS if it lands');
 /** The LETHAL badge (a skull and the word). */
@@ -330,7 +335,7 @@ export function windupBanner(box, e, ctx) {
       if (lethal) box.append(lethalBadge());
       else if (maybe) box.append(critBadge());
       if (x.target === 'pet' && isDamage(x)) box.append(h('span.db-pet', '▸ your pet'));
-      if (!wi || wi.maims) box.append(h('span.db-m', maimsText(x.target)));
+      if (!wi || wi.maims) { const mm = h('span.db-m', maimsText(x.target)); tip(mm, () => maimTip(wi)); box.append(mm); } // R4-4 (draft): "MAIMS" explained on hover
       else box.append(h('span.db-m', `+${Math.round((wi.empower || 0) * 100)} % if it lands`));
     } else box.append(h('span.wu-t', `${answeredBy(state)}: stopped`));
   } else {

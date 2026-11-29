@@ -2,7 +2,7 @@
 // line here is a draft for D.5 (the owner approves every line); the Content Designer may move them to content. Zone, class,
 // camp and boss names come from the bridge (ctx.data.demo, the view), never typed here. Presentation only.
 import { h, fmtNum } from './util.js';
-import { numWord } from './ui-text.js';
+import { numWord, plural, contractTitle } from './ui-text.js';
 
 /** The demo's lines (draft). `{x}` placeholders are filled by fill(). */
 export const DEMO_TEXT = {
@@ -37,12 +37,15 @@ export const DEMO_TEXT = {
   progress: 'Demo end: {wins} of {need} fights won here',
   progressDone: 'Demo end reached: leave by a Road or the Bell',
   // demo blind round 3 R3-5 (draft): no Bell charge left, so the chip names the way out: the nearest Road, marked on the map
-  progressDoneRoad: 'Demo end reached: leave by the nearest Road, marked on the map ({n} {steps} away).',
+  // R4-4 (draft): the route to that Road is drawn on the map, a gold path
+  progressDoneRoad: 'Demo end reached: follow the gold path to the nearest Road ({n} {steps} away).',
   progressDoneHere: 'Demo end reached: take the Road you stand on.',
   earlyLine: 'Leaving now ends this run early. Win {more} more {fights} in {last} to finish the demo; an early leave earns nothing for {last}.',
   leftHeading: '{who} left {last} early',
   leftLine: 'The demo ends after {need} fights won in {last}. This run won {wins} there.',
-  welcomeWaits: 'Your first-run welcome waits for the next run.',
+  // R4-4 (draft): a contract of this zone still open when the demo end is reached; leaving now pays nothing for it
+  openContracts: 'Still open: {list}. Leaving earns nothing for {them}.',
+  welcomeWaits: 'Your welcome bonus waits for a run that is not left early.',
   // demo.md 3.5 (R4-2 item 4, draft): in the demo a level-up teaches its new spells at once (no trainer visit)
   levelNewSpell: 'New spell learned: {spell}.',
 };
@@ -79,23 +82,37 @@ export function demoProgress(v, ctx) {
   const gate = de.done && !bellLeft(v) ? nearestGate(v) : null;
   const text = !de.done ? fill('progress', { wins: de.wins, need: de.need })
     : gate ? (gate.hops === 0 ? DEMO_TEXT.progressDoneHere : fill('progressDoneRoad', { n: numWord(gate.hops), steps: gate.hops === 1 ? 'step' : 'steps' })) : DEMO_TEXT.progressDone;
-  return h('div.demoprog' + (de.done ? '.done' : ''), { dataset: { demoWins: String(de.wins), demoNeed: String(de.need), ...(gate ? { gate: String(gate.id) } : {}) } }, text);
+  // R4-4 (draft): the demo end does not strand a contract: the chip names the ones of this zone still open
+  const open = de.done ? openContractsHere(v) : [];
+  return h('div.demoprog' + (de.done ? '.done' : ''), { dataset: { demoWins: String(de.wins), demoNeed: String(de.need), ...(gate ? { gate: String(gate.id) } : {}), ...(open.length ? { open: String(open.length) } : {}) } }, text,
+    open.length ? h('div.dp-open', fill('openContracts', { list: open.map((c) => `${contractTitle(c, ctx.data.content)} (${c.progress} / ${c.need} ${plural(c.need, 'place')})`).join('; '), them: open.length === 1 ? 'it' : 'them' })) : null);
 }
+/** R4-4: the held contracts of the map's zone that are not done and can still be (what a leave would expire; a lost one has nothing to lose). */
+export const openContractsHere = (v) => (v && v.contracts ? v.contracts.contracts.filter((c) => c.status === 'active' && !c.lost) : []);
 /** The Homeward Bell has a charge to ring (the map view's bell block; zone 1 of a lean first run hides it). */
 export const bellLeft = (v) => { const b = v && v.zone && v.zone.exp && v.zone.exp.bell; return !!(b && !b.hidden && b.charges > 0); };
 /**
- * R3-5 (draft): the Road of this zone nearest to the hero by steps on the map's own edges (breadth first from the hero's
- * place; a closed Road is not a way out), { id, hops } or null. Reads the map view only.
+ * R3-5 (draft): the Road of this zone nearest to the hero by steps on the map's own edges (a closed Road is not a way out),
+ * { id, hops, path } or null; `path` lists the places from the hero's to the Road's (R4-4: the map draws it). Of several
+ * shortest routes the one through the fewest Dimmed places wins (a Dimmed place is a fight). Reads the map view only.
  */
 export function nearestGate(v) {
   const mv = v && v.zone && v.zone.exp; if (!mv || !mv.roads || !mv.roads.length) return null;
   const nb = mv.nodes.map(() => []);
   for (const [a, b] of mv.edges) { nb[a].push(b); nb[b].push(a); }
-  const d = mv.nodes.map(() => Infinity); d[mv.pos] = 0; const q = [mv.pos];
-  while (q.length) { const x = q.shift(); for (const y of nb[x]) if (d[y] === Infinity) { d[y] = d[x] + 1; q.push(y); } }
+  // a step costs 1000 and a Dimmed place 1 more: fewest steps first, then the quietest route
+  const cost = mv.nodes.map(() => Infinity); const prev = mv.nodes.map(() => -1); cost[mv.pos] = 0;
+  const open = [mv.pos];
+  while (open.length) {
+    let bi = 0; for (let i = 1; i < open.length; i++) if (cost[open[i]] < cost[open[bi]]) bi = i;
+    const x = open.splice(bi, 1)[0];
+    for (const y of nb[x]) { const c = cost[x] + 1000 + (mv.nodes[y] && mv.nodes[y].dimmed ? 1 : 0); if (c < cost[y]) { cost[y] = c; prev[y] = x; if (!open.includes(y)) open.push(y); } }
+  }
   let best = null;
-  for (const id of mv.roads) { const n = mv.nodes[id]; if (!n || n.closed || d[id] === Infinity) continue; if (!best || d[id] < best.hops) best = { id, hops: d[id] }; }
-  return best;
+  for (const id of mv.roads) { const n = mv.nodes[id]; if (!n || n.closed || cost[id] === Infinity) continue; if (!best || cost[id] < cost[best]) best = id; }
+  if (best == null) return null;
+  const path = []; for (let x = best; x !== -1; x = prev[x]) path.unshift(x);
+  return { id: best, hops: path.length - 1, path };
 }
 /**
  * demo.md 1.2a: the summary head of a demo run left early (outcome 'left'; summary demoLeft { zone, wins, need, welcome }):

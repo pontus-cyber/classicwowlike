@@ -50,10 +50,10 @@ export const TEXTS = {
   // Blind Legacy v2 (2026-11-20, s0255; draft): the sentence no longer repeats the zone and the band (the tooltip's
   // subline has them) or the kind's name (the title has it).
   contracts: {
-    cull: 'Beat the {family} at {n} marked places, most of them in {region}.',
+    cull: 'Defeat the {family} at {n} marked places on the map, mostly around {region}.',
     bounty: 'Hunt down {elite}, a {familyOne} roaming {region}.',
     delve: 'Clear {dungeon}, its boss included.',
-    hub: '{hub} has work on the board: {contract}',
+    hub: '{hub} has a job for you: {contract}',
   },
   expedition: {
     shardfall: 'Where a falling shard struck the land. The dark spreads from here.',
@@ -70,7 +70,7 @@ export const TEXTS = {
   },
   // Economy v2 clarity lines (D159, docs/specs/legacy.md 4.7 E6, draft; ids C.ECONOMY_TEXT_IDS), for a Legacy run while
   // C.GATES.economyV2 is on. Placeholders: {points} camp points (prepView.left or points, the tracker's reserve), {contracts}
-  // contracts held, {price} a hub offer's price; {level} / {was} hero levels now and at the run's start; {legacy} Legacy
+  // contracts held, {price} a hub offer's price; {level} / {was} hero levels now and at the run's start ({was} is filled "was 2" or "no change"; {talents} is " · talents" when the hero has spent any, else empty); {legacy} Legacy
   // points, {next} / {cost} the next hall entry and its price; {n} a count; {from} / {to} values before and after;
   // {spell} a spell's name; {key_talents} the talents key; {xp} HERO_XP_AT_MAX and {legacy} LEGACY_PER_LEVEL at level 25.
   economy: {
@@ -81,7 +81,7 @@ export const TEXTS = {
     tracker: '{points} camp points',
     first_run_lost: 'Camp points you do not spend are lost.',
     second_camp: 'Your camp has grown: {points} camp points and a contract board. Contracts give XP, gold and a choice of gear.',
-    run_kept: 'Kept: level {level} (was {was}) · spells and ranks · talents · Legacy unlocks',
+    run_kept: 'Kept: level {level} ({was}) · spells and ranks{talents} · Legacy unlocks',
     run_left: 'Left behind: gear, gold, potions and camp points. Your next run starts with new gear for your level.',
     run_balance: 'You have {legacy} Legacy points. Next in the hall: {next}, {cost}.',
     abandon_confirm: 'End the run here? You keep your level, XP and spells; gear, gold and camp points are lost. Legacy points count only what you did.',

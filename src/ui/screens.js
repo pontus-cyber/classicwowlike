@@ -31,7 +31,7 @@ import { EXIT_WORDS, bellLabel, bellLine, bellCharges, roadLine, roadSignWord, l
 import { createMeta, buildOaths, echoAmt } from './meta.js';
 import { heatKey, previewBlock, costText, heatBadge, buildHeatSummary, fmtTime, HEAT_NAME, dimsLine, arrivalLine, atArrival } from './heat.js';
 import { createPrepScreen, buildHubOffer, siteBadge, siteLines, contractTip, kindIcon } from './prep.js';
-import { contractTitle } from './ui-text.js';
+import { contractTitle, keptLine } from './ui-text.js';
 import { gateLine, closedRoadLine } from './onboarding.js';
 import { token, artStyle } from './theme.js';
 import { DEMO_TEXT, fill as demoFill, buildDemoBlock, atDemoExit, leaveLine as demoLeaveLine, capLevelText, demoOn, demoEarly, bellLabelDemo, demoProgress, buildLeftHead, demoExitOf, bellLeft, nearestGate } from './demo.js';
@@ -674,7 +674,8 @@ function buildExpMap(v, ctx, readOnly) {
     // section 7 (D150): the tolls and the fight that comes first are the engine's preview of the ring (RING_BELL), as on its tooltip
     const bp = !road ? heatOf(v, a) : null;
     const fight = !road ? leaveFightLine(bp, !!(meNode && meNode.dimmed)) : ''; // demo blind round 1 C (skipper item 7)
-    const bell = !road && mv.bell && !mv.bell.hidden ? h('div.lw-l.lw-bell', `${demoExit ? '' : `The Homeward Bell takes you to the hub of ${roadTo(v, ctx)}. `}${bp ? costText(bp) : `Costs ${tolls(mv.bell.channelTime)}.`} ${mv.bell.charges === 1 ? 'It is your only charge this run.' : `${mv.bell.charges} charges left this run.`}${demoExit ? '' : ` No way back to ${z.name}.`}`) : null;
+    // R4-4 (draft): "End the demo run?" has no charge or toll line (the run ends, neither matters); the other Bell asks keep it
+    const bell = !road && !demoExit && mv.bell && !mv.bell.hidden ? h('div.lw-l.lw-bell', `The Homeward Bell takes you to the hub of ${roadTo(v, ctx)}. ${bp ? costText(bp) : `Costs ${tolls(mv.bell.channelTime)}.`} ${mv.bell.charges === 1 ? 'This is your last Bell charge.' : `${mv.bell.charges} Bell charges left this run.`} No way back to ${z.name}.`) : null;
     // demo.md 1.2a (R2-1, draft): in the demo's last zone the question names what the leave does
     const ask = demoExit ? DEMO_TEXT[demoEarly(v, ctx) ? 'askEarly' : 'askDone'] : road ? `Leave ${z.name}?` : 'Ring the Homeward Bell?';
     // demo blind round 2 R2-4 (draft): the fight the Bell starts first, its enemies and threat (the engine's own step on a
@@ -744,15 +745,32 @@ function buildExpMap(v, ctx, readOnly) {
   }
   // paths: every edge; the ones from the player's node lit
   const XY = (n) => polar(XR[n.ring], n.angle);
+  // a path between two nodes of the same ring bends along it, as roads round a hill
+  const edgeD = (na, nb) => {
+    const [x1, y1] = XY(na); const [x2, y2] = XY(nb);
+    return na.ring === nb.ring && na.ring > 0
+      ? `M${x1.toFixed(1)} ${y1.toFixed(1)} A${XR[na.ring]} ${XR[na.ring]} 0 0 ${((nb.angle - na.angle + 540) % 360) - 180 > 0 ? 1 : 0} ${x2.toFixed(1)} ${y2.toFixed(1)}`
+      : `M${x1.toFixed(1)} ${y1.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)}`;
+  };
+  // demo blind round 3 R3-5 (draft): after the demo end with no Bell charge, the nearest Road is marked (its sign and its node);
+  // R4-4 (draft): and the route to it is drawn, place by place (the gold line under the nodes)
+  const gateNow = !readOnly && atDemoExit(v, ctx) && demoExitOf(v) && demoExitOf(v).done && !bellLeft(v) ? nearestGate(v) : null;
+  const routeIds = gateNow && gateNow.path.length > 1 ? new Set(gateNow.path.slice(1)) : new Set();
   for (const [a, b] of mv.edges) {
     const na = mv.nodes[a]; const nb = mv.nodes[b];
-    const [x1, y1] = XY(na); const [x2, y2] = XY(nb);
     const near = !readOnly && (a === mv.pos || b === mv.pos);
     const known = na.know !== 'none' && nb.know !== 'none';
-    // a path between two nodes of the same ring bends along it, as roads round a hill
-    let d = `M${x1.toFixed(1)} ${y1.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)}`;
-    if (na.ring === nb.ring && na.ring > 0) d = `M${x1.toFixed(1)} ${y1.toFixed(1)} A${XR[na.ring]} ${XR[na.ring]} 0 0 ${((nb.angle - na.angle + 540) % 360) - 180 > 0 ? 1 : 0} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+    const d = edgeD(na, nb);
     svgEl('path', { d, fill: 'none', stroke: near ? '#f2c25a' : '#5a3c1c', 'stroke-width': near ? 5 : known ? 3.2 : 2.4, 'stroke-dasharray': near ? '3 9' : known ? '11 9' : '4 10', 'stroke-linecap': 'round', opacity: near ? 0.95 : known ? 0.62 : 0.4, class: near ? 'xedge near' : 'xedge' }, svg);
+  }
+  // R4-4 (draft): the route to the nearest Road, a gold line over the paths, drawn under the nodes and the Shardfall
+  if (gateNow && gateNow.path.length > 1) {
+    const g = svgEl('g', { class: 'xroute', 'data-steps': String(gateNow.hops), 'data-to': String(gateNow.id) }, svg);
+    for (let i = 0; i + 1 < gateNow.path.length; i++) {
+      const d = edgeD(mv.nodes[gateNow.path[i]], mv.nodes[gateNow.path[i + 1]]);
+      svgEl('path', { d, fill: 'none', stroke: '#2a1808', 'stroke-width': 13, 'stroke-linecap': 'round', opacity: 0.55, class: 'xroute-case' }, g);
+      svgEl('path', { d, fill: 'none', stroke: '#ffd45a', 'stroke-width': 6, 'stroke-linecap': 'round', opacity: 1, class: 'xroute-line', 'data-from': String(gateNow.path[i]), 'data-to': String(gateNow.path[i + 1]) }, g);
+    }
   }
   // the Shardfall: a cracked star of cold light
   const sf = mv.nodes[mv.shardfall];
@@ -764,9 +782,7 @@ function buildExpMap(v, ctx, readOnly) {
     svgEl('path', { d: 'M-4 -30 L3 -8 L-6 4 L5 22 M3 -8 L16 -4 M-6 4 L-20 9', fill: 'none', stroke: '#1a0c40', 'stroke-width': 2.6, 'stroke-linecap': 'round' }, g);
   }
   // ---- the Roads: signposts on the rim with the zone they lead to
-  // demo blind round 3 R3-5 (draft): after the demo end with no Bell charge, the nearest Road is marked (its sign and its node)
-  const gateNow = !readOnly && atDemoExit(v, ctx) && demoExitOf(v) && demoExitOf(v).done && !bellLeft(v) ? nearestGate(v) : null;
-  const gateMark = gateNow ? gateNow.id : null;
+  const gateMark = gateNow ? gateNow.id : null; // (gateNow: see the paths above)
   const to = roadTo(v, ctx);
   // demo blind round 1 C (draft): the sign names the goal, "Next zone »" (zone 2 of the demo: "End of the demo »"; the last
   // zone: the Camp's name); the zone's name is on the sign's tooltip. A closed Road shows it too, with its Closed tag
@@ -821,7 +837,7 @@ function buildExpMap(v, ctx, readOnly) {
     const loud = here || !!m || !!(n.sites && n.sites.length);
     const fightLvl = full && n.cl && !n.hub && !NO_FIGHT.has(n.type);
     const shownLvl = nodeLevel(n);
-    const el = h(`button.mnode.x-${fog}` + (m ? '.reach' : '') + (n.done && !n.hub ? '.visited' : '') + (here ? '.here' : '') + (n.dimmed ? '.dimmed' : '') + (n.lost ? '.lost' : '') + (type ? '' : '.fog') + (n.hub ? '.xhub' : '') + (n.shardfall ? '.xsf' : '') + (n.road ? '.xrd' : '') + (n.road && n.id === gateMark ? '.gate' : '') + (n.barred ? '.barred' : '') + (idleTrainer(n, v) ? '.idle' : '') + (n.road && n.closed ? '.rclosed' : '') + (loud ? '' : '.quiet'),
+    const el = h(`button.mnode.x-${fog}` + (m ? '.reach' : '') + (n.done && !n.hub ? '.visited' : '') + (here ? '.here' : '') + (n.dimmed ? '.dimmed' : '') + (n.lost ? '.lost' : '') + (type ? '' : '.fog') + (n.hub ? '.xhub' : '') + (n.shardfall ? '.xsf' : '') + (n.road ? '.xrd' : '') + (n.road && n.id === gateMark ? '.gate' : '') + (routeIds.has(n.id) && n.id !== gateMark ? '.onroute' : '') + (n.barred ? '.barred' : '') + (idleTrainer(n, v) ? '.idle' : '') + (n.road && n.closed ? '.rclosed' : '') + (loud ? '' : '.quiet'),
       { style: { left: `${x / 10}%`, top: `${y / 10}%` }, 'aria-label': `${n.name && (n.type === 'elite' || !type) ? n.name : type ? NODE_NAME[type] || 'Hub' : 'Unknown'} place ${n.id}`, dataset: { node: n.id, fog } },
       h('div.ring', type ? h('img', { src: nodeIcon(type), alt: '' }) : h('span.fogq', '?')),
       h('div.cl' + (n.know === 'type' ? '.band' : '') + (fightLvl ? '.lvl' : ''), { style: { color: fightLvl ? conColor(shownLvl, p.level) : NEUTRAL } }, label));
@@ -852,7 +868,7 @@ function buildExpMap(v, ctx, readOnly) {
     const look = { type: 'USE_SPYGLASS', nodeId: n.id };
     if (!readOnly) el.addEventListener('click', () => { leave.armed = null; if (spy.armed) { spy.armed = false; ctx.act(look); } else if (n.barred) { const gl = gateLine(ctx.data, v.tutorial); if (gl) ctx.toast(gl, 'info'); } else if (m) ctx.act(act); else if (!here) ctx.toast(n.hops > 1 ? `${TOO_FAR} (${n.hops} steps away)` : TOO_FAR, 'err'); }); // R3-6 (draft): a refusal takes a toast's place when two notes are up (returning s0295: the click looked dead)
     if (m) ghostOn(el, ctx, act);
-    tip(el, () => expNodeTip(n, mv, v, ctx, m, here, readOnly, act), { avoid: '.xpass.on' });
+    tip(el, () => expNodeTip(n, mv, v, ctx, m, here, readOnly, act), { avoid: '.xpass.on, .expmap .xside .xpanel, .expmap .xroad.rclosed' }); // R4-4 (draft): a node's tip also keeps off the side panels (Regions, Key, the Dimming) and a Closed sign
     disc.appendChild(el);
     // D150 item 9 (the Moves panel is gone): a node that can be walked through offers it on itself, "Pass through (1 toll)",
     // while the node or the button is hovered or has the focus (the button follows the node in the tab order)
@@ -1241,8 +1257,8 @@ function expNodeTip(n, mv, v, ctx, m, here, readOnly, act) {
   const ringText = `Ring ${n.ring}${n.guided ? ' · guided fight' : band && !(full && L) ? ` · levels ${lv(band[0])}–${lv(band[1])}` : ''}`;
   box.appendChild(h('div.tt-sub', [n.hub ? 'Zone hub: trainer, vendor and inn' : ringText, reg && reg.name ? reg.name : null].filter(Boolean).join(' · ')));
   const fog = fogState(n, mv);
-  if (fog === 'unknown') box.appendChild(h('div.tt-line.muted', 'Unknown: not seen yet. Its ring (how far it is from the hub) gives its level range.'));
-  else if (fog === 'typed') box.appendChild(h('div.tt-line.muted', 'Seen from afar: its type only.'));
+  if (fog === 'unknown') box.appendChild(h('div.tt-line.muted', 'Not seen yet. The ring (its distance from the hub) gives the level range.'));
+  else if (fog === 'typed') box.appendChild(h('div.tt-line.muted', 'Seen from afar: only what kind of place it is.'));
   else if (fog === 'remembered') box.appendChild(h('div.tt-line.muted', 'Remembered: seen before, out of sight now.'));
   if (full && !n.hub) {
     if (n.type === 'quest' && n.title) box.appendChild(h('div.tt-line', { style: { color: token('--accent-cream'), fontWeight: 700 } }, n.title));
@@ -1269,8 +1285,7 @@ function expNodeTip(n, mv, v, ctx, m, here, readOnly, act) {
     if (waiting) box.appendChild(h('div.tt-warn.tt-waiting', trainerDoneLine()));
     if (n.done && !n.lost) box.appendChild(h('div.tt-hint', waiting ? 'Used' : 'Done'));
   }
-  if (n.road) { const i = (mv.roads || []).indexOf(n.id); const rn = mv.roadNames && mv.roadNames[i] ? mv.roadNames[i] : 'A Road'; box.appendChild(atDemoExit(v, ctx) ? h('div.tt-line.demo-leave', told(ctx, 'demoLeave', n.id) ? `${rn}. ${demoLeaveLine(ctx, v)}` : `${rn}: leads to ${roadTo(v, ctx)}`) : h('div.tt-line', `${rn}: leads to ${roadTo(v, ctx)}`)); }
-  if (n.road && n.closed) box.appendChild(h('div.tt-warn.rclosed', closedRoadLine(ctx.data) || 'Closed for now.')); // D143
+  // R4-4 (draft): a Road's own block comes after the place's own action (below): the two are separate steps
   if (n.shardfall) box.appendChild(h('div.tt-line', mv.texts && mv.texts.shardfall ? mv.texts.shardfall : 'The Shardfall: the Dimming starts here.'));
   // R3-6 (draft): the full line once per screen, then the short one
   if (n.dimmed) box.appendChild(h('div.tt-warn', told(ctx, 'dimmed', n.id) ? 'Dimmed: entering or staying here starts a fight with this zone\'s creatures, made stronger by the dark; what it held is lost.' : 'Dimmed: a fight, and what it held is lost.'));
@@ -1282,6 +1297,7 @@ function expNodeTip(n, mv, v, ctx, m, here, readOnly, act) {
   if (n.held && !n.dimmed && !(mv.dim && mv.dim.off)) { const hl = holdLine(ctx.data); if (hl) box.appendChild(h('div.tt-line.xheldl', hl)); }
   for (const ln of siteLines(n, ctx.view, ctx)) box.appendChild(ln);
   if (spy.armed && !readOnly) { box.appendChild(h('div.tt-hint', 'Click to look here through the Spyglass')); return box; }
+  const roadBlock = n.road ? roadTipBlock(n, mv, v, ctx, here) : null;
   // blind panel 2026-11-13 (no tooltip on Gorrak's node): a barred node next to the player is a move mapView lists with
   // `barred` and no heat preview; appending the missing preview threw, so the tooltip never showed. A barred node is no move
   if (m && !(m.barred || n.barred)) {
@@ -1294,6 +1310,23 @@ function expNodeTip(n, mv, v, ctx, m, here, readOnly, act) {
   } else if (m && !gl) box.appendChild(h('div.tt-hint', 'Not here yet.')); // D150 item 23 (the gate line, when there is one, says more)
   else if (here) box.appendChild(h('div.tt-hint', 'You are here'));
   else if (!readOnly) box.appendChild(h('div.tt-warn', 'Not next to you'));
+  if (roadBlock) box.appendChild(roadBlock);
+  return box;
+}
+/**
+ * R4-4 (draft; returning s0375, s0380: the exit Road is also a Rest place and the tip mixed the two): a Road place's own block,
+ * under the place's own action and its tolls. It names the Road and says what leaving takes: the place and the Road are two steps
+ * (reach the place, then Take the Road). In the demo's last zone the demo's leave line says what the Road ends, once per screen.
+ */
+function roadTipBlock(n, mv, v, ctx, here) {
+  const i = (mv.roads || []).indexOf(n.id); const rn = mv.roadNames && mv.roadNames[i] ? mv.roadNames[i] : 'A Road';
+  const demo = atDemoExit(v, ctx);
+  const box = h('div.tt-road', h('div.tt-rh', `Road: ${rn}`));
+  if (n.closed) { box.appendChild(h('div.tt-warn.rclosed', closedRoadLine(ctx.data) || 'Closed for now.')); return box; } // D143
+  box.appendChild(demo
+    ? h('div.tt-line.demo-leave', told(ctx, 'demoLeave', n.id) ? demoLeaveLine(ctx, v) : 'Taking this Road ends the demo run.')
+    : h('div.tt-line', `Leads to ${roadTo(v, ctx)}.`));
+  box.appendChild(h('div.tt-sub.tt-road-step', here ? 'Use Take the Road above to leave.' : 'To leave: reach this place, then use Take the Road.'));
   return box;
 }
 /**
@@ -1667,12 +1700,21 @@ function buildVendor(v, ctx) {
   }));
   const hasJunk = p.bag.some((s) => s && s.kind === 'junk');
   const win = h('div.svc.panel.rightside', { style: { width: '74rem' } },
-    h('div.wtitle', h('div', h('div.title', n.origin === 'hub' ? 'Vendor' : 'Wandering merchant'), h('div.subtitle', 'Buy and sell')), h('div.row', moneyEl(p.gold))),
+    h('div.wtitle', h('div', h('div.title', n.origin === 'hub' ? 'Vendor' : 'Wandering merchant'), h('div.subtitle', `Buy and sell.${visitToll(ctx, 'vendor')}`)), h('div.row', moneyEl(p.gold))),
     h('div.vendor-cols', h('div', h('h3', 'For sale'), stock), h('div', h('h3', 'Your bags'), bag)),
     h('div.row', { style: { justifyContent: 'flex-end', padding: '0 1.4rem 1.4rem' } }, hasJunk ? btn('Sell junk', () => ctx.act({ type: 'SELL_JUNK' })) : null, btn('Done', () => ctx.act({ type: 'LEAVE' }), '.primary')));
   return win;
 }
 
+/**
+ * R4-4 (draft; returning s0333: the Trainer's toll was thought to come with the hub contract): the tolls a visit to this service
+ * cost, said in its own window: " The visit cost 1 toll." The engine charges them on entering (openService), not on training and
+ * not on taking a contract; '' where the rules table has none.
+ */
+function visitToll(ctx, kind) {
+  const t = ctx.data.rules && ctx.data.rules.time && ctx.data.rules.time[kind];
+  return t > 0 ? ` The visit cost ${tolls(t)}.` : '';
+}
 function buildTrainer(v, ctx) {
   const p = v.player; const list = v.legal.trainer || [];
   const rows = snapRows(scrollCue(h('div.list', list.map((e) => {
@@ -1694,7 +1736,7 @@ function buildTrainer(v, ctx) {
   const trainAll = v.legal.trainAll != null ? v.legal.trainAll : list.some((e) => e.state === 'trainable');
   const spent = Object.values(p.talents || {}).reduce((a, b) => a + b, 0);
   return h('div.svc.panel.rightside', {},
-    h('div.wtitle', h('div', h('div.title', 'Trainer'), h('div.subtitle', 'Train spells to bring them up to your level.')), h('div.row', moneyEl(p.gold))),
+    h('div.wtitle', h('div', h('div.title', 'Trainer'), h('div.subtitle', `Train spells to bring them up to your level.${visitToll(ctx, 'trainer')} Training costs gold.`)), h('div.row', moneyEl(p.gold))),
     rows,
     h('div.row', { style: { justifyContent: 'space-between', padding: '.4rem 1.4rem 1.4rem' } },
       spent ? btn('Reset talents', () => ctx.act({ type: 'RESPEC' })) : h('span'),
@@ -1771,7 +1813,7 @@ function buildSummary(v, ctx) {
   // Economy v2 (legacy.md 4.7 E6.3; content run_kept, run_left, run_balance, draft): what the run keeps and leaves, above
   // the Legacy lines, and the balance against the next hall entry under the total (the bridge's dry END_RUN)
   const E = (id, vars) => econLine(ctx.data.content.texts, id, vars);
-  const carry = econShown() && s.hero ? h('div.s-carry', h('div.s-kept', E('run_kept', { level: s.hero.level, was: s.hero.from })), h('div.s-left', E('run_left'))) : null;
+  const carry = econShown() && s.hero ? h('div.s-carry', h('div.s-kept', keptLine(ctx.data.content.texts, s.hero, s.talentRanks)), h('div.s-left', E('run_left'))) : null;
   const balance = econShown() && after ? h('div.s-balance', after.nextHall ? E('run_balance', { legacy: after.echoes, next: after.nextHall.name, cost: hallCost(after.nextHall) }) : s.demoRun ? DEMO_TEXT.hallAllOwned : `You have ${fmtNum(after.echoes)} Legacy points. Every entry in the hall is yours.`) : null;
   const reachOnCard = !(ctx.coach && ctx.coach.summaryNudge(v)); // the nudge line under the buttons says the same
   const card3 = h('div.card', h('h3', 'Echoes earned'), carry, s.echoes.map(([k, n, id]) => h('div.echo' + (id === 'welcome' ? '.welcome' : ''), { dataset: { line: id || '' } }, h('span.dim', k), h('b', `+${n}`))), oathLine, devLine, h('div.echo.total', h('span', 'Total'), h('span', `${s.echoTotal} Echoes`)),
@@ -1816,7 +1858,7 @@ function buildSummary(v, ctx) {
     same.dataset.same = '1'; same.dataset.end = 'same';
     tip(same, () => h('div', h('div.tt-name', 'Same hero'),
       h('div.tt-line.desc', legacyRun
-        ? `The next run starts at once with ${named || `your ${s.className}`}${petName ? ` and ${petName}` : ''}: the hero's level, spells and talents are kept; gear and gold start over. You go straight to the start camp.`
+        ? `The next run starts at once with ${named || `your ${s.className}`}${petName ? ` and ${petName}` : ''}: the hero's level and spells${s.talentRanks > 0 ? ' and talents' : ''} are kept; gear and gold start over. You go straight to the start camp.`
         : `The next run starts at once as a ${s.className}${petName ? ` with ${petName}` : ''}. You go straight to the start camp.`),
       after && after.affordable > 0 ? h('div.tt-line', `You have ${numWord(after.affordable)} ${plural(after.affordable, 'unlock')} within reach: the hall opens first, with a Skip button.`) : null,
       h('div.tt-hint', `Choose a hero goes to ${pick} first, to change ${legacyRun ? 'hero' : 'class'} or visit the hall.`)));

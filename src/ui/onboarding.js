@@ -329,7 +329,7 @@ const HINTS = {
   H11: { ctx: 'screen', when: (c) => !!(c.v.loot && c.v.loot.kind === 'loot' && (c.v.loot.items || []).length && upRow()), anchor: () => upRow() || q('#screens .loot'), done: (c) => c.a === 'LOOT_TAKE_ALL' || c.a === 'LOOT_EQUIP' },
   H12: { ctx: 'map', when: (c) => has(c.ev, 'levelUp', (e) => (e.newSpells || []).length > 0), anchor: () => q('#screens .mnode.xhub') || q('#minimap') },
   H13: { ctx: 'map', when: (c) => has(c.ev, 'learn', (e) => c.v.player && !c.v.player.bar.includes(e.id)), anchor: () => q('#actionbar'), done: (c) => c.a === 'SET_BAR' },
-  H14: { ctx: 'screen', when: (c) => !inFight(c.v) && !!c.v.player && c.v.player.talentPoints > 0, anchor: () => q('#micromenu .mm[aria-label="Talents"]'), done: (c) => c.a === 'SPEND_TALENT' },
+  H14: { ctx: 'screen', once: true, when: (c) => !inFight(c.v) && !!c.v.player && c.v.player.talentPoints > 0, anchor: () => q('#micromenu .mm[aria-label="Talents"]'), done: (c) => c.a === 'SPEND_TALENT' },
   H15: { ctx: 'map', when: (c) => onMap(c.v), anchor: () => q('#screens .mnode.here') },
   // D150 (Lead 2026-11-14): while the guide runs G5 stands in for it (the first hub), so the two never show both (BEAT_OF),
   // and G5 learned marks it seen. Demo blind round 1 B (2026-11-26): outside the guide at the first map, where the tolls are

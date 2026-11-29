@@ -1095,6 +1095,7 @@ function engineBackend(seedOpt, runOpts = {}) {
       abandoned: !!(sm.death.killer && sm.death.killer.name === 'abandon') } : null; // Legacy: ABANDON_RUN's death (killer 'abandon')
     return {
       outcome: sm.outcome, name: sm.name, classId: sm.classId, className: sm.className, petId: sm.petId, level: sm.level, xp: sm.xp,
+      talentRanks: Object.values((sm.talents && sm.talents.ranks) || {}).reduce((a, b) => a + b, 0), // R4-4 (draft): the end screen lists talents as kept only for a hero that has some
       zone: z.camp ? ((CONTENT.camp && CONTENT.camp.name) || 'the camp') : zc ? zc.name : '', zoneIdx: z.camp ? 7 : z.zone, row: z.camp ? 0 : z.row,
       time: sm.time, asc: sm.ascendancy || 0, seed: sm.seed, death, kills: sm.kills, quests: sm.quests, story: sm.stories, dungeons: sm.dungeons,
       fights: sm.fights, rounds: sm.rounds, goldEarned: sm.gold.earned, goldSpent: sm.gold.spent, potions: sm.potionsUsed, resurrects: sm.resurrectsUsed,
@@ -1534,7 +1535,7 @@ function engineBackend(seedOpt, runOpts = {}) {
     const name = c ? TXT.contractTitle(c, CONTENT) : TXT.CONTRACT_KIND[e.kind] || 'A contract';
     switch (e.what) {
       case 'take': return { t: 'msg', text: `Contract taken: ${name}`, kind: 'good' };
-      case 'site': return { t: 'msg', text: `Marked place won for ${name} · ${e.progress} / ${e.need}`, kind: 'good' };
+      case 'site': return { t: 'msg', text: `${name}: ${e.progress} of ${e.need} ${e.need === 1 ? 'place' : 'places'} won`, kind: 'good' };
       case 'complete': return { t: 'msg', text: `Contract complete: ${name}`, kind: 'good' };
       case 'expire': return { t: 'msg', text: `Contract expired: ${name}`, kind: 'info' };
       case 'lost': return { t: 'msg', text: `${TXT.LOST_TO_DIMMING}: ${name}`, kind: 'warn' }; // R3-5 (draft): toast and log

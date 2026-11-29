@@ -121,7 +121,17 @@ function place(x, y) {
     spots.forEach((p, i) => { const k = cost(p); if (k < bestK - 0.5) { best = i; bestK = k; } });
   }
   spot = best;
-  const [tx, ty] = fit(spots[best]);
+  let [tx, ty] = fit(spots[best]);
+  // R4-4 (draft; newcomer s0121, s0129, s0285: a tip over the Regions legend, the hall's prices, a Closed sign): a tip with `avoid` whose
+  // best spot still covers one of those looks over the screen for a free one (a coarse grid, the nearest to the pointer first)
+  if (hover && hover.avoid && cost(spots[best]) >= 1 && cost(spots[best]) < 1e7) {
+    let g = null; let gk = cost(spots[best]);
+    for (let yy = pad; yy <= H - ht - pad; yy += 24) for (let xx = pad; xx <= W - w - pad; xx += 32) {
+      const k = cost([xx, yy]);
+      if (k < gk - 0.5 || (k === gk && g && Math.hypot(xx - x, yy - y) < Math.hypot(g[0] - x, g[1] - y))) { g = [xx, yy]; gk = k; }
+    }
+    if (g) { spot = -1; [tx, ty] = fit(g); }
+  }
   el.style.transform = `translate(${Math.round(tx)}px, ${Math.round(ty)}px)`;
   // never over a confirm dialog: with every spot over one, the tip stays hidden (it comes back when a spot is free)
   el.classList.toggle('off-dialog', dialogs.length > 0 && overDialog(spots[best]));
@@ -205,7 +215,7 @@ export function itemTip(item, ctx, opts = {}) {
       const other = same ? `the ${eq.name} you wear` : eq.name;
       box.appendChild(h('div.tt-compare', U.off ? offLine() : diff > 0 ? h('span.up', `▲ Upgrade (+${diff} score)`) : diff < 0 ? h('span.down', `▼ Weaker than ${other} (${diff} score)`) : h('span', 'As good overall as what you wear')));
       // R2-6 (draft): what the number is, said once where it first appears
-      if (!U.off && diff !== 0 && told(ctx, 'score', item.uid)) box.appendChild(h('div.tt-sub.tt-score', 'Score adds up the item\'s stats, weighted for your class. Higher is better.'));
+      if (!U.off && diff !== 0 && told(ctx, 'score', item.uid)) box.appendChild(h('div.tt-sub.tt-score', 'Score ranks the item for your class. Higher is better.'));
       const deltas = [];
       for (const k of ['wd', 'armor', 'sta', 'agi', 'int', 'spi', 'power', 'crit']) {
         const dv = (item.stats[k] || 0) - (eq.stats[k] || 0);
