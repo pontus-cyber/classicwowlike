@@ -39,11 +39,13 @@ const engineState = (b) => R.deserialize(b.backend.serialized(), CONTENT);
 
 test('a quest and a contract with full bags: one panel each, the contract\'s choice comes next with the quest\'s item in it', withDemo(() => {
   // the fight is won and the node waits at its rewards: the quest's, then the contract's
-  const s = find(8, (x) => x.node && x.node.stage === 'reward' && x.node.rewards.length > 1 && x.node.rewards.some((r) => r.contract) && !x.loot.length);
+  // the first of seeds 8-30 whose run (every board contract taken) reaches a quest that completes a contract
+  let s = null; let seed = 8;
+  for (; seed <= 30 && !s; seed++) s = find(seed, (x) => x.node && x.node.stage === 'reward' && x.node.rewards.length > 1 && x.node.rewards.some((r) => r.contract) && !x.loot.length);
   assert.ok(s, 'a quest node that completes a contract');
   // worn gear far above: no reward is an upgrade, so the quest's item has no room
   for (const it of Object.values(s.player.equipped)) if (it) { for (const k of Object.keys(it.stats)) it.stats[k] += 40; }
-  const b = createBridge({ seed: 8 });
+  const b = createBridge({ seed });
   b.testLoad(R.serialize(s));
   assert.equal(b.view.loot.kind, 'reward');
   const r1 = b.dispatch({ type: 'CHOOSE_REWARD', i: 0 });
