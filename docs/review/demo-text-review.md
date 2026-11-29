@@ -699,6 +699,21 @@ Lines added or changed for the third blind demo round, item R3-6 (docs/handoffs/
 | R3-9 | Hunter weapon names, Legacy runs and the demo (three bows per level band; see src/content/item-names.js) | draft | **fixed** (R3-6): the hero drew a bow while "wielding" a knife. The Hunter's Legacy golden hashes re-recorded; run records are identical | content/item-names.js, engine/items.js gearName |
 | R3-10 | Run summary, Legacy points card: one message, not three (the "after this run" figure goes when the hall balance shows) | draft | **fixed** (R3-6) | ui/screens.js summary |
 
+## R4-2 Blind round 4: fights, autoplay and the early game (draft)
+
+Lines added by R4-2 (docs/handoffs/design-2026-11-29b.md). Every line is a draft for the owner.
+
+| ID | Text | Status | Flag | Source |
+|---|---|---|---|---|
+| R4-2a | Banner in a fight while autoplay waits (a Deathblow about to land): Autoplay paused: {enemy}'s Deathblow lands in round {n}. Your move. Autoplay goes on once it is over. | draft | new (item 1), demo and full game | ui/ui-text.js AUTO_HOLD.deathblow |
+| R4-2b | Same banner, a dungeon boss: Autoplay paused for {boss}, the dungeon boss: you play this fight at 1×. Autoplay goes on after it. | draft | new (item 1) | AUTO_HOLD.boss |
+| R4-2c | Same banner, the Bell's fight in the Dimming: Autoplay is off for this fight in the Dimming, at 1×. Both come back once you win it. | draft | new (item 3); the confirm's line is unchanged | AUTO_HOLD.bell |
+| R4-2d | The banner's button: Let autoplay play · log: Autoplay goes on. | draft | new (item 1) | AUTO_HOLD.button, resumed |
+| R4-2e | Toast and log when autoplay uses an item in a fight: Autoplay used {item}: +{n} health · Autoplay used {item} | draft | new (item 1) | AUTO_HOLD.potion, used |
+| R4-2f | Turn prompt, a Deathblow whose crit would kill: Round 3: Final Receipt, about 179, up to 295 on a crit. · when no answer ready saves you: Arcane Ward [3] is not enough on a crit. · Nothing ready is enough on a crit: kill it first or heal. | draft | new (item 2) | ui/tracks.js deathblowPrompt, critText |
+| R4-2g | Turn prompt badge and nameplate badge of a hit that kills only on a crit: LETHAL ON A CRIT · CAN KILL; tooltip: LETHAL ON A CRIT: about {x}, up to {y} on a crit against your {hp} health. · Estimated damage to you: about {x}, up to {y} on a crit | draft | new (item 2) | ui/hud.js turnPrompt, ui/tracks.js critBadge, windupLines |
+| R4-2h | Level-up banner, demo: New spell learned: {spell}. (in place of "New spell: {spell}. Learn it at a trainer.") | draft | new (item 4): in the demo the level teaches the spell | ui/demo.js levelNewSpell |
+
 ## Method and limits
 
 - Built by reading src, not by playing the build: content tables are loaded from src/content, UI strings are copied from src/ui. A line that is built from several strings (a tooltip) is one row. The wording of a screen may differ slightly where the UI joins pieces at run time.
