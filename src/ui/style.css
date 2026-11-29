@@ -522,12 +522,16 @@ body:not(.in-fight) #actionbar .ctrl .btn { display: none; }
 /* QA 2026-11-12: in the right-side slot (max-height of .rightside) only the rows scroll; the title, the next strip and Continue stay in view */
 /* demo blind round 4 R4-3 (draft): the loot shown in a reward's panel, compact rows above the choice */
 .found { border: 1px solid var(--edge-hi-20); border-radius: var(--radius-md-1); padding: var(--sp-50) var(--sp-80); background: var(--shade-30); }
-.found .fhead { display: flex; align-items: baseline; gap: var(--sp-80); margin-bottom: var(--sp-40); }
+.found .fhead { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--sp-80); row-gap: var(--sp-20); }
+.found .fhead .fb { font-size: var(--fs-body-3); white-space: nowrap; }
+.found .rows.frows { margin-top: var(--sp-40); }
 .found .fhead .ft { font: var(--fw-bold) var(--fs-body-5) var(--font-title); color: var(--accent-pale); }
 .found .fhead .fs { font-size: var(--fs-body-1); margin-left: auto; }
 .found .rows.frows { display: flex; flex-direction: column; gap: var(--sp-30); padding: 0; max-height: none; overflow: visible; }
 .found .lrow { padding: var(--sp-20) var(--sp-40); }
-.found .lrow img { width: 3rem; height: 3rem; }
+.found .lrow img { width: 2.6rem; height: 2.6rem; }
+.found .lrow .grow { display: flex; align-items: baseline; gap: var(--sp-60); flex-wrap: wrap; }
+.found .lrow .meta { font-size: var(--fs-body-1); }
 .dialog .dfoot .rnote { display: flex; flex-direction: column; gap: var(--sp-40); }
 .loot.rightside { display: flex; flex-direction: column; overflow: hidden; }
 .loot.rightside > :not(.rows) { flex: none; }

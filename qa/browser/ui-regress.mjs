@@ -6,7 +6,7 @@
  * (docs/specs/changes-m2-v3.md: zone danger, Second Breath not in the final fight, Ricochet Bolt at 40 %).
  *
  *   node qa/browser/ui-regress.mjs [--file <build>]   (no --file: builds /tmp/tbwcr-<worktree>/game.html from src/ first, build-path.mjs)
- *   node qa/browser/ui-regress.mjs [--sizes 1366x768,1920x1080] [--shots dir] [--parts A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG,AH,AI,AUT,AX]
+ *   node qa/browser/ui-regress.mjs [--sizes 1366x768,1920x1080] [--shots dir] [--parts A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG,AH,AI,AUT,AX,AJ]
  *
  * Every check drives the game's own controls: mouse clicks, hovers and keys on buttons, cards, map nodes,
  * the action bar, the bags and the Autoplay switch. window.__ui is used to read the view and to wait for
@@ -198,6 +198,9 @@
  *   AUT demo blind round 4, R4-2 items 1-3 (docs/handoffs/design-2026-11-29b.md): autoplay waits at 1× for a dungeon boss and
  *      a Deathblow with a banner in the fight ("Let autoplay play"), goes on after; a potion autoplay drinks is said; the Bell's
  *      fight has the banner, and 'Avoid' only when it saves you (item 2): see partAUT.
+ *   AJ demo blind round 4, R4-3 (docs/handoffs/ui-2026-11-29c.md): the reward's button and bags-full line in view, the contract's
+ *      choice right after the quest's with full bags, the loot in the reward's panel, Equip now on upgrades only, Set out
+ *      to the map in one press, the one-click walk, the rest place's ask: see partAJ.
  *
  * D116 (the flip): new runs start on the expedition map with the start camp. The parts written for the classic map (A-L, O,
  * P) open the page with ?classic=1 (open() adds it unless the query names a map) and their Node twins pass mapMode 'rows';
@@ -241,7 +244,7 @@ const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const FILE = resolveBuild(arg('--file', null));
 const SIZES = arg('--sizes', '1366x768,1920x1080').split(',').map((s) => s.split('x').map(Number));
 const SHOTS = arg('--shots', null);
-const PARTS = arg('--parts', 'A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG,AH,AI,AUT,AX').split(',');
+const PARTS = arg('--parts', 'A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG,AH,AI,AUT,AX,AJ').split(',');
 const URL = pathToFileURL(FILE).href;
 const NEUTRAL = 'rgb(240, 224, 192)'; // label colour of map nodes that hold no fight
 const NBSP = /\u00a0/g;
@@ -5696,7 +5699,7 @@ async function partU(browser, W, H) {
       check('U-tipkey', 'a map node\'s tip goes when a key is pressed (B opens the bags): none left over the Bags window', !!k0 && !k1 && !!(await page.locator('#win-bags').count()), JSON.stringify({ k0: k0 && k0.split('\n')[0], k1 }));
       await page.keyboard.press('Escape'); await idle(page); await page.mouse.move(2, 2);
       // the run: spoils, chests, level-ups, rewards, the trainer, enemy uids, the log
-      let lootDone = null; let chestDone = null; let banner = null; let reward = null; let trainer = null; let logScroll = null;
+      let lootDone = null; let chestDone = null; let banner = null; let reward = null; let trainer = null; let logScroll = null; const eqWrong = [];
       const uids = new Map(); const uidClash = [];
       for (let i = 0; i < 420; i++) {
         const s = await sv(page);
@@ -5713,13 +5716,20 @@ async function partU(browser, W, H) {
             continue;
           }
         }
-        // the spoils (a fight's or a chest's): every gear row offers Equip now; the first one not worn is put on with it
+        // the spoils (a fight's or a chest's): R4-3 (draft; was every gear row): a gear row offers Equip now exactly when it is
+        // an upgrade (the bridge's upgrade arrow); the first such row is put on with it
+        if (s.loot === 'loot') {
+          const all = await page.evaluate(() => { const v = window.__ui.view(); const p = v.player; const L = v.loot;
+            return (L.items || []).filter((it) => it.kind === 'gear').map((it) => ({ uid: it.uid, worn: !!(p.equip[it.slot] && p.equip[it.slot].uid === it.uid),
+              btn: !!document.querySelector(`.loot .lrow[data-uid="${it.uid}"] .eqnow`), tag: /upgrade/.test((document.querySelector(`.loot .lrow[data-uid="${it.uid}"] .meta`) || {}).textContent || '') })); });
+          for (const r of all) if (r.btn !== (r.tag && !r.worn)) eqWrong.push(r);
+        }
         if (s.loot === 'loot' && ((s.node && s.node.type === 'treasure') ? !chestDone : !lootDone)) {
           const rows = await page.evaluate(() => { const v = window.__ui.view(); const p = v.player; const L = v.loot;
             return (L.items || []).filter((it) => it.kind === 'gear').map((it) => ({ uid: it.uid, name: it.name, worn: !!(p.equip[it.slot] && p.equip[it.slot].uid === it.uid),
               btn: !!document.querySelector(`.loot .lrow[data-uid="${it.uid}"] .eqnow`) })); });
-          if (rows.length) {
-            const first = rows.find((r) => !r.worn);
+          if (rows.some((r) => r.btn)) {
+            const first = rows.find((r) => !r.worn && r.btn);
             let worn = null;
             if (first) { await page.locator(`.loot .lrow[data-uid="${first.uid}"] .eqnow`).click(); await idle(page); worn = await page.evaluate((u) => Object.values(window.__ui.view().player.equip).some((e) => e && e.uid === u), first.uid); }
             const res = { rows, worn, tag: first ? await page.locator(`.loot .lrow[data-uid="${first.uid}"] .meta`).innerText().catch(() => null) : null };
@@ -5744,8 +5754,9 @@ async function partU(browser, W, H) {
           if (after.level > lv && after.on && after.trainer && ((after.trainer.learn || []).length || (after.trainer.train || []).length)) banner = { ...after, want: trainerWaiting(after.trainer, spellName) };
         }
       }
-      check('U-loot', 'the spoils: every gear row has "Equip now"; it puts the item on and the row says "equipped"', !!lootDone && lootDone.rows.every((r) => r.btn || r.worn) && lootDone.worn === true && /equipped/.test(lootDone.tag || ''), JSON.stringify(lootDone));
-      check('U-chest', 'a chest\'s spoils: its gear row has "Equip now" and it equips', !!chestDone && chestDone.rows.every((r) => r.btn || r.worn) && chestDone.worn === true, JSON.stringify(chestDone));
+      check('U-loot', 'the spoils: "Equip now" on exactly the gear rows marked as upgrades (R4-3); it puts the item on and the row says "equipped"', !!lootDone && !eqWrong.length && lootDone.worn === true && /equipped/.test(lootDone.tag || ''), JSON.stringify({ lootDone, eqWrong: eqWrong.slice(0, 3) }));
+      check('U-chest', 'a chest\'s spoils: an upgrade row has "Equip now" and it equips', !chestDone || chestDone.worn === true, JSON.stringify(chestDone));
+      if (!chestDone) console.log('      (U1: no chest with an upgrade on this seed: AJ3 checks a non-upgrade row)');
       check('U-trainer', 'the level-up banner names what waits at the trainer (R.trainerView after the step)', !!banner && !!banner.want && banner.b2.includes(banner.want), JSON.stringify(banner && { b2: banner.b2, want: banner.want }));
       check('U-tips', 'a reward card\'s tip covers no Equip now (its own or the other card\'s)', !!reward && reward.over.every((x) => x === 0), JSON.stringify(reward));
       check('U-tips', 'a trainer row\'s tip covers no price or Learn (its own row or another)', !trainer || trainer.over.every((x) => x === 0), JSON.stringify(trainer));
@@ -5825,13 +5836,13 @@ async function partU(browser, W, H) {
       const worn = Object.values(s2.player.equipped).find(Boolean);
       s2.loot = [{ ...JSON.parse(JSON.stringify(worn)), uid: 'u-test-loot', name: `${worn.name} (spare)` }];
       await page.evaluate((x) => window.__ui.loadState(x), R.serialize(s2)); await idle(page);
-      const eq = await page.locator('.loot .lrow[data-uid="u-test-loot"] .eqnow').count();
+      const eq = await page.locator('.loot .lrow[data-uid="u-test-loot"] .eqnow').count(); // R4-3: a copy of a worn piece is no upgrade, so no Equip now
       const btns = await page.evaluate(() => [...document.querySelectorAll('.loot .foot .btn')].map((b) => b.textContent));
       const n1 = await nLog(page);
       await page.locator('.loot .foot .btn.primary').click(); await idle(page);
       const log = await page.evaluate(() => window.__ui.engineLog()); const gone = await page.evaluate(() => !window.__ui.view().loot);
       await shot(page, 'U3-leave');
-      check('U-full', 'an item waiting in the loot window (bags full): its row has "Equip now"; one button, Continue (Space), and one click drops it', eq === 1 && btns.length === 1 && /^Continue/.test(btns[0]) && log.slice(n1).some((a) => a.type === 'LOOT_DROP') && gone, JSON.stringify({ eq, btns, sent: log.slice(n1).map((a) => a.type), gone }));
+      check('U-full', 'an item waiting in the loot window (bags full), no upgrade: no "Equip now" (R4-3); one button, Continue (Space), and one click drops it', eq === 0 && btns.length === 1 && /^Continue/.test(btns[0]) && log.slice(n1).some((a) => a.type === 'LOOT_DROP') && gone, JSON.stringify({ eq, btns, sent: log.slice(n1).map((a) => a.type), gone }));
     } catch (e) { await shot(page, 'U3-error'); check('U-3', 'part U3 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
     check('U-3', 'part U3: no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
@@ -8142,6 +8153,162 @@ async function partAUT(browser, W, H) {
 }
 
 /**
+ * Part AJ - demo blind round 4, R4-3 (docs/handoffs/ui-2026-11-29c.md, draft), real engine. States are made in Node and loaded.
+ *   AJ1 a quest that completes a contract, full bags, no reward an upgrade (seed 3): the reward panel's primary button
+ *       (with its Space hint) and the bags-full line are fully in view at the window's size; Space chooses; the contract's
+ *       choose-1-of-3 follows at once (no "Items waiting" between) with the quest's item in its panel, button in view.
+ *   AJ2 the same node with the fight's spoils waiting and room for two: the spoils show in the reward's panel (no Loot window
+ *       first); one Space takes what fits (a slot kept for the reward) and chooses (LOOT_TAKE, LOOT_DROP, CHOOSE_REWARD).
+ *   AJ3 a loot window with an upgrade and a non-upgrade: Equip now only on an upgrade (skipper s0308, s0313).
+ *   AJ4 Set out from the camp with a Healing Draught and nothing to choose at zone 1's hub: one press reaches the map;
+ *       without the draught the hub shows.
+ *   AJ5 the map: a cleared place three steps away is one click (its MOVEs, the tooltip's tolls); a rest place at 92 %
+ *       health asks first (Rest, Pass through, Stay; Esc stays; Rest moves there).
+ */
+async function partAJ(browser, W, H) {
+  const load = async (page, st) => { await idle(page); const ok = await page.evaluate((x) => window.__ui.loadState(x), R.serialize(st)); await idle(page); return ok; };
+  const PROF = () => ({ ...R.newProfile(), runs: 2, welcome: true, guide: 'done' });
+  // seed 3's run on autoplay (every board contract taken) to its first quest node that completes a contract
+  const questContract = () => {
+    let s = R.newRun({ classId: 'rogue', seed: 3, content: CONTENT, profile: PROF(), mapMode: 'expedition', prep: true });
+    s = R.step(s, { type: 'START_RUN' }).state;
+    for (let i = 0; i < s.prep.board.length; i++) { const r = R.step(s, { type: 'TAKE_CONTRACT', index: i }); if (!r.error) s = r.state; }
+    s = R.step(s, { type: 'SET_OUT' }).state;
+    for (let i = 0; i < 4000 && s.phase !== 'ENDED'; i++) {
+      if (s.node && s.node.stage === 'reward' && s.node.rewards.length > 1 && s.node.rewards.some((r) => r.contract)) return s;
+      s = R.step(s, R.autoAction(s)).state;
+    }
+    return null;
+  };
+  const fill = (st, free) => { const g = st.player.equipped.chest; let k = 0; while (st.player.bag.length < R.bagCapacity(st) - free) st.player.bag.push({ ...g, uid: `aj-fill-${k++}` }); return st; };
+  // every slot worn, far above the zone: no reward is an upgrade (an empty slot would be one)
+  const strong = (st) => { const e = st.player.equipped; const g = e.chest; let k = 0; for (const sl of Object.keys(e)) if (!e[sl]) e[sl] = { ...JSON.parse(JSON.stringify(g)), uid: `aj-worn-${k++}`, slot: sl }; for (const it of Object.values(e)) for (const x of Object.keys(it.stats)) it.stats[x] += 40; return st; };
+  const btnIn = async (page, sel) => { const l = page.locator(sel).first(); if (!(await l.count())) return { ok: false, text: null, at: 'none' }; const pl = await placement(l); return { ok: fullyShown(pl), text: await l.textContent(), at: placeText(pl) }; };
+  const base = questContract();
+  // ---- AJ1, AJ2
+  {
+    const { context, page, errors } = await open(browser, W, H, 'seed=3&speed=instant&prep=1');
+    try {
+      await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+      check('AJ-1', 'seed 3 reaches a quest that completes a contract', !!base, '');
+      let st = strong(fill(R.deserialize(R.serialize(base), CONTENT), 0));
+      await load(page, st);
+      const b1 = await btnIn(page, '#screens .dialog .btn.dpick'); const f1 = await btnIn(page, '#screens .dialog .bfull');
+      const k1 = await page.evaluate(() => ({ kind: window.__ui.view().loot && window.__ui.view().loot.kind }));
+      await shot(page, 'AJ1-quest');
+      check('AJ-1', `full bags: the quest reward's button with its Space hint and the bags-full line are in view (${b1.at}; ${f1.at})`, k1.kind === 'reward' && b1.ok && /Space$/.test(b1.text) && f1.ok, JSON.stringify({ k1, b1, f1 }));
+      const n0 = await page.evaluate(() => window.__ui.engineLog().length);
+      await page.keyboard.press('Space'); await idle(page);
+      const v2 = await page.evaluate((n) => { const v = window.__ui.view(); return { kind: v.loot && v.loot.kind, title: v.loot && v.loot.title, n: v.loot && v.loot.choices ? v.loot.choices.length : 0, found: v.loot && v.loot.found ? v.loot.found.items.length : 0, rows: document.querySelectorAll('#screens .dialog .found .lrow').length, sent: window.__ui.engineLog().slice(n).map((a) => a.type) }; }, n0);
+      const b2 = await btnIn(page, '#screens .dialog .btn.dpick');
+      await shot(page, 'AJ1-contract');
+      check('AJ-1', 'Space chose the quest\'s reward; the contract\'s choose-1-of-3 follows at once, the quest\'s item waiting in its panel, its button in view', v2.sent.includes('CHOOSE_REWARD') && v2.kind === 'contract' && v2.n === 3 && v2.found === 1 && v2.rows === 1 && b2.ok, JSON.stringify({ v2, b2 }));
+      await page.keyboard.press('Space'); await idle(page);
+      const v3 = await page.evaluate(() => { const v = window.__ui.view(); return { kind: v.loot && v.loot.kind, title: v.loot && v.loot.title }; });
+      check('AJ-1', 'Space chose the contract\'s reward too (its item, with no room, waits in the last window)', v3.kind !== 'contract', JSON.stringify(v3));
+      // AJ2: two spoils waiting, room for two
+      st = fill(strong(R.deserialize(R.serialize(base), CONTENT)), 2);
+      const g = st.player.equipped.chest;
+      st.loot.push({ ...g, uid: 'aj-s1', name: 'First Vest' }, { ...g, uid: 'aj-s2', name: 'Second Vest' });
+      await load(page, st);
+      const v4 = await page.evaluate(() => { const v = window.__ui.view(); return { kind: v.loot && v.loot.kind, loot: !!document.querySelector('#screens .loot'), rows: [...document.querySelectorAll('#screens .dialog .found .lrow')].map((r) => r.dataset.uid), head: (document.querySelector('#screens .dialog .found .fhead') || {}).textContent || '' }; });
+      await shot(page, 'AJ2-found');
+      check('AJ-2', 'the spoils waiting show in the reward\'s panel (no Loot window first) under a line that says choosing takes them', v4.kind === 'reward' && !v4.loot && v4.rows.includes('aj-s1') && v4.rows.includes('aj-s2') && /Taken with your reward/.test(v4.head), JSON.stringify(v4));
+      const n1 = await page.evaluate(() => window.__ui.engineLog().length);
+      await page.keyboard.press('Space'); await idle(page);
+      const v5 = await page.evaluate((n) => ({ sent: window.__ui.engineLog().slice(n).map((a) => `${a.type}${a.itemId ? `:${a.itemId}` : ''}`), bag: window.__ui.view().player.bag.filter(Boolean).map((x) => x.uid) }), n1);
+      check('AJ-2', 'one Space: the first spoil taken, the second left (the last slot kept for the reward), then the choice', v5.sent[0] === 'LOOT_TAKE:aj-s1' && v5.sent.includes('LOOT_DROP:aj-s2') && v5.sent.indexOf('CHOOSE_REWARD') > v5.sent.indexOf('LOOT_DROP:aj-s2') && v5.bag.includes('aj-s1'), JSON.stringify(v5));
+    } catch (e) { await shot(page, 'AJ1-error'); check('AJ-1', 'part AJ1 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('AJ-1', 'part AJ1: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // ---- AJ3
+  {
+    const { context, page, errors } = await open(browser, W, H, 'seed=2&speed=instant&prep=1');
+    try {
+      await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+      const st = fill(R.debug.build({ content: CONTENT, classId: 'rogue', zone: 1, level: 3, seed: 2 }).state, 0);
+      const worn = st.player.equipped.chest;
+      st.player.equipped.hands = null;
+      const hands = { ...worn, uid: 'aj-up', slot: 'hands', name: 'Upgrade Gloves' };
+      const weak = { ...worn, uid: 'aj-no', name: 'Weak Vest', stats: { AGI: 0, INT: 0, STA: 0, SPI: 0 }, armor: 0, power: 0 };
+      st.loot.push(hands, weak);
+      await load(page, st);
+      const rows = await page.evaluate(() => [...document.querySelectorAll('#screens .loot .lrow[data-uid]')].map((r) => [r.dataset.uid, !!r.querySelector('.eqnow')]));
+      await shot(page, 'AJ3-loot');
+      check('AJ-3', 'Equip now only on the upgrade (an empty slot), not on the weaker vest', JSON.stringify(rows.filter(([u]) => u.startsWith('aj-'))) === JSON.stringify([['aj-up', true], ['aj-no', false]]), JSON.stringify(rows));
+    } catch (e) { await shot(page, 'AJ3-error'); check('AJ-3', 'part AJ3 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('AJ-3', 'part AJ3: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // ---- AJ4
+  {
+    const { context, page, errors } = await open(browser, W, H, 'seed=5&speed=instant&prep=1');
+    try {
+      await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+      const camp = (potion) => { const s = R.step(R.newRun({ classId: 'rogue', seed: 5, content: CONTENT, profile: PROF(), mapMode: 'expedition', prep: true }), { type: 'START_RUN' }).state; if (potion) s.player.bag.push({ uid: 'aj-pot', kind: 'cons', id: 'healing_draught', qty: 1 }); return s; };
+      await load(page, camp(true));
+      const n0 = await page.evaluate(() => window.__ui.engineLog().length);
+      await page.locator('#pp-go').click(); await idle(page);
+      const a = await page.evaluate((n) => ({ phase: window.__ui.view().phase, log: window.__ui.engineLog().slice(n).map((x) => x.type).filter((x) => x !== 'SET_ITEM_BAR' && x !== 'CASH_JUNK') }), n0);
+      check('AJ-4', 'with a Healing Draught and nothing to choose at the hub, Set out reaches the map in one press', a.phase === 'MAP' && a.log.join() === 'SET_OUT,LEAVE_HUB', JSON.stringify(a));
+      await load(page, camp(false));
+      await page.locator('#pp-go').click(); await idle(page);
+      const b = await page.evaluate(() => ({ phase: window.__ui.view().phase, go: !!document.querySelector('#screens .side .sfoot .btn.primary') }));
+      check('AJ-4', 'without a draught (the Vendor sells one) the hub shows with its Set out', b.phase === 'ZONE_HUB' && b.go, JSON.stringify(b));
+    } catch (e) { await shot(page, 'AJ4-error'); check('AJ-4', 'part AJ4 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('AJ-4', 'part AJ4: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // ---- AJ5
+  {
+    const { context, page, errors } = await open(browser, W, H, 'seed=3&speed=instant&prep=1');
+    try {
+      await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+      // seed 3 on autoplay: the first map state with a cleared place 3+ steps away over cleared places, and one next to a rest place at > 80 % health
+      let s = R.step(R.step(R.newRun({ classId: 'rogue', seed: 3, content: CONTENT, profile: PROF(), mapMode: 'expedition', prep: true }), { type: 'START_RUN' }).state, { type: 'SET_OUT' }).state;
+      let walk = null; let rest = null;
+      globalThis.localStorage ??= { getItem: () => null, setItem: () => {}, removeItem: () => {} }; // the bridge in Node (as qa/ui does)
+      const twin = (await import('../../src/ui/engine-bridge.js')).createBridge;
+      const nb = twin({ seed: 3 });
+      for (let i = 0; i < 3000 && s.phase !== 'ENDED' && !(walk && rest); i++) {
+        if (s.phase === 'MAP' && !s.fight && !s.node && !s.loot.length) {
+          const mv = R.mapView(s);
+          if (!walk) { nb.testLoad(R.serialize(s)); for (const n of mv.nodes) { const pl = (n.done || n.hub) && n.id !== s.zone.pos ? nb.travelPlan(n.id) : null; if (pl && pl.path.length >= 3) { walk = { st: R.deserialize(R.serialize(s), CONTENT), id: n.id, plan: pl }; break; } } }
+          if (!rest) { const m = mv.moves.find((x) => x.via === 'enter' && mv.nodes[x.nodeId].type === 'rest'); if (m) { const c = R.deserialize(R.serialize(s), CONTENT); c.player.hp = Math.ceil(0.92 * c.player.d.maxHp); if (c.player.res && c.player.d.maxMana) c.player.mana = c.player.d.maxMana; rest = { st: c, id: m.nodeId }; } }
+        }
+        s = R.step(s, R.autoAction(s)).state;
+      }
+      check('AJ-5', 'seed 3 has a walk of three steps and a rest place next door', !!walk && !!rest, '');
+      await load(page, walk.st);
+      const node = page.locator(`#screens .expmap .mnode[data-node="${walk.id}"]`);
+      await node.hover(); await page.waitForTimeout(350);
+      const tipTxt = await page.evaluate(() => { const t = document.querySelector('.tooltip.on'); return t ? t.innerText : ''; });
+      const n0 = await page.evaluate(() => window.__ui.engineLog().length);
+      const t0 = await page.evaluate(() => window.__ui.view().time);
+      await node.click(); await idle(page); await page.waitForTimeout(300); await idle(page);
+      const w = await page.evaluate((n) => ({ moves: window.__ui.engineLog().slice(n).filter((a) => a.type === 'MOVE').map((a) => a.nodeId), time: window.__ui.view().time }), n0);
+      check('AJ-5', `a cleared place ${walk.plan.path.length} steps away: the tooltip names the walk and its tolls; one click sends its MOVEs`, tipTxt.includes(`${walk.plan.path.length} steps, ${tolls(walk.plan.time)}`) && JSON.stringify(w.moves) === JSON.stringify(walk.plan.path), JSON.stringify({ tipTxt, w, plan: walk.plan, t0 }));
+      await load(page, rest.st);
+      const rn = page.locator(`#screens .expmap .mnode[data-node="${rest.id}"]`);
+      const n1 = await page.evaluate(() => window.__ui.engineLog().length);
+      await rn.click(); await idle(page);
+      const ask = await page.evaluate((n) => ({ ask: !!document.querySelector('#screens .restask'), btns: [...document.querySelectorAll('#screens .restask [data-rest]')].map((b) => b.dataset.rest), sent: window.__ui.engineLog().length - n }), n1);
+      await shot(page, 'AJ5-rest-ask');
+      check('AJ-5', 'a rest place at 92 % health asks first: Rest, Pass through, Stay; nothing sent yet', ask.ask && ask.btns.join() === 'rest,pass,stay' && ask.sent === 0, JSON.stringify(ask));
+      await page.keyboard.press('Escape'); await idle(page);
+      const gone = await page.evaluate(() => !document.querySelector('#screens .restask'));
+      await rn.click(); await idle(page);
+      await page.locator('#screens .restask [data-rest="rest"]').click(); await idle(page);
+      const r2 = await page.evaluate((n) => window.__ui.engineLog().slice(n).map((a) => `${a.type}:${a.nodeId}`), n1);
+      check('AJ-5', 'Esc stays; Rest moves there (one MOVE)', gone && r2[0] === `MOVE:${rest.id}`, JSON.stringify({ gone, r2 }));
+    } catch (e) { await shot(page, 'AJ5-error'); check('AJ-5', 'part AJ5 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('AJ-5', 'part AJ5: no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+}
+
+/**
  * Part AI - demo blind round 3, R3-6 "Smaller" (docs/handoffs/ui-2026-11-29b.md, draft), real engine.
  *   AI1 the class-select title plate leaves no star behind the subtitle gap ("from run to.run": a dot read as a full stop).
  *   AI2 "Space or click: skip this hit" sits clear of Autoplay and Speed.
@@ -8458,6 +8625,7 @@ for (const [W, H] of SIZES) {
   if (PARTS.includes('AI')) await partAI(browser, W, H);
   if (PARTS.includes('AUT')) await partAUT(browser, W, H);
   if (PARTS.includes('AX')) await partAX(browser, W, H);
+  if (PARTS.includes('AJ')) await partAJ(browser, W, H);
 }
 await browser.close();
 const bad = results.filter((r) => !r.ok);

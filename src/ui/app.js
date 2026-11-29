@@ -127,6 +127,8 @@ export class App {
       bridge: this.bridge, data: this.data, scene: this.scene, ui, settings, audio: this.audio,
       get view() { return app.shown; },
       act: (a) => app.act(a),
+      // an action the UI sends on its own, not from input (R4-3: Set out's LEAVE_HUB at a hub with nothing to choose), for the test hook ownActions
+      own: (a) => { app.ownActions.push(a); return a; },
       // the Dev menu (dev-menu.js): one dev op through the bridge (engine-api.md 12), and its messages
       dev: (op, args) => app.devAct(op, args),
       toast: (t, k) => app.toast(t, k),
@@ -993,6 +995,8 @@ export class App {
       view: () => app.bridge.view,
       shown: () => app.shown,
       act: (a) => app.act(a),
+      // an action the UI sends on its own, not from input (R4-3: Set out's LEAVE_HUB at a hub with nothing to choose), for the test hook ownActions
+      own: (a) => { app.ownActions.push(a); return a; },
       idle: async () => { for (let i = 0; i < 400 && (app.pending > 0 || app.director.playing); i++) await new Promise((r) => setTimeout(r, 25)); await app.queue; },
       /** Timing of the last played steps: { type, input, t0, end, skippedAt, events, round: { budget, plan, tempo, speed } }. */
       plays: () => app.plays.map((p) => ({ ...p })),

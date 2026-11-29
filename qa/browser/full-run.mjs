@@ -398,7 +398,13 @@ async function playOne(browser, W, H, cls) {
         return click(page.locator(`.hubc .hc-give[data-contract="${a.contractId}"]`), `hub contract give up ${a.contractId}`);
       // the fog map (expedition.md 9.2): a node click enters or walks (MOVE); Pass through is offered on the node while it is
       // hovered (D150 items 6-10: no Moves list; "Pass through (1 toll)" beside the node); the Road and the Bell
-      case 'MOVE': return click(page.locator(`#screens .expmap .mnode[data-node="${a.nodeId}"]`), `map node ${a.nodeId}`);
+      case 'MOVE': {
+        const r = await click(page.locator(`#screens .expmap .mnode[data-node="${a.nodeId}"]`), `map node ${a.nodeId}`);
+        // R4-3 (ui-2026-11-29c, draft): a rest place at more than 80 % health asks first; Rest confirms the move
+        const ask = page.locator(`#screens .restask[data-node="${a.nodeId}"]`);
+        if (await ask.count()) return click(ask.locator('[data-rest="rest"]'), `rest at ${a.nodeId}`);
+        return r;
+      }
       case 'PASS_THROUGH': {
         await page.locator(`#screens .expmap .mnode[data-node="${a.nodeId}"]`).hover();
         return click(page.locator(`#screens .expmap .xpass.on[data-node="${a.nodeId}"]`), `pass through ${a.nodeId}`);
@@ -423,7 +429,9 @@ async function playOne(browser, W, H, cls) {
         const li = s.loot.findIndex((it) => it.uid === a.itemId);
         if (li >= 0) {
           const off = (v.loot.gold ? 1 : 0) + (v.loot.xp ? 1 : 0) + (v.loot.trap ? 1 : 0) + (v.loot.junk ? 1 : 0); // R2-3: the junk-sold row
-          const row = page.locator('.loot .rows .lrow').nth(off + li);
+          // R4-3 (ui-2026-11-29c): with a reward to choose, the loot window's items show in the reward's panel (.found)
+          const found = page.locator(`#screens .dialog .found .lrow[data-uid="${a.itemId}"]`);
+          const row = (await found.count()) ? found : page.locator('.loot .rows .lrow').nth(off + li);
           return click(row.getByRole('button', { name: { LOOT_TAKE: 'Take', LOOT_DROP: 'Drop', EQUIP: 'Equip now' }[a.type], exact: true }), `loot ${a.type} ${li}`);
         }
         if (a.type !== 'EQUIP') throw new Error(`${a.type}: ${a.itemId} not in the loot window`);

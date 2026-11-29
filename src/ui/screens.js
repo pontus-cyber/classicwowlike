@@ -1725,7 +1725,7 @@ function buildReward(v, ctx) {
     return dialog(L.title, '', [
       L.text ? h('div.qtext.parchment.bounty', h('div.turnin', L.text)) : null,
       h('div.row', { style: { gap: '2rem' } }, L.xp ? h('span', { style: { color: '#d0a8ff', fontWeight: 700, fontSize: '1.35rem' } }, `+${fmtNum(L.xp)} XP`) : null, L.gold ? h('span', moneyEl(L.gold)) : null),
-      found, h('div.subtitle', 'Choose one reward'), cards,
+      h('div.subtitle', 'Choose one reward'), cards, found,
     ], btns, opts({ style: { width: '60rem' }, cls: 'bounty-reward' }));
   }
   if (L.kind === 'contract') {
@@ -1735,14 +1735,14 @@ function buildReward(v, ctx) {
     if (c) tip(head, () => contractTip(c, ctx, { status: 'Complete' }));
     return dialog('Contract complete', c ? `Zone ${c.z} · ${c.zoneName}` : '', [head,
       h('div.row', { style: { gap: '2rem' } }, L.xp ? h('span', { style: { color: '#d0a8ff', fontWeight: 700, fontSize: '1.35rem' } }, `+${fmtNum(L.xp)} XP`) : null, L.gold ? h('span', moneyEl(L.gold)) : null),
-      found, h('div.subtitle', 'Choose one reward'), cards,
+      h('div.subtitle', 'Choose one reward'), cards, found,
     ], btns, opts({ style: { width: '60rem' }, cls: 'contract-reward' }));
   }
   const story = L.kind === 'story';
   return dialog(story ? 'Zone story complete' : 'Quest complete', L.title, [
     h('div.qtext.parchment', L.giver ? h('div.giver', `${L.giver} says:`) : null, h('div.turnin', `“${L.text}”`)),
     h('div.row', { style: { gap: '2rem' } }, L.xp ? h('span', { style: { color: '#d0a8ff', fontWeight: 700, fontSize: '1.35rem' } }, `+${fmtNum(L.xp)} XP`) : null, L.gold ? h('span', moneyEl(L.gold)) : null),
-    found, h('div.subtitle', story ? 'Choose one rare reward' : 'Choose your reward'), cards,
+    h('div.subtitle', story ? 'Choose one rare reward' : 'Choose your reward'), cards, found,
   ], btns, opts({ style: { width: '60rem' } }));
 }
 /**
@@ -1751,11 +1751,15 @@ function buildReward(v, ctx) {
  */
 function foundBlock(L, v, ctx) {
   const F = L.found; if (!F) return null;
+  // the coins, experience, needle trap and junk sold in one line; the items as compact rows (their own actions)
+  const bits = [F.gold ? h('span.fb', moneyEl(F.gold)) : null, F.xp ? h('span.fb', { style: { color: '#d0a8ff' } }, `${fmtNum(F.xp)} experience`) : null,
+    F.trap ? h('span.fb.bad', 'A needle trap!') : null, F.junk && F.junk.count ? h('span.fb.r-junk', junkRowText(F.junk.count), ' ', moneyEl(F.junk.gold)) : null].filter(Boolean);
   const rows = h('div.rows.frows');
-  lootRows(F, v, ctx, rows);
-  if (!rows.childNodes.length) return null;
+  lootRows({ items: F.items }, v, ctx, rows);
+  if (!bits.length && !rows.childNodes.length) return null;
   const waits = (F.items || []).some((it) => it.pending);
-  return h('div.found', { dataset: { found: String((F.items || []).length) } }, h('div.fhead', h('span.ft', F.title || 'Loot'), heatBadge(v.node && v.node.heat, ctx), h('span.muted.fs', waits ? FOUND_TAKEN : FOUND_YOURS)), rows);
+  return h('div.found', { dataset: { found: String((F.items || []).length) } },
+    h('div.fhead', h('span.ft', F.title || 'Loot'), heatBadge(v.node && v.node.heat, ctx), ...bits, h('span.muted.fs', waits ? FOUND_TAKEN : FOUND_YOURS)), rows.childNodes.length ? rows : null);
 }
 /** R4-3 (draft): the line by the loot in a reward's panel: choosing takes what waits, or it is in the bags already. */
 export const FOUND_TAKEN = 'Taken with your reward, as far as your bags allow';

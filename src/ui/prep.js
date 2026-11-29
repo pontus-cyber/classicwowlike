@@ -353,7 +353,7 @@ const PREP_ENTER_GUARD_MS = 700;
  */
 export function setOut(ctx) {
   ctx.act({ type: 'SET_OUT' });
-  ctx.act(() => (hubNoChoice(ctx.bridge.view) ? { type: 'LEAVE_HUB' } : null));
+  ctx.act(() => (hubNoChoice(ctx.bridge.view) ? (ctx.own ? ctx.own({ type: 'LEAVE_HUB' }) : { type: 'LEAVE_HUB' }) : null));
 }
 /**
  * R4-3 (draft): a hub with nothing that needs a choice: no contract on offer, no lesson the Trainer would give now
