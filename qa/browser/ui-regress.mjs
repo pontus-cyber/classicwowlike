@@ -3176,25 +3176,35 @@ async function partM(browser, W, H) {
     await page.keyboard.press('Enter'); await idle(page);
     s = await twin.sync(page);
     const cv = R.contractView(s); const pc = await page.evaluate(() => window.__ui.view().contracts);
-    check('M-track', `Enter sets out (phase ${s.phase}): the contracts and Reserve on screen = R.contractView (held ${cv.held}, Reserve ${cv.reserve})`, s.phase === 'ZONE_HUB' && same(pc, JSON.parse(JSON.stringify(cv))), JSON.stringify(pc && { held: pc.held, reserve: pc.reserve }));
-    // QA playtest 2026-11-11 finding 7: a hub service's tooltip never covers Set out (or another primary button)
-    const got = page.getByRole('button', { name: 'Got it' }); if (await got.count()) await got.first().click();
-    // D150 item 22: a greyed Trainer (nothing to teach) has no tooltip, no toll and no click: the cards with a tooltip are checked
-    const svcBad = [];
-    const SVC = '#screens .svc-card:not(.off)';
-    const nSvc = await page.locator(SVC).count(); const nIdle = await page.locator('#screens .svc-card.off').count();
-    for (let i = 0; i < nSvc; i++) {
-      const bx = await page.locator(SVC).nth(i).boundingBox();
-      for (const [fx, fy] of [[0.5, 0.5], [0.95, 0.9], [0.05, 0.9], [0.95, 0.1]]) {
-        await page.mouse.move(bx.x + bx.width * fx, bx.y + bx.height * fy); await page.waitForTimeout(40);
-        const hit = await tipHits(SVC, i, '.btn.primary');
-        if (hit.length) svcBad.push(`service ${i + 1} at ${fx},${fy}: over ${hit.join(', ')}`);
+    // R4-3 (ui-2026-11-29c, draft): with nothing to choose at zone 1's hub (no offer, no lesson, nearly full, a Healing Draught:
+    // the supplies bought above) the same press goes on to the map (SET_OUT, then LEAVE_HUB)
+    const sent = await page.evaluate(() => window.__ui.engineLog().map((a) => a.type).filter((x) => x !== 'SET_ITEM_BAR' && x !== 'CASH_JUNK').slice(-2));
+    const onMap = s.phase === 'MAP' && sent.join() === 'SET_OUT,LEAVE_HUB';
+    check('M-track', `Enter sets out (phase ${s.phase}${onMap ? ': zone 1\'s hub had nothing to choose' : ''}): the contracts and Reserve on screen = R.contractView (held ${cv.held}, Reserve ${cv.reserve})`, (s.phase === 'ZONE_HUB' || onMap) && same(pc, JSON.parse(JSON.stringify(cv))), JSON.stringify(pc && { held: pc.held, reserve: pc.reserve, phase: s.phase, sent }));
+    // QA playtest 2026-11-11 finding 7: a hub service's tooltip never covers Set out (or another primary button); at zone 1's
+    // hub when it shows, else (R4-3) at zone 2's hub below
+    const svcCheck = async (where) => {
+      const got = page.getByRole('button', { name: 'Got it' }); if (await got.count()) await got.first().click();
+      // D150 item 22: a greyed Trainer (nothing to teach) has no tooltip, no toll and no click: the cards with a tooltip are checked
+      const svcBad = [];
+      const SVC = '#screens .svc-card:not(.off)';
+      const nSvc = await page.locator(SVC).count(); const nIdle = await page.locator('#screens .svc-card.off').count();
+      for (let i = 0; i < nSvc; i++) {
+        const bx = await page.locator(SVC).nth(i).boundingBox();
+        for (const [fx, fy] of [[0.5, 0.5], [0.95, 0.9], [0.05, 0.9], [0.95, 0.1]]) {
+          await page.mouse.move(bx.x + bx.width * fx, bx.y + bx.height * fy); await page.waitForTimeout(40);
+          const hit = await tipHits(SVC, i, '.btn.primary');
+          if (hit.length) svcBad.push(`service ${i + 1} at ${fx},${fy}: over ${hit.join(', ')}`);
+        }
       }
+      await page.mouse.move(2, 2);
+      check('M-track', `${where}: the hub's ${nSvc} service tooltips never cover Set out, wherever the pointer is on the card (QA 2026-11-11 finding 7; ${nIdle} greyed card without one)`, nSvc + nIdle >= 3 && nSvc >= 2 && !svcBad.length, svcBad.slice(0, 4).join(' | '));
+    };
+    if (!onMap) {
+      await svcCheck('zone 1');
+      // the map: the tracker pins this zone's contracts; site marks exactly where mapView has them; hidden nodes unnamed
+      await page.locator('#screens .side .btn.primary').click(); await idle(page);
     }
-    await page.mouse.move(2, 2);
-    check('M-track', `the hub's ${nSvc} service tooltips never cover Set out, wherever the pointer is on the card (QA 2026-11-11 finding 7; ${nIdle} greyed card without one)`, nSvc + nIdle >= 3 && nSvc >= 2 && !svcBad.length, svcBad.slice(0, 4).join(' | '));
-    // the map: the tracker pins this zone's contracts; site marks exactly where mapView has them; hidden nodes unnamed
-    await page.locator('#screens .side .btn.primary').click(); await idle(page);
     s = await twin.sync(page);
     const mv = R.mapView(s); const cv2 = R.contractView(s);
     const here = cv2.contracts.filter((c) => c.z === 1 && c.status !== 'abandoned');
@@ -3248,6 +3258,7 @@ async function partM(browser, W, H) {
     const hc = await page.evaluate(() => { const e = document.querySelector('.hubc'); return e ? { s: e.querySelector('.hc-s').textContent, take: e.querySelector('[data-hub="reserve"]').textContent, pay: e.querySelector('.hc-rw').innerText.replace(/\s+/g, ' ') } : null; });
     check('M-hub', `zone 2's hub shows its contract offer (${off ? T.contractTitle(off, CONTENT) : 'none'}) with its price in Reserve and its pay with words ("${hc && hc.pay}")`, !!off && !!hc && hc.s === T.hubOfferSentence(off, CONTENT.zones[1].hubName, CONTENT) && hc.take.includes(`${off.price} Reserve`)
       && /^Reward /.test(hc.pay) && hc.pay.includes(`${Math.round(off.reward.xpFrac * 10) / 10} levels of XP`) && / gold /.test(hc.pay) && hc.pay.includes(`choose 1 of ${off.reward.choices}`), JSON.stringify(hc));
+    if (onMap) await svcCheck('zone 2');
     const res0 = R.contractView(s).reserve;
     await page.locator('.hubc [data-hub="reserve"]').click(); await idle(page);
     s = await twin.sync(page);
@@ -6025,8 +6036,8 @@ async function partV(browser, W, H) {
       const hub = await view(page);
       const own = await page.evaluate(() => window.__ui.ownActions().filter((a) => a.type === 'SET_ITEM_BAR'));
       const draughts = camp.bag.filter((b) => b && b.id === 'healing_draught').reduce((a, b) => a + (b.count || 0), 0);
-      check('V-satchel', `${cls}: Packed Satchel's ${draughts} Healing Draughts (in the bags from the start) go on the item bar when the hero leaves the camp (one SET_ITEM_BAR of the UI's own)`,
-        draughts === R.C.META.satchel.potions && hub.phase === 'ZONE_HUB' && hub.itemBar.includes('healing_draught') && own.some((a) => a.itemId === 'healing_draught'), JSON.stringify({ draughts, phase: hub.phase, bar: hub.itemBar, own }));
+      check('V-satchel', `${cls}: Packed Satchel's ${draughts} Healing Draughts (in the bags from the start) go on the item bar when the hero leaves the camp (one SET_ITEM_BAR of the UI's own; R4-3: the hub or, with nothing to choose there, the map)`,
+        draughts === R.C.META.satchel.potions && (hub.phase === 'ZONE_HUB' || hub.phase === 'MAP') && hub.itemBar.includes('healing_draught') && own.some((a) => a.itemId === 'healing_draught'), JSON.stringify({ draughts, phase: hub.phase, bar: hub.itemBar, own }));
     } catch (e) { await shot(page, `V1-${cls}-error`); check('V-1', `part V1 (${cls}) ran to the end`, false, e.message.split('\n').slice(0, 3).join(' / ')); }
     check('V-1', `part V1 (${cls}): no console errors`, errors.length === 0, errors.join(' | '));
     await context.close();
@@ -6327,15 +6338,16 @@ async function partX(browser, W, H) {
         const v = await view(page);
         const z = await page.evaluate(() => (window.__ui.view().zone || {}).idx);
         if (z > 1 || v.phase === 'SUMMARY') break;
-        const lv = await page.evaluate(() => { const x = window.__ui.view(); return x.loot && x.loot.kind === 'loot' && (x.loot.items || []).length > 0 && !document.querySelector('#win-bags'); });
+        // R4-3 (ui-2026-11-29c): items that come with a reward show in the reward's panel (loot.found), so either window counts
+        const lv = await page.evaluate(() => { const x = window.__ui.view(); return !!x.loot && ((x.loot.kind === 'loot' && (x.loot.items || []).length > 0) || !!(x.loot.found && x.loot.found.items.length)) && !document.querySelector('#win-bags'); });
         if (lv && !loot) {
           await page.waitForTimeout(400);
           const before = await page.evaluate(() => { const e = document.querySelector('#micromenu .mm-new'); return e && !e.classList.contains('hidden') ? e.textContent : null; });
           await page.keyboard.press('KeyB'); await idle(page); await page.waitForTimeout(450);
           loot = await page.evaluate(() => {
-            const bags = document.querySelector('#win-bags'); const panel = document.querySelector('#screens .loot');
+            const bags = document.querySelector('#win-bags'); const panel = document.querySelector('#screens .loot') || document.querySelector('#screens .dialog.rwd');
             const a = bags && bags.getBoundingClientRect(); const b = panel && panel.getBoundingClientRect();
-            const btns = [...document.querySelectorAll('#screens .loot button')].map((x) => { const r = x.getBoundingClientRect(); const t = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return { text: x.textContent.trim(), top: !!t && (t === x || x.contains(t)) }; });
+            const btns = [...panel.querySelectorAll('button')].map((x) => { const r = x.getBoundingClientRect(); const t = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return { text: x.textContent.trim(), top: !!t && (t === x || x.contains(t)) }; });
             const note = document.querySelector('#micromenu .mm-new');
             return { bags: !!bags, overlap: !!(a && b) && a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1, btns, noteAfter: note && !note.classList.contains('hidden') ? note.textContent : null };
           });
