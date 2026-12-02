@@ -22,18 +22,21 @@ function loadPlaywright() {
 const SHEETS = {
   lineup: `
 const all = A.figureLooks(); const groups = [...new Set(all.map((f) => f.group))];
-const per = 9; const cw = 200; const rh = 330; let rows = 0; for (const g of groups) rows += Math.ceil(all.filter((f) => f.group === g).length / per);
+const per = 8; const cw = 230; const rh = 380; let rows = 0; for (const g of groups) rows += Math.ceil(all.filter((f) => f.group === g).length / per);
 cv.width = per * cw + 40; cv.height = rows * rh + groups.length * 40 + 70; const W = cv.width;
 const bg = c.createLinearGradient(0, 0, 0, cv.height); bg.addColorStop(0, '#b4bca8'); bg.addColorStop(1, '#a89c6c'); c.fillStyle = bg; c.fillRect(0, 0, W, cv.height);
 c.fillStyle = '#2b2118'; c.font = '600 26px Georgia, serif'; c.fillText('Every demo actor as a Lantern figure (art overhaul A2, draft): 2x fight size, zone 1 sun', 20, 42);
 let y0 = 70; const light = { dir: 1, lit: '#f6d48a', shade: '#3a2638' };
 for (const g of groups) {
-  const fs = all.filter((f) => f.group === g); c.fillStyle = '#2b2118'; c.font = '600 20px Georgia, serif'; c.fillText(g, 20, y0 + 24); y0 += 34;
+  const fs = all.filter((f) => f.group === g); const labels = []; c.fillStyle = '#2b2118'; c.font = '600 20px Georgia, serif'; c.fillText(g, 20, y0 + 24); y0 += 34;
   fs.forEach((f, i) => { const x = 20 + cw * (i % per) + cw / 2; const y = y0 + Math.floor(i / per) * rh + rh - 46; const enemy = !['heroes', 'pets', 'NPCs'].includes(g);
     c.fillStyle = 'rgba(43,33,24,0.26)'; c.beginPath(); c.ellipse(x, y + 2, 44, 8, 0, 0, 7); c.fill();
-    const s = (f.kind === 'humanoid' ? (enemy ? 1.42 : 1.5) : 1.45) * (f.look.size > 1.2 ? 1.6 : 2);
+    const s = (f.kind === 'humanoid' ? (enemy ? 1.42 : 1.5) : 1.45) * (f.look.size > 1.2 ? 1.5 : 1.9);
     A.drawFigure(c, x, y, s, f.look, { t: 1.3 + i * 0.7, light: { ...light, heavy: ['elite', 'rare', 'dboss'].includes(f.rank) }, flip: enemy });
-    c.fillStyle = '#2b2118'; c.font = '13px system-ui'; c.fillText(f.name + (f.rank && !['normal'].includes(f.rank) ? ' (' + f.rank + ')' : ''), x - cw / 2 + 8, y + 30); });
+    // the label in its own band under the ground line, on paper, never under a figure
+    labels.push([f.name + (f.rank && !['normal'].includes(f.rank) ? ' (' + f.rank + ')' : ''), x, y]); });
+  for (const [label, x, y] of labels) { c.font = '13px system-ui'; const tw = c.measureText(label).width;
+    c.fillStyle = 'rgba(241,227,192,0.94)'; c.fillRect(x - tw / 2 - 6, y + 16, tw + 12, 20); c.fillStyle = '#2b2118'; c.fillText(label, x - tw / 2, y + 31); }
   y0 += Math.ceil(fs.length / per) * rh + 6;
 }`,
   'animation-strip': `

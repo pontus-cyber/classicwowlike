@@ -180,7 +180,7 @@ Durations at 1x speed. "In code" names the source; the rest is proposed for A2 (
 | Motion | Timing | Easing | Source |
 |---|---|---|---|
 | Idle | Body bob 0.7 units at 2.1 rad/s (a 3.0 s loop); arm sway 0.04 rad at 1.7 rad/s; cloak and scarf sway 2-3 units | Sine | In code, art-actors.js `pose()` |
-| Idle in Lantern | Drawn from the clock every frame: smooth, no steps | | In code since A0 |
+| Idle in Lantern | Drawn from the clock every frame: smooth, no steps; an idle fight repaints 12 times a second (D189) | | A0, A2b |
 | Move | Stride 7.5 rad/s (humanoid, 0.84 s per cycle), 9 rad/s (beast); bob 3 units; actors settle on their mark at 4/s (hero), 3.2/s (enemy) | Sine; exponential settle | In code, scene.js |
 | Attack (melee) | The weapon rises over the first 70 % of the wind-up and strikes in its last 30 %, contact at pose 0.5; the follow-through takes the rest. Lunge: hero 120, pet 70, enemy 60 units | Rise ease-out, strike ease-in, lunge sine | In code, scene.js `poseP()`, art-actors.js `pose()` |
 | Cast and shoot | Draw to 60 % (ease-out), release, settle | Ease-out | In code, art-actors.js `pose()` |
@@ -301,5 +301,7 @@ Telegraphs keep their roles (proposal 1's values as the starting point): a wind-
 | Flash limit | at most 3 a second | section 8.4 (A5) |
 | Figure proportions (hero) | thigh 23.5, shin 21.5, ankle 3.2, lower torso 13, upper torso 17.5, neck 4.4, upper arm 16.2, forearm 14.4, head radius 9.2 units | art-figures.js `HUM` (A2) |
 | Flat below | parts under 6 units across the light, and every far-side part, painted in one value (R9) | art-figures.js `BAND_MIN` (A2) |
+| Rim from behind | lit band 2.4 units when the key light is behind the figure (it faces away from it) | art-figures.js `LP.litBack` (A2b, R6) |
+| Idle repaint of a Lantern fight | 12 paints a second (D189) | scene.js `IDLE_FPS` |
 | Marks left out below | 1 device px wide (a seam, a stitch, a lace dot at fight size) | art-figures.js `MARK_MIN_PX` (A2) |
 | Fall | crumple to 34 % of the fall, then back about the heel by 1.47 rad, legs straightening; a small bounce (none under reduced motion); divided by the speed | art-figures.js `humanPose` (A2) |
