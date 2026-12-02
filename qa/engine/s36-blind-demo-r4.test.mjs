@@ -61,7 +61,8 @@ describe('demo.md 3.5: the full game keeps HERO_XP_ECON2', () => {
 
 describe('demo.md 3.5 (R4-2 item 4): a new spell at hero 3, taught by the level-up', () => {
   gates('demo');
-  const NEW = { rogue: ['shadowstep_strike', 'throat_jab'], mage: ['rime_burst'], hunter: ['mark_prey', 'mend_companion'] };
+  // R5-2 A3 (D188, draft; GATES.dangerDemo, in DEMO_GATES): the Hunter also learns Muzzle Shot at hero 3
+  const NEW = { rogue: ['shadowstep_strike', 'throat_jab'], mage: ['rime_burst'], hunter: ['mark_prey', 'mend_companion', 'muzzle_shot'] };
   test('every class has a spell at hero 3 that it lacks at hero 2 (learnLevel)', () => {
     const s = start('mage', 5, later('mage', 2));
     assert.equal(R.learnLevel(s, 'rime_burst'), 3);

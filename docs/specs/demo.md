@@ -96,8 +96,9 @@ Every switch at its main default, plus four on. One exported constant in src/con
 | The Hunter package of D169 (switch named in D.2) | on | Legacy-only class numbers, as `oruvathLegacy` |
 | `firstRunLean`, `gorrakBounty`, `guidedHold`, `steadyDim`, `rescueDim`, `gorrakLevel`, `bountyRoad`, `zone2InnerCap`, `z1Dmg`, `rewardPrimary`, `autoEmberFirst`, `boardAcrossRun`, `passStealth`, `sapHold`, `firstMeetWindup`, `rareHpMultZ1` | on (as main) | the guided and lean first run and the D150-D153 fixes |
 | `swiftRoad`, `campReroll` | off (as main) | |
+| `dangerDemo` (R5-2, D188, draft) | on | the danger and Deathblow naming rules of 3.7 (off in the full game) |
 
-When D.2 turns Legacy on by default, DEMO_GATES equals the main defaults plus `demo`.
+When D.2 turns Legacy on by default, DEMO_GATES equals the main defaults plus `demo` and `dangerDemo`.
 
 ### 2.3 Nothing for developers on screen
 In the demo build: no Dev menu (not created; the backquote key does nothing; the Settings toggle for it is not shown), no "Classic map (old)" setting, no mode chip, no Seed field at class select and no Seed row in the summary, no `mock` engine, no debug overlay. Dev runs cannot happen, so every run pays as a real run.
@@ -163,6 +164,7 @@ Prices and effects are hall v3d (legacy.md 4.7 E5; `META_HERO`), unchanged.
 [source: docs/feedback/2026-11-29-blind-demo-r4-newcomer.md (top change 1: "A new spell or a real choice by level 2 or 3, and the first level-up inside zone 1 of the first run"; "level 1 for all of zone 1, first level-up on the road out"; "One-button combat: no new spell through level 4"); BACKLOG R4-2; measures in docs/handoffs/design-2026-11-29b.md.]
 - **Level 2 inside zone 1:** the guided zone pays about 1 150-1 250 hero XP and Gorrak's bounty 336 more on arrival in zone 2, so at 1 800 to level 2 every bot (and the newcomer) levelled on the Road or in zone 2. In the demo, level 2 costs DEMO_HERO_XP_FIRST (900): the hero levels at about 60 % of zone 1's wins, at Gorrak's fight for both bots. The 900 is spread over levels 2-6 (+180 each: HERO_XP_DEMO 900, 2 030, 2 080, 2 280, 2 330, 2 430), so level 7 still needs 12 050 (DM1 unchanged) and levels 3-6 come 720 / 540 / 360 / 180 XP sooner.
 - **A new spell by level 3 for every class:** the Rogue and the Hunter learn two spells at hero 3 (Shadowstep Strike and Throat Jab; Mark Prey and Mend Companion); the demo Mage, who has had Arcane Ward from hero 1 (3.4), learns Rime Burst at hero 3 (DEMO_SPELL, power 6 in place of 10, hero 5 in the full game): a second attack choice and a wind-up answer that stops it (freeze), on a hit roll.
+- **Muzzle Shot at hero 3 (R5-2 A3, D188, draft; with `dangerDemo`):** the Hunter also learns Muzzle Shot at hero 3 (DEMO_SPELL, power 6 in place of 12, hero 6 in the full game), so every class has a mid-fight answer to the Deathblow's return (3.7) by hero 3: the Hunter then learns Mark Prey, Mend Companion and Muzzle Shot at hero 3.
 - **Learned at the level-up:** in the demo a level-up teaches the spells it opens at once, free, on the bar (the start camp did that only at the next run; a trainer visit cost gold and a toll, and the newcomer made none). The banner line reads "New spell learned: Rime Burst." (draft) in place of "New spell: Rime Burst. Learn it at a trainer." Ranks still come from a trainer, as before.
 - The full game is unchanged (HERO_XP_ECON2, Rime Burst at hero 5, the trainer).
 
@@ -173,6 +175,16 @@ Prices and effects are hall v3d (legacy.md 4.7 E5; `META_HERO`), unchanged.
 - **The Bell's fight** (R2-4: autoplay off, 1×) shows the same banner while autoplay is off: "Autoplay is off for this fight in the Dimming, at 1×. Both come back once you win it." (draft), not only the confirm's line.
 - **The lethal forecast includes the crit:** the estimate is the middle roll; a hit can roll 10 % higher, and an enemy crit (5 %) is × 1.5 (rules 7.2). Checked against the damage pipeline: 3 000 rolls of Gorrak's Deathblow through damage.js average the estimate within 1 %, top at `hi` and crits top at `crit` (qa/engine/s36). Where the crit would kill, the Deathblow line reads "Round 3: Final Receipt, about 179, up to 295 on a crit." and its tooltip and the Lethal line the same; a hit that kills only on a crit gets "LETHAL ON A CRIT" on the prompt and "CAN KILL" on the nameplate (draft).
 - **"Avoid" only when it saves you:** a defensive is tagged "Avoid" (and ringed as a Deathblow answer) only when casting it keeps the player alive through the crit (windupView `saves`); otherwise the prompt says "Arcane Ward [3] is not enough on a crit." and names a heal if one is ready.
+
+### 3.7 Danger in special fights and Deathblow naming (R5-2 A1-A4, D1-D2; D188, draft)
+[source: docs/handoffs/design-2026-12-02-r5.md 2 and 5; the rules: rules.md 7.12 "Demo danger"; measured in docs/reports/demo-danger-2026-12-02.md.]
+- Behind `GATES.dangerDemo` (on in DEMO_GATES), demo runs only; the full game is unchanged (sim/blindahash.mjs).
+- **A1:** a damaging Deathblow is scaled so that its plain estimate is at least DEATHBLOW_FLOOR (40 %) of its target's maximum health at the fight's start; the fight's stops and landings then make later ones smaller or larger.
+- **A2:** from hero DEATHBLOW_REPEAT_HERO (3) an elite's, rare's and dungeon boss's Deathblow comes back every DEATHBLOW_REPEAT_TURNS (4) turns after turn 2 (turns 6, 10, ...); hero 1-2 keep one a fight. The design's 3 (turns 5, 8, ...) put the Mage over DM4's death ceiling in dungeon boss fights at hero 3-4; 4 is the design's lever.
+- **A3:** Muzzle Shot at hero 3 (3.5).
+- **A4:** in a run whose hero starts at level 1-2, an Elite node of zone 1 fewer than DEMO_RARE_MIN_STEPS (3) steps from the hub is never a rare (its rare draw is made, then a template of the elite pool). On zone 1's map every node is at most 3 steps from the hub (a node's ring is its step count), so this keeps rares off ring 2 and leaves those on ring 3; DEMO_RARE_MIN_STEPS 4 would keep every rare out of zone 1 at hero 1-2. The guided zone keeps its overlay.
+- **D1:** a Deathblow is only a damaging signature; other damaging wind-ups are "Heavy hit" and non-damaging ones are named by effect ("Hex", "Heal", "Shield") on the badges; Old Marrow the Hexer gets Knell of Straw (dark cast, pct 2.0) as his Deathblow (content `demoAbilities`). **D2:** the Deathblow line reads "halves your healing if it lands" (pet: "... if it hits your pet"), the Maimed status "Your healing is halved for the rest of this fight", and the first Deathblow a profile meets (any class) adds one line to the turn prompt: "A Deathblow that lands also halves your healing for the rest of the fight. Stop it, or drink before it lands." All lines draft (docs/review/demo-text-review.md).
+- Not built: A5 (special enemies trail at most SPECIAL_LAG_MAX power levels; owner question 4 of the design).
 
 ---
 
@@ -328,7 +340,12 @@ Oruvath's B6 does not gate the demo: no demo run meets him. DM4 is the demo's cl
 | DEMO_END_MAX_WORDS | 80 | words of the demo block on the demo-end screen (1.4) |
 | DEMO_END_WINS | 3 | fights won in zone 2 that the demo end needs; fewer: the run ends early, outcome `left` (1.2a, draft) |
 | DEMO_WELCOME_PARTS | 30, 20, 10 | the welcome's parts, one a run not left early, summing to LEGACY_WELCOME (1.2b, draft) |
-| DEMO_SPELL | arcane_ward lvl 1, rime_burst lvl 6 | the demo's spell learn levels (3.4, 3.5, draft); full game 4 and 10 |
+| DEMO_SPELL | arcane_ward lvl 1, rime_burst lvl 6, muzzle_shot lvl 6 | the demo's spell learn levels (3.4, 3.5, draft); full game 4, 10 and 12; muzzle_shot only with `dangerDemo` (DEMO_SPELL_GATE, R5-2 A3) |
+| DEATHBLOW_FLOOR | 0.40 | a damaging Deathblow's plain estimate is at least this share of its target's maximum health at the fight's start (3.7 A1, draft) |
+| DEATHBLOW_REPEAT_TURNS | 4 | a special enemy's Deathblow comes back every this many turns after SIGNATURE_TURN (3.7 A2, draft); the design's 3, raised to its lever 4 by the first sim pass (DM4, docs/reports/demo-danger-2026-12-02.md) |
+| DEATHBLOW_REPEAT_HERO | 3 | hero level (at a fight's start) from which A2 applies (3.7, draft) |
+| DEMO_RARE_MIN_STEPS | 3 | a zone 1 Elite node fewer steps than this from the hub is no rare for a hero who started at level 1-2 (3.7 A4, draft) |
+| DEMO_RARE_HERO_MAX | 2 | the highest hero level at the run's start for which DEMO_RARE_MIN_STEPS applies (3.7 A4, draft) |
 | DEMO_HERO_XP_FIRST | 900 | hero XP to level 2 in the demo (3.5, draft); full game 1 800 |
 | HERO_XP_DEMO | 900, 2 030, 2 080, 2 280, 2 330, 2 430, then HERO_XP_ECON2 | the demo's hero XP table (3.5, draft): DEMO_HERO_XP_FIRST, the rest of 1 800 spread over levels 2-6 |
 | DEMO_CLASS_BIAS | 1 | chance a demo run's generated gear carries the class's main stat (4.3, R5-1, draft) |

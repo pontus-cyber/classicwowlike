@@ -14,16 +14,25 @@
 // the reinforcement a fight calls (Signal), for the map view and the node panels.
 // The end boss's entries are made by boss.js (rules 10.3). Every entry shows its target, estimate and (D52) the
 // predicted `cancel`, recomputed each round (refreshTrack).
+// R5-2 A1, A2 and D1 (docs/handoffs/design-2026-12-02-r5.md 2 and 5, D188, draft; rules 7.12 "Demo danger"), in a demo
+// run with GATES.dangerDemo only (legacy.js dangerDemo; the fight's `danger`, combat.js startFight): a Deathblow is only a
+// damaging signature (a curse, heal or shield signature stays a wind-up); a damaging Deathblow's pct is scaled when it
+// enters the track so that its plain estimate (before the enemy's own damage modifiers) is at least DEATHBLOW_FLOOR of
+// its target's maximum health at the fight's start (`dbScale`); from hero DEATHBLOW_REPEAT_HERO the signature comes back
+// as a Deathblow every DEATHBLOW_REPEAT_TURNS turns after SIGNATURE_TURN (`repeat`; its ability's cooldown does not hold
+// it back); windupWord, the badge word of a wind-up.
 import {
   ARCHETYPE, ABILITY_TEMPLATE, PET, INTENT_TRACK_LEN, OPENING_TURNS, SIGNATURE_TURN, SIGNATURE_TURN_2,
   HEAVY_SCRIPT_MULT, CAST_SCRIPT_MULT, OPENING_SCRIPT, SCRIPT_ACTION, OFFBAL_DURATION, DEATHBLOW_MULT, DMG_VARIANCE, CRIT_MULT,
+  DEATHBLOW_FLOOR, DEATHBLOW_REPEAT_TURNS,
 } from '../constants.js';
 import { nextFloat, weightedIndex } from '../rng.js';
 import { rnd } from './util.js';
 import {
-  snapshot, mitigation, addStatus, removeStatus, findSt, hasSt, petAlive, gainOffBalance, answerWindup,
+  snapshot, mitigation, addStatus, removeStatus, findSt, hasSt, petAlive, gainOffBalance, answerWindup, levelMod,
 } from './damage.js';
 import { SHARD_ACTION, bossEntry } from './boss.js';
+import { templateAbilities } from './content.js';
 
 const SINGLE = ['hit', 'rend'];
 /** Kinds that deal damage (rules 7.12, D60: only their pct takes the script multipliers; heals and shields keep theirs). */
@@ -116,32 +125,46 @@ function signatureIds(content, kind, abilities) {
  * signature ability played on SIGNATURE_TURN as a wind-up: { id, name, kind (the ability's kind), heavy, cast (the
  * ability's own flags), type ('heavy': also answered by a full dodge, WARD, an image or the pet; else 'cast': interrupt
  * or control it), damaging (hit, rend or cleave: its pct × DEATHBLOW_MULT) }, or null (not an elite, rare or dungeon
- * boss, or no ability that can be scripted).
+ * boss, or no ability that can be scripted). R5-2 D1 (draft): with `danger` (legacy.js dangerDemo of the run) the
+ * template's `demoAbilities` count, and a signature that deals no damage is no Deathblow (null).
  */
-export function deathblowOf(content, tid, variant) {
+export function deathblowOf(content, tid, variant, danger = false) {
   const t = content.enemies[tid];
-  const [sig] = t ? signatureIds(content, variant, t.abilities) : [null];
+  const [sig] = t ? signatureIds(content, variant, templateAbilities(t, danger)) : [null];
   if (!sig) return null;
   const ab = content.abilities[sig];
   const T = ABILITY_TEMPLATE[ab.template];
+  if (danger && !DAMAGING.includes(T.kind)) return null;
   return { id: sig, name: ab.name, kind: T.kind, heavy: !!T.heavy, cast: !!T.cast, type: T.heavy ? 'heavy' : 'cast', damaging: DAMAGING.includes(T.kind) };
 }
 
 /**
  * The Deathblow of a map elite whose name is hidden (rules 1.9.5, M2b v14 row 2, D112): `{ type }` only ('heavy' or
  * 'cast'), or null. No id, name, kind or damaging: a kind can tell a rare (D50), a type cannot (every zone's elite pool
- * has a heavy and a cast Deathblow, content.js).
+ * has a heavy and a cast Deathblow, content.js). `danger`: as deathblowOf.
  */
-export function deathblowType(content, tid, rare) {
-  const d = deathblowOf(content, tid, rare ? 'rare' : 'elite');
+export function deathblowType(content, tid, rare, danger = false) {
+  const d = deathblowOf(content, tid, rare ? 'rare' : 'elite', danger);
   return d ? { type: d.type } : null;
+}
+
+/**
+ * R5-2 A2 (draft): is turn t of the fight under way a return of the signature (SIGNATURE_TURN + k × DEATHBLOW_REPEAT_TURNS,
+ * k >= 1)? Only in a fight whose `danger.repeat` is set (combat.js startFight: a danger demo run, hero at
+ * DEATHBLOW_REPEAT_HERO or above at the fight's start) and for a signature that deals damage (a Deathblow, D1).
+ */
+function repeatTurn(s, sig, t) {
+  const d = s.fight && s.fight.danger;
+  if (!d || !d.repeat || !sig || t <= SIGNATURE_TURN || (t - SIGNATURE_TURN) % DEATHBLOW_REPEAT_TURNS !== 0) return false;
+  const ab = s.content.abilities[sig];
+  return DAMAGING.includes(ABILITY_TEMPLATE[ab.template].kind);
 }
 
 /** Id of the scripted action of enemy e on its turn t (rules 7.12), or null for a weighted pick. */
 export function scriptedId(s, e, t) {
   if (e.unscripted || e.kind === 'shard' || e.kind === 'boss') return null;
   const [sig, sig2] = signatures(s, e);
-  if (sig && t === SIGNATURE_TURN) return sig;
+  if (sig && (t === SIGNATURE_TURN || repeatTurn(s, sig, t))) return sig;
   if (sig2 && t === SIGNATURE_TURN_2) return sig2;
   if (t < 1 || t > OPENING_TURNS) return null;
   const script = OPENING_SCRIPT[e.arch];
@@ -194,7 +217,7 @@ export function fightSignal(s) {
  */
 function isWindup(s, e, sid, t) {
   const [sig, sig2] = signatures(s, e);
-  return (!!sig && sid === sig && t === SIGNATURE_TURN) || (!!sig2 && sid === sig2 && t === SIGNATURE_TURN_2);
+  return (!!sig && sid === sig && (t === SIGNATURE_TURN || repeatTurn(s, sig, t))) || (!!sig2 && sid === sig2 && t === SIGNATURE_TURN_2);
 }
 
 function actionById(s, e, id) {
@@ -255,14 +278,19 @@ function makeEntry(s, e, t) {
   const x = entryOf(a, t, !!sid);
   // A wind-up (rules 7.12, combat v2.1) is also a cast, whatever its kind: every interrupt, stun or control stops it,
   // on CC-immune enemies too. Its pct already took the multiplier of its own flag only (entryOf, before `cast`).
+  const danger = !!f.danger;
   if (sid && isWindup(s, e, sid, t)) {
     x.windup = true;
     x.cast = true;
     // M2b v13 (D105): the SIGNATURE_TURN wind-up is the Deathblow (the dungeon boss's SIGNATURE_TURN_2 one is not); a
     // damaging one (hit, rend, cleave) × DEATHBLOW_MULT on top of the script multiplier; heals, shields and curses keep
     // their pct (D60) and are Deathblows all the same (DEATHBLOW_EMPOWER and MAIMED when they land, damage.js).
-    if (t === SIGNATURE_TURN) {
+    // R5-2 (draft), a danger demo run: D1, only a damaging signature is a Deathblow (the others stay wind-ups); A2, its
+    // returns are Deathblows too (`repeat`).
+    const repeat = t !== SIGNATURE_TURN && danger && repeatTurn(s, sid, t);
+    if ((t === SIGNATURE_TURN || repeat) && (!danger || DAMAGING.includes(x.kind))) {
       x.deathblow = true;
+      if (repeat) x.repeat = true;
       if (typeof x.pct === 'number' && DAMAGING.includes(x.kind)) x.pct *= DEATHBLOW_MULT;
     }
   } else if (sid && e.firstMeet && t === (e.windupTurn || SIGNATURE_TURN)) {
@@ -274,7 +302,42 @@ function makeEntry(s, e, t) {
     x.firstMeet = true;
   }
   if (petAlive(s)) x.aggro = nextFloat(f.rng) < PET[s.player.pet.id].aggro ? 'pet' : 'player';
+  if (x.deathblow && danger && DAMAGING.includes(x.kind) && typeof x.pct === 'number') deathblowFloor(s, e, x);
   return x;
+}
+
+/**
+ * R5-2 A1 (draft; rules 7.12 "Demo danger"): the plain estimate of one hit of damaging entry x of enemy e on `tgt` ('player'
+ * or 'pet'): its pct × the enemy's damage × the level step (levelMod) × the target's armour for a physical hit, with none of
+ * the enemy's own damage modifiers (enrage, Bloodlust, EMPOWERED and STAGGERED, Chill, Curse) and none of the target's
+ * statuses or talents. Unrounded. The Deathblow floor is set on it (deathblowFloor).
+ */
+export function deathblowPlain(s, e, x, tgt) {
+  let per = x.pct * e.dmg * levelMod(e.level, s.player.level);
+  if (x.school === 'phys') per *= 1 - mitigation(tgt === 'pet' ? s.player.d.petArmor : s.player.d.armor, e.level);
+  return per;
+}
+
+/**
+ * R5-2 A1 (draft; rules 7.12 "Demo danger"): scale a damaging Deathblow's pct as it enters the track so that its plain
+ * estimate (deathblowPlain, on the target the track shows now; a cleave's on the hero) is at least DEATHBLOW_FLOOR × the
+ * maximum health that target had at the fight's start (the fight's `danger.hp` / `danger.petHp`): x.dbScale =
+ * max(1, ceil(DEATHBLOW_FLOOR × maxHp / hits) / its plain estimate per hit), x.pct × dbScale. Stored on the entry, so the
+ * track's estimate, the crit line and the hit agree. Everything that changes a hit applies to the scaled one as to any:
+ * rolls, crits, wards, and the enemy's modifiers (a stopped wind-up's STAGGERED -30 %, a landed Deathblow's EMPOWERED
+ * +100 %, Chill). So the first Deathblow of a fight shows at least the floor, and a later one less after a stop and more
+ * after a landing. One already above the floor is unchanged (dbScale 1). No draw.
+ */
+function deathblowFloor(s, e, x) {
+  const f = s.fight;
+  const tgt = x.kind === 'cleave' ? 'player' : targetOf(s, e, x, roundOf(e, x.turn));
+  const maxHp = tgt === 'pet' ? f.danger.petHp : f.danger.hp;
+  const hits = x.hits || 1;
+  const per = deathblowPlain(s, e, x, tgt === 'pet' ? 'pet' : 'player');
+  const need = Math.ceil((DEATHBLOW_FLOOR * maxHp) / hits);
+  const scale = per > 0 ? Math.max(1, need / per) : 1;
+  x.dbScale = scale;
+  if (scale > 1) x.pct *= scale;
 }
 
 /** First turn the track must show: the current turn, or turn 1 before it (engage round, a fresh add). */
@@ -311,7 +374,8 @@ export function fillTrack(s, e) {
 /** Why the now-entry cannot be played (rules 7.11), or null. */
 function invalidReason(s, e, x) {
   const f = s.fight;
-  if ((e.cds[x.id] || 0) > f.round) return 'on cooldown';
+  // R5-2 A2 (draft): a returning Deathblow is scripted; its ability's cooldown does not hold it back
+  if (!x.repeat && (e.cds[x.id] || 0) > f.round) return 'on cooldown';
   if (x.cast && hasSt(e.st, 'SILENCED')) return 'silenced';
   switch (x.kind) {
     case 'heal': return f.enemies.some((o) => o.alive && o.hp < x.below * o.maxHp) ? null : 'no wounded ally';
@@ -358,7 +422,9 @@ function targetOf(s, e, x, round) {
 export function hitEst(s, e, a, tgt) {
   let x = snapshot(s, e.idx, tgt, a.pct * e.dmg, {});
   if (a.school === 'phys') x *= 1 - mitigation(tgt === 'pet' ? s.player.d.petArmor : s.player.d.armor, e.level);
-  return rnd(x) * (a.hits || 1);
+  // R5-2 (draft): never below 0 (STAGGERED stacks past -100 %, possible once the Deathblow comes back, A2; the hit itself
+  // deals MIN_HIT_DAMAGE then, damage.js); the full game's estimates are never negative, so they are unchanged
+  return Math.max(0, rnd(x)) * (a.hits || 1);
 }
 
 /**
@@ -391,6 +457,8 @@ function intentOf(x) {
   };
   if (x.windup) it.windup = true;
   if (x.deathblow) it.deathblow = true;
+  if (x.repeat) it.repeat = true;
+  if (x.dbScale) it.dbScale = x.dbScale;
   if (x.firstMeet) it.firstMeet = true;
   if (x.adds) it.adds = x.adds;
   return it;
@@ -487,6 +555,23 @@ export function refreshTrack(s, e) {
     x.est = estOf(s, e, x);
     x.cancel = cancelOf(s, e, x);
   }
+}
+
+/** R5-2 D1: the effect word of a wind-up that deals no damage (rules 7.12 "Demo danger"), by its kind. */
+const EFFECT_WORD = { curse: 'hex', selfHeal: 'heal', heal: 'heal', selfShield: 'shield', shieldAlly: 'shield', bolster: 'shield', brace: 'shield' };
+/**
+ * R5-2 D1 (docs/handoffs/design-2026-12-02-r5.md 5, D188, draft; rules 7.12 "Demo danger"): the badge word of wind-up entry x
+ * (a track entry or an intent): 'deathblow' for a Deathblow; in a danger demo run (`danger`: legacy.js dangerDemo) 'heavy'
+ * for any other wind-up that deals damage (a first meeting's, a dungeon boss's SIGNATURE_TURN_2 one) and its effect for one
+ * that deals none ('hex' a curse, 'heal' a heal, 'shield' a shield); else 'windup' (the full game's one word). null when x
+ * is no wind-up. Read-only; the front end shows "Deathblow", "Heavy hit", "Hex", "Heal", "Shield" or "Wind-up".
+ */
+export function windupWord(x, danger = false) {
+  if (!x || !x.windup) return null;
+  if (x.deathblow) return 'deathblow';
+  if (!danger) return 'windup';
+  if (DAMAGING.includes(x.kind)) return 'heavy';
+  return EFFECT_WORD[x.kind] || 'windup';
 }
 
 /** Is a single-target kind (hit, rend)? TAUNT and feign retarget only these (rules 7.1 step 4). */

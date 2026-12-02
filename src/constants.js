@@ -506,17 +506,23 @@ export const RARE_HP_MULT_Z1 = 3.0;
  * R2-6 (blind demo round 2, draft): eliteSpread. **Off** by default (the level-60 runs and every golden hash stay as they were); the
  * UI's ?legacy=1 set and DEMO_GATES turn it on. On, no elite template stands on two Elite places of one expedition zone while
  * its pool holds another (expedition.js spreadElites: a repeat takes the pool's next template, no draw is made).
+ * R5-2 A and D (docs/handoffs/design-2026-12-02-r5.md 2 and 5, D188, draft): dangerDemo. **Off** by default (the full game
+ * and every golden hash stay as they were); DEMO_GATES turns it on. On, in a demo run only (state.demo; legacy.js
+ * dangerDemo): DEATHBLOW_FLOOR, the Deathblow's return (DEATHBLOW_REPEAT_TURNS from DEATHBLOW_REPEAT_HERO), Muzzle Shot
+ * at hero 3 (DEMO_SPELL), no rare elite near zone 1's hub for a hero at level 1-2 (DEMO_RARE_MIN_STEPS), a Deathblow only
+ * for a damaging signature, and the templates' `demoAbilities` (Old Marrow's Knell of Straw).
  */
-export const GATES = { rareHpMultZ1: true, firstMeetWindup: true, sapHold: true, passStealth: true, swiftRoad: false, campReroll: false, boardAcrossRun: true, autoEmberFirst: true, rewardPrimary: true, zone2InnerCap: true, z1Dmg: true, firstRunLean: true, gorrakBounty: true, guidedHold: true, steadyDim: true, rescueDim: true, gorrakLevel: true, bountyRoad: true, legacy: false, oruvathLegacy: false, economyV2: false, eliteSpread: false, demo: false };
+export const GATES = { rareHpMultZ1: true, firstMeetWindup: true, sapHold: true, passStealth: true, swiftRoad: false, campReroll: false, boardAcrossRun: true, autoEmberFirst: true, rewardPrimary: true, zone2InnerCap: true, z1Dmg: true, firstRunLean: true, gorrakBounty: true, guidedHold: true, steadyDim: true, rescueDim: true, gorrakLevel: true, bountyRoad: true, legacy: false, oruvathLegacy: false, economyV2: false, eliteSpread: false, demo: false, dangerDemo: false };
 // ---------------- The demo build (docs/specs/demo.md 1-4, 10; D170-D171, draft for the owner) ----------------
 /**
  * demo.md 2.2: the switches R.applyDemo() sets (src/rules.js): every switch at its main default, plus legacy, oruvathLegacy
  * (the Legacy class numbers, the D169 Hunter package included: it reads the same two switches), economyV2 and demo. With
  * GATES.demo on, a run made then is a demo run (state.demo): leaving zone DEMO_LAST_ZONE ends it (outcome 'demo'), its
  * hero stops at HERO_MAX_DEMO, the hall sells DEMO_HALL at rank DEMO_HALL_MAX_RANK and the board draws from
- * CONTRACT_BOARD_BANDS_DEMO. Off (the default), nothing of it is read.
+ * CONTRACT_BOARD_BANDS_DEMO. Off (the default), nothing of it is read. R5-2 (D188, draft): plus dangerDemo, the danger and
+ * Deathblow naming rules of the R5-2 design (A1-A4, D1), demo runs only.
  */
-export const DEMO_GATES = Object.freeze({ ...GATES, legacy: true, oruvathLegacy: true, economyV2: true, eliteSpread: true, demo: true });
+export const DEMO_GATES = Object.freeze({ ...GATES, legacy: true, oruvathLegacy: true, economyV2: true, eliteSpread: true, demo: true, dangerDemo: true });
 /** demo.md 1.2: leaving this zone (a Road or the Bell) ends a demo run (event demoEnd, outcome 'demo'); zone 3 is never made. */
 export const DEMO_LAST_ZONE = 2;
 /** demo.md 3.1 [inference; DM1]: the hero level cap in a demo run (in place of HERO_MAX_LEVEL). */
@@ -1682,15 +1688,43 @@ export const DEMO_SPELL = {
   // demo.md 3.5 (R4-2 item 4, draft): Rime Burst from power level 6 (hero 3; full game 10, hero 5), so the demo Mage gets a
   // new spell at hero 3 as the Rogue and the Hunter do (two each), and a wind-up answer that stops it
   rime_burst: { lvl: 6 },
+  // R5-2 A3 (design-2026-12-02-r5.md 2, D188, draft; with GATES.dangerDemo, DEMO_SPELL_GATE): Muzzle Shot from power level 6
+  // (hero 3; full game 12, hero 6), so every class has a mid-fight answer to the Deathblow's return (A2) by hero 3
+  muzzle_shot: { lvl: 6 },
 };
+/** R5-2 A3 (draft): the switch a DEMO_SPELL entry needs besides GATES.demo (an entry not named here needs GATES.demo only). */
+export const DEMO_SPELL_GATE = { muzzle_shot: 'dangerDemo' };
 (function gateDemoNumbers() {
   for (const [id, now] of Object.entries(DEMO_SPELL)) {
+    const extra = DEMO_SPELL_GATE[id] || null;
     for (const [k, v] of Object.entries(now)) {
       const was = SPELL[id][k];
-      Object.defineProperty(SPELL[id], k, { get: () => (GATES.demo ? v : was), enumerable: true, configurable: true });
+      Object.defineProperty(SPELL[id], k, { get: () => (GATES.demo && (!extra || GATES[extra]) ? v : was), enumerable: true, configurable: true });
     }
   }
 }());
+// ---------------- R5-2 A: danger in special fights (docs/handoffs/design-2026-12-02-r5.md 2 and 12, D188, draft) ----------------
+// Demo runs with GATES.dangerDemo only (legacy.js dangerDemo); the full game reads none of them.
+/**
+ * A1: a damaging Deathblow (hit, rend, cleave) is scaled when it enters the track so that its estimate is at least this
+ * share of its target's maximum health at the fight's start (track.js deathblowFloor; the entry's `dbScale`).
+ */
+export const DEATHBLOW_FLOOR = 0.40;
+/**
+ * A2: an elite's, rare's or dungeon boss's Deathblow comes back every this many turns after SIGNATURE_TURN (turns 2, 6, 10,
+ * ...). The design's 3, raised to its lever 4 by the first sim pass (docs/reports/demo-danger-2026-12-02.md: at 3 the Mage
+ * died in 24 % of planner runs started at hero 3-4, mostly to dungeon bosses, over DM4's 12 %; at 4, 9 %).
+ */
+export const DEATHBLOW_REPEAT_TURNS = 4;
+/** A2: the hero level (at the fight's start) from which the Deathblow comes back; hero 1-2 keep one Deathblow a fight. */
+export const DEATHBLOW_REPEAT_HERO = 3;
+/**
+ * A4: in a demo run whose hero starts at level 1 or 2, an Elite node of zone 1 fewer than this many steps from the hub is
+ * never a rare (its rare draw is made, then it takes a template of the elite pool; expedition.js setupExpNode).
+ */
+export const DEMO_RARE_MIN_STEPS = 3;
+/** A4: the highest hero level (at the run's start) for which DEMO_RARE_MIN_STEPS applies. */
+export const DEMO_RARE_HERO_MAX = 2;
 
 // ---------------------------------------------------------------------------------------------
 // Part 7. Legacy Economy v2 (D159; docs/specs/legacy.md 4.7 and its section 10 rows marked 4.7, draft), played only while

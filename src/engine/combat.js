@@ -13,13 +13,17 @@
 // marked enemy winds up on its turn ONB_WINDUP_TURN, `windupTurn`); a rescue ends the fight like a death (no flight or
 // victory events; nodes.js moves the player back). Legacy (D154, legacy.md 2.2; a Legacy run): every template enemy deals
 // × ZONE_TIER_DMG of its fight's zone (the Camp: zone 6's), on top of zone danger by its (power) level; the Brand at
-// Oruvath's own level.
+// Oruvath's own level. R5-2 A and D (design-2026-12-02-r5.md 2 and 5, D188, draft; a demo run with GATES.dangerDemo):
+// the fight's `danger` (the hero's and the pet's maximum health at its start for DEATHBLOW_FLOOR, and whether the
+// Deathblow comes back, DEATHBLOW_REPEAT_HERO; track.js), the templates' `demoAbilities` (makeEnemy), and the profile's
+// Deathblow mark only after a fight with a Deathblow (endFight; D1: a damaging signature).
 import {
   ARCHETYPE, VARIANT, ENEMY_HP_BASE, ENEMY_HP_PER_LEVEL, ENEMY_DMG_BASE, ENEMY_DMG_PER_LEVEL,
   ENEMY_ARMOR_PER_LEVEL, ENEMY_DODGE, PET, ENERGY_MAX, ENERGY_REGEN, FOCUS_MAX, FOCUS_REGEN,
   MANA_REGEN_ROUND_PCT, PET_REVIVE_PCT, TALENT, UNIQUE_WARD_PCT, BRAND_DMG, MIN_HIT_DAMAGE,
   ZONE_DANGER_FROM, ZONE_DANGER_STEP, DUNGEON_DANGER_FRAC, ENGAGE_DMG_COMP, OFFBAL_DURATION, CONSUMABLE,
   EARLY_DMG_MULT, EARLY_DMG_MAX_LEVEL, Z1_DMG_MULT, Z1_DMG_MAX_LEVEL, RARE_HP_MULT_Z1, GATES, ONB_WINDUP_TURN,
+  DEATHBLOW_REPEAT_HERO, ABILITY_TEMPLATE,
 } from '../constants.js';
 import { nextFloat, nextInt } from '../rng.js';
 import { rnd, deepClone, cloneState } from './util.js';
@@ -30,7 +34,8 @@ import {
 } from './damage.js';
 import { bossIntent, bossAct, bossStartRound, bossEndOfRound, mirrorImage, bossTrackView } from './boss.js';
 import { playerAction, petAction } from './spells.js';
-import { zoneTierDmg } from './legacy.js';
+import { zoneTierDmg, dangerDemo } from './legacy.js';
+import { templateAbilities } from './content.js';
 import {
   isEngageRound, updateTracks, fillTrack, nowIntent, refreshTrack, controlOf, lowestHpAlly, wardOf, assignWard,
   isSingle, signatures,
@@ -81,7 +86,7 @@ export function makeEnemy(s, idx, tid, level, variant) {
     dmg: (ENEMY_DMG_BASE + ENEMY_DMG_PER_LEVEL * level) * a.dmg * v.dmg * t.dmgMult * zoneDanger(level, variant) * engageComp(s)
       * (s.legacy && s.fight ? zoneTierDmg(s, s.fight.z) : 1),
     armor: ENEMY_ARMOR_PER_LEVEL * level * a.armor, dodge: ENEMY_DODGE + a.dodge,
-    abilities: t.abilities.slice(), cds: {}, st: [], intent: null, alive: true,
+    abilities: templateAbilities(t, dangerDemo(s)).slice(), cds: {}, st: [], intent: null, alive: true,
     elite: variant === 'elite' || variant === 'rare', boss: variant === 'dboss', ccImmune: variant === 'dboss',
     enraged: 0, summoned: false, shield: 0, asc: 0,
     turn0: 1, turn: 0, track: [], acted: 0, ward: null, unscripted: false, noReward: false, wasSapped: false,
@@ -478,6 +483,9 @@ export function startFight(s, ev, spec) {
     heat: spec.heat || null, startCount: 0, signalled: false,
     signalPending: null,
     ...(spec.tut ? { tut: spec.tut } : {}), // M3: a scripted or site fight of the guided run (tutorial.js)
+    // R5-2 A1-A2 (draft): a danger demo run's fight keeps the maximum health at its start (DEATHBLOW_FLOOR's reference) and
+    // whether its Deathblows come back (hero at DEATHBLOW_REPEAT_HERO or above); track.js reads it
+    ...(dangerDemo(s) ? { danger: { hp: p.d.maxHp, petHp: p.d.petMaxHp || 0, repeat: (p.heroLevel || 1) >= DEATHBLOW_REPEAT_HERO } } : {}),
     p: {
       st: [], cds: {}, cp: 0, energy: ENERGY_MAX, energyMax: ENERGY_MAX, focus: FOCUS_MAX, focusMax: FOCUS_MAX,
       potionReady: 0, skip: false, target: null, stealthPrev: false, niBonus: 0, momentum: 0, momBonus: 0,
@@ -511,6 +519,16 @@ export function startFight(s, ev, spec) {
   beginRound(s, ev);
 }
 
+/**
+ * Did enemy e of fight f have a Deathblow (rules 7.12): a signature ability (an elite, rare or dungeon boss), and in a
+ * danger demo fight (R5-2 D1, draft) one that deals damage. The profile's `deathblowMet` mark reads it (endFight).
+ */
+function hadDeathblow(s, f, e) {
+  const [sig] = signatures(s, e);
+  if (!sig) return false;
+  return !f.danger || ['hit', 'rend', 'cleave'].includes(ABILITY_TEMPLATE[s.content.abilities[sig].template].kind);
+}
+
 /** Fight kinds that never add to s.met and never play a first meeting (rules 7.12, M2b v13 row 6). */
 const NO_MEET = ['grind', 'trash', 'camp', 'dim', 'boss'];
 
@@ -535,7 +553,7 @@ export function endFight(s, ev) {
   const outcome = f.over;
   // M3 v3 (D153, changes-m3-v3.md 4): a fight with a Deathblow has ended (any outcome), so the class has met one on this
   // profile: its later Deathblow fights are not its first (windupView `firstDeathblow`). A dev run leaves the profile as it was
-  if (!s.dev && s.profile && f.enemies.some((e) => signatures(s, e)[0])) {
+  if (!s.dev && s.profile && f.enemies.some((e) => hadDeathblow(s, f, e))) {
     // a new profile object: a replay's copy (sim fightClone) may share the live run's profile
     if (!(s.profile.deathblowMet && s.profile.deathblowMet[p.classId])) s.profile = { ...s.profile, deathblowMet: { ...(s.profile.deathblowMet || {}), [p.classId]: true } };
   }

@@ -38,6 +38,13 @@ export const isDemo = (s) => !!(s && s.demo);
  */
 export const heatLayer = (s) => !isDemo(s);
 /**
+ * R5-2 A and D (docs/handoffs/design-2026-12-02-r5.md 2 and 5, D188, draft): the danger rules play in run s: a demo run
+ * with GATES.dangerDemo on (DEMO_GATES). The Deathblow floor and its return (track.js), Muzzle Shot at hero 3
+ * (constants.js DEMO_SPELL), no rare elite next to zone 1's hub at hero 1-2 (expedition.js), a Deathblow only for a
+ * damaging signature and the templates' `demoAbilities` (track.js, combat.js). Read at each use.
+ */
+export const dangerDemo = (s) => isDemo(s) && !!GATES.dangerDemo;
+/**
  * The hero level cap of run s (demo.md 3.1): HERO_MAX_DEMO in a demo run, else HERO_MAX_LEVEL. At the demo's cap the hero's
  * XP stays 0 and further XP is not counted (progress.js gainXp: `xp` events with `capped`); no HERO_XP_AT_MAX line.
  */

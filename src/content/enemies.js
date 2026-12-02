@@ -103,6 +103,9 @@ export const ENEMIES = {
   "abilities": [
    "ab_z1_marrow_curse"
   ],
+  "demoAbilities": [
+   "ab_z1_marrow_knell"
+  ],
   "text": "A gaunt scarecrow-maker whose last straw man learned to curse its master."
  },
  "z1_thistlewick": {

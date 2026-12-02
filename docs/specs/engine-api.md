@@ -490,12 +490,18 @@ none), null outside a fight:
 | `cancel` | the track's prediction (D52) that it will be cancelled, or null |
 | `answers` | `[{ via, id, name, target, spellId, how, sure, chance, now, breaks, wait, stealth }]`: `via` `engage` (engage round only: an ENGAGE whose preview cancels it, or sends a heavy single hit to the pet; `name` 'Disrupt' on a CC-immune enemy), `pass` (M2b v14: `id` 'pass', `how` 'wait', `sure`, `now`: while every living enemy is SAPPED and the track predicts its cancel by SAPPED, waiting answers it; `stealth`: the PASS keeps STEALTH, rules 7.4; show it on the Pass button) or `spell` (a bar spell that answers it in its round: interrupt-tagged, stun-tagged, Hexbind; for a heavy one Glacial Tomb, Feign Stillness, Beastcall Horn, Arcane Ward, Mirrorshade, Smoke Veil, Vanishing Step), listed when its cooldown is over by the wind-up's round; `how`: `disrupt`, `control`, `pet`, `interrupt`, `stun`, `immune`, `ward`, `image`, `dodge`, `stealth`; `sure` false for a chance, an amount or a hit roll (Rime Burst, Deadfall Trap); `chance` (D144; only on an answer that lands on a hit, Rime Burst or Deadfall Trap, bar or Pre-cast): that hit roll's chance on this enemy now (`spellInfo` `hit`; blind tester report 2026-11-13, tactician s0204: a missed Rime Burst left one wind-up unanswered with no visible reason); `now`: usable this round (engage options in the engage round; a spell only in the wind-up's own round, by `castError`); `breaks`: Sap or Hexbind, which any damage ends before the wind-up's turn; `wait` (M2b v14, Sap only): sure if the player then passes until its turn, because every other living enemy is SAPPED or none lives and the wind-up comes after the enemy's turn 1 ("Sure if you wait: press Pass next round"); `stealth` with it: those passes keep STEALTH ("you stay hidden") |
 | `ready` | "answers ready": an answer, or a `cancel` that answers it and does not break; false: show "no answer ready" in red |
+| `word`, `firstEver`, `repeat` | R5-2 D1-D2 and A2 (draft; a danger demo run only, `R.dangerDemo`): the badge word (`R.windupWord`: `deathblow`, `heavy`, `hex`, `heal`, `shield`); on a Deathblow, `firstEver` (no class on the profile has ended a fight with a Deathblow: the turn prompt adds the one first-Deathblow line) and `repeat` (a return of the Deathblow, A2) |
 
 `autoplayEngage(state)`: in the engage round, when autoplay's rule E2 acts (rules 7.9): `{ action (the ENGAGE `autoAction`
 returns), option, name ('Disrupt' or the option's name), target, enemy, windup: { turn, id, name, deathblow }, wait }`; else
 null. `wait` (M2b v14; present only when true): the option is a Sap that leaves every living enemy SAPPED and cancels the
 wind-up after the enemy's turn 1, so rule H will wait a round (`C.GATES.sapHold` on). The front end shows "Autoplay will
 answer the Deathblow with <name>" (with `wait`: "..., then wait a round") while autoplay is on.
+
+`windupWord(entry, danger)` (R5-2 D1, draft): the badge word of a wind-up track entry or intent: `deathblow` for a
+Deathblow; with `danger` (`R.dangerDemo(state)`) `heavy` for any other damaging wind-up, else its effect (`hex` a curse,
+`heal` a heal, `shield` a shield); `windup` without `danger`; null for an entry that is no wind-up. The bridge puts it on its
+track entries (`word`) for every wind-up.
 
 Map tooltips (`mapView`): an elite node's `deathblow` and a dungeon node's `bossDeathblow` = `{ id, name, kind (the
 ability's kind), heavy, cast (its own flags), type ('heavy': also a full dodge, WARD, an image or the pet answer it; else
@@ -1360,5 +1366,18 @@ Read at each use, as `oruvathLegacy` (legacy.js `econV2(state)`: `state.legacy` 
   `levelUp` event (progress.js `levelLearns`; no gold, `stats.trainerTx` unchanged). The full game sends the hero to a trainer.
 - No heat layer (D186, demo.md 4.1a, R5-1 item 1, draft; `legacy.js heatLayer`): a demo run enters every place Clear (no `HEAT_GAIN`, no `HEAT_RARITY_UP` step, no `heat` Legacy line, no Ascendancy) and has no Dimmed encounters: the settle step starts none, so a Bell rung on a Dimmed node completes at once and a walk onto a Dimmed node costs only its toll. `heatView.off`, `summary.heat.off`, `mapView.dim.fights` false. The engine's autoplay escape route charges no Dimmed step.
 - Class gear (demo.md 4.3, R5-1 item 4, draft): every gear piece a demo run generates (drops, chests, rewards, vendor stock) carries the class's main stat (`C.DEMO_CLASS_BIAS` 1; the primary draw is still made), and a piece with no main stat takes its name from the class's list.
+- Danger and Deathblow naming (R5-2 A1-A4 and D1, docs/handoffs/design-2026-12-02-r5.md 2 and 5, D188, draft; `C.GATES.dangerDemo`,
+  in `C.DEMO_GATES`; `R.dangerDemo(state)`: a demo run with the switch on). A fight of such a run carries `fight.danger` {
+  hp, petHp (maximum health at its start), repeat (hero at `C.DEATHBLOW_REPEAT_HERO` or above) }. A Deathblow is only a
+  damaging signature (D1: a curse, heal or shield signature stays a wind-up, `deathblowOf` / `deathblowType` with `danger`
+  return null for it); a damaging Deathblow's track entry is scaled when it enters the track (`dbScale`, A1: its plain
+  estimate, before the enemy's own damage modifiers, is at least `C.DEATHBLOW_FLOOR` of its target's maximum health at the
+  fight's start); with `repeat` the signature comes back as a Deathblow every `C.DEATHBLOW_REPEAT_TURNS` turns after
+  `C.SIGNATURE_TURN` (entries and intents with `repeat`; the ability's cooldown does not replace it) (A2); Muzzle Shot is
+  learned at power level 6 (`C.DEMO_SPELL.muzzle_shot`, with `C.DEMO_SPELL_GATE`; hero 3) (A3); in a run whose hero
+  started at level `C.DEMO_RARE_HERO_MAX` (2) or below, an Elite node of zone 1 fewer than `C.DEMO_RARE_MIN_STEPS` steps
+  from the hub is never a rare (its rare draw is made, then the elite pool's pick) (A4); a template's `demoAbilities` join
+  its abilities (Old Marrow's Knell of Straw). `windupView` items add `word`, and on a Deathblow `firstEver` and `repeat`
+  (6.2); `R.windupWord` names a wind-up. The full game is unchanged (`sim/blindahash.mjs`).
 - The first contract (demo.md 4.3, R4-2 item 5, draft): the one offer of a demo profile's small board (its second run) is a
   Cull (`C.DEMO_FIRST_CONTRACT`): `drawOffer(content, rng, z, only)` makes the kind draw as always, then takes `only`.

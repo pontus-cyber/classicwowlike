@@ -19,6 +19,9 @@
 // (bellHidden). Legacy (D154, legacy.md 2.1; a Legacy run, legacy.js): a zone's band is fixed when it is generated (the
 // hero's arrival): clamp(P + ZONE_TIER[z - 1], 1, CL_MAX), with the *_HERO ring and dungeon offsets and CL_MAX; the view's
 // `bands` follow it; the Swift passage pays ROAD_SWIFT_XP_FRAC × HERO_XP_UNIT hero XP.
+// R5-2 A4 and D1 (docs/handoffs/design-2026-12-02-r5.md 2 and 5, D188, draft; a danger demo run): no rare elite fewer than
+// DEMO_RARE_MIN_STEPS steps from zone 1's hub for a hero who started at level 1-2 (rareBarred); the node views read the
+// templates' demoAbilities and show no Deathblow for a signature that deals no damage.
 import {
   ZONE_LEVELS, NODE_DRAW_ORDER, QUEST_LEVEL_OFFSETS, ELITE_LEVEL_OFFSET, RARE_CHANCE, QUEST_SIZE_W1, QUEST_SIZE_W2,
   QUEST_SIZE_W3, QUEST_MAX_SIZE_Z1, QUEST_CAP_Z2_RINGS, GRIND_WAVE_SIZE, ELITE_ADD_CHANCE, DUNGEON_SIZE_W2, DUNGEON_SIZE_W3,
@@ -31,6 +34,7 @@ import {
   EXPED_TIME_GRIND_WAVE, EXPED_TIME_DUNGEON, EXPEDITION_TEXT_IDS, EXPED_DROP_MULT, EXPED_DUNGEON_BOSS_DROPS, DUNGEON_BOSS_DROPS,
   ROAD_SWIFT_TOLLS, ROAD_SWIFT_XP_FRAC, GATES, TUTORIAL_SEED, DIM_FRONT_TIME_NOCAP, DIM_MAX_PER_TOLL, ONB_HOLD_RELEASE,
   RING_CL_BASE_HERO, RING_CL_SPREAD_HERO, DUNGEON_LEVEL_OFFSET_HERO, DUNGEON_BOSS_LEVEL_OFFSET, HERO_XP_UNIT,
+  DEMO_RARE_MIN_STEPS, DEMO_RARE_HERO_MAX,
 } from '../constants.js';
 import { STREAM, nextFloat, nextInt, weightedIndex } from '../rng.js';
 import { rnd } from './util.js';
@@ -38,7 +42,7 @@ import { xpToNext } from './progress.js';
 import { zoneContent } from './content.js';
 import { deathblowOf, deathblowType, signalPlan } from './track.js';
 import { composeEncounter, validEncounter, vendorStock, dungeonLevels, clampCl, pickFrom } from './map.js';
-import { isLegacy, bandNow, zoneBand, clMax, heatLayer } from './legacy.js';
+import { isLegacy, bandNow, zoneBand, clMax, heatLayer, dangerDemo } from './legacy.js';
 
 /**
  * The level rules of a zone's nodes (rules 1.9.3): the band, the ring offsets RING_CL_BASE and the spread RING_CL_SPREAD,
@@ -281,6 +285,20 @@ export function spreadElites(c, zn, nodes, taken = []) {
 }
 
 /**
+ * R5-2 A4 (docs/handoffs/design-2026-12-02-r5.md 2, D188, draft): in a danger demo run (legacy.js dangerDemo) whose hero
+ * started the run at level DEMO_RARE_HERO_MAX or below, zone 1's Elite node n is never a rare when it lies fewer than
+ * DEMO_RARE_MIN_STEPS steps from the hub (steps: hops on the zone graph; the zone being made has no `s.zone` yet, so the
+ * node's ring, which is its hop count from the hub on this map). The guided run's zone 1 is its overlay's (unchanged).
+ */
+function rareBarred(s, z, n) {
+  if (z !== 1 || !dangerDemo(s) || (s.tutorial && z === 1)) return false;
+  const H = s.hero && s.hero.start ? s.hero.start.level : (s.player && s.player.heroLevel) || 1;
+  if (H > DEMO_RARE_HERO_MAX) return false;
+  const steps = s.zone && s.zone.z === z && s.zone.nodes ? hops(s.zone.nodes, s.zone.hub)[n.id] : n.ring;
+  return steps < DEMO_RARE_MIN_STEPS;
+}
+
+/**
  * Node setup (rules 1.9.3), stream nodeId(z, id). The first draw is the content level's spread u; then as rules 1.4
  * step 4 with EXPED_GRIND_MAX_WAVES waves and EXPED_DUNGEON_TRASH_FIGHTS trash fights. Every enemy template pick of a
  * quest, grind wave, elite (template and add) and treasure guard takes 2 draws: the family share (below
@@ -339,6 +357,8 @@ export function setupExpNode(s, z, n, regs, used = null) {
     }
   } else if (n.type === 'elite') {
     n.rare = nextFloat(rng) < RARE_CHANCE;
+    // R5-2 A4 (draft): the rare draw is made, but an Elite node near zone 1's hub takes the elite pool for a hero at 1-2
+    if (n.rare && rareBarred(s, z, n)) n.rare = false;
     n.elite = pick(n.rare ? zn.rares : zn.elites);
     n.add = nextFloat(rng) < ELITE_ADD_CHANCE ? pick(zn.normals) : null;
     if (n.add) n.add = composeEncounter(c, rng, [n.elite, n.add], zn.normals)[1];
@@ -603,7 +623,7 @@ export function knowledge(s, n) {
  * content gives a zone's rares other archetypes than its elites, so the elite's name or archetype would tell a rare. Its
  * Deathblow shows only its type, heavy or cast (M2b v14, D112).
  */
-function details(c, z, n) {
+function details(c, z, n, danger = false) {
   const arch = (tid) => c.enemies[tid].archetype;
   // blind demo round 1 (A): `calls`, the reinforcement the fight calls in (Signal: { count, round }), or null
   const calls = (tids) => { const x = signalPlan(c, tids); return x ? { count: x.count, round: x.round } : null; };
@@ -611,9 +631,10 @@ function details(c, z, n) {
   if (n.type === 'grind') return { archetypes: n.waves[0].map(arch), calls: calls(n.waves[0]) };
   // M2b v13 (UI list 7): an elite's Deathblow stays hidden with its name (D50); the dungeon boss's shows. M2b v14 (row 2,
   // D112): its type only ('heavy' or 'cast'; every zone's elite pool has both, content.js), never id, name or kind.
-  if (n.type === 'elite') return { level: n.eliteLevel, archetypes: [null, ...(n.add ? [arch(n.add)] : [])], rare: null, name: null, deathblow: deathblowType(c, n.elite, n.rare), calls: calls([n.elite, ...(n.add ? [n.add] : [])]) };
+  // R5-2 D1 (draft): `danger` (a danger demo run) reads the templates' demoAbilities; a signature without damage is no Deathblow
+  if (n.type === 'elite') return { level: n.eliteLevel, archetypes: [null, ...(n.add ? [arch(n.add)] : [])], rare: null, name: null, deathblow: deathblowType(c, n.elite, n.rare, danger), calls: calls([n.elite, ...(n.add ? [n.add] : [])]) };
   if (n.type === 'dungeon') {
-    return { name: zoneContent(c, z).dungeon.name, level: n.trashLevel, bossLevel: n.bossLevel, fights: n.trash.map((f) => f.map(arch)), fightCalls: n.trash.map(calls), bossArchetype: arch(n.boss), bossDeathblow: deathblowOf(c, n.boss, 'dboss') };
+    return { name: zoneContent(c, z).dungeon.name, level: n.trashLevel, bossLevel: n.bossLevel, fights: n.trash.map((f) => f.map(arch)), fightCalls: n.trash.map(calls), bossArchetype: arch(n.boss), bossDeathblow: deathblowOf(c, n.boss, 'dboss', danger) };
   }
   if (n.type === 'treasure') return { guarded: !!n.guard, trap: null, archetypes: n.guard ? [arch(n.guard)] : [] };
   if (n.type === 'vendor') return { ember: null };
@@ -661,7 +682,7 @@ export function expMapView(s) {
       ...(held ? { held: true } : {}),
     };
     if (know === 'type') v.type = n.type;
-    if (know === 'full') Object.assign(v, { type: n.type, cl: n.cl, done: n.done, lost: dimmed && !n.done && n.ring > 0 }, details(c, z, n));
+    if (know === 'full') Object.assign(v, { type: n.type, cl: n.cl, done: n.done, lost: dimmed && !n.done && n.ring > 0 }, details(c, z, n, dangerDemo(s)));
     // D144 (blind tester pilot): a Grind's waves in this map mode (its `archetypes` are wave 1); a guided run's overlay
     // fight on an unresolved Quest or Grind node ('script' or 'site', tutorial.js), whose level is the script's, not the ring's
     if (know === 'full' && n.type === 'grind') v.waves = grindMaxWaves(s);

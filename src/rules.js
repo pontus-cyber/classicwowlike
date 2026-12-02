@@ -56,9 +56,9 @@ import { heatView as heatMeter, heatPreview as previewHeat } from './engine/heat
 import { prepView as prepScreen, contractView as contractTracker } from './engine/contracts.js';
 import { createDebug } from './engine/debug.js';
 import { windupView as windups, autoplayEngage as autoEngage } from './engine/answers.js';
-import { deathblowOf, deathblowType, signalPlan, fightSignal as fightSignalOf, hitWorst } from './engine/track.js';
+import { deathblowOf, deathblowType, signalPlan, fightSignal as fightSignalOf, hitWorst, windupWord } from './engine/track.js';
 import { damageView as dmgView } from './engine/damageview.js';
-import { heroView as heroNow, heroesView as heroList, shownLevelOf, powerOf, heroXpToNext, learnHeroLevel, zoneTierDmg as tierDmgOf, econV2, xpRef } from './engine/legacy.js';
+import { heroView as heroNow, heroesView as heroList, shownLevelOf, powerOf, heroXpToNext, learnHeroLevel, zoneTierDmg as tierDmgOf, econV2, xpRef, dangerDemo } from './engine/legacy.js';
 
 /**
  * 3 (M2b v7): the run's time is `state.time` in whole tolls (was `hours`), with `stats.timeAtBoss`,
@@ -141,6 +141,12 @@ export { powerOf as powerOfLevel, heroXpToNext };
  * xpRef(state), the level Z an XP award is counted against there (the zone's band, the Camp's level, else the power level).
  */
 export { econV2, xpRef };
+/**
+ * R5-2 A and D (docs/handoffs/design-2026-12-02-r5.md 2 and 5, D188, draft): dangerDemo(state), the danger and Deathblow
+ * naming rules apply to the run (a demo run with GATES.dangerDemo on). windupWord(entry, danger): a wind-up's badge word
+ * ('deathblow', 'heavy', 'hex', 'heal', 'shield' or 'windup'; null for no wind-up), the front end's name for it.
+ */
+export { dangerDemo, windupWord };
 
 /**
  * Boss time par in tolls (rules 1.7, 11.5): BOSS_TIME_PAR, OATH_HASTE_TIME less under the Oath of Haste. Ascendancy
@@ -662,7 +668,7 @@ export function mapView(state) {
       v.name = scout || !n.rare ? c.enemies[n.elite].name : null;
       // M2b v13 (UI list 7): its Deathblow, shown when its name is (a rare's only with Scout's Eye); M2b v14 (row 2, D112):
       // a hidden name shows only the Deathblow's type
-      v.deathblow = v.name !== null ? deathblowOf(c, n.elite, n.rare ? 'rare' : 'elite') : deathblowType(c, n.elite, n.rare);
+      v.deathblow = v.name !== null ? deathblowOf(c, n.elite, n.rare ? 'rare' : 'elite', dangerDemo(s)) : deathblowType(c, n.elite, n.rare, dangerDemo(s));
     }
     if (n.type === 'dungeon') {
       v.name = zoneContent(c, s.zone.z).dungeon.name; v.level = n.trashLevel; v.bossLevel = n.bossLevel;
@@ -670,7 +676,7 @@ export function mapView(state) {
       v.fights = n.trash.map((f) => f.map(arch));
       v.fightCalls = n.trash.map(calls);
       v.bossArchetype = arch(n.boss);
-      v.bossDeathblow = deathblowOf(c, n.boss, 'dboss'); // M2b v13 (UI list 7)
+      v.bossDeathblow = deathblowOf(c, n.boss, 'dboss', dangerDemo(s)); // M2b v13 (UI list 7); R5-2 D1 (a danger demo run)
     }
     if (n.type === 'treasure') { v.guarded = !!n.guard; v.trap = scout ? n.trap : null; v.archetypes = n.guard ? [arch(n.guard)] : []; }
     if (n.type === 'vendor') v.ember = scout ? n.stock.some((e) => e.id === 'ember_of_return') : null;

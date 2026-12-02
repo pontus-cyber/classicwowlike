@@ -1,11 +1,13 @@
 // Content access and validation (src/content/SCHEMA.md, rules 12; expedition fields: zone regions and Road names,
 // template families, the texts.expedition group, D51; texts.families, texts.prep, texts.contracts, 2b.5). M2b v14 (D112,
 // rules 12.4): in strict mode every zone's elite pool keeps a heavy and a cast Deathblow. M3 (m3-onboarding.md 2.3, E2;
-// SCHEMA.md 2.11): the optional guided-run table `tutorial` (validateTutorial).
+// SCHEMA.md 2.11): the optional guided-run table `tutorial` (validateTutorial). R5-2 D1 (design-2026-12-02-r5.md 5, D188,
+// draft): a template's optional `demoAbilities` (templateAbilities), and in strict mode a damaging signature for every elite
+// and rare of the demo's zones.
 import {
   ZONE_COUNT, CONTENT_RANGE as CR, ARCHETYPE, ABILITY_TEMPLATE, SLOT_IDS, CLASS_IDS, SPELL, TALENT, PET,
   BOON, CONSUMABLE, ENGINE_ASSUMPTION as EA, REGION_COUNT, REGION_W, ROAD_COUNT, EXPEDITION_TEXT_IDS, PROGRESS_TEXT_IDS, ECONOMY_TEXT_IDS, ECONOMY_TEXT_NEEDS, PREP_OPTION,
-  TUTORIAL_SEED, ONB_SCRIPTED_FIGHTS, ONB_BEATS, CONTRACT, CONTRACT_KINDS, CONTRACT_BOARD_SIZE, RARITY,
+  TUTORIAL_SEED, ONB_SCRIPTED_FIGHTS, ONB_BEATS, CONTRACT, CONTRACT_KINDS, CONTRACT_BOARD_SIZE, RARITY, DEMO_LAST_ZONE,
 } from '../constants.js';
 
 /** Hints of the guided-run table (m3-onboarding.md 3.2: H01-H37). */
@@ -77,6 +79,16 @@ export const SUFFIX_KEYS = ['AGI', 'INT', 'STA', 'AGI_STA', 'AGI_SPI', 'INT_STA'
 const KINDS = ['normal', 'elite', 'rare', 'trash', 'dboss'];
 const EFFECTS = ['proc', 'healOnKill', 'eliteDmg', 'potion', 'ward'];
 
+/**
+ * R5-2 D1 (docs/handoffs/design-2026-12-02-r5.md 5, D188, draft; SCHEMA.md 2.2): the ability ids enemy template t plays:
+ * its `abilities`, plus its `demoAbilities` when `danger` (a demo run with GATES.dangerDemo, legacy.js dangerDemo). Old
+ * Marrow's Knell of Straw is the one today: his only ability is a curse, so without it he would have no Deathblow under D1.
+ */
+export function templateAbilities(t, danger = false) {
+  if (!t) return [];
+  return danger && Array.isArray(t.demoAbilities) && t.demoAbilities.length ? [...t.abilities, ...t.demoAbilities] : t.abilities;
+}
+
 /** Zone content for zone number z (1..6). The camp (z = 7) uses zone 6 lists where it needs mobs. */
 export function zoneContent(content, z) {
   return content.zones[Math.min(z, ZONE_COUNT) - 1];
@@ -117,14 +129,20 @@ export function validateContent(content, { strict = false } = {}) {
   const enemies = content.enemies || {};
   const abilities = content.abilities || {};
   const quests = content.quests || {};
-  // An elite template's Deathblow type (rules 7.12, track.js deathblowOf): its non-once ability with the highest pct
-  // (ties: first listed); 'heavy' when that template is heavy, else 'cast'. null when it has none.
-  const deathblowTypeOf = (id) => {
-    const abs = ((enemies[id] && enemies[id].abilities) || []).filter((a) => abilities[a] && ABILITY_TEMPLATE[abilities[a].template] && !ABILITY_TEMPLATE[abilities[a].template].once);
+  // An elite template's signature (rules 7.12, track.js deathblowOf): its non-once ability with the highest pct (ties: first
+  // listed), with its `demoAbilities` when `danger` (R5-2 D1); null when it has none.
+  const signatureOf = (id, danger = false) => {
+    const t = enemies[id];
+    const abs = (t && Array.isArray(t.abilities) ? templateAbilities(t, danger) : []).filter((a) => abilities[a] && ABILITY_TEMPLATE[abilities[a].template] && !ABILITY_TEMPLATE[abilities[a].template].once);
     if (!abs.length) return null;
     let best = abs[0];
     for (const a of abs) if ((abilities[a].pct || 0) > (abilities[best].pct || 0)) best = a;
-    return ABILITY_TEMPLATE[abilities[best].template].heavy ? 'heavy' : 'cast';
+    return best;
+  };
+  // Its Deathblow type: 'heavy' when the signature's template is heavy, else 'cast'; null without a signature.
+  const deathblowTypeOf = (id, danger = false) => {
+    const best = signatureOf(id, danger);
+    return best ? (ABILITY_TEMPLATE[abilities[best].template].heavy ? 'heavy' : 'cast') : null;
   };
   if (typeof content.enemies !== 'object') e('enemies: missing table');
   if (typeof content.abilities !== 'object') e('abilities: missing table');
@@ -162,6 +180,18 @@ export function validateContent(content, { strict = false } = {}) {
       const range = CR.abilities[en.kind];
       if (range && (en.abilities.length < range[0] || en.abilities.length > range[1])) e(`${w}.abilities: ${en.abilities.length} for kind ${en.kind}, expected ${range[0]}-${range[1]}`);
       for (const ab of en.abilities) if (!abilities[ab]) e(`${w}.abilities: unknown ability "${ab}"`);
+    }
+    // R5-2 D1 (SCHEMA.md 2.2, draft): optional `demoAbilities`, abilities a demo run with GATES.dangerDemo adds (elites and
+    // rares only, at most one, not already listed); the full game never reads them
+    if (en.demoAbilities !== undefined) {
+      if (!Array.isArray(en.demoAbilities) || en.demoAbilities.length !== 1) e(`${w}.demoAbilities: expected a list of one ability`);
+      else {
+        if (en.kind !== 'elite' && en.kind !== 'rare') e(`${w}.demoAbilities: only an elite or a rare has them`);
+        for (const ab of en.demoAbilities) {
+          if (!abilities[ab]) e(`${w}.demoAbilities: unknown ability "${ab}"`);
+          else if ((en.abilities || []).includes(ab)) e(`${w}.demoAbilities: "${ab}" is already in abilities`);
+        }
+      }
     }
   }
 
@@ -210,10 +240,22 @@ export function validateContent(content, { strict = false } = {}) {
     }
     listOf(zn.elites, 'elite', `${w}.elites`);
     listOf(zn.rares, 'rare', `${w}.rares`);
-    // M2b v14 (D112): the elite pool keeps a heavy and a cast Deathblow (its signature ability, rules 7.12).
+    // M2b v14 (D112): the elite pool keeps a heavy and a cast Deathblow (its signature ability, rules 7.12), in the full game
+    // and (R5-2 D1) with the demo's `demoAbilities`.
     if (strict && Array.isArray(zn.elites)) {
-      const types = new Set(zn.elites.map((id) => deathblowTypeOf(id)).filter(Boolean));
-      if (!types.has('heavy') || !types.has('cast')) e(`${w}.elites: Deathblow types ${[...types].sort().join(', ') || 'none'}, expected at least one heavy and one cast (D112)`);
+      for (const danger of [false, true]) {
+        const types = new Set(zn.elites.map((id) => deathblowTypeOf(id, danger)).filter(Boolean));
+        if (!types.has('heavy') || !types.has('cast')) e(`${w}.elites: Deathblow types ${[...types].sort().join(', ') || 'none'}${danger ? ' with demoAbilities' : ''}, expected at least one heavy and one cast (D112)`);
+      }
+    }
+    // R5-2 D1 (draft): in the demo's zones (1 to DEMO_LAST_ZONE) every elite and rare has a damaging signature with its
+    // `demoAbilities` (a Deathblow is only a damaging signature there; the map's hidden-elite type needs one on each)
+    if (strict && i < DEMO_LAST_ZONE) {
+      for (const id of [...(zn.elites || []), ...(zn.rares || [])]) {
+        const best = enemies[id] ? signatureOf(id, true) : null;
+        const kind = best ? ABILITY_TEMPLATE[abilities[best].template].kind : null;
+        if (!['hit', 'rend', 'cleave'].includes(kind)) e(`${w}: ${id} has no damaging signature in the demo (R5-2 D1: its Deathblow)`);
+      }
     }
     // Optional regions (rules 1.9.2, expedition): exactly REGION_COUNT of { id, name, kind, families }.
     if (zn.regions !== undefined) {

@@ -6,10 +6,14 @@
 // enemy can be hit (`wait`), a PASS that waits for it is an answer (`via` 'pass'), and the hint says autoplay will wait.
 // Blind tester report 2026-11-13 (tactician s0204: Rime Burst left one of three wind-ups unanswered, a missed hit): an
 // answer that lands only on a hit carries that hit roll's chance (`chance`).
+// R5-2 D1-D2 (design-2026-12-02-r5.md 5, D188, draft; a danger demo run only): each item's badge word (`word`) and, on a
+// Deathblow, `firstEver` (no class on the profile has ended a fight with a Deathblow: the one first-Deathblow line) and
+// `repeat` (it is a return of the Deathblow, A2).
 
 import { SPELL, ENGAGE_OPTION, ENGAGE_OPTIONS, DEATHBLOW_EMPOWER, EMPOWER_DMG, STAGGER_DMG, MAIM_HEAL, GATES } from '../constants.js';
 import { findSt, hasSt, petAlive } from './damage.js';
-import { isEngageRound, isSingle, turnOf, hitWorst } from './track.js';
+import { isEngageRound, isSingle, turnOf, hitWorst, windupWord } from './track.js';
+import { dangerDemo } from './legacy.js';
 import { engageAct, engageError, engagePreview, isDisrupt, windupTurn } from './engage.js';
 import { castError, passKeepsStealth, spellHitChance, wardAmount } from './spells.js';
 import { allSapped } from './combat.js';
@@ -171,6 +175,10 @@ export function windupView(s) {
   const maimed = !!findSt(f.p.st, 'MAIMED');
   // M3 v3 (D153, changes-m3-v3.md 4): no fight with a Deathblow has ended for this class on the profile, so this is its first
   const first = !(s.profile && s.profile.deathblowMet && s.profile.deathblowMet[s.player.classId]);
+  // R5-2 D2 (draft): in a danger demo run, no fight with a Deathblow has ended on the profile for any class (`firstEver`), and
+  // each wind-up's badge word (`word`, track.js windupWord)
+  const danger = dangerDemo(s);
+  const firstEver = danger && !(s.profile && s.profile.deathblowMet && Object.values(s.profile.deathblowMet).some(Boolean));
   const out = [];
   for (const e of f.enemies) {
     if (!e.alive || e.kind === 'boss' || !e.track) continue;
@@ -187,6 +195,7 @@ export function windupView(s) {
         empower: x.deathblow ? DEATHBLOW_EMPOWER : EMPOWER_DMG, maims: !!x.deathblow && !maimed, maimHeal: x.deathblow ? MAIM_HEAL : 0,
         stagger: STAGGER_DMG, cancel, answers, ready: answers.length > 0 || !!(cancel && cancel.stagger && !cancel.breaks),
         ...(x.deathblow ? { firstDeathblow: first } : {}),
+        ...(danger ? { word: windupWord(x, true), ...(x.deathblow ? { firstEver, repeat: !!x.repeat } : {}) } : {}),
       });
     }
   }

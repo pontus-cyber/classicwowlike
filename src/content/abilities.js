@@ -13,6 +13,13 @@ export const ABILITIES = {
   "name": "Rot-in-the-Seed",
   "cd": 4
  },
+ "ab_z1_marrow_knell": {
+  "id": "ab_z1_marrow_knell",
+  "template": "dark_cast",
+  "name": "Knell of Straw",
+  "pct": 2,
+  "cd": 4
+ },
  "ab_z1_thistlewick_self_heal": {
   "id": "ab_z1_thistlewick_self_heal",
   "template": "self_heal",
