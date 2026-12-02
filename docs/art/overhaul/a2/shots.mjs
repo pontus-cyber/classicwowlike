@@ -49,6 +49,11 @@ const STATES = {
   'close-rogue': { set: 'heroes', title: 'Rogue (round 2, out of stealth)', go: async (page) => { await fight('rogue', 1, ['z1_hedge_ogre'], 1)(page); await bare(page); }, clip: HERO_CLIP, dpr: 3 },
   'close-mage': { set: 'heroes', title: 'Mage', go: async (page) => { await fight('mage', 1, ['z1_hedge_ogre'])(page); await bare(page); }, clip: { ...HERO_CLIP, y: 385, height: 230 }, dpr: 3 },
 };
+const PET = (classId, petId) => async (page) => { await dev(page, 'build', { classId, zone: 1, petId }); await dev(page, 'fight', { ids: ['z1_hedge_ogre'] }); await gotIt(page); await bare(page); };
+Object.assign(STATES, {
+  'pets-fight': { set: 'pets', title: 'Zone 2 elite fight: Hunter and Ridgewolf vs Bargh the Drowned King', go: fight('hunter', 2, ['z2_bargh']) },
+  'close-ridgewolf': { set: 'pets', title: 'Hunter and Ridgewolf, 3x pixels, HUD hidden', go: PET('hunter', 'ridgewolf'), clip: { x: 300, y: 430, width: 280, height: 185 }, dpr: 3 },
+});
 const LABEL = { current: 'Today (art switch off)', lantern: 'Lantern Gouache after A2 (?art=lantern, draft)' };
 
 const { chromium } = loadPlaywright();
@@ -139,6 +144,14 @@ if (SETS.includes('heroes')) {
     blocks.push({ title: 'Close-up at 3x pixels, HUD hidden: Lantern Gouache after A2', imgs: close.map((n) => b64(files[n].lantern)), labels: close.map((n) => STATES[n].title), k: 1 });
   }
   if (blocks.length) await compose(path.join(OUT, 'heroes-side-by-side.jpg'), { blocks });
+}
+for (const set of SETS.filter((x) => x !== 'heroes')) {
+  const bl = [];
+  for (const name of names.filter((n) => STATES[n].set === set)) {
+    const f = files[name]; if (!f || !f.current || !f.lantern) continue;
+    bl.push({ title: STATES[name].title, imgs: [b64(f.current), b64(f.lantern)], labels: [LABEL.current, LABEL.lantern] });
+  }
+  if (bl.length) await compose(path.join(OUT, `${set}-side-by-side.jpg`), { blocks: bl });
 }
 await page.close();
 await browser.close();
