@@ -6713,7 +6713,7 @@ async function partY0(browser, W, H) {
       check('Y-4', 'Legacy points earned: the engine\'s lines ("2 hero levels gained" at 20 a level), the total, and no Echo word on the summary',
         sv.h3 === 'Legacy points earned' && (gained === 0 ? !lvLine : !!lvLine && lvLine[1] === `${gained} hero ${gained === 1 ? 'level' : 'levels'} gained +${gained * R.C.LEGACY_PER_LEVEL}`) && sv.total === `Total ${sm.legacy.total} Legacy points` && ews.length === 0 && sv.btns.some((b) => b.startsWith('Spend Legacy points')),
         `${JSON.stringify(sv)} ${JSON.stringify(ews)} total ${sm.legacy.total}`);
-      await page.locator('.summary .sfoot [data-end="hero"]').click(); // R2-5: "Choose a hero" await idle(page);
+      await page.locator('.summary .sfoot [data-end="hero"]').click(); await idle(page); // R2-5: "Choose a hero"
       const after = await page.evaluate(() => ({ card: document.querySelector('#create .ccard[data-cls="rogue"] .chero').innerText.trim(), v3: JSON.parse(localStorage.getItem('tbwcr.profile.v3')) }));
       check('Y-4', 'after the run hero select keeps the level the hero reached (the stored profile\'s hero, runs + 1)', after.card === yLevels(sm.hero.start.level, sm.hero.level) && after.v3.heroes.rogue.level === sm.hero.level && after.v3.heroes.rogue.runs === 1,
         `${after.card} ${JSON.stringify(after.v3.heroes.rogue && { level: after.v3.heroes.rogue.level, runs: after.v3.heroes.rogue.runs })}`);
@@ -6776,7 +6776,7 @@ async function partY0(browser, W, H) {
       check('Y-5', 'the second click ends the run as a death where the hero stands (ABANDON_RUN): the summary says the run was abandoned, no "Killed by", no Echo word',
         sv.phase === 'SUMMARY' && s.outcome === 'death' && s.death && s.death.killer.name === 'abandon' && !sv.settings && /left the run$/.test(sv.t2) && !!ended && ended[1] === 'Abandoned from the menu' && !sv.kv.some((x) => x[0] === 'Killed by') && ews.length === 0 && sm.hero.level === lvl0,
         `${JSON.stringify(sv)} ${JSON.stringify(ews)}`);
-      await page.locator('.summary .sfoot [data-end="hero"]').click(); // R2-5: "Choose a hero" await idle(page);
+      await page.locator('.summary .sfoot [data-end="hero"]').click(); await idle(page); // R2-5: "Choose a hero"
       const after = await page.evaluate(() => ({ card: document.querySelector('#create .ccard[data-cls="rogue"] .chero').innerText.trim(), v3: JSON.parse(localStorage.getItem('tbwcr.profile.v3')) }));
       check('Y-5', 'END_RUN pays the abandoned run\'s Legacy points (R.summary\'s total) and the hero keeps its level (runs + 1)',
         // Economy v2 (legacy.md 4.7 E1, LE1): kept camp points pay nothing, so an abandon soon after Set out may pay 0
@@ -6976,8 +6976,9 @@ async function partY6(browser, W, H) {
         sv.kept === econFill('run_kept', { level: sm.hero.level, was: sm.hero.level === sm.hero.start.level ? 'no change' : `was ${sm.hero.start.level}`, talents: Object.values((sm.talents && sm.talents.ranks) || {}).reduce((a, b) => a + b, 0) > 0 ? ' · talents' : '' }) && sv.left === ECON.run_left && next && sv.bal === econFill('run_balance', { legacy: pAfter.legacy, next: next.name, cost: next.cost }) && !sv.reserve && !bad.test(sv.all) && sv.fits,
         `${JSON.stringify({ kept: sv.kept, left: sv.left, bal: sv.bal, fits: sv.fits })} want next ${JSON.stringify(next)} legacy ${pAfter.legacy}`);
       check('Y-6', 'the summary\'s hero line reads "Level A → B" with the hero\'s XP bar', sv.hero && sv.hero.startsWith(`${econFill('level_progress', { from: sm.hero.start.level, to: sm.hero.level })} · +`) && sv.xpbar, sv.hero);
-      await page.locator('.summary .sfoot [data-end="hero"]').click(); // R2-5: "Choose a hero" await idle(page);
-      const card = await page.evaluate(() => document.querySelector('#create .ccard[data-cls="rogue"] .chero .ch-l').innerText.trim());
+      await page.locator('.summary .sfoot [data-end="hero"]').click(); await idle(page); // R2-5: "Choose a hero" (the wait sat inside this comment: Y6c-3 raced the hero select, 2026-12-02)
+      await page.waitForSelector('#create .ccard[data-cls="rogue"] .chero .ch-l', { timeout: 5000 });
+      const card =await page.evaluate(() => document.querySelector('#create .ccard[data-cls="rogue"] .chero .ch-l').innerText.trim());
       await shot(page, `${tag}-hero-select`);
       check('Y-6', 'hero select: the hero of the run just ended reads "Level A → B"', card === econFill('level_progress', { from: sm.hero.start.level, to: sm.hero.level }), card);
     } catch (e) { await shot(page, `${tag}-error`); check('Y-6', `part ${tag} ran to the end`, false, e.message.split('\n').slice(0, 3).join(' / ')); }
