@@ -190,12 +190,20 @@ Rule: a system that pays off only after zone 2 is not shown; nothing is shown th
 | Level-up banner lines for hero 20 and 25 | banner | cannot occur under the cap |
 | Hints H35 (the Camp), H36 (end boss) | coach line | cannot fire (no Camp, no Oruvath); no code change |
 
+### 4.1a The Furnace hidden (D186, R5-1 item 1, draft 2026-12-02)
+[source: docs/DECISIONS.md D186; docs/feedback/2026-12-02-blind-demo-r5-*: five rounds of five name the Furnace, tolls and the Dimming as the least understood system.]
+- **Rule:** a demo run has no heat layer. No heat bar, no heat states (every place is entered Calm: no HEAT_GAIN, no HEAT_RARITY_UP step, no heat-fight Legacy line, no Ascendancy), no "pays as" lines, and no Dimmed encounters ("Infernal ambushes"): a Dimmed place is lost and can be walked through for its toll, nothing more; a Bell rung on a Dimmed place completes at once. Tolls and the Dimming stay as the run's clock: every move shows its tolls, the Dimming panel and the places' clocks show how soon places are lost.
+- **Engine:** one predicate, legacy.js `heatLayer(s)` (false in a demo run); `heatView.off`, `summary.heat.off`, `mapView.dim.fights` false. The full game is unchanged.
+- **UI (draft lines):** no meter, no first-map note, no arrival carry-over line, no summary heat card, no "Entered Calm" line; G5, H16 and the meter's sentence read "Every move costs tolls, and each toll spreads the Dimming a little further."; H17 has no line; a Dimmed place's tooltip reads "Dimmed: what it held is lost."; a Dimmed Road's "Dimmed, but the Road can still be taken."
+- Effect on pace: fewer XP (no Burning bonus) and no free Dimmed-encounter wins toward DEMO_END_WINS; measured in docs/handoffs/engine-2026-12-02-r5-1.md.
+
 ### 4.2 Kept as in the full game
-The guided first run and its beats; first-time hints; the lean first run; the start camp and the talent window (one tree; "Your first point chooses your tree until level 20." stays: it is true of the game); respec at the camp; Retire hero; Abandon run; the Furnace, tolls, heat rewards and the Dimming (owner question Q1); the trainer; contracts; autoplay and fast mode; Settings (Hints, Reset hints, Play the guide again).
+The guided first run and its beats; first-time hints; the lean first run; the start camp and the talent window (one tree; "Your first point chooses your tree until level 20." stays: it is true of the game); respec at the camp; Retire hero; Abandon run; tolls and the Dimming (the Furnace and heat rewards are hidden since D186, 4.1a); the trainer; contracts; autoplay and fast mode; Settings (Hints, Reset hints, Play the guide again).
 
 ### 4.3 Trimmed
 - **Contract board:** from the third run the board draws its three slots from CONTRACT_BOARD_BANDS_DEMO ([[1, 1], [1, 2], [2, 2]]) in place of CONTRACT_BOARD_BANDS, so no offer names a zone the player cannot reach [source: 2026-11-20 returning player: offers for zones 4 and 5, none for zone 1]. The first run's none is unchanged. Zone 2's hub contract is unchanged.
 - **The first contract (R4-2 item 5, draft 2026-11-29):** the second run's one offer (CONTRACT_BOARD_FIRST_BANDS, zone 1) is a Cull (DEMO_FIRST_CONTRACT): quest and Grind places of one family. Before, it was a Bounty in a quarter of the seeds (a rare elite with a Deathblow: the newcomer's level 2 Mage died to it as his second fight) and a Delve in another quarter (the dungeon boss) [source: docs/feedback/2026-11-29-blind-demo-r4-newcomer.md s0289-s0337]. The kind draw is still made; later boards are unchanged.
+- **Class gear (R5-1 item 4, draft):** every gear piece a demo run generates carries the class's main stat (DEMO_CLASS_BIAS 1; the draw is still made, so no later draw moves), and a piece with no main stat (Stamina only) is named from the class's own list, so a Mage is never offered a blade, bow, buckler or shield. [source: blind round 5 newcomer: "a Mage offered a cutlass and a shield"]
 - **Map:** zone 2's Roads keep their names; their tooltip and the leave confirmation carry the line of 1.3 (once, not on the node chips).
 
 ### 4.4 Quests (draft; blind demo round 1, group A)
@@ -323,6 +331,7 @@ Oruvath's B6 does not gate the demo: no demo run meets him. DM4 is the demo's cl
 | DEMO_SPELL | arcane_ward lvl 1, rime_burst lvl 6 | the demo's spell learn levels (3.4, 3.5, draft); full game 4 and 10 |
 | DEMO_HERO_XP_FIRST | 900 | hero XP to level 2 in the demo (3.5, draft); full game 1 800 |
 | HERO_XP_DEMO | 900, 2 030, 2 080, 2 280, 2 330, 2 430, then HERO_XP_ECON2 | the demo's hero XP table (3.5, draft): DEMO_HERO_XP_FIRST, the rest of 1 800 spread over levels 2-6 |
+| DEMO_CLASS_BIAS | 1 | chance a demo run's generated gear carries the class's main stat (4.3, R5-1, draft) |
 | DEMO_FIRST_CONTRACT | cull | the kind of the second run's one offer in the demo (4.3, draft) |
 | DEMO_RUN_XP | 2 000 | hero XP of a later demo run, planner (3.1) [inference] |
 | DEMO_FUZZ_RUNS | 200 | random-action runs per class for A2 |

@@ -97,7 +97,7 @@ export function summary(s) {
     echoes: ech,
     heat: {
       trackPerZone: heat.trackPerZone, timeByState: heat.timeByState, nodesByState: heat.nodesByState,
-      fightsByState: heat.fightsByState, echoHeat: heatLine ? heatLine.echoes : 0,
+      fightsByState: heat.fightsByState, echoHeat: heatLine ? heatLine.echoes : 0, ...(heat.off ? { off: true } : {}), // D186: a demo run
     },
     ...(st.exp ? { mapMode: 'expedition', expedition: expeditionSummary(s) } : {}),
     ...(dev ? { dev } : {}),

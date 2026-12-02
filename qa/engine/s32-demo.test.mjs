@@ -1,8 +1,9 @@
 // The demo (docs/specs/demo.md 1-4 and 10, D170-D171, draft for the owner; engine-api.md 16): R.applyDemo() and the
 // switch C.GATES.demo. Spec checks of 5.1 that run headless: A1 (a demo campaign per class from a fresh profile reaches the
 // cut every run that does not die, hero and Legacy carried), A2 (cut fuzz: no zone 3, no Camp, no boss fight), A3 (the
-// cap), A4 (the hall), A5 (the board), A6 (applyDemo sets exactly DEMO_GATES). Also: the cut by the Bell, a death in the
-// Bell's Dimmed fight, the outcome's bookkeeping, and the switch off leaving every rule as before.
+// cap), A4 (the hall), A5 (the board), A6 (applyDemo sets exactly DEMO_GATES). Also: the cut by the Bell, the Bell on a
+// Dimmed node with no fight first (D186: no Dimmed encounters in the demo), the outcome's bookkeeping, and the switch off
+// leaving every rule as before.
 // DEMO_FULL=1 runs A2 at DEMO_FUZZ_RUNS per class and A5 at DEMO_BOARD_SEEDS seeds (the spec's counts; slow); the default
 // runs a sample of each.
 import { describe, test, before, after } from 'node:test';
@@ -165,11 +166,10 @@ describe('demo.md 1.2: the cut at the zone 2 exit', () => {
   });
 });
 
-describe('demo.md 1.2: a death in the Bell\'s Dimmed fight is a death', () => {
+describe('demo.md 1.2, D186: the Bell rung on a Dimmed node in a demo run fights nothing first', () => {
   demoGates();
-  test('the Bell rung on a Dimmed node fights first; a death there is outcome death (no demoEnd); a win ends at the cut', async () => {
+  test('D186 (R5-1 item 1): a demo run has no Dimmed encounters, so the Bell completes at once and the run ends at the cut', async () => {
     const { dimmedNow } = await import('../../src/engine/expedition.js');
-    const outcomes = new Set();
     for (const [seed, hp] of [[49, 1], [49, null]]) {
       let s = inZone2('mage', seed, 5);
       if (R.isLegal(s, { type: 'LEAVE_HUB' })) s = R.step(s, { type: 'LEAVE_HUB' }).state;
@@ -180,16 +180,14 @@ describe('demo.md 1.2: a death in the Bell\'s Dimmed fight is a death', () => {
       s.zone.start -= 500;
       assert.ok(dimmedNow(s), 'the hero\'s node is Dimmed');
       if (hp) s.player.hp = hp;
-      s.demoWins = C.DEMO_END_WINS - 1; // demo.md 1.2a: the Bell's Dimmed fight, won, is the last zone 2 win the demo end needs
+      s.demoWins = C.DEMO_END_WINS;
+      assert.equal(R.heatPreview(s, { type: 'RING_BELL' }).dimFight, false, 'the preview names no fight');
       const r = R.step(s, { type: 'RING_BELL' });
-      assert.ok(r.state.fight, 'the Dimmed encounter starts before the Bell completes');
-      assert.ok(!r.events.some((e) => e.t === 'demoEnd'));
-      const out = autoRun(r.state);
-      outcomes.add(out.s.outcome);
-      if (out.s.outcome === 'death') assert.ok(!out.events.some((e) => e.t === 'demoEnd'));
-      else { assert.equal(out.s.outcome, 'demo'); assert.equal(out.events.find((e) => e.t === 'demoEnd').by, 'bell'); assert.equal(out.s.demoWins, C.DEMO_END_WINS); }
+      assert.ok(!r.state.fight, 'no Dimmed encounter before the Bell completes');
+      assert.ok(!r.events.some((e) => e.t === 'dim'));
+      assert.equal(r.state.outcome, 'demo');
+      assert.equal(r.events.find((e) => e.t === 'demoEnd').by, 'bell');
     }
-    assert.ok(outcomes.has('death'), 'the 1-HP hero died in the Dimmed fight');
   });
 });
 

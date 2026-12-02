@@ -217,9 +217,11 @@ export function frontAtV(view, zt) {
 /**
  * Depth of a Dimmed encounter at node id at zone toll zt, -1 when not Dimmed. D152 (changes-m3-v2.md 3.3; the view's
  * dim.steady, GATES.steadyDim): the node's time in the dark, max(0, floor(frontHops × (zt - dimAt) / frontTime)), as the
- * engine; before (dim.steady false or absent) the front less the node's hops from the Shardfall.
+ * engine; before (dim.steady false or absent) the front less the node's hops from the Shardfall. D186 (R5-1 item 1): -1
+ * in a run without Dimmed encounters (a demo run: the view's dim.fights false), so no search counts one.
  */
 export function dimDepthV(view, id, zt) {
+  if (view.dim && view.dim.fights === false) return -1;
   if (!dimmedAtV(view, id, zt)) return -1;
   const d = view.dim;
   if (d.steady) return Math.max(0, Math.floor((d.frontHops * (zt - view.nodes[id].dimAt)) / d.frontTime));

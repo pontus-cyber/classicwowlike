@@ -2,14 +2,16 @@
 // (rules 8). Generated names (rules 12.5; D150: at most one affix word, never two "of"). Legacy (D154, legacy.md 2.1, 5.6;
 // a Legacy run): item levels up to ILVL_MAX_HERO; a generated name's zone band words by the zone it drops in (the Camp:
 // zone 6's; the start camp: by item level), since a zone's level no longer matches its band; a Rogue's weapons and offhands
-// from its own lists (content weapon.rogue, offhand.rogue: no bows or shields; Legacy bugs 2026-11-19).
+// from its own lists (content weapon.rogue, offhand.rogue: no bows or shields; Legacy bugs 2026-11-19). R5-1 item 4 (blind
+// round 5 newcomer: a Mage offered a cutlass and a shield; demo.md 4.3, draft): in a demo run every generated piece carries
+// the class's main stat (DEMO_CLASS_BIAS; the draw is still made) and a piece with no main stat is named from the class's list.
 import {
   VALUE_BASE, VALUE_COEF, VALUE_EXP, RARITY, RARITY_ORDER, SLOT, SLOT_IDS, DROP_TABLE,
   BUDGET_PER_ILVL, AFFIX_SHARE, AFFIX_CRIT_PCT, AFFIX_EPIC_MULT, AFFIX_POWER_PER_PT, AFFIX_ARMOR_PER_PT,
   SPLIT2_MAIN, SPLIT3_MAIN, SPLIT3_SECOND, DROP_CLASS_BIAS, REWARD_CLASS_BIAS, REWARD_DROP_TABLES, GATES, WEAPON_DMG_BASE, WEAPON_DMG_PER_ILVL,
   ARMOR_PER_ILVL, STAT1_PRIMARY_CHANCE, STAT2_STA_CHANCE, AFFIX_KINDS, ITEM_SCORE, ITEM_SCORE_CRIT_UNIT,
   CLASS, CONSUMABLE, CONTENT_RANGE, STACK_JUNK, BAG_SLOTS, PREP_MULE_SLOTS, JUNK_V, BUY_MULT, UNIQUE_DROP_CHANCE, ZONE_COUNT, ZONE_LEVELS,
-  OATH_THRIFT_MULT, MAX_LEVEL, HEAT_RARITY_UP,
+  OATH_THRIFT_MULT, MAX_LEVEL, HEAT_RARITY_UP, DEMO_CLASS_BIAS,
 } from '../constants.js';
 import { nextFloat, nextInt, weightedIndex, hash32 } from '../rng.js';
 import { rnd } from './util.js';
@@ -123,8 +125,10 @@ function gearName(s, item) {
   if (!Array.isArray(names)) {
     // the item's primary stat's list; newcomer check 2026-11-15 (s0126: a Mage's offhand named "Quiver of Rushes"): a class's
     // own list where the band has one (offhand `hunter`: the quivers) for that class's items of its primary stat
-    const k = item.stats.INT > item.stats.AGI ? 'INT' : 'AGI';
     const cls = s.player.classId;
+    // R5-1 item 4 (draft): a piece with neither main stat (Stamina only) takes the Agility list, a Mage's too ("a cutlass and
+    // a shield"); in a demo run it takes the class's own (a Mage's wand, orb or tome). Names are hashed: no draw moves.
+    const k = item.stats.INT > item.stats.AGI ? 'INT' : item.stats.AGI > item.stats.INT || !s.demo ? 'AGI' : CLASS[cls].primary;
     // Legacy bugs 2026-11-19 (blind returning player s0122, s0206: a Rogue offered a "Yew Shortbow" and shields): the Rogue's
     // own lists (weapon.rogue: blades; offhand.rogue: parrying blades) name its items in Legacy runs only, so a run with the
     // switch off keeps the names it had (the recorded runs of s18 and s23)
@@ -161,7 +165,8 @@ function gearName(s, item) {
 
 function buildGear(s, rng, { level, rarity, slot, fixed, ilvl, pad = false, bias }) {
   const il = ilvl !== undefined ? ilvl : Math.min(ilvlMax(s), Math.max(1, level) + RARITY[rarity].ilvlBonus);
-  const r = rollStats(rng, il, rarity, slot, CLASS[s.player.classId].primary, fixed, pad, bias);
+  // R5-1 item 4 (demo.md 4.3, draft): a demo run's drops, rewards and vendor gear carry the class's main stat (the draw made)
+  const r = rollStats(rng, il, rarity, slot, CLASS[s.player.classId].primary, fixed, pad, s.demo ? DEMO_CLASS_BIAS : bias);
   const item = {
     uid: newUid(s), kind: 'gear', slot, rarity, ilvl: il, name: '',
     stats: r.stats, power: r.power, crit: r.crit, armor: r.armor, bonusArmor: r.bonusArmor, wd: r.wd,
@@ -287,6 +292,18 @@ export function itemScore(item, classId) {
     + item.power * ITEM_SCORE.power + (item.crit / ITEM_SCORE_CRIT_UNIT) * ITEM_SCORE.crit
     + (item.armor + item.bonusArmor) * ITEM_SCORE.armor + (classId === 'mage' ? 0 : item.wd * ITEM_SCORE.wd);
 }
+
+/**
+ * Gear the class cannot use (R5-1 item 5; the UI's upgrade arrow calls it `off`): a piece that carries a main stat (Agility
+ * or Intellect) that is not the class's, and none of the class's own. Never an upgrade; the vendor's SELL_SPARE sells it.
+ */
+export function offClassGear(item, classId) {
+  if (!item || item.kind !== 'gear') return false;
+  const own = CLASS[classId].primary;
+  return !(item.stats[own] > 0) && ['AGI', 'INT'].some((k) => k !== own && item.stats[k] > 0);
+}
+/** The bag entries SELL_SPARE sells (R5-1 item 5): every junk entry and every piece of gear the class cannot use, in bag order. */
+export const spareItems = (s) => s.player.bag.filter((it) => it.kind === 'junk' || offClassGear(it, s.player.classId));
 
 /** Sell value of one bag entry (whole stack). */
 export function sellValue(s, item) {

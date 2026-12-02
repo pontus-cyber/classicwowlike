@@ -31,6 +31,13 @@ export const oruvathRules = (s) => isLegacy(s) && legacyNumbersOn();
 /** The demo (demo.md 1.2, 3; engine-api.md 16): a demo run (GATES.demo when newRun made the state). */
 export const isDemo = (s) => !!(s && s.demo);
 /**
+ * D186 (Lead call after blind round 5; demo.md 4.1a, draft): the Furnace's heat layer plays in run s, which is every run
+ * but a demo run. In a demo run there are no heat states (every place is entered Calm: no HEAT_GAIN, no HEAT_RARITY_UP
+ * step, no heat-fight Legacy line, no boss Ascendancy) and no Dimmed encounters (a Dimmed place is lost, nothing more);
+ * tolls and the Dimming stay as the run's clock. Read at each use: the one place to reverse the call.
+ */
+export const heatLayer = (s) => !isDemo(s);
+/**
  * The hero level cap of run s (demo.md 3.1): HERO_MAX_DEMO in a demo run, else HERO_MAX_LEVEL. At the demo's cap the hero's
  * XP stays 0 and further XP is not counted (progress.js gainXp: `xp` events with `capped`); no HERO_XP_AT_MAX line.
  */

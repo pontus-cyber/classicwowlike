@@ -525,6 +525,12 @@ export const HERO_MAX_DEMO = 7;
 export const DEMO_HALL = Object.freeze(['satchel', 'vigor', 'edge', 'quick_study', 'pockets', 'cartographer', 'quartermaster']);
 /** demo.md 3.2: the highest rank of each DEMO_HALL entry sold in the demo. */
 export const DEMO_HALL_MAX_RANK = 1;
+/**
+ * demo.md 4.3 (R5-1 item 4, draft; blind round 5 newcomer: a Mage offered a cutlass and a shield): the chance that a demo
+ * run's generated gear (drops, rewards, chests, vendor stock) carries the class's main stat, in place of DROP_CLASS_BIAS and
+ * REWARD_CLASS_BIAS. The primary draw is still made, so no later draw moves.
+ */
+export const DEMO_CLASS_BIAS = 1;
 /** demo.md 4.3: the zone band of each board slot in a demo run from the third run (in place of CONTRACT_BOARD_BANDS). */
 export const CONTRACT_BOARD_BANDS_DEMO = [[1, 1], [1, 2], [2, 2]];
 /**

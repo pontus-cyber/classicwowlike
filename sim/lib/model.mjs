@@ -219,9 +219,13 @@ export function ascProjected(heat) {
   return Math.min(C.ASC_CAP, C.ASC_PER_STEP * (SIM.HEAT_ASC_FLOOR ? Math.floor(steps + 1e-9) : steps));
 }
 
-/** Heat of the decision state (rows runs: the line is fixed within a zone, so a path's heat is heat0 + hours). */
+/**
+ * Heat of the decision state (rows runs: the line is fixed within a zone, so a path's heat is heat0 + hours). D186 (R5-1
+ * item 1): a run whose heatView says `off` (a demo run) has no heat rewards and no boss term.
+ */
 function heatCtx(s, opts) {
   const v = R.heatView(s);
+  if (v && v.off) return { h0: v.heat, rewards: false, ascW: 0 };
   return { h0: v ? v.heat : 0, rewards: opts.rewards !== false, ascW: opts.ascW ?? SIM.VAL_ASC };
 }
 

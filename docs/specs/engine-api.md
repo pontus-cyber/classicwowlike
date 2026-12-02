@@ -189,6 +189,7 @@ Every action is `{ type, ...fields }`. Indices are 0-based. Enemy targets are in
 | `BUY` | `index` into `state.service.stock` | vendor; gold, bag space, Ember limit |
 | `SELL` | `itemId` (bag uid) | vendor |
 | `SELL_JUNK` | | vendor; junk in bag |
+| `SELL_SPARE` | | vendor; junk or gear the class cannot use in the bag (R5-1, draft; `items.js offClassGear`). Sells them all; not listed by `legalActions` (the UI sends it). `spareView(state)`: { items, count, gold, junk, gear } or null, the total shown before the press |
 | `CASH_JUNK` | | (demo blind round 2 R2-3, draft) out of a fight in ZONE_HUB, MAP, NODE or CAMP (the loot window open too); junk in the bags or the loot window. Sells all of it at its vendor price, no vendor needed (event `junkSold`, then `gold` why 'sell'). Not listed by `legalActions`: the client's junk auto-sale; bots and autoplay never send it |
 | `CHOOSE_NODE` | `lane` 0-2 | MAP; `mapView(state).next` lists reachable lanes. Not in an expedition run |
 | `TRAVEL_ON` | | MAP; level >= `travelLevel(state)` (exit level - TRAVEL_EARLY_LEVELS, Swift Boots one lower) or the last row (ZONE_CHOICE_ROWS) done (then it is the only move). Costs TIME_TRAVEL with every profile (M2 v4: Wayfinder removed). Not in an expedition run |
@@ -720,6 +721,7 @@ clock. Every time value is a whole number of tolls (M2b v7): the line is rounded
   inHand (max(0, -heat)), past (max(0, heat)), carry: { cumulative, carried, share }, stateRun, dimIn, stateDim, state,
   by ('run' | 'dim'), ascIfPar, gain, rarityUp, bar: { min, max, marker, beyond }, next: [{ action, ...heatPreview(action) }] }
 ```
+- `off` (D186, R5-1 item 1, draft; demo.md 4.1a): true in a demo run, which has no heat layer: `state`, `stateRun` 'clear', `stateDim` null, `by` 'run', `ascIfPar` 0, `gain` and `rarityUp` 0, every preview's `pays` 'clear', `change` false and `dimFight` false (no Dimmed encounter). Tolls, `line`, `heat`, `parts` and `dims` as before. `summary(state).heat.off` and `mapView(state).dim.fights` (false) say the same. Absent in the full game.
 - `carry` (newcomer check 2026-11-15: "budget reset to 20 in zone 2: does overspending carry over?", s0142): `cumulative`
   is always true: the line adds up zone by zone and FIGHT_BOSS counts the run's tolls against the par (rules 1.7), so
   tolls over or under a zone's share carry into the next zones and to Oruvath; `carried`: the heat when this zone was
@@ -1356,5 +1358,7 @@ Read at each use, as `oruvathLegacy` (legacy.js `econV2(state)`: `state.legacy` 
   A hero level-up in a demo run teaches every class spell its new power level allows and the hero does not know, free, at
   rank = the hero level, on the first free bar slot: event `learn` { spell, tl, free: true, by: 'level' } after the
   `levelUp` event (progress.js `levelLearns`; no gold, `stats.trainerTx` unchanged). The full game sends the hero to a trainer.
+- No heat layer (D186, demo.md 4.1a, R5-1 item 1, draft; `legacy.js heatLayer`): a demo run enters every place Clear (no `HEAT_GAIN`, no `HEAT_RARITY_UP` step, no `heat` Legacy line, no Ascendancy) and has no Dimmed encounters: the settle step starts none, so a Bell rung on a Dimmed node completes at once and a walk onto a Dimmed node costs only its toll. `heatView.off`, `summary.heat.off`, `mapView.dim.fights` false. The engine's autoplay escape route charges no Dimmed step.
+- Class gear (demo.md 4.3, R5-1 item 4, draft): every gear piece a demo run generates (drops, chests, rewards, vendor stock) carries the class's main stat (`C.DEMO_CLASS_BIAS` 1; the primary draw is still made), and a piece with no main stat takes its name from the class's list.
 - The first contract (demo.md 4.3, R4-2 item 5, draft): the one offer of a demo profile's small board (its second run) is a
   Cull (`C.DEMO_FIRST_CONTRACT`): `drawOffer(content, rng, z, only)` makes the kind draw as always, then takes `only`.

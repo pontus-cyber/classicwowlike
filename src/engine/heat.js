@@ -8,6 +8,9 @@
 // no draws, no changes. The bookkeeping functions (heatTime, heatZoneEntered, heatNodeEntered, heatFightWon; called by
 // nodes.js) keep state.stats.heat for the summary block (heatSummary, rules 1.7.4); the rewards themselves are paid in
 // progress.js (XP, gold) and items.js (the rarity step) from state.node.heat.
+// D186 (demo.md 4.1a, draft): in a demo run (legacy.js heatLayer false) the layer is off: every state is Clear (so a
+// node pays no heat reward and no Ascendancy is projected), no Dimmed encounter is previewed, and heatView says `off`.
+// The tolls, the line and every preview's tolls and `dims` stay as they are: the clock the demo keeps.
 import {
   ZONE_COUNT, HEAT_STATES, HEAT_WARM_AT, HEAT_HOT_AT, HEAT_SCORCH_AT, HEAT_DIM_WARM, HEAT_DIM_HOT, HEAT_GAIN,
   HEAT_RARITY_UP, HEAT_BAR_MIN, HEAT_BAR_MAX, ASC_CAP, ASC_PER_STEP, ASC_STEP_TIME, TIME_TRAVEL, TIME_WALK,
@@ -17,6 +20,7 @@ import { frac6 } from './util.js';
 import { parTime } from './meta.js';
 import { nextLanes } from './map.js';
 import { isExpedition, zoneTime, dimAt, dimmedAt, nodeTime, grindMaxWaves, canEnter, outwardStep, dimFightTime, swiftXp } from './expedition.js';
+import { heatLayer } from './legacy.js';
 
 const IDX = Object.fromEntries(HEAT_STATES.map((k, i) => [k, i]));
 /** Index of a heat state in HEAT_STATES (0 = Clear ... 3 = Scorched). */
@@ -71,10 +75,14 @@ export function dimInOf(s, id = s.zone.pos, zt = zoneTime(s)) {
   return dimAt(s.zone, id) - zt;
 }
 
-/** Heat at run time `time` with line zone z and Dimming clock dimIn: the parts every view and preview shares. */
-function facts(oaths, time, z, dimIn) {
+/**
+ * Heat at run time `time` with line zone z and Dimming clock dimIn: the parts every view and preview shares. `off` (D186,
+ * a demo run): no heat states: every state Clear, no Dimming state, by 'run', no Ascendancy projected.
+ */
+function facts(oaths, time, z, dimIn, off = false) {
   const line = lineAt(oaths, z);
   const heat = time - line; // whole tolls (M2b v7)
+  if (off) return { time, line, heat, stateRun: 'clear', dimIn, stateDim: null, state: 'clear', by: 'run', ascIfPar: 0 };
   const stateRun = runState(heat);
   const stateDim = dimState(dimIn);
   const state = hotter(stateRun, stateDim);
@@ -83,10 +91,12 @@ function facts(oaths, time, z, dimIn) {
     ascIfPar: ascOver(heat),
   };
 }
+/** D186: the heat layer is off in run s (a demo run; legacy.js heatLayer). */
+const layerOff = (s) => !heatLayer(s);
 
 /** The combined heat state now (rules 1.7.2, 1.9.10): the state a node entered now pays at (rules 1.7.3). */
 export function heatState(s) {
-  return facts(s.oaths, s.time, lineZone(s), dimInOf(s)).state;
+  return facts(s.oaths, s.time, lineZone(s), dimInOf(s), layerOff(s)).state;
 }
 
 /**
@@ -112,8 +122,8 @@ function costOf(s, a) {
     let dimFight = false;
     const parts = [{ why, tolls: time }];
     // A step, a node's content, a service or the Bell's channel that ends on a Dimmed node: a Dimmed encounter follows
-    // (M2b v12: TIME_DIM_ESCAPE after a walk farther from the Shardfall, else TIME_DIM_FIGHT).
-    if (exp && node !== null && !zone.dimOff && dimmedAt(zone, node, zoneTime(s) + t)) {
+    // (M2b v12: TIME_DIM_ESCAPE after a walk farther from the Shardfall, else TIME_DIM_FIGHT). D186: none in a demo run.
+    if (exp && node !== null && !zone.dimOff && heatLayer(s) && dimmedAt(zone, node, zoneTime(s) + t)) {
       const d = dimFightTime(escape);
       t += d;
       dimFight = true;
@@ -174,11 +184,12 @@ export function heatPreview(s, a) {
   if (!s.player || !s.zone) return null;
   const c = costOf(s, a);
   if (!c) return null;
-  const now = facts(s.oaths, s.time, lineZone(s), dimInOf(s));
+  const off = layerOff(s); // D186: a demo run has no heat states
+  const now = facts(s.oaths, s.time, lineZone(s), dimInOf(s), off);
   const dimIn = c.node === null || c.z !== s.zone.z ? null : dimInOf(s, c.node, zoneTime(s) + c.time);
-  const f = facts(s.oaths, s.time + c.time, c.z, dimIn);
+  const f = facts(s.oaths, s.time + c.time, c.z, dimIn, off);
   const pays = c.enters === null ? null
-    : facts(s.oaths, s.time, lineZone(s), typeof c.enters === 'number' && isExpedition(s) ? dimInOf(s, c.enters) : null).state;
+    : facts(s.oaths, s.time, lineZone(s), typeof c.enters === 'number' && isExpedition(s) ? dimInOf(s, c.enters) : null, off).state;
   return {
     time: c.time, timeAfter: f.time, line: f.line, heat: f.heat, stateRun: f.stateRun, dimIn: f.dimIn, stateDim: f.stateDim,
     state: f.state, by: f.by, ascIfPar: f.ascIfPar, change: f.state !== now.state, dimFight: c.dimFight, perWave: c.perWave, pays,
@@ -227,7 +238,8 @@ export function heatTime(s, t, why, at = null) {
   const dim = why !== 'travel' && dimInOf(s) !== null;
   const zt = dim ? zoneTime(s) : 0;
   const pos = at === null ? s.zone.pos : at;
-  for (let i = 0; i < t; i++) x.timeByState[IDX[facts(s.oaths, s.time + i, z, dim ? dimInOf(s, pos, zt + i) : null).state]] += 1;
+  const off = layerOff(s); // D186: every toll of a demo run counts as Clear
+  for (let i = 0; i < t; i++) x.timeByState[IDX[facts(s.oaths, s.time + i, z, dim ? dimInOf(s, pos, zt + i) : null, off).state]] += 1;
 }
 
 /** A zone or the Camp was entered (s.zone is the new one): the last record gets its exit time, a new record opens. */
@@ -254,7 +266,7 @@ export function heatFightWon(s, state) {
  * The summary's heat block (rules 9; expedition.md H.6): trackPerZone [{ z, line, entry, exit }] (run time in tolls at
  * arrival and when left; the zone the run ends in: its time so far), timeByState, nodesByState, fightsByState (fights
  * won in map nodes by the node's entry state), heatFights (won in Hot or Scorched nodes: the Echo line, rules 11.1).
- * Reads only.
+ * `off: true` in a demo run (D186: no heat layer; every count is Clear's). Reads only.
  */
 export function heatSummary(s) {
   const x = s.stats.heat || newHeatStats();
@@ -263,6 +275,7 @@ export function heatSummary(s) {
     trackPerZone: x.zones.map((r, i) => ({ ...r, exit: r.exit === null && i === n - 1 ? s.time : r.exit })),
     timeByState: x.timeByState.slice(), nodesByState: x.nodesByState.slice(), fightsByState: x.fightsByState.slice(),
     heatFights: x.fightsByState[IDX.hot] + x.fightsByState[IDX.scorched],
+    ...(layerOff(s) ? { off: true } : {}),
   };
 }
 
@@ -301,11 +314,13 @@ function choices(s) {
  * (heat when this zone was entered, against the line of the zone before: positive = tolls over it, negative = in hand;
  * the travel's tolls included), share (this zone's part of the line: line - the zone before's line; 0 at the Camp) }:
  * heat = carried - share + the tolls spent since entering }. Every time value is a whole number of tolls (M2b v7).
- * `legal(action)` filters the choices (rules.js passes the engine's check).
+ * `legal(action)` filters the choices (rules.js passes the engine's check). D186 (demo.md 4.1a, draft): `off: true` in a
+ * demo run, where the layer is off: every state Clear, `stateDim` null, `ascIfPar` 0, no Dimmed encounter in `next`.
  */
 export function heatView(s, legal = () => true) {
   if (!s.player || !s.zone) return null;
-  const f = facts(s.oaths, s.time, lineZone(s), dimInOf(s));
+  const off = layerOff(s);
+  const f = facts(s.oaths, s.time, lineZone(s), dimInOf(s), off);
   const marker = Math.min(HEAT_BAR_MAX, Math.max(HEAT_BAR_MIN, f.heat));
   const next = [];
   if (!s.fight) {
@@ -331,5 +346,6 @@ export function heatView(s, legal = () => true) {
     bar: { min: HEAT_BAR_MIN, max: HEAT_BAR_MAX, marker, beyond: f.heat < HEAT_BAR_MIN ? -1 : f.heat > HEAT_BAR_MAX ? 1 : 0 },
     node: ns ? { state: ns, gain: HEAT_GAIN[ns], rarityUp: HEAT_RARITY_UP[ns] } : null,
     next,
+    ...(off ? { off: true } : {}),
   };
 }

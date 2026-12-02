@@ -32,7 +32,7 @@
 // trainer would teach now), offBalance's `shield` and `absorbs`, spellInfo's `hit` and `hitAll`. Legacy (D154-D155,
 // docs/specs/legacy.md, phase 1, draft; engine-api.md 15): while C.GATES.legacy is on, newRun makes a Legacy run
 // (state.legacy) and profiles are version 3; heroView, heroesView, shownLevel, powerOfLevel, heroXpToNext; the action
-// ABANDON_RUN; debug.setHero.
+// ABANDON_RUN; debug.setHero. R5-1 (blind round 5, draft): spareView (what SELL_SPARE sells at a vendor, and its total).
 import * as C from './constants.js';
 import { normaliseSeed } from './rng.js';
 import { cloneState, deepFreeze, IllegalActionError } from './engine/util.js';
@@ -46,7 +46,7 @@ import { zoneDanger, defaultTarget as defaultTgt, pendingTicks as previewTicks }
 import { availablePets, metaFromProfile, travelLevel as travelAt, trainerOffer, demoExitView } from './engine/nodes.js';
 import { nextLanes } from './engine/map.js';
 import { xpToNext, xpCurve, diffMod, talentPointsFree as freePoints } from './engine/progress.js';
-import { itemScore, V, bagCapacity as bagCap, countConsumable } from './engine/items.js';
+import { itemScore, V, bagCapacity as bagCap, countConsumable, spareItems, sellValue } from './engine/items.js';
 import { spellCost as cost, spellCd, spellAmount, spellTl, fleeChance as flee, castError, itemAmount, spellHitChance, mainHitEstimate, spellHitEstimate, bigHitReady } from './engine/spells.js';
 import { resurrectOrder, offBalanceOpen, findSt, maimedHeal } from './engine/damage.js';
 import { engageOptions as engageList, engagePreview as previewEngage } from './engine/engage.js';
@@ -157,6 +157,21 @@ export function bossPar(state) {
 export function bagCapacity(state) {
   if (state.meta) return bagCap(state);
   return C.BAG_SLOTS + metaFromProfile(state.profile, state.create ? state.create.classId : null, econV2(state) ? C.META_HERO : C.META).bagSlots;
+}
+
+/**
+ * R5-1 item 5 (draft; engine-api.md 3, SELL_SPARE): what the vendor's "Sell junk and unusable gear" sells now, shown before
+ * the press: { items (bag uids, in bag order), count (pieces: a junk stack counts each), gold (the sale's total), junk
+ * (junk pieces), gear (pieces of gear the class cannot use) }; null when no vendor is open or nothing would be sold.
+ */
+export function spareView(state) {
+  const s = state;
+  if (!s.player || !s.service || s.service.kind !== 'vendor') return null;
+  const list = spareItems(s);
+  if (!list.length) return null;
+  const junk = list.filter((it) => it.kind === 'junk').reduce((a, it) => a + (it.qty || 1), 0);
+  const gear = list.filter((it) => it.kind === 'gear').length;
+  return { items: list.map((it) => it.uid), count: junk + gear, gold: list.reduce((a, it) => a + sellValue(s, it), 0), junk, gear };
 }
 
 /**

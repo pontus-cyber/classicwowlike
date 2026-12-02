@@ -38,7 +38,7 @@ import { xpToNext } from './progress.js';
 import { zoneContent } from './content.js';
 import { deathblowOf, deathblowType, signalPlan } from './track.js';
 import { composeEncounter, validEncounter, vendorStock, dungeonLevels, clampCl, pickFrom } from './map.js';
-import { isLegacy, bandNow, zoneBand, clMax } from './legacy.js';
+import { isLegacy, bandNow, zoneBand, clMax, heatLayer } from './legacy.js';
 
 /**
  * The level rules of a zone's nodes (rules 1.9.3): the band, the ring offsets RING_CL_BASE and the spread RING_CL_SPREAD,
@@ -711,6 +711,8 @@ export function expMapView(s) {
       // can add to a toll), cap the rule's DIM_MAX_PER_TOLL
       steady: !!GATES.steadyDim, maxPerToll: GATES.steadyDim ? paceBound(zone, zt) : null, cap: GATES.steadyDim ? DIM_MAX_PER_TOLL : null, nextCount,
       count: nodes.filter((x) => x.dimmed).length, total: nodes.length, shift: zone.dimShift || 0,
+      // D186 (demo.md 4.1a, draft): `fights` false in a demo run, which has no Dimmed encounters (absent elsewhere)
+      ...(heatLayer(s) ? {} : { fights: false }),
     },
     regions: regs.map((r, i) => ({ id: i, name: r.name, kind: r.kind, families: r.families.slice() })),
     bands: RING_NODES.map((_, r) => (r === 0 ? [band, band] : [clampCl(band + rule.base[r], rule.cap), clampCl(band + rule.base[r] + rule.spread - 1, rule.cap)])),

@@ -17,7 +17,7 @@ import {
 import { normaliseSeed } from '../rng.js';
 import { refreshDerived } from './stats.js';
 import { talentPointsFree } from './progress.js';
-import { addToBag, canAdd, bagIndex, countConsumable } from './items.js';
+import { addToBag, canAdd, bagIndex, countConsumable, spareItems } from './items.js';
 import { nextLanes } from './map.js';
 import { castError, itemUsableInCombat } from './spells.js';
 import { resolveRound } from './combat.js';
@@ -26,7 +26,7 @@ import { engageError, engageAct } from './engage.js';
 import {
   availablePets, startRun, canTravel, travelOn, openService, leaveService, chooseNode, startGrind, nextFight,
   completeNode, chooseReward, campGrind, fightBoss, finishFight, trainerSpells, learnCost, trainCost, travelLevel,
-  respecCost, learnSpell, trainSpell, trainAll, trainable, learnable, respec, buy, sell, sellJunk, cashJunk, useItemOutOfCombat,
+  respecCost, learnSpell, trainSpell, trainAll, trainable, learnable, respec, buy, sell, sellJunk, sellSpare, cashJunk, useItemOutOfCombat,
   clampAfterStatChange, moveTo, passThrough, takeRoad, ringBell, settleExpedition, canEnter, setOut, abandonRun,
 } from './nodes.js';
 import { isLegacy } from './legacy.js';
@@ -48,6 +48,17 @@ const oocAllowed = (s) => !s.fight && ['ZONE_HUB', 'MAP', 'NODE', 'CAMP'].includ
 const lootOpen = (s) => !!(s.loot && s.loot.length);
 const svc = (s, kind) => (s.service && s.service.kind === kind ? null : `no ${kind} is open`);
 const isInt = (x) => Number.isInteger(x);
+
+/**
+ * Why item `it` cannot go into the bags now (rules 8.7), or null when it fits: a consumable's carry limit (CONSUMABLE
+ * `max`: one Ember of Return, EMBER_MAX_CARRIED) names the item ("you can carry at most 1 Ember of Return"; R5-1 item 2,
+ * blind round 5 returning: the loot window said "Your bags are full" with 6 of 16 slots used), else `full`.
+ */
+function roomError(s, it, full = 'bag is full') {
+  if (canAdd(s, it)) return null;
+  const c = it.kind === 'cons' ? CONSUMABLE[it.id] : null;
+  return c && c.max !== undefined && countConsumable(s, it.id) + (it.qty || 1) > c.max ? `you can carry at most ${c.max} ${c.name}` : full;
+}
 
 function findGear(s, uid) {
   const i = bagIndex(s, uid);
@@ -212,8 +223,7 @@ const A = {
       if (it.sold) return 'already sold';
       if (s.player.gold < it.price) return 'not enough gold';
       const probe = it.kind === 'cons' ? { kind: 'cons', id: it.id, qty: 1 } : it.item;
-      if (!canAdd(s, probe)) return it.kind === 'cons' && CONSUMABLE[it.id].max !== undefined && countConsumable(s, it.id) >= CONSUMABLE[it.id].max ? `you can carry at most ${CONSUMABLE[it.id].max}` : 'bag is full';
-      return null;
+      return roomError(s, probe);
     },
     apply: (s, ev, a) => buy(s, ev, a.index),
   },
@@ -224,6 +234,13 @@ const A = {
   SELL_JUNK: {
     check: (s) => svc(s, 'vendor') || (!s.player.bag.some((x) => x.kind === 'junk') ? 'no junk to sell' : null),
     apply: (s, ev) => sellJunk(s, ev),
+  },
+  // R5-1 item 5 (draft): one press sells every junk entry and every piece of gear the class cannot use (items.js spareItems;
+  // the total is R.spareView's, shown first). Not listed by legalActions: the UI sends it; bots never do, so the simulator's
+  // runs are unchanged.
+  SELL_SPARE: {
+    check: (s) => svc(s, 'vendor') || (!spareItems(s).length ? 'nothing to sell: no junk and no gear your class cannot use' : null),
+    apply: (s, ev) => sellSpare(s, ev),
   },
   // Demo blind round 2 R2-3 (2026-11-26, draft): the client's junk auto-sale. Out of a fight, anywhere in the run (hub, map,
   // node, Camp; the loot window open too), every junk item in the bags and the loot window is sold at its vendor price
@@ -297,7 +314,7 @@ const A = {
   LOOT_TAKE: {
     check: (s, a) => {
       const it = (s.loot || []).find((x) => x.uid === a.itemId);
-      return !it ? 'item not in the loot window' : !canAdd(s, it) ? 'bag is full (DISCARD or LOOT_DROP)' : null;
+      return !it ? 'item not in the loot window' : roomError(s, it, 'bag is full (DISCARD or LOOT_DROP)');
     },
     apply: (s, ev, a) => {
       const i = s.loot.findIndex((x) => x.uid === a.itemId);

@@ -34,7 +34,7 @@ import { canTravel, exitLevel, trainerSpells, learnCost, trainerUseful, availabl
 import { isExpedition, grindMaxWaves, nodeTime, zoneTime, dimmedAt, outwardStep, dimFightTime, bellHidden, leanFirst } from './expedition.js';
 import { takeContractError, buyPrepError, hubContractError, prepLeft } from './contracts.js';
 import { closedRoadsGoal } from './tutorial.js';
-import { isLegacy, oruvathRules } from './legacy.js';
+import { isLegacy, oruvathRules, heatLayer } from './legacy.js';
 
 /**
  * Whether autoplay casts Living Flame or Barbed Arrow on e (rules 7.9): target HP at least autoTargetHp. D156 (legacy.md
@@ -472,7 +472,8 @@ function nodeScore(s, node) {
  * node is resolved, the hub or Dimmed when the step starts; the policy passes through every other node) farther from
  * the Shardfall, else TIME_DIM_FIGHT. Every node dims by its hops (M2b v12: the Dungeon's hold removed), which the
  * player sees. Returns { road, path (from `from` to the Road), dims, time }. `targets` (M3 guided run, D142): other
- * nodes to reach in place of the Roads; `road` is then the target reached, and the result null when none can be.
+ * nodes to reach in place of the Roads; `road` is then the target reached, and the result null when none can be. D186: in
+ * a demo run a Dimmed step is a plain walk (no encounter), so it is neither counted nor charged.
  */
 function escapeRoute(s, from, zt, targets = s.zone.roads) {
   const zone = s.zone;
@@ -481,6 +482,7 @@ function escapeRoute(s, from, zt, targets = s.zone.roads) {
   const prev = new Array(N).fill(-1);
   const done = new Array(N).fill(false);
   const better = (a, b) => !b || a.dims < b.dims || (a.dims === b.dims && a.h < b.h);
+  const fights = heatLayer(s); // D186 (demo.md 4.1a): no Dimmed encounters in a demo run
   lab[from] = { dims: 0, h: 0 };
   for (;;) {
     let u = -1;
@@ -491,7 +493,7 @@ function escapeRoute(s, from, zt, targets = s.zone.roads) {
       if (done[v] || zone.nodes[v].barred) continue; // M3: a barred node (Gorrak's in a guided run, D138) is closed
       const t0 = zt + lab[u].h;
       let h = lab[u].h + TIME_WALK;
-      const dim = dimmedAt(zone, v, zt + h);
+      const dim = fights && dimmedAt(zone, v, zt + h); // D186: a demo run's Dimmed place costs no fight
       if (dim) {
         const nv = zone.nodes[v];
         const walk = nv.done || nv.ring === 0 || dimmedAt(zone, v, t0);

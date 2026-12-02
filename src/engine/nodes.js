@@ -37,14 +37,14 @@ import { rnd, frac6, deepClone } from './util.js';
 import { refreshDerived, hasEffect } from './stats.js';
 import { eventXp, gainXp, gainGold, addRested, spendGold, addGoldRaw } from './progress.js';
 import {
-  V, rollDrop, makeFixedGear, makeConsumable, addToBag, bagIndex, sellValue, takeConsumable,
+  V, rollDrop, makeFixedGear, makeConsumable, addToBag, bagIndex, sellValue, takeConsumable, spareItems,
 } from './items.js';
 import { generateZone, contentLevel, vendorStock, composeEncounter, pickFrom } from './map.js';
 import { zoneContent, campEnemies, CAMP_Z } from './content.js';
 import { startFight, endFight, zoneDanger } from './combat.js';
 import {
   isLegacy, heroOf, newHero, powerOf, checkpointHero, campLevelNow, clMax, oruvathScale, zoneBand, econV2, oruvathRules,
-  startSnap, sinceLast, isDemo,
+  startSnap, sinceLast, isDemo, heatLayer,
 } from './legacy.js';
 import { parTime } from './meta.js';
 import { makeBoss } from './boss.js';
@@ -832,8 +832,9 @@ function completeBell(s, ev) {
  * Settle step of an expedition run (rules 1.9.6, 1.9.7), after every action: when the player is back on the map or in
  * the hub with nothing open (no node, fight, service or loot window) and tolls were spent since the last check, a
  * Dimmed encounter starts if the player's node is Dimmed (once per such action; its own tolls do not count; after a
- * MOVE that walked farther from the Shardfall it costs TIME_DIM_ESCAPE, M2b v12). Then a ringing Bell completes. The
- * walk's flag is cleared here, after every action: it counts only for the settle step right after its MOVE.
+ * MOVE that walked farther from the Shardfall it costs TIME_DIM_ESCAPE, M2b v12); never in a demo run (D186). Then a
+ * ringing Bell completes. The walk's flag is cleared here, after every action: it counts only for the settle step right
+ * after its MOVE.
  */
 export function settleExpedition(s, ev) {
   const x = s.exp;
@@ -844,7 +845,8 @@ export function settleExpedition(s, ev) {
   if (s.node || s.fight || s.service || (s.loot && s.loot.length)) return;
   if (x.pending) {
     x.pending = false;
-    if (dimmedNow(s)) {
+    // D186 (demo.md 4.1a, draft): a demo run has no Dimmed encounters: a Dimmed place is lost, nothing more
+    if (dimmedNow(s) && heatLayer(s)) {
       startDimEncounter(s, ev, s.zone.pos, escape);
       return;
     }
@@ -1286,6 +1288,15 @@ export function sell(s, ev, uid) {
 
 export function sellJunk(s, ev) {
   for (const it of s.player.bag.filter((x) => x.kind === 'junk')) sell(s, ev, it.uid);
+}
+
+/**
+ * SELL_SPARE (R5-1 item 5, draft; blind round 5 newcomer: "about eight items sold one click at a time"): at an open vendor,
+ * every junk entry and every piece of gear the class cannot use (items.js spareItems) is sold as SELL sells it, in bag
+ * order: one `sell` event and one vendor transaction each. The total is the vendor's spareView, shown before the press.
+ */
+export function sellSpare(s, ev) {
+  for (const it of spareItems(s)) sell(s, ev, it.uid);
 }
 
 /**
