@@ -499,7 +499,7 @@
 :root[data-art="lantern"] #actionbar .ctrl .speedbtn::before { background-image: var(--lgi-speed); }
 :root[data-art="lantern"] #actionbar .ctrl > .btn:nth-child(3)::before { background-image: var(--lgi-pass); }
 :root[data-art="lantern"] #actionbar .ctrl > .btn:nth-child(4)::before { background-image: var(--lgi-flee); }
-/* art overhaul A3 (docs/art/style-guide.md 14, draft): scenes. The start camp is re-laid: the hero stands by its fire left
+/* art overhaul A3 (docs/art/style-guide.md 12, draft): scenes. The start camp is re-laid: the hero stands by its fire left
    of the panels (scene.js), so the contract board and the supplies keep to the right of it and no longer cover it */
 :root[data-art="lantern"] #prep .pp-main { width: auto; margin: 0 0 0 max(24vw, 30rem); }
 /* the title beat (screens.js startTitle): the class select's own title large in the dusk sky, the panels hidden until the

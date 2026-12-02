@@ -1,4 +1,4 @@
-// Screenshots of art overhaul stage A3, scenes (docs/specs/art-overhaul.md 3; docs/art/style-guide.md 14, draft; D184,
+// Screenshots of art overhaul stage A3, scenes (docs/specs/art-overhaul.md 3; docs/art/style-guide.md 12, draft; D184,
 // D185): the real client at 1366x768, today's look (the art switch off) beside Lantern Gouache (?art=lantern), same seed and
 // state, as one side-by-side image per state; with --grey each Lantern half also in greyscale with the HUD hidden (R6).
 // States are reached with the Dev ops (window.__ui.dev) and the game's own controls, as docs/art/overhaul/a2/shots.mjs does.
@@ -56,8 +56,8 @@ async function campRun3(page) {
 async function travel(page) {
   await dev(page, 'build', { classId: 'hunter', zone: 1 });
   await page.evaluate(() => { const s = window.__ui.settings; s.set('speed', 1); s.set('skipTravel', false); });
-  for (let i = 0; i < 6 && (await page.evaluate(() => window.__ui.view().phase)) !== 'MAP'; i++) { await page.evaluate(() => window.__ui.act({ type: 'AUTO' })); await idle(page); }
-  await page.evaluate(() => { window.__ui.act({ type: 'AUTO' }); });
+  if ((await page.evaluate(() => window.__ui.view().phase)) === 'ZONE_HUB') { await page.evaluate(() => window.__ui.act({ type: 'LEAVE_HUB' })); await idle(page); }
+  await page.evaluate(() => { const m = window.__ui.view().zone.exp.moves.find((x) => x.via === 'enter'); window.__ui.act({ type: 'MOVE', nodeId: m.nodeId }); });
   await page.waitForFunction(() => window.__ui.sceneFrames().mode === 'travel', null, { timeout: 8000 });
   await page.waitForTimeout(1200);
 }

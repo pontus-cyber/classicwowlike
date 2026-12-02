@@ -1,4 +1,4 @@
-// Lantern Gouache scenes (art overhaul stage A3, docs/specs/art-overhaul.md 3; docs/art/style-guide.md 2.3, 3, 5, 8, 14,
+// Lantern Gouache scenes (art overhaul stage A3, docs/specs/art-overhaul.md 3; docs/art/style-guide.md 2.3, 3, 5, 8, 12,
 // draft; D120, D184). Every place a demo player sees, painted in code under ?art=lantern: zone 1 and zone 2 outdoors
 // (Amberfold Downs, Greywater Fens), their dungeon interiors and boss rooms (the Harrow Cellars, the Sunken Weir), the zone
 // hubs (Millbrook Rest, Stilt Haven), the Bellwrights' muster yard (title, class select, start camp) and the road's end

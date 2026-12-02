@@ -49,14 +49,22 @@ Every painted colour is used in three values, set by the scene's key light (sect
 
 ### 2.3 Key lights (one per scene)
 
-In code: art-world.js `LANTERN_THEMES[...].key`. `x` is where the light stands, in viewport widths.
+`x` is where the light stands, in viewport widths.
 
 | Scene | Key | x | Lit colour | Shadow colour |
 |---|---|---|---|---|
 | Zone 1, Amberfold Downs (farmland) | Low sun, right | 0.86 | `#f6d48a` | `#3a2638` |
 | Zone 2, Greywater Fens (wetlands) | Low sun, left | 0.12 | `#efdca6` | `#2e2a3c` |
-| The start camp and class select (dusk) | The campfire | 0.635 | `#f6c47a` | `#241a2c` |
-| Dungeon interiors, the hub (A3) | A lamp or hearth in the scene (proposed) | per scene | from `--lg-lantern` | from `--lg-umber` toward violet-brown |
+| Class select and the title beat (dusk) | The campfire | 0.6 | `#f6c47a` | `#241a2c` |
+| The start camp (dusk) | The campfire, left of the panels (A3) | 0.245 | `#f6c47a` | `#241a2c` |
+| Millbrook Rest, Stilt Haven | Their zone's low sun | 0.86, 0.12 | as their zone | as their zone |
+| The Harrow Cellars | A hanging iron lamp between the hero and the enemies | 0.45 | `#f4c77c` | `#2a1c26` |
+| Belk's strongroom (cellars boss) | The hearth behind the boss | 0.6 | `#f6be72` | `#2a1a22` |
+| The Sunken Weir | A lamp on a pillar's bracket | 0.45 | `#f0d08c` | `#1c2830` |
+| The lock chamber (weir boss) | Lamps on the gate posts | 0.52 | `#f0cc84` | `#1a2630` |
+| The road's end (demo end) | The setting sun ahead | 0.8 | `#f6cf8e` | `#2e2238` |
+
+In code: art-scenes.js `SCENES[place].key` (A3; the zone keys moved there from art-world.js).
 
 ### 2.4 Actor paints (zones 1-2)
 
@@ -284,7 +292,20 @@ Telegraphs keep their roles (proposal 1's values as the starting point): a wind-
 | D185 | 1366x768 side-by-sides, today vs Lantern, in docs/art/overhaul/<stage>/ | `docs/art/overhaul/a0/shots.mjs` (A0); later stages extend it |
 | Icons (A1) | Every icon key of the content and the UI has a Lantern design; every key draws at five sizes with no error; madder only on the danger keys, measured on the pictures | `qa/ui/icons-lantern.test.mjs`, `docs/art/overhaul/a1/sheet.mjs` |
 
-## 12. Open questions (defaults apply until answered)
+## 12. Scenes (stage A3)
+
+Built in A3 [in code: art-scenes.js; scene.js; app.js `lanternPlace`; screens.js `startTitle`; tokens.css]. Draft for the owner (D121).
+
+1. **Places.** Every place a demo player sees is a scene of its own, built once per size: the zones (Amberfold Downs, Greywater Fens), the dungeon interiors (the Harrow Cellars, the Sunken Weir) and their boss rooms, the hubs (Millbrook Rest, Stilt Haven), the Bellwrights' muster yard (title beat, class select, start camp) and the road's end (demo end). A dungeon's intro stands at its gate (the zone); its fights and the rests between them are inside. Zones 3-6 and the Camp keep today's backdrops until A8.
+2. **Depth.** A zone has six parallax strips: far range (0.05), rolling downs or reedbeds (0.12), near hills or willows and pools (0.26), the bank (0.55), the road (1), the foreground (1.6); a mist band at the foot of each range, cooler and lighter with distance. Interiors and the muster yard do not scroll.
+3. **Light indoors.** A room is painted twice with the same seeds, in its shadow paint (base darkened 50 %, mixed 42 % toward the key's shade) and in its lit paint (lightened 8 %, mixed 22 % toward the key's lit colour); the lit picture is laid over through a soft ellipse round the lamp or hearth. Shapes are lit on the side that faces the lamp. Actors stand against the lit back wall, so they read as darker shapes (R6). A second, cold light (daylight through a broken vault or a grate) falls on the hero's side.
+4. **Ambient motion** (drawn every frame from the clock; nothing moves under reduced motion; birds are left out): wind in the foreground clumps and ground tufts (one gust for all, a skew about each clump's base), water glints, falling water, drifting haze, smoke, fires, flickering lamp halos, turning sails and a mill wheel, motes per place (seed fluff, midges, fireflies, embers, dust in a light, drips). In a fight the pass is lighter (no ground tufts, half the glints and motes; R9).
+5. **Cost** (R9): the still layers are one cached picture while the scroll does not move (a fight, the map, a hub), so a fight draws one image for its backdrop instead of six; an interior is one picture.
+6. **Class select**: the chosen hero stands in its class pose by the fire (Rogue daggers ready, Hunter drawing, Mage staff raised), reached by a 0.75 s flourish; the other two heroes wait back by the fire. **The title beat** (once a page load, not at Instant): the camera looks up into the dusk sky with the class select's own title large in it, holds 1.2 s, tilts down to the fire in 1.8 s while the heroes fade in and the panels come in; any key or click ends it. No new words (the game has no name yet: section 13, question 8).
+7. **The start camp** stands the hero and its fire left of the panels; the board and the supplies keep to the right of it (they no longer cover it).
+8. **The demo end** stands the hero at the demo road's last signpost; the full game's lands lie ahead (the moors and standing stones, the Wastes' haze and mesas, the forest, a mountain with a thread of smoke); the panel steps right and down a little.
+
+## 13. Open questions (defaults apply until answered)
 
 1. **Epic items are purple today** (`--r-epic`), and violet is reserved for the Dimming. Default: epic keeps its light lilac on item names and frames only; the Dimming keeps the deep violet and the void, in the world and on the map.
 2. **Arcane leaves violet** under Lantern (periwinkle, section 9), so the Mage's spells no longer share the Dimming's colour. Default: yes, from A1 (icons) and A5 (effects).
@@ -295,7 +316,10 @@ Telegraphs keep their roles (proposal 1's values as the starting point): a wind-
 6. **Icons on the control row** (A1): Autoplay, Speed, Pass and Flee carry small icons before their words, Lantern only; the words and keys stay. Default: yes.
 7. **A talent that teaches or changes a spell shows that spell's icon** on its tree's ground (A1); the other talents have their own. Default: yes.
 
-## 13. Constants
+8. **The title** (A3): the title beat shows the class select's own line, "A classic fantasy roguelike", because the game has no name yet. Default: that line until the owner names the game; the name then takes its place.
+9. **Belk's sigil** (A3): the manor's hangings carry a barley sheaf. Default: yes, draft.
+
+## 14. Constants
 
 | Name | Value | Where |
 |---|---|---|
@@ -342,3 +366,7 @@ Telegraphs keep their roles (proposal 1's values as the starting point): a wind-
 | Idle repaint of a Lantern fight | 12 paints a second (D189) | scene.js `IDLE_FPS` |
 | Marks left out below | 1 device px wide (a seam, a stitch, a lace dot at fight size) | art-figures.js `MARK_MIN_PX` (A2) |
 | Fall | crumple to 34 % of the fall, then back about the heel by 1.47 rad, legs straightening; a small bounce (none under reduced motion); divided by the speed | art-figures.js `humanPose` (A2) |
+| Title beat | hold 1.2 s, tilt 1.8 s from 0.3 of the height, panels in at 2.4 s, a skip finishes the tilt in 0.5 s; reduced motion: no tilt, 1.4 s | screens.js `TITLE_*`, scene.js `TITLE_TILT` (A3) |
+| Class select pose | Rogue melee 0.27, Hunter shoot 0.5, Mage cast 0.45 (pose progress), reached in 0.75 s | scene.js `SELECT_POSE`, `POSE_IN` (A3) |
+| Zone parallax factors | 0.04 (clouds, drift), 0.05, 0.12, 0.26, 0.55, 1, 1.6 | art-scenes.js `BUILD.farmland`, `BUILD.wetlands` (A3) |
+| Interior paint | shadow: darken 50 %, mix 42 % to the key's shade; lit: lighten 8 %, mix 22 % to the key's lit | art-scenes.js `paints` (A3) |
