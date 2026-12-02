@@ -59,7 +59,7 @@ const IDLE_MODES = new Set(['map', 'combat', 'boss']);
 /** Paints per second of an idle Lantern fight (D189): enough for breathing and blinks, a fraction of a busy fight's cost. */
 const IDLE_FPS = 12;
 /** A3: how far the title beat's camera looks up, in viewport heights (the class select's sky is built taller, art-scenes.js). */
-const TITLE_TILT = 0.56;
+const TITLE_TILT = 0.3;
 const SETTLE_PX = 0.25; const SETTLE_SPEED = 0.5; const SETTLE_DIM = 0.001;
 /** A small number per object (sig(): the same look or backdrop object, the same number). */
 const objIds = new WeakMap(); let objNext = 0;
@@ -162,8 +162,8 @@ export class Scene {
    * A3 (Lantern, draft): the title beat over class select. hold s looking up into the dusk sky (the camera raised by
    * TITLE_TILT of the height), then tilt s down to the fire; settle() ends it at once (any input, a new screen).
    */
-  titleBeat(hold, tilt) { this.camTilt = { from: this.H * TITLE_TILT, t0: this.time + hold, dur: tilt }; this.invalidate(); }
-  titleTilt(tilt) { if (this.camTilt) { const k = clamp((this.time - this.camTilt.t0) / this.camTilt.dur, 0, 1); const now = this.camTilt.from * (1 - ease.inOut(k)); this.camTilt = { from: now, t0: this.time, dur: tilt }; } }
+  titleBeat(hold, tilt) { this.camTilt = { from: this.H * TITLE_TILT, t0: this.time + hold, dur: tilt, fade: true }; this.invalidate(); }
+  titleTilt(tilt) { if (this.camTilt) { const k = clamp((this.time - this.camTilt.t0) / this.camTilt.dur, 0, 1); const now = this.camTilt.from * (1 - ease.inOut(k)); this.camTilt = { from: now, t0: this.time, dur: tilt, fade: this.camTilt.fade && k < 1 }; } }
   settle() { this.camTilt = null; this.invalidate(); }
   /** The foreground of a backdrop; a Lantern scene's clumps sway in the wind (still under reduced motion). */
   drawFront(ctx, bd, alpha) { if (bd.place) drawSceneFront(ctx, bd, this.scroll, this.time, alpha, settings.reduceMotion); else drawForeground(ctx, bd, this.scroll, alpha); }
@@ -651,8 +651,9 @@ export class Scene {
     let sx = 0, sy = 0;
     if (this.shakeAmt > 0.2) { sx = (Math.random() - 0.5) * this.shakeAmt; sy = (Math.random() - 0.5) * this.shakeAmt; this.shakeAmt *= Math.pow(0.02, dt); } else this.shakeAmt = 0;
     // A3: the title beat's camera, looking up into the sky and tilting down to the fire (titleBeat())
-    let cam = 0;
-    if (this.camTilt) { const k = clamp((this.time - this.camTilt.t0) / this.camTilt.dur, 0, 1); cam = this.camTilt.from * (1 - ease.inOut(k)); if (k >= 1) this.camTilt = null; }
+    // the heroes are not there while the camera looks up; they fade in by the fire as it tilts down (camK)
+    let cam = 0; this.camK = 1;
+    if (this.camTilt) { const k = clamp((this.time - this.camTilt.t0) / this.camTilt.dur, 0, 1); cam = this.camTilt.from * (1 - ease.inOut(k)); this.camK = this.camTilt.fade ? ease.inOut(k) : 1; if (k >= 1) this.camTilt = null; }
     ctx.save(); ctx.translate(sx, sy + cam);
 
     const fadeIn = this.prevBd ? ease.inOut(this.fade) : 1;
@@ -729,10 +730,12 @@ export class Scene {
     let dead = a.dead || 0;
     // the fall takes 0.7 s (a figure's: divided by the speed, style guide 8.4)
     if (a.deadT0) { dead = clamp((t - a.deadT0) / (isFigure(a.look) ? 0.7 / Math.max(1, settings.speedNow || 1) : 0.7), 0, 1); if (dead >= 1) a.dead = 1; }
-    const alpha = (a.alpha ?? 1) * (a.kind === 'humanoid' && a.id === 'player' && this.stealth ? 0.55 : 1) * (dead > 0 && a.id !== 'player' ? 1 - clamp((dead - 0.6) / 0.4, 0, 0.75) : 1);
+    const camK = this.camK ?? 1; // A3: the title beat fades the heroes in (1 otherwise)
+    if (camK <= 0.01) return;
+    const alpha = (a.alpha ?? 1) * (a.kind === 'humanoid' && a.id === 'player' && this.stealth ? 0.55 : 1) * (dead > 0 && a.id !== 'player' ? 1 - clamp((dead - 0.6) / 0.4, 0, 0.75) : 1) * camK;
     const x = a.x + lunge;
     // shadow, the target / hover ring, the rank aura (art-fx.js)
-    drawShadow(ctx, a.kind, x, gy, a.scale, a.look, u);
+    if (camK < 1) { ctx.save(); ctx.globalAlpha *= camK; drawShadow(ctx, a.kind, x, gy, a.scale, a.look, u); ctx.restore(); } else drawShadow(ctx, a.kind, x, gy, a.scale, a.look, u);
     if (a.id.startsWith('enemy') && a.alive !== false && !a.deadT0 && (this.target === a.id || this.hover === a.id)) drawTargetRing(ctx, a.kind, x, gy, a.scale, u, this.target === a.id);
     if (a.alive !== false && !a.deadT0) drawRankAura(ctx, a.rank, x, gy, a.scale, t);
     ctx.save(); ctx.globalAlpha *= alpha;
@@ -823,8 +826,11 @@ export class Scene {
     const th = this.palette();
     if (pr.kind === 'hero' && artStyle() === 'lantern') { // A3: one of the party at class select, back by the fire
       const L = heroLook(pr.classId); const k = this.keyLight(x); const sc = 1.5 * u * (pr.s || 1); const y = gy - (pr.dy || 0) * u;
+      const fade = this.camK ?? 1; if (fade <= 0.01) return;
+      ctx.save(); ctx.globalAlpha *= fade;
       drawShadow(ctx, 'humanoid', x, y, sc, L, u);
       drawFigure(ctx, x, y, sc, L, { t: t * 0.9 + (pr.ph || 0), flip: !!pr.flip, light: { ...k, lit: mix(k.lit, k.shade, 0.3) }, calm: settings.reduceMotion });
+      ctx.restore();
       return;
     }
     if (pr.kind === 'npc') {
