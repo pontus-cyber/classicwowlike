@@ -235,7 +235,7 @@ import { trainerWaiting, trainerWaitingShort, BAGS_FULL } from '../../src/ui/ui-
 import { TOO_FAR, ROAD_FIRST, vendorMeta } from '../../src/ui/screens.js';
 import { MAP_ESC } from '../../src/ui/app.js';
 import { nearestRoad, hopsText, UI_HINTS, NEAREST_ROAD_TAIL } from '../../src/ui/ui-text.js'; // newcomer check 2026-11-15 (part X)
-import { DIM_NEAR_WORDS, DIM_MARK_LINE, FURNACE_LINE, NOTE_KEY } from '../../src/ui/heat.js';
+import { DIM_NEAR_WORDS, DIM_MARK_LINE, FURNACE_LINE, NOTE_KEY, CLOCK_TAG, CLOCK_GLYPH, countsLine } from '../../src/ui/heat.js';
 import { dimAt as dimAtZ } from '../../src/engine/expedition.js'; // part Z: a node dimmed for the reward check
 const ONB_HINT_SHOWS = R.C.ONB_HINT_SHOWS; // D142 (3): showings after which a hint counts as seen (src/constants.js since D143)
 
@@ -1640,7 +1640,8 @@ function meterDiff(d, hv, camp) {
     eq('the clock that sets the state', `${d.dimSets ? 'dim' : ''}${d.runSets ? 'run' : ''}`, hv.by); eq('by text', d.by2, null);
     // D163 (draft): the tag names the clock that sets the state; the diamond is the main pointer when the Dimming sets it
     // demo blind round 1 B (draft): while the Dimming sets the state the line says so (DIM_NEAR_WORDS), no tag beside it
-    eq('clock tag', d.clock, hv.by === 'dim' ? null : '▼ Set by your tolls');
+    // R5-2a: the tag's words from heat.js (CLOCK_TAG, "Because of your tolls" since the R4-4 text pass), not pinned here
+    eq('clock tag', d.clock, hv.by === 'dim' ? null : `${CLOCK_GLYPH.run} ${CLOCK_TAG.run}`);
     const main = d.dimW > d.runW && d.dimHead && !d.runHead ? 'dim' : d.runHead && !d.dimHead ? 'run' : `unclear (${JSON.stringify([d.runW, d.dimW, d.runHead, d.dimHead])})`;
     eq('main pointer', main, hv.by);
   }
@@ -1648,11 +1649,14 @@ function meterDiff(d, hv, camp) {
   eq('counts as', d.counts, wantCounts(hv, d.inside));
   return out;
 }
-/** Demo blind round 1 B (draft): the meter's line inside a place, with its reason when the meter shows another state. */
+/**
+ * Demo blind round 1 B (draft): the meter's line inside a place, only while the meter shows another state than the one the
+ * place was entered in (heatView.node; heat.js meterReading); its words are heat.js countsLine's (R5-2a: the pins "This place
+ * counts as X" and "Entered while X: ..." were stale since round 1 B and the R4-4 text pass).
+ */
 function wantCounts(hv, inside) {
-  if (!hv.node || !hv.node.state || !inside) return null;
-  const was = HNAME[hv.node.state];
-  return hv.node.state !== hv.state ? `Entered while ${was}: this place still counts as ${was}` : `This place counts as ${was}`;
+  if (!hv.node || !hv.node.state || !inside || hv.node.state === hv.state) return null;
+  return countsLine(hv) || null;
 }
 /** A Node twin like makeTwin, with newRun options (mapMode). */
 function makeTwinOpts(seed, opts) {
@@ -2116,7 +2120,7 @@ async function partIExpD163(page, twin) {
     await autoStep();
   }
   check('M2b-heat-exp', 'D163: a node tooltip says how many places the Dimming takes while you are inside (R.heatPreview(MOVE).dims)', !!tipDone && tipDone.ok, JSON.stringify(tipDone));
-  check('M2b-heat-exp', `D163: inside a node the meter says "This place counts as ..." (heatView.node; demo blind round 1 B: "Entered while X: this place still counts as X" when the meter shows another state), with the clock tag and the main pointer of the clock that sets the state${nodeDone ? ` (${nodeDone.hv.join(', ')})` : ''}`,
+  check('M2b-heat-exp', `D163: inside a node whose state the meter no longer shows, the meter says what it pays as (heatView.node; demo blind round 1 B, R4-4: "You entered this place in X: it pays as X, ..."; heat.js countsLine), with the clock tag and the main pointer of the clock that sets the state${nodeDone ? ` (${nodeDone.hv.join(', ')})` : ''}`,
     !!nodeDone && nodeDone.ok, nodeDone ? (nodeDone.diff.join(' | ') || JSON.stringify({ counts: nodeDone.d.counts, clock: nodeDone.d.clock })) : 'no node met');
   // ---- zone arrival by the Road: the carry-over line on the hub and in the log
   let arrived = null;
@@ -7492,7 +7496,8 @@ async function partAA0(browser, W, H) {
  *       row or a nameplate (an enemy's intents) in any fight; none of H24, H29 and U02 shows while the guide runs.
  *   AD2 the speed button (demo blind round 2 R2-5: beside Autoplay): it follows Settings' Animation speed and cycles 1x, 2x,
  *       4x, Instant, Speedrun.
- *   AD3 a run to its end: "Same hero" goes from the summary to the start camp with the same class (END_RUN, START_RUN), and
+ *   AD3 a run to its end: "Same hero" goes from the summary to the start camp with the same class (END_RUN, START_RUN), or (R3-5)
+ *       with an unlock within reach to the Legacy hall first (END_RUN only; the hall's Skip is part AH3), and
  *       "Choose a hero" (R2-5; was "Begin a new run") still goes to hero select; with hints off the summary has no glowing Spend Echoes or nudge line and
  *       the Legacy hall shows no coach line and no marked card.
  *   AD4 the level-up banner: a toast that comes while it shows waits and follows it; a refusal shows at once.
@@ -7578,10 +7583,15 @@ async function partAD(browser, W, H) {
       await page.locator('.summary .sfoot').waitFor(); await page.waitForTimeout(3200); await idle(page);
       const n0 = await page.evaluate(() => window.__ui.engineLog().length);
       const cls0 = await page.evaluate(() => window.__ui.view().player.classId);
+      // demo blind round 3 R3-5 (2026-11-29): with an unlock the run's Legacy points can buy (the view's meta.after.affordable),
+      // Same hero ends the run and opens the hall first (its Skip starts the run; part AH3); with none, the start camp at once
+      const affordable = await page.evaluate(() => { const v = window.__ui.view(); return (v.meta && v.meta.after && v.meta.after.affordable) || 0; });
       await page.locator('.summary .sfoot [data-same]').click(); await idle(page);
-      const after = await page.evaluate((n) => { const v = window.__ui.view(); return { phase: v.phase, cls: v.player && v.player.classId, log: window.__ui.engineLog().slice(n).map((a) => a.type), prep: !!document.querySelector('#prep') }; }, n0);
+      const after = await page.evaluate((n) => { const v = window.__ui.view(); return { phase: v.phase, cls: v.player && v.player.classId, log: window.__ui.engineLog().slice(n).map((a) => a.type), prep: !!document.querySelector('#prep'), hall: window.__ui.metaOpen() }; }, n0);
       await shot(page, 'AD3-same-hero');
-      check('AD-3', '"Same hero" goes from the run end to the start camp with the same class', after.phase === 'PREP' && after.cls === cls0 && after.prep, JSON.stringify({ cls0, ...after }));
+      if (affordable > 0) {
+        check('AD-3', `"Same hero" with ${affordable} unlock(s) within reach ends the run and opens the Legacy hall first (R3-5; the start camp is AH3's Skip)`, after.phase === 'CREATE' && after.hall && !after.prep, JSON.stringify({ cls0, affordable, ...after }));
+      } else check('AD-3', '"Same hero" goes from the run end to the start camp with the same class', after.phase === 'PREP' && after.cls === cls0 && after.prep, JSON.stringify({ cls0, ...after }));
     } catch (e) { await shot(page, 'AD3-error'); check('AD-3', 'part AD3 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
     check('AD-3', 'part AD3: no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
@@ -7866,6 +7876,12 @@ async function partAG(browser, W, H) {
  *       once; the leave ask does not list it.
  */
 async function partAH(browser, W, H) {
+  // AH1-AH2 build demo states (R.applyDemo on the Node side); AH3-AH4 and the parts after play the full game, so the Node side's
+  // switches go back before AH3 and at the end (R5-2a: they leaked, and AH3's summary was a demo profile's: "0 within reach")
+  const GATES0 = { ...R.C.GATES };
+  try { await partAHin(browser, W, H, GATES0); } finally { R.setGates(GATES0); }
+}
+async function partAHin(browser, W, H, GATES0) {
   const load = async (page, st) => { await idle(page); const ok = await page.evaluate((x) => window.__ui.loadState(x), R.serialize(st)); await idle(page); return ok; };
   const zone2 = (level, wins, bell, onRoad) => {
     R.applyDemo();
@@ -7943,6 +7959,7 @@ async function partAH(browser, W, H) {
     await context.close();
   }
   // ---- AH3
+  R.setGates(GATES0); // the full game's switches on the Node side again (AH1-AH2 set the demo's)
   {
     const rich = { ...R.newProfile(), runs: 3, welcome: true, guide: 'done' }; rich.echoes = 5000; rich.earned = 5000;
     for (const [label, profile] of [['rich', rich]]) {
@@ -8468,6 +8485,12 @@ async function partAI(browser, W, H) {
  *   AX5 the death screen's Kept line says "no change"; a Deathblow's "MAIMS if it lands" has a tooltip.
  */
 async function partAX(browser, W, H) {
+  // AX builds demo states (R.applyDemo on the Node side); the switches go back after it (R5-2a: part AJ's seed-3 contract
+  // quest was searched under the demo's switches and not found: "state version undefined")
+  const GATES0 = { ...R.C.GATES };
+  try { await partAXin(browser, W, H); } finally { R.setGates(GATES0); }
+}
+async function partAXin(browser, W, H) {
   const load = async (page, st) => { await idle(page); const ok = await page.evaluate((x) => window.__ui.loadState(x), R.serialize(st)); await idle(page); return ok; };
   /** Zone 2's map, `wins` fights won, `bell` charges; `seed` picks the zone; `contract`: hold a hub contract (needs Reserve). */
   const zone2 = (seed, wins, bell, opts = {}) => {
