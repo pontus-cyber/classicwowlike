@@ -6,7 +6,7 @@
 // beside that whole group) that covers no primary button (and, with `avoid`, none of those elements but the hovered
 // one); with none free, the spot that covers least. Never under the pointer; it keeps its spot while that stays free.
 import { h, clear, moneyEl, pct, fmtNum, lv } from './util.js'; // lv: Legacy's hero scale (identity off)
-import { itemIcon } from './art-icons.js';
+import { itemIcon } from './icons.js'; // art A1: Lantern icons behind ?art=lantern
 import { statusEffect, talentTotals, HEAT_WORDS } from './ui-text.js';
 
 let el = null;

@@ -22,7 +22,7 @@
 // "Ascendancy" or "par"; a Dimmed node's fight is "with this zone's creatures, made stronger by the dark" (no "Shardspawn":
 // the engine fights the zone's own enemies there, variant shardspawn; engine-2026-11-14d UI need 15).
 import { h, add, clear, fmtNum, moneyEl, moneyText, clamp, lv, lvLearn, legacyShown, econShown } from './util.js'; // lv, lvLearn: Legacy's hero scale (identity off)
-import { spellIcon, itemIcon, nodeIcon, icon, consumableIcon, roleIcon, deathblowIcon } from './art-icons.js';
+import { spellIcon, itemIcon, nodeIcon, icon, named, consumableIcon, roleIcon, deathblowIcon } from './icons.js'; // art A1: Lantern icons behind ?art=lantern
 import { drawPortrait, petLook } from './looks.js';
 import { tip, itemTip, spellTip, hide as hideTip, STAT_NAMES, told } from './tooltip.js';
 import { conColor, heroPortrait, travelState } from './hud.js';
@@ -1639,7 +1639,7 @@ function buildNode(v, ctx) {
   }
   if (n.type === 'shrine') {
     const cards = h('div.choice-cards', (n.boons || []).map((b, i) => {
-      const c = h('div.icard', h('img', { src: icon(boonGlyph(b.id), 'heal'), alt: '' }), h('div', h('div.nm', { style: { color: '#9fe0b0' } }, b.name), h('div.meta', b.text)));
+      const c = h('div.icard', h('img', { src: named(`boon:${b.id}`, boonGlyph(b.id), 'heal'), alt: '' }), h('div', h('div.nm', { style: { color: '#9fe0b0' } }, b.name), h('div.meta', b.text)));
       c.addEventListener('click', () => ctx.act({ type: 'CHOOSE_REWARD', i }));
       return c;
     }));

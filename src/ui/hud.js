@@ -33,7 +33,7 @@
 // or Ascendancy; a bar spell's tooltip has no "Right-click to clear · drag to reorder" (the spellbook keeps it); the revive
 // is named by its source ("Ember of Return"), never "Resurrect charges".
 import { h, add, clear, fmtNum, moneyEl, clamp, rgba, lv as shownLv } from './util.js'; // shownLv: Legacy's hero scale (identity off)
-import { spellIcon, basicIcon, consumableIcon, statusIcon, abilityIcon, icon, nodeIcon, NODE_COLORS } from './art-icons.js';
+import { spellIcon, basicIcon, consumableIcon, statusIcon, abilityIcon, icon, named, nodeIcon, NODE_COLORS, PX } from './icons.js'; // art A1: Lantern icons behind ?art=lantern
 import { drawPortrait, heroLook, petLook, foeLook, foeBeastLook } from './looks.js';
 import { THEMES } from './art-world.js';
 import { tip, spellTip, basicTip, itemTip, statusTip, refreshTip } from './tooltip.js';
@@ -74,7 +74,7 @@ export function travelState(v) {
 
 /** A healing potion on the item bar pulses while health is below this share in a fight (UI hint only, no auto-drink). */
 export const POTION_HINT_HP = 0.35;
-const SKULL = () => icon('skull', null, { bare: true, tint: '#ffe0d8' });
+const SKULL = () => icon('skull', null, { bare: true, tint: '#ffe0d8', px: PX.mark });
 
 function bar(cls) {
   const hp = cls.split(' ')[0] === 'hp';
@@ -225,11 +225,11 @@ export function createHud(root, ctx) {
   const els = {};
   // ------------------------------------------------------------ player frame
   // resurrect charges (rules 9, M2 v3): what a death would use now; in the end-boss fight without Second Breath
-  els.resc = h('div.resc.hidden', { 'aria-label': 'Ember of Return' }, h('img', { src: icon('ember', 'heal'), alt: '' }), h('span.n'));
+  els.resc = h('div.resc.hidden', { 'aria-label': 'Ember of Return' }, h('img', { src: icon('ember', 'heal', { px: 30 }), alt: '' }), h('span.n'));
   els.player = h('div#player-frame.uf',
     h('div.portrait'), h('div.lvl', { style: { left: '5.4rem', top: '5.4rem' } }),
     h('div.plate', h('div.name', h('span.pn'), h('span.cls')), bar('hp'), bar('res mana'), h('div.cp.hidden', Array.from({ length: ctx.data.rules.cpMax }, () => h('i'))), h('div.strow', h('div.statuses'), els.resc),
-      h('div.maimb.hidden', { 'aria-live': 'polite' }, h('img', { src: statusIcon('MAIMED'), alt: '' }), h('span.mn', 'Maimed'), h('b.mv'))));
+      h('div.maimb.hidden', { 'aria-live': 'polite' }, h('img', { src: statusIcon('MAIMED', 20), alt: '' }), h('span.mn', 'Maimed'), h('b.mv'))));
   tip(els.player.querySelector('.maimb'), () => { const m = ((ctx.view.player || {}).statuses || []).find((x) => x.id === 'MAIMED'); return m ? statusTip(m, ctx) : null; });
   els.pet = h('div#pet-frame.uf.hidden', h('div.portrait'), h('div.plate', h('div.name', h('span.pn'), h('span.cls', 'Pet')), bar('hp'), h('div.statuses')));
   els.target = h('div#target-frame.uf.hidden', h('div.portrait'), h('div.lvl', { style: { left: '5.4rem', top: '5.4rem' } }),
@@ -274,7 +274,7 @@ export function createHud(root, ctx) {
   els.minimap = h('div#minimap', h('div.zname'), h('div.mmwrap', h('div.disc', els.mmCanvas), h('div.clock')));
   // ------------------------------------------------------------ micro menu
   const mm = (key, label, glyph, bg, win) => {
-    const b = h('button.mm', { 'aria-label': label }, h('img', { src: icon(glyph, bg), alt: '' }), h('span.mk', key));
+    const b = h('button.mm', { 'aria-label': label }, h('img', { src: named(`hud:${win}`, glyph, bg, { px: PX.menu }), alt: '' }), h('span.mk', key));
     b.addEventListener('click', () => ctx.ui.toggleWin(win));
     tip(b, () => h('div', h('div.tt-name', label), h('div.tt-sub', `Key: ${key}`)));
     return b;

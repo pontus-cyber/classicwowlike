@@ -17,7 +17,7 @@
 // D159 (legacy.md 4.7 E6.1-E6.2, draft): under Economy v2 one name, "camp points" (content texts.economy: the camp's number
 // and tooltip, Set out, the hub offer, the tracker); no "Reserve", "points left" or "Preparation points"; the second camp's line.
 import { h, clear, moneyEl, fmtNum, lv, legacyShown, econShown, verbatim } from './util.js'; // Legacy: the hero scale and hero XP (identities off)
-import { icon, consumableIcon } from './art-icons.js';
+import { icon, named, consumableIcon } from './icons.js'; // art A1: Lantern icons behind ?art=lantern
 import { tip } from './tooltip.js';
 import {
   CONTRACT_KIND, contractTitle, contractSentence, familyName, hubOfferSentence, contractKindText, contractSitesText,
@@ -44,11 +44,11 @@ export function contractColors(cv) {
   return out;
 }
 const KIND_ICON = { cull: ['grind', 'blood'], bounty: ['elite', 'fire'], delve: ['dungeon', 'arcane'] };
-export const kindIcon = (k) => icon(...(KIND_ICON[k] || ['quest', 'parchment']));
+export const kindIcon = (k) => named(`contract:${KIND_ICON[k] ? k : 'other'}`, ...(KIND_ICON[k] || ['quest', 'parchment']));
 const OPT_ICON = {
   prep_draughts: () => consumableIcon('healing_draught'), prep_rations: () => consumableIcon('trail_rations'), prep_ember: () => consumableIcon('ember_of_return'),
-  prep_bell: () => icon('bell', 'gold'), prep_mule: () => icon('junk', 'earth'), prep_charts: () => icon('chart', 'parchment'),
-  prep_tracker: () => icon('step', 'nature'), prep_guide: () => icon('eye', 'frost'), prep_spyglass: () => icon('spyglass', 'steel'),
+  prep_bell: () => named('supply:prep_bell', 'bell', 'gold'), prep_mule: () => named('supply:prep_mule', 'junk', 'earth'), prep_charts: () => named('supply:prep_charts', 'chart', 'parchment'),
+  prep_tracker: () => named('supply:prep_tracker', 'step', 'nature'), prep_guide: () => named('supply:prep_guide', 'eye', 'frost'), prep_spyglass: () => named('supply:prep_spyglass', 'spyglass', 'steel'),
 };
 const optIcon = (id) => (OPT_ICON[id] ? OPT_ICON[id]() : icon('spark', 'gold'));
 const BOARD_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8'];

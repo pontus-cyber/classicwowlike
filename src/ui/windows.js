@@ -5,7 +5,7 @@
 // D150 (owner 2026-11-14, text pass): talents show their points one way (no gate numbers or tree totals); the
 // spellbook keeps the bar's "right-click a slot to clear it" (spell tooltips do not).
 import { h, clear, fmtNum, moneyEl, pct, lv, lvLearn, econShown } from './util.js'; // lv, lvLearn: Legacy's hero scale (identity off)
-import { spellIcon, itemIcon, slotIcon, talentIcon, icon } from './art-icons.js';
+import { spellIcon, itemIcon, slotIcon, talentIcon, icon } from './icons.js'; // art A1: Lantern icons behind ?art=lantern
 import { drawHumanoid, HERO_LOOKS } from './art-actors.js';
 import { tip, itemTip, spellTip, talentTip, SLOT_NAMES, hideIn } from './tooltip.js';
 import { dragSource, dropTarget } from './hud.js';

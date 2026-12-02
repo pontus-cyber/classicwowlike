@@ -6,7 +6,7 @@
 // do they carry the "Expedition" tag and "expedition map only". Economy v2 (D159-D160, legacy.md 4.7 E5): a version 3
 // profile's cards read C.META_HERO (the bridge's data.meta.entries), and the level-20 wing shows priced, as not yet open.
 import { h, clear, fmtNum, legacyWords, lvLearn, legacyShown } from './util.js'; // Legacy (D154): the Legacy words, the hero scale (identity off)
-import { icon, spellIcon } from './art-icons.js';
+import { icon, named, spellIcon } from './icons.js'; // art A1: Lantern icons behind ?art=lantern
 import { tip, hide as hideTip } from './tooltip.js';
 import { settings } from './settings.js';
 import { META_KIND, metaEffect, metaReqText, nextRunLines, oathEffect, numWord, plural, pct1, reachCount } from './ui-text.js';
@@ -24,7 +24,7 @@ export function metaIcon(m) {
   if (m && m.passive) return spellIcon(m.passive.spell); // D169 (draft): Lost Technique I (Hunter) as Keen Shot's passive
   if (m && m.spell) return spellIcon(m.spell);
   const g = META_ICON[m && m.id] || ['spark', 'arcane'];
-  return icon(g[0], g[1]);
+  return named(`hall:${m && m.id}`, g[0], g[1]);
 }
 /**
  * Catalogue columns: the kinds of rules 11.2 in catalogue order, laid out in four columns of about equal height. M2b v11:

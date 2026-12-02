@@ -32,7 +32,7 @@
 // Presentation only: every entry, target, estimate, option, preview and window comes from the engine through the bridge
 // view (engine-bridge.js convTrack, convRole, engageView, legal.spells[].window, bridge.engagePreview).
 import { h, add, clear, fmtNum } from './util.js';
-import { abilityIcon, roleIcon, engageIcon, controlIcon, statusIcon, spellIcon, windupIcon, deathblowIcon } from './art-icons.js';
+import { abilityIcon, roleIcon, engageIcon, controlIcon, statusIcon, spellIcon, windupIcon, deathblowIcon, PX } from './icons.js'; // art A1: Lantern icons behind ?art=lantern
 import { tip, spellTip } from './tooltip.js';
 import { ROLE_INFO, CONTROL_WORD, ENGAGE_KIND, engageText, engageHint, numWord, plural, windupAnswers, windupStakes, deathblowStakes, sapWaitText } from './ui-text.js';
 import { store } from './store.js';
@@ -407,7 +407,7 @@ export function stackBadges(box, e, ctx) {
   const badge = (s, kind, prev) => {
     const isDb = kind === 'emp.db';
     const el = h(`div.wst.${kind}`, { dataset: { id: s.id, stacks: s.stacks, value: s.value, part: isDb ? 'deathblow' : '' } },
-      h('img', { src: isDb ? deathblowIcon() : statusIcon(s.id), alt: '' }), h('span.wn', isDb ? 'Deathblow' : kind === 'emp' ? 'Empowered' : 'Staggered'), s.stacks > 1 ? h('span.wx', `×${s.stacks}`) : null,
+      h('img', { src: isDb ? deathblowIcon() : statusIcon(s.id, PX.mark), alt: '' }), h('span.wn', isDb ? 'Deathblow' : kind === 'emp' ? 'Empowered' : 'Staggered'), s.stacks > 1 ? h('span.wx', `×${s.stacks}`) : null,
       h('b', `${kind === 'stg' ? '−' : '+'}${pctOf(s.value)} dmg`));
     if (!prev || prev[0] !== s.stacks) el.classList.add('fresh'); // a new stack: the badge pops (style.css)
     tip(el, () => stackTip(e, ctx));
@@ -488,7 +488,7 @@ export function trackChips(box, e, ctx, opts = {}) {
         : h('span.tv', amt ? h('b', amt) : null, tgt && tgt !== 'player' && tgt !== 'self' ? h('i', TGT_SHORT[tgt] || tgt) : null),
       x.signature && !x.windup ? h('i.b-sig', '★') : null,
       x.replaced && !cancel ? h('i.b-rep', '↺') : null,
-      cancel ? h('img.b-ctl', { src: cancel.by === 'PREVIEW' ? statusIcon('STUN') : controlIcon(cancel.by), alt: '' }) : null,
+      cancel ? h('img.b-ctl', { src: cancel.by === 'PREVIEW' ? statusIcon('STUN', PX.mark) : controlIcon(cancel.by), alt: '' }) : null,
       wuRib ? h(`i.b-wu${wu.kind !== 'open' ? '.ans' : ''}${soft ? '.soft' : ''}${x.deathblow ? '.db' : ''}`, soft ? { title: cap(SOFT_WORDS[soft]) } : {}, wuRib) : null,
       ob && !wuRib && !stopNow ? h('i.b-ob', 'OFF-BAL') : null,
       p && p.window && !ob && !wuRib ? h('i.b-ob.frost', 'WINDOW') : null);
