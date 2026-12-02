@@ -431,6 +431,26 @@
 :root[data-art="lantern"] {
   --icon-blood: #b07a4a; --icon-blood-deep: #3d2416;
   --lg-brick-1: #a8674e; --lg-brick-2: #84452f; --lg-brick-3: #5f2f20; --lg-ink-edge: rgba(43, 33, 24, .7);
+  /* the paints of docs/art/style-guide.md 2.1 (draft, art overhaul A0): the direction's palette by name; madder and the
+     Dimming violet are reserved (danger, D120; the Dimming). Stages A1-A5 read these instead of writing hex literals;
+     qa/docs/style-guide.test.mjs keeps this list and the guide's table equal */
+  --lg-dusk: #27313b; --lg-fen: #5d7a5a; --lg-moss: #8a9a5b; --lg-ochre: #d9a441; --lg-lantern: #f2c56b;
+  --lg-paper: #f1e3c0; --lg-umber: #3d2c20; --lg-ink: #2b2118; --lg-water: #4f8a8b;
+  --lg-madder: #b8432f; --lg-violet: #6b4fa0;
+  /* school and type colours of style guide 9 (spell effects) and 7.5 (icon grounds): the body of an effect and the light
+     end of an icon's ground, then its deep end; none is red (danger's) or the Dimming's violet unless it is that */
+  --lg-school-phys: #c9c4b4; --lg-school-phys-deep: #4a463e;
+  --lg-school-fire: #e0782e; --lg-school-fire-deep: #6a2a10;
+  --lg-school-frost: #9fd0cf; --lg-school-frost-deep: #2c5559;
+  --lg-school-arcane: #8f98d8; --lg-school-arcane-deep: #2c3366;
+  --lg-school-shadow: #6b6a73; --lg-school-shadow-deep: #1f1e24;
+  --lg-school-nature: #8fb46a; --lg-school-nature-deep: #2c4a20;
+  --lg-school-heal: #cfe3a0; --lg-school-heal-deep: #4a6a30;
+  --lg-school-poison: #aab84a; --lg-school-poison-deep: #3e4416;
+  --lg-school-earth: #b8905a; --lg-school-earth-deep: #4a3218;
+  --lg-school-gold: #d9a441; --lg-school-gold-deep: #5a3e12;
+  --lg-school-danger: #b8432f; --lg-school-danger-deep: #4a1a12;
+  --lg-school-dimming: #6b4fa0; --lg-school-dimming-deep: #22163a;
 }
 :root[data-art="lantern"] .bar.enemy .fill { background: linear-gradient(180deg, var(--lg-brick-1), var(--lg-brick-2) 55%, var(--lg-brick-3)); box-shadow: inset 0 0 0 1px var(--lg-ink-edge); }
 :root[data-art="lantern"] .btn.primary,

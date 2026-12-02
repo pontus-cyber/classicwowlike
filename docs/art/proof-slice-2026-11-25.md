@@ -2,6 +2,8 @@
 
 Status: **draft, a proposal for the owner to judge** (UI/UX and Visual Engineer, 2026-11-25; D120, D121, D129, D171). It is off by default and it is not the overhaul: it paints what a demo player sees most (a zone 1 and a zone 2 fight, the zone map, the start camp) so the owner can say go or no-go before more is spent.
 
+Update 2026-12-02 (art overhaul stage A0, D184): the actors' paint pass and their sprites per pose (sections 5 "Motion", 6 "Frame time", 9 `paintActor`, `drawPainted`) are replaced: actors are now painted in the vector drawing every frame, smooth and with no first-paint spikes. See docs/art/style-guide.md and docs/handoffs/ui-2026-12-02-a0.md.
+
 Claims are tagged as in docs/README.md: [stated], [source], [inference], [assumption].
 
 ## 1. How to see it
