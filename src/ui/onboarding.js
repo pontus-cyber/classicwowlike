@@ -241,9 +241,11 @@ const siteNodeEl = (v) => {
 const entries = (v) => (v.combat && !v.combat.over ? v.combat.enemies.filter((e) => e.alive && !e.hidden).flatMap((e) => (e.track || []).map((x) => ({ e, x }))) : []);
 /** The loot window's first row with the green arrow ("▲ upgrade"; screens.js buildLoot), the line's anchor (G4, H11). */
 const upRow = () => { const g = q('#screens .loot .lrow .meta .good'); return g ? g.closest('.lrow') : null; };
+/** G5 and H16 (the tolls' line): the Furnace; D186 (R5-1 item 1): in the demo, which has none, a reachable place's toll tag. */
+const tollsAnchor = () => q('#heat') || q('#screens .mnode.reach .mhrs');
 const ANCHOR = {
   G1: () => q('#prep .pp-card'), G2: () => q('#screens .mnode.here'), G3: (v, d) => q(`#actionbar .ab[data-slot="${Math.max(0, attackSlot(v, d && d.spells))}"]`), G4: () => upRow() || q('#screens .loot') || q('#screens .dialog'),
-  G5: () => q('#heat'), G6: npOf((e) => (e.track || []).some((x) => x.heavy || x.cast)), G7: () => q('#engage'),
+  G5: () => tollsAnchor(), G6: npOf((e) => (e.track || []).some((x) => x.heavy || x.cast)), G7: () => q('#engage'),
   G8: () => q('#nameplates .wub:not(.db)') || q('#nameplates .tk.wu'), G9: () => q('#nameplates .wub.db') || q('#engage .eg-db'),
   // D150 (engine-2026-11-14d section 7, draft beats): G14 the first finisher castable now on the bar, G15 the player's
   // resource bar, G16 a living beast's Bloodlust tag, G17 the enemies' nameplates
@@ -334,7 +336,7 @@ const HINTS = {
   // D150 (Lead 2026-11-14): while the guide runs G5 stands in for it (the first hub), so the two never show both (BEAT_OF),
   // and G5 learned marks it seen. Demo blind round 1 B (2026-11-26): outside the guide at the first map, where the tolls are
   // spent (with hints off the Furnace's own note says it there: heat.js, furnaceNoteWanted)
-  H16: { ctx: 'map', when: (c) => onMap(c.v) && !!c.v.heat, anchor: () => q('#heat') },
+  H16: { ctx: 'map', when: (c) => onMap(c.v) && !!c.v.heat, anchor: () => tollsAnchor() },
   H17: { ctx: 'screen', when: (c) => !!(c.v.node && (c.v.node.heat === 'hot' || c.v.node.heat === 'scorched')), anchor: () => q('#heat') },
   H18: { ctx: 'map', when: (c) => seenNode(c.v, (n) => n.dimmed), anchor: () => q('#screens .xdimp') },
   H19: { ctx: 'map', when: (c) => onMap(c.v) && bellMoment(c.v) !== null, anchor: ANCHOR.G13, alt: (c) => bellMoment(c.v), done: (c) => c.a === 'TAKE_ROAD' || c.a === 'RING_BELL' },

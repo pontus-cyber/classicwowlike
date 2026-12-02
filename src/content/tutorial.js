@@ -225,7 +225,9 @@ export const TUTORIAL = {
     { id: 'H29', system: 'Rest', line: 'Rest: back to full health, for tolls.' },
     { id: 'H30', system: 'Pass', line: 'Sapped: press Pass ({key_pass}) and it stays sapped, so its wind-up never comes.' },
     { id: 'H31', system: 'Autoplay', line: '{key_autoplay} lets autoplay fight for you. It stops Deathblows too.' },
-    { id: 'H32', system: 'Flee', line: 'You can flee ({key_flee}). The place stays open for later.' },
+    // R5-1 item 3 (draft; blind round 5 newcomer: fled an elite, came back, found it Done): rules 1.9.1 and 7.8 resolve a
+    // fled fight's place (no reward, no re-entry), so the line says that instead of "The place stays open for later."
+    { id: 'H32', system: 'Flee', line: 'You can flee ({key_flee}). The place is then done: no reward, and no second try.' },
     { id: 'H33', system: 'Pet', perClass: true, line: 'Your pet fights beside you and draws some of the blows.' },
     // H34 (D150 item 11): retired, no line (it showed with no opener owned; the naming rule's word is Stealth)
     { id: 'H34', system: 'Stealth', perClass: true, line: null, retired: 'D150' },
@@ -257,13 +259,15 @@ export const TUTORIAL = {
   // Demo wording (MD D.5, draft; docs/specs/demo.md 4.2 and question Q1): no demo run meets the final boss, so the
   // Furnace lines that warn about him read this text while C.GATES.demo is on (L1: the content index binds it, as it
   // binds `legacy`). Same placeholders as the line each replaces.
+  // D186 (R5-1 item 1, draft; demo.md 4.1a): the demo has no Furnace (no heat bar, no heat states, no pay for overspending),
+  // so G5 and H16 say only what the clock is (tolls spread the Dimming) and H17 (Burning) has no line in the demo.
   demo: {
     beats: {
-      G5: { line: 'Every move costs tolls. Overspend and fights pay more, but the Dimming spreads with every toll.' },
+      G5: { line: 'Every move costs tolls, and each toll spreads the Dimming a little further.' },
     },
     hints: {
-      H16: { line: 'Every move costs tolls. Overspend and fights pay more, but the Dimming spreads with every toll.' },
-      H17: { line: 'Burning: more XP, gold and better drops. The Dimming still spreads with every toll.' },
+      H16: { line: 'Every move costs tolls, and each toll spreads the Dimming a little further.' },
+      H17: { line: null },
     },
   },
 

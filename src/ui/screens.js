@@ -26,7 +26,7 @@ import { spellIcon, itemIcon, nodeIcon, icon, consumableIcon, roleIcon, deathblo
 import { drawPortrait, HERO_LOOKS, PET_LOOKS } from './art-actors.js';
 import { tip, itemTip, spellTip, hide as hideTip, STAT_NAMES, told } from './tooltip.js';
 import { conColor, heroPortrait, travelState } from './hud.js';
-import { numWord, plural, contractDoneLine, pct1, ROLE_INFO, humanize, tolls, HEAT_WORDS, trainerWaitingShort, econLine, BAGS_FULL, reachCount, junkRowText } from './ui-text.js';
+import { numWord, plural, contractDoneLine, pct1, ROLE_INFO, humanize, tolls, HEAT_WORDS, trainerWaitingShort, econLine, BAGS_FULL, carryLine, reachCount, junkRowText, spareLabel, SPARE_TIP } from './ui-text.js';
 import { EXIT_WORDS, bellLabel, bellLine, bellCharges, roadLine, roadSignWord, leaveFightLine, bellFightInfo, BELL_FIGHT_PAUSE, hardLine } from './ui-text.js';
 import { createMeta, buildOaths, echoAmt } from './meta.js';
 import { heatKey, previewBlock, costText, heatBadge, buildHeatSummary, fmtTime, HEAT_NAME, dimsLine, arrivalLine, atArrival } from './heat.js';
@@ -36,6 +36,11 @@ import { gateLine, closedRoadLine } from './onboarding.js';
 import { token, artStyle } from './theme.js';
 import { DEMO_TEXT, fill as demoFill, buildDemoBlock, atDemoExit, leaveLine as demoLeaveLine, capLevelText, demoOn, demoEarly, bellLabelDemo, demoProgress, buildLeftHead, demoExitOf, bellLeft, nearestGate } from './demo.js';
 
+/** D186 (R5-1 item 1): the zone has Dimmed encounters (every run but a demo run: mapView dim.fights false there). */
+const dimFights = (mv) => !(mv && mv.dim && mv.dim.fights === false);
+/** D186 (draft): a Dimmed place's line in a demo run, which has no Dimmed encounters; and a Dimmed Road's. */
+export const DIMMED_LOST = 'Dimmed: what it held is lost.';
+export const DIMMED_ROAD = 'Dimmed, but the Road can still be taken.';
 /** The heat preview of a time-costing engine action now (view.heat.next, R.heatView), or null. */
 const heatOf = (v, action) => (v.heat && v.heat.next ? v.heat.next[heatKey(action)] || null : null);
 /** While the element is hovered the meter shows where the action leaves the player (a ghost marker). */
@@ -835,7 +840,7 @@ function buildExpMap(v, ctx, readOnly) {
     const [ax, ay] = polar(side ? 484 : 476, n.angle); const [bx, by] = polar(XR[n.ring] + 26, n.angle);
     const lk = n.closed ? 'closed' : n.dimmed ? 'dimmed' : 'open';
     for (const [w, c] of [[9, '#2a1808'], [5, ROAD_LINE[lk]]]) svgEl('line', { x1: ax.toFixed(1), y1: ay.toFixed(1), x2: bx.toFixed(1), y2: by.toFixed(1), stroke: c, 'stroke-width': w, 'stroke-linecap': 'round', opacity: w > 5 ? 0.55 : 0.95, class: 'xroadln', 'data-road': rid, 'data-kind': lk }, svg);
-    tip(sign, () => h('div', h('div.tt-name', name), h('div.tt-line', `A Road out of the zone, to ${to}.`), n.closed ? h('div.tt-warn.rclosed', closedRoadLine(ctx.data) || 'Closed for now.') : h('div.tt-sub', `Standing on it: Take the Road · ${tolls(mv.travelTime)}`), n.dimmed ? h('div.tt-warn', 'Dimmed: first a fight with this zone\'s creatures, made stronger by the dark; then the Road can still be taken.') : null));
+    tip(sign, () => h('div', h('div.tt-name', name), h('div.tt-line', `A Road out of the zone, to ${to}.`), n.closed ? h('div.tt-warn.rclosed', closedRoadLine(ctx.data) || 'Closed for now.') : h('div.tt-sub', `Standing on it: Take the Road · ${tolls(mv.travelTime)}`), n.dimmed ? h('div.tt-warn', dimFights(mv) ? 'Dimmed: first a fight with this zone\'s creatures, made stronger by the dark; then the Road can still be taken.' : DIMMED_ROAD) : null));
     disc.appendChild(sign);
   });
 
@@ -1325,7 +1330,8 @@ function expNodeTip(n, mv, v, ctx, m, here, readOnly, act) {
   // R4-4 (draft): a Road's own block comes after the place's own action (below): the two are separate steps
   if (n.shardfall) box.appendChild(h('div.tt-line', mv.texts && mv.texts.shardfall ? mv.texts.shardfall : 'The Shardfall: the Dimming starts here.'));
   // R3-6 (draft): the full line once per screen, then the short one
-  if (n.dimmed) box.appendChild(h('div.tt-warn', told(ctx, 'dimmed', n.id) ? 'Dimmed: entering or staying here starts a fight with this zone\'s creatures, made stronger by the dark; what it held is lost.' : 'Dimmed: a fight, and what it held is lost.'));
+  // D186 (R5-1 item 1, draft): a demo run has no Dimmed encounters (mapView dim.fights false): only the loss is said
+  if (n.dimmed) box.appendChild(h('div.tt-warn', !dimFights(mv) ? DIMMED_LOST : told(ctx, 'dimmed', n.id) ? 'Dimmed: entering or staying here starts a fight with this zone\'s creatures, made stronger by the dark; what it held is lost.' : 'Dimmed: a fight, and what it held is lost.'));
   // M3 guided run (D138): Gorrak's node is barred until the scripted fights are done; the gate line says how many are left.
   // D150 item 8: no "Dims in N" here (the node's own clock on the map and the Dimming panel say it)
   const gl = n.barred ? gateLine(ctx.data, v.tutorial) : null;
@@ -1463,7 +1469,8 @@ function nodeTip(n, v, ctx, reach, hp = null) {
   if (pb) box.appendChild(pb);
   else if (hrs != null) box.appendChild(h('div.tt-sub', n.type === 'grind' ? `Costs ${tolls(hrs)} a wave.` : `Costs ${tolls(hrs)}.`));
   const H = ctx.data.rules.heat;
-  if (n.visited && n.heat && H) box.appendChild(h('div.tt-sub', `Entered ${HEAT_NAME[n.heat]}${H.gain[n.heat] > 0 || H.rarityUp[n.heat] > 0 ? ': it gave a bonus' : ''}`));
+  // D186 (R5-1 item 1): no heat state named in a demo run (heatView `off`)
+  if (n.visited && n.heat && H && !(v.heat && v.heat.off)) box.appendChild(h('div.tt-sub', `Entered ${HEAT_NAME[n.heat]}${H.gain[n.heat] > 0 || H.rarityUp[n.heat] > 0 ? ': it gave a bonus' : ''}`));
   if (n.visited) box.appendChild(h('div.tt-hint', 'Visited'));
   else if (reach) box.appendChild(h('div.tt-hint', 'Click to travel here'));
   else box.appendChild(h('div.tt-warn', 'Not next to you'));
@@ -1600,9 +1607,11 @@ function buildLoot(v, ctx) {
   const label = !pending ? 'Continue' : fit.left === 0 ? 'Take all' : fit.take > 0 ? 'Take what fits' : 'Continue';
   const take = btn(label, () => ctx.act({ type: 'LOOT_TAKE_ALL' }), '.primary');
   take.appendChild(h('span.k', 'Space'));
-  if (fit.left) tip(take, () => h('div', h('div.tt-name', label), h('div.tt-line', fit.take ? `Takes ${fit.take} ${plural(fit.take, 'item')}; ${fit.left} ${plural(fit.left, 'item')} stay behind.` : `Your bags are full: ${fit.left} ${plural(fit.left, 'item')} stay behind.`), h('div.tt-hint', 'Equip now keeps an upgrade.')));
+  // R5-1 item 2 (draft): the items a carry limit keeps out (one Ember of Return) are named as such, not as full bags
+  const carry = fit.carry || []; const full = fit.left - carry.length > 0;
+  if (fit.left) tip(take, () => h('div', h('div.tt-name', label), h('div.tt-line', fit.take ? `Takes ${fit.take} ${plural(fit.take, 'item')}; ${fit.left} ${plural(fit.left, 'item')} stay behind.` : full ? `Your bags are full: ${fit.left} ${plural(fit.left, 'item')} stay behind.` : carryLine(carry)), full ? h('div.tt-hint', 'Equip now keeps an upgrade.') : null));
   const nx = nextStrip(L); if (nx) win.appendChild(nx);
-  const note = fit.left ? h('span.warn.bfull', BAGS_FULL) : h('span.muted.nowrap', `Bags ${p.bag.filter(Boolean).length}/${p.bag.length}`);
+  const note = fit.left ? h('span.warn' + (full ? '.bfull' : '.bcarry'), full ? BAGS_FULL : carryLine(carry)) : h('span.muted.nowrap', `Bags ${p.bag.filter(Boolean).length}/${p.bag.length}`);
   // Leave only when it does something Take all does not (it leaves items that would fit)
   const leave = pending && fit.take > 0 ? btn(`Leave ${waiting} behind`, leaveFn) : null;
   if (leave) leave.dataset.leave = String(waiting);
@@ -1800,11 +1809,21 @@ function buildVendor(v, ctx) {
     tip(r, () => itemTip(it, ctx, {}));
     return r;
   }));
+  // R5-1 item 5 (draft; blind round 5 newcomer: "about eight items sold one click at a time"): one button sells every junk
+  // item and every piece of gear the class cannot use, its count and total on the button before the press (the view's
+  // `spare`, R.spareView); its tooltip names the items. Without the engine's view (the mock) the old "Sell junk" stays.
+  const sp = n.spare || null;
   const hasJunk = p.bag.some((s) => s && s.kind === 'junk');
+  let spareBtn = null;
+  if (sp) {
+    spareBtn = h('button.btn.sellspare', { type: 'button', dataset: { count: String(sp.count), gold: String(sp.gold) } }, spareLabel(sp), ' · ', moneyEl(sp.gold));
+    spareBtn.addEventListener('click', () => ctx.act({ type: 'SELL_SPARE' }));
+    tip(spareBtn, () => h('div', h('div.tt-name', spareLabel(sp)), h('div.tt-line', SPARE_TIP), h('div.tt-line.spare-list', sp.names.join(', ')), h('div.tt-line.num', 'Total: ', moneyEl(sp.gold))));
+  } else if (hasJunk && !('spare' in n)) spareBtn = btn('Sell junk', () => ctx.act({ type: 'SELL_JUNK' }));
   const win = h('div.svc.panel.rightside', { style: { width: '74rem' } },
     h('div.wtitle', h('div', h('div.title', n.origin === 'hub' ? 'Vendor' : 'Wandering merchant'), h('div.subtitle', `Buy and sell.${visitToll(ctx, 'vendor')}`)), h('div.row', moneyEl(p.gold))),
     h('div.vendor-cols', h('div', h('h3', 'For sale'), stock), h('div', h('h3', 'Your bags'), bag)),
-    h('div.row', { style: { justifyContent: 'flex-end', padding: '0 1.4rem 1.4rem' } }, hasJunk ? btn('Sell junk', () => ctx.act({ type: 'SELL_JUNK' })) : null, btn('Done', () => ctx.act({ type: 'LEAVE' }), '.primary')));
+    h('div.row', { style: { justifyContent: 'flex-end', padding: '0 1.4rem 1.4rem' } }, spareBtn, btn('Done', () => ctx.act({ type: 'LEAVE' }), '.primary')));
   return win;
 }
 

@@ -934,8 +934,18 @@ function engineBackend(seedOpt, runOpts = {}) {
     });
   }
   function lineFor(list, s) { return list && list.length ? list[hash(nodeKey(s)) % list.length] : ''; }
+  /**
+   * R5-1 item 5 (draft): what the vendor's one button sells now (R.spareView: junk and gear the class cannot use) with the
+   * items' names for its tooltip: { count, gold, junk, gear, names }; null with nothing to sell (or no vendor).
+   */
+  function spareOf(s) {
+    const sv = R.spareView ? R.spareView(s) : null;
+    if (!sv) return null;
+    const names = sv.items.map((uid) => { const it = s.player.bag.find((x) => x.uid === uid); return it ? `${it.name || 'an item'}${it.qty > 1 ? ` ×${it.qty}` : ''}` : 'an item'; });
+    return { count: sv.count, gold: sv.gold, junk: sv.junk, gear: sv.gear, names };
+  }
   function convNode(s) {
-    if (s.service && (s.phase === 'ZONE_HUB' || s.phase === 'CAMP')) return { type: s.service.kind, origin: 'hub', step: s.service.kind, cl: s.service.cl, stock: s.service.kind === 'vendor' ? convStock(s) : null };
+    if (s.service && (s.phase === 'ZONE_HUB' || s.phase === 'CAMP')) return { type: s.service.kind, origin: 'hub', step: s.service.kind, cl: s.service.cl, stock: s.service.kind === 'vendor' ? convStock(s) : null, spare: spareOf(s) };
     if (s.phase === 'CAMP' && s.fight) return { type: 'camp_grind', step: 'combat', cl: s.legacy && s.hero && s.hero.camp ? s.hero.camp : C.CAMP_GRIND_LEVEL, origin: 'camp', fightNo: 1 };
     const n = s.node; if (!n) return null;
     const zc = zoneContent(s.zone.z);
@@ -946,7 +956,7 @@ function engineBackend(seedOpt, runOpts = {}) {
     if (n.stage === 'fight') v.step = NEEDS_INTRO.has(n.type) && (n.k || 0) === 0 && !local.introSeen.has(nodeKey(s)) ? 'intro' : 'combat';
     else if (n.stage === 'grindSetup') v.step = 'intro';
     else if (n.stage === 'between') v.step = 'between';
-    else if (n.stage === 'service') { v.step = s.service.kind; v.stock = s.service.kind === 'vendor' ? convStock(s) : null; }
+    else if (n.stage === 'service') { v.step = s.service.kind; v.stock = s.service.kind === 'vendor' ? convStock(s) : null; v.spare = spareOf(s); }
     else if (n.stage === 'reward') { const r0 = n.rewards[0]; v.step = r0.kind === 'boons' ? 'shrine' : r0.story ? 'story' : 'reward'; if (r0.kind === 'boons') v.boons = r0.boons.map((id) => ({ id, name: C.BOON[id].name, text: TXT.boonText(id, CONTENT) })); }
     if (n.type === 'quest') { const q = CONTENT.quests[n.quest] || {}; Object.assign(v, { questId: n.quest, title: q.title, giver: q.giver, text: q.text, turnIn: q.turnIn }); }
     if (f) v.mobs = f.enemies.filter((e) => !e.summoned).map((e) => ({ name: e.name, level: e.level }));
@@ -1110,7 +1120,7 @@ function engineBackend(seedOpt, runOpts = {}) {
       heat: sm.heat ? { trackPerZone: sm.heat.trackPerZone.map((r) => ({ ...r })), timeByState: [...sm.heat.timeByState], nodesByState: [...sm.heat.nodesByState],
         fightsByState: [...sm.heat.fightsByState], echoHeat: sm.heat.echoHeat || 0,
         // Legacy bugs 2026-11-19 (s0059): the Dimmed encounters (expedition.dimFights), where the meter read Infernal
-        dimFights: (sm.expedition && sm.expedition.dimFights) || 0 } : null,
+        dimFights: (sm.expedition && sm.expedition.dimFights) || 0, ...(sm.heat.off ? { off: true } : {}) } : null, // D186: no heat layer (a demo run)
       par: R.bossPar(s), reachedCamp: !!z.camp, reachedBoss: !!sm.reachedBoss,
       echoTotal: sm.echoes ? sm.echoes.total : 0,
       // Oaths (rules 11.5): the engine's multiplier on the sum of the lines
@@ -1648,16 +1658,32 @@ function engineBackend(seedOpt, runOpts = {}) {
 
   /**
    * What Take all (LOOT_TAKE_ALL) does with the loot window now (demo blind round 2 R2-3): { take, left } pieces, by a dry
-   * run of its LOOT_TAKE steps on a copy (stacks and free slots as the engine counts them).
+   * run of its LOOT_TAKE steps on a copy (stacks and free slots as the engine counts them). R5-1 item 2 (blind round 5
+   * returning: "Your bags are full" with 6 of 16 slots used): `carry`, the names of the items a carry limit keeps out (one
+   * Ember of Return; the engine's refusal says so), present only when there are any, so the window names the true reason.
    */
   function fitOf(s) {
     const list = s.loot || []; if (!list.length) return { take: 0, left: 0 };
-    let c = s; let take = 0; let left = 0;
+    let c = s; let take = 0; let left = 0; const carry = [];
     for (const it of list) {
       const a = { type: 'LOOT_TAKE', itemId: it.uid };
-      if (R.isLegal(c, a)) { c = R.step(c, a).state; take += it.qty || 1; } else left += it.qty || 1;
+      if (R.isLegal(c, a)) { c = R.step(c, a).state; take += it.qty || 1; } else {
+        left += it.qty || 1;
+        if (/^you can carry at most\b/.test(R.whyIllegal(c, a) || '')) carry.push(it.name || (C.CONSUMABLE[it.id] || {}).name || 'an item');
+      }
     }
-    return { take, left };
+    return carry.length ? { take, left, carry } : { take, left };
+  }
+
+  /**
+   * The log lines for loot left behind (before it is dropped): "Left behind (bags full): ..." and, R5-1 item 2 (draft), for
+   * what a carry limit kept out, "Left behind (you carry one already): Ember of Return." (the engine's refusal says which).
+   */
+  function leftLines(left) {
+    const nm = (x) => x.name || (C.CONSUMABLE[x.id] || {}).name || 'an item';
+    const carried = left.filter((it) => /^you can carry at most\b/.test(R.whyIllegal(st, { type: 'LOOT_TAKE', itemId: it.uid }) || ''));
+    const full = left.filter((it) => !carried.includes(it));
+    return [...(full.length ? [TXT.leftBehindLine(full.map(nm))] : []), ...(carried.length ? [TXT.leftCarriedLine(carried.map(nm))] : [])];
   }
 
   function step(action) {
@@ -1678,8 +1704,9 @@ function engineBackend(seedOpt, runOpts = {}) {
             const fits = R.isLegal(st, a) && R.bagCapacity(R.step(st, a).state) - R.step(st, a).state.player.bag.length >= keep;
             if (fits) apply(a, events); else left.push(it);
           }
+          const lines = leftLines(left);
           for (const it of left) apply({ type: 'LOOT_DROP', itemId: it.uid }, events);
-          if (left.length) tail.push({ t: 'msg', text: TXT.leftBehindLine(left.map((x) => x.name || (C.CONSUMABLE[x.id] || {}).name || 'an item')), kind: 'info', quiet: true });
+          for (const text of lines) tail.push({ t: 'msg', text, kind: 'info', quiet: true });
           apply(translate(action), events);
           // blind Legacy v2 (2026-11-20, s0318, s0518, s0546): Equip now on a reward with full bags put the worn piece in
           // the loot window, a second "Items waiting" window after every reward. Equip now is offered only for an upgrade
@@ -1733,13 +1760,24 @@ function engineBackend(seedOpt, runOpts = {}) {
         }
         case 'LOOT_EQUIP': { const v = view(); const it = lootItems(v)[action.i]; if (!it) return { ok: false, error: 'No such item' }; apply({ type: 'EQUIP', itemId: it.uid }, events); break; }
         case 'LOOT_DROP': { const v = view(); const it = lootItems(v)[action.i]; if (!it || !it.pending) return { ok: false, error: 'No such item' }; for (const u of it.uids || [it.uid]) apply({ type: 'LOOT_DROP', itemId: u }, events); break; }
+        case 'SELL_SPARE': {
+          // R5-1 item 5 (draft): one press, one log line with the total (as the junk sale when a vendor opens)
+          const sv = R.spareView(st);
+          if (!sv) return { ok: false, error: 'Nothing to sell: no junk and no gear your class cannot use.' };
+          const sold = [];
+          apply({ type: 'SELL_SPARE' }, sold);
+          events.push(...sold.filter((e) => e.t !== 'sell'));
+          tail.push({ t: 'sell', name: TXT.spareSoldName(sv.count), gold: sold.filter((e) => e.t === 'sell').reduce((a, e) => a + (e.value || 0), 0) });
+          break;
+        }
         case 'LOOT_TAKE_ALL': {
           // Demo blind round 2 R2-3 (skipper re-test: "Space stops working with full bags"; draft): Space always moves on. It
           // takes what fits and leaves the rest (the window's foot said so before the press); one log line names what stayed
           const left = [];
           for (const it of [...(st.loot || [])]) { if (R.isLegal(st, { type: 'LOOT_TAKE', itemId: it.uid })) apply({ type: 'LOOT_TAKE', itemId: it.uid }, events); else left.push(it); }
+          const lines = leftLines(left);
           for (const it of left) apply({ type: 'LOOT_DROP', itemId: it.uid }, events);
-          if (left.length) tail.push({ t: 'msg', text: TXT.leftBehindLine(left.map((x) => x.name || (C.CONSUMABLE[x.id] || {}).name || 'an item')), kind: 'info', quiet: true });
+          for (const text of lines) tail.push({ t: 'msg', text, kind: 'info', quiet: true });
           local.spoils = null;
           break;
         }

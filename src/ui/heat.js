@@ -9,6 +9,8 @@
 // heatPreview.time, the summary's time and heat.timeByState, all whole numbers); nothing here rounds or converts them.
 // D152 (changes-m3-v2.md 4): when the Dimming sets the state (heatView `by` 'dim') the meter reads "Your node dims in N
 // tolls" or "You stand in the Dimming" (meterText), and the tolls figure moves to the tooltip's first line (dimTipLine).
+// D186 (R5-1 item 1, draft; demo.md 4.1a): a demo run has no heat layer (heatView and the summary's heat say `off`): no
+// meter, no first-time note, no arrival carry-over line and no summary card; the tolls on each choice stay.
 //
 //   createHeatMeter(root, ctx)  the HUD meter, on every screen of a run but the summary: the four states (Clear, Warm,
 //                               Hot, Scorched) as segments of one bar over HEAT_BAR_MIN..HEAT_BAR_MAX tolls past the
@@ -157,7 +159,7 @@ export const COUNTS_WHY = 'Rewards and the end screen go by the state you entere
  */
 export function arrivalLine(hv) {
   const c = hv && hv.carry;
-  if (!c || !c.cumulative || !(c.share > 0) || !(hv.z > 1)) return '';
+  if (!c || hv.off || !c.cumulative || !(c.share > 0) || !(hv.z > 1)) return ''; // D186: no tolls to spare in a demo run
   const n = Math.abs(Math.round(c.carried || 0));
   const left = c.carried - c.share;
   const end = left < 0 ? `${-left} to spare` : left === 0 ? 'none to spare' : `still ${left} overspent`;
@@ -333,7 +335,8 @@ export function createHeatMeter(host, ctx, noteRoot = host) {
     // D150 item 1: in a guided first run the meter waits for its coach line (onboarding.js furnaceIntroduced: the line is up or
     // has shown, the guide is skipped or over, hints are off, or the run is not guided)
     const intro = !ctx.coach || !ctx.coach.furnaceIntroduced || ctx.coach.furnaceIntroduced(v);
-    const show = !!(hv && H && v.player && v.phase !== 'CREATE' && v.phase !== 'SUMMARY' && intro);
+    // D186 (R5-1 item 1, draft): no Furnace in a demo run (heatView `off`): no bar, no state, no first-time note
+    const show = !!(hv && H && !hv.off && v.player && v.phase !== 'CREATE' && v.phase !== 'SUMMARY' && intro);
     els.el.classList.toggle('hidden', !show);
     if (!show) { if (introUp) closeIntro(); els.intro.classList.add('hidden'); ghost = null; return; }
     build();
@@ -520,7 +523,7 @@ export function heatBadge(state, ctx, kind = 'node') {
  */
 export function buildHeatSummary(sum, ctx) {
   const H = ctx.data.rules.heat; const ht = sum.heat;
-  if (!H || !ht || !ht.trackPerZone || !ht.trackPerZone.length) return null;
+  if (!H || !ht || ht.off || !ht.trackPerZone || !ht.trackPerZone.length) return null; // D186: no card for a demo run (heat `off`)
   const zc = ctx.data.rules.zoneCount;
   const recs = ht.trackPerZone.map((r) => ({ ...r, a: r.entry - r.line, b: r.exit - r.line }));
   const last = recs[recs.length - 1];

@@ -33,6 +33,12 @@ export function keptLine(texts, hero, talentRanks = 0) {
  */
 export const BAGS_FULL = 'Your bags are full: equip, sell or discard something (B).';
 /**
+ * R5-1 item 2 (draft; blind round 5 returning: "Your bags are full" at 6 of 16 slots): the loot window's line when a carry
+ * limit, not the bags, keeps an item out (the bridge's fit `carry`): "You can carry only one Ember of Return: this one
+ * stays behind." Several names: "You can carry only one of each: Ember of Return, ...".
+ */
+export const carryLine = (names) => (names.length === 1 ? `You can carry only one ${names[0]}: this one stays behind.` : `You can carry only one of each: ${names.join(', ')}. These stay behind.`);
+/**
  * Demo blind round 1 D (2026-11-26): autoplay stays on in a fight in the Dimming (no rule forbids it). One log line, once per
  * run, at the first such fight. Draft, for the owner and content.
  */
@@ -45,11 +51,22 @@ export const AUTO_DIM_LINE = 'Autoplay stays on in the Dimming. Press Z to take 
 export const goldLogLine = (amount, heat) => `You receive ${moneyText(amount)}${heat ? ` (+${moneyText(heat)} from the Furnace)` : ''}.`;
 export const sellLogLine = (name, gold) => `You sell ${name} for ${moneyText(gold)}.`;
 export const junkSoldName = (n) => `${n} junk ${n === 1 ? 'item' : 'items'}`;
+/** R5-1 item 5 (draft): the log's name for one SELL_SPARE: "You sell 4 spare items for 1 silver 20 copper." */
+export const spareSoldName = (n) => `${n} spare ${n === 1 ? 'item' : 'items'}`;
+/**
+ * R5-1 item 5 (draft): the vendor's one button, its total shown before the press: "Sell junk and unusable gear: 4 items"
+ * (the money beside it); only junk, or only gear the class cannot use, says just that.
+ */
+export const spareLabel = (sp) => `${sp.junk && sp.gear ? 'Sell junk and unusable gear' : sp.junk ? 'Sell all junk' : 'Sell unusable gear'}: ${sp.count} ${sp.count === 1 ? 'item' : 'items'}`;
+/** R5-1 item 5 (draft): the button's tooltip line: what "unusable" means. */
+export const SPARE_TIP = 'Sells every junk item and every piece of gear with another class\'s main stat and none of yours. Potions and your own gear stay.';
 /**
  * Demo blind round 2 R2-3 (draft): Take all with full bags takes what fits and moves on; the one log line for what stayed:
  * "Left behind (bags full): Millroad Shoes, Bent Staff."
  */
 export const leftBehindLine = (names) => `Left behind (bags full): ${names.join(', ')}.`;
+/** R5-1 item 2 (draft): the log line for loot a carry limit kept out: "Left behind (you carry one already): Ember of Return." */
+export const leftCarriedLine = (names) => `Left behind (you carry one already): ${names.join(', ')}.`;
 /** The loot window's junk row (R2-3, draft): junk is sold as it is picked up, at the vendor's price. */
 export const junkRowText = (n) => `${n} junk ${n === 1 ? 'item' : 'items'} sold`;
 /** "3 camp points" (Economy v2, one name: legacy.md 4.7 E6.1). */

@@ -233,7 +233,7 @@ Coach lines show one at a time under the HUD. {key_...} is filled with the key (
 | GR56 | H29 Rest: Rest: back to full health, for tolls. | draft | **fixed** (R2-6): says "health" only; mana is named for a Mage in the Rest tooltip (MP9) and in the Mage's own resource line (GR23) | content/tutorial.js |
 | GR57 | H30 Pass: Sapped: press Pass ({key_pass}) and it stays sapped, so its wind-up never comes. | draft | **fixed** (U): one word, Pass; Sapped is on the enemy when the hint shows | content/tutorial.js |
 | GR58 | H31 Autoplay: {key_autoplay} lets autoplay fight for you. It stops Deathblows too. | draft |  | content/tutorial.js |
-| GR59 | H32 Flee: You can flee ({key_flee}). The place stays open for later. | draft |  | content/tutorial.js |
+| GR59 | H32 Flee: You can flee ({key_flee}). The place is then done: no reward, and no second try. | draft | **changed** (R5-1 item 3): was "The place stays open for later.", which the rules make false (a fled place is done) | content/tutorial.js |
 | GR60 | H33 Pet: Your pet fights beside you and draws some of the blows. | draft |  | content/tutorial.js |
 | GR61 | H34 Stealth: retired, no line | draft |  | content/tutorial.js |
 | GR62 | H35 The Camp: The Camp: last stop before Oruvath. Spend your gold here. | draft | **explained** (X): cannot fire in the demo (no Camp; spec 4.1); no change | content/tutorial.js |
@@ -474,7 +474,7 @@ Shown in every fight. Key letters are the ones in the build today. Status words 
 | FT6 | Engage and action bar: Empty slot {n} · Drag a spell here from the spellbook (P). · Empty item slot 8/9/0 · Drag a potion or flask here from your bags (B). · Off-balance window: lands on {names} for more damage and more crits. · Off-balance window on {names}: target it first (click its nameplate or Tab). · Not enough energy for Gutting Jab: it costs 40, you have 30 · Not enough {mana/focus/energy} for {spell} | draft | **explained** (R): the two lines are alternatives (target on it / not); one shows | ui/hud.js |
 | FT7 | Potion slot: {n} health · {n} mana · Costs no turn, half strength (Packed Satchel) · Maimed: restores {n} health now (healing you receive −{n} % for the rest of this fight). · Item slot {key}: {potion}. Low health: drink it | draft | **fixed** (U): "Costs no turn", as H10; the Maimed line shows only when maimed | ui/hud.js |
 | FT8 | Autoplay: When on, the game picks each combat action for you (bar order is the priority). You can switch at any time, also mid-fight. · Key: Z · Autoplay will stop the Deathblow/wind-up with {enemy}, then wait a round · Pass: Do nothing this round. Resources still regenerate. · Key: X | draft | **fixed** (R): the priority rule is now only here (removed from the Spellbook, SP39) | ui/hud.js |
-| FT9 | Flee: Try to escape. On success you leave the place with no further rewards. · Chance: {n} % · Key: F (press twice) · Flee this fight? ({n} % chance) · again or Confirm to run · or any action to stay · You fail to escape! | draft |  | ui/hud.js, ui/director.js |
+| FT9 | Flee: Try to escape. On success you leave the place with no further rewards, and it counts as done: no second try. (R5-1 item 3) · Chance: {n} % · Key: F (press twice) · Flee this fight? ({n} % chance) · again or Confirm to run · or any action to stay · You fail to escape! | draft |  | ui/hud.js, ui/director.js |
 | FT10 | Combat log: You use {spell}. · Your {spell} hits/crits {enemy} for {n}. · Your {spell} misses {enemy}. · {Enemy} dodges your {spell}. · {Enemy}'s {ability} hits/crits you for {n}. · {Enemy} winds up {ability}! · {Enemy} uses {ability}. · {n} absorbed · {ability} costs you {n} health. · You suffer {n} from {ability}. · {name} dies. / {name} has fallen. · {source} flares: you return to the fight! · {Enemy} signals for help: one more enemy joins · {Enemy} bolsters {name}: a {n} shield. · The channel begins / resolves. · You interrupt {enemy}: {ability} is cancelled. · Pre-cast: {spell}, no mana. | draft | **fixed** (R): the revive is named "Ember of Return" for both sources; "dies" is an enemy, "has fallen" your pet (two events) | ui/director.js |
 | FT11 | Rewards in the log: You gain {n} experience (+{n} rested) · +{n} XP · You receive {n} copper · You receive loot: {item} (waiting in the loot window) · You receive loot: {item} (raised by the Furnace) · Your old {item} is left behind (no room in your bags). | draft | **fixed** (U): the gold and sell lines use moneyText (gold, silver, copper) as the summary does (L5), "You receive 12 s 34 c" and "You sell Trail Rations for 85 c"; "(+N from heat)" now reads "(+N from the Furnace)" | ui/director.js, ui/engine-bridge.js |
 | FT12 | Fight header: Fight {n} of {m}: {boss} · Wave {n} of {m} · {n} of {m} waves done · Return to {node} | draft |  | ui/hud.js |
@@ -741,6 +741,19 @@ All rows are draft. Hand-off docs/handoffs/ui-2026-11-29d.md. The unclear and ma
 | R4-4.18 | Item score line: Score ranks the item for your class. Higher is better.; loot log: You find {item}. (it waits in the loot window) | draft | **fixed** (R4-4): machine-written | ui/tooltip.js, director.js |
 | R4-4.19 | Quest turn-in lines of zones 1-2 (eleven lines) and Cutpurse text, rewritten with a reason in each; no two share a thank-you | draft | **fixed** (R4-4): short generic quest-giver lines | content/quests.js |
 | R4-4.20 | Item names in a demo run: one gear name at most once in a zone (a second one takes another affix, then the plain base) | draft | **fixed** (R4-4): same item from a chest and then a quest; names only, no draw or stat moves | engine/items.js gearName |
+
+## R5-1 Blind round 5: bugs and clarity (draft)
+
+All rows are draft. Hand-off docs/handoffs/engine-2026-12-02-r5-1.md; feedback docs/feedback/2026-12-02-blind-demo-r5-*.md; D186.
+
+| ID | Where and the line | Draft | Note | Source |
+|---|---|---|---|---|
+| R5-1.1 | G5, H16 and the tolls' sentence in the demo: Every move costs tolls, and each toll spreads the Dimming a little further. | draft | new (D186): the demo has no Furnace; was "... Overspend and fights pay more, but ..."; H17 (Burning) has no line in the demo | content/tutorial.js, ui/demo.js |
+| R5-1.2 | Dimmed place tooltip in the demo: Dimmed: what it held is lost. | draft | new (D186: no Dimmed encounters in the demo) | ui/screens.js |
+| R5-1.3 | Dimmed Road sign in the demo: Dimmed, but the Road can still be taken. | draft | new (D186) | ui/screens.js |
+| R5-1.4 | Loot window foot: You can carry only one {item}: this one stays behind. (several: You can carry only one of each: {items}. These stay behind.) | draft | new (item 2): was "Your bags are full" with free slots | ui/ui-text.js |
+| R5-1.5 | Log: Left behind (you carry one already): {items}. | draft | new (item 2) | ui/ui-text.js |
+| R5-1.6 | Vendor button: Sell junk and unusable gear: {n} items · {money} (Sell all junk / Sell unusable gear when only one kind); tooltip: Sells every junk item and every piece of gear with another class's main stat and none of yours. Potions and your own gear stay. · Total: {money}; log: You sell {n} spare items for {money}. | draft | new (item 5) | ui/ui-text.js, screens.js |
 
 ## Method and limits
 

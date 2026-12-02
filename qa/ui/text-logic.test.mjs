@@ -33,10 +33,11 @@ test('L1: G5, H16 and H17 read TUTORIAL.demo under C.GATES.demo, the full game\'
   assert.match(full.H17, /final boss gets stronger/);
   try {
     R.applyDemo();
-    assert.equal(beat('G5').line, 'Every move costs tolls. Overspend and fights pay more, but the Dimming spreads with every toll.');
-    assert.equal(hint('H16').line, 'Every move costs tolls. Overspend and fights pay more, but the Dimming spreads with every toll.');
-    assert.equal(hint('H17').line, 'Burning: more XP, gold and better drops. The Dimming still spreads with every toll.');
-    for (const l of Object.values(DEMO_LINES)) assert.doesNotMatch(l, /boss/i);
+    // D186 (R5-1 item 1, draft): the demo has no Furnace: the tolls' line says only what the clock is; H17 (Burning) has no line
+    assert.equal(beat('G5').line, 'Every move costs tolls, and each toll spreads the Dimming a little further.');
+    assert.equal(hint('H16').line, 'Every move costs tolls, and each toll spreads the Dimming a little further.');
+    assert.equal(hint('H17').line, null);
+    for (const l of Object.values(DEMO_LINES).filter(Boolean)) assert.doesNotMatch(l, /boss/i);
     // the other fields of those entries are untouched
     assert.equal(hint('H16').system, 'The Furnace');
     assert.equal(beat('G5').hint, 'H16');
@@ -49,7 +50,7 @@ test('L1: G5, H16 and H17 read TUTORIAL.demo under C.GATES.demo, the full game\'
 });
 
 test('L1: the meter tooltip and hub intro line is DEMO_TEXT.furnaceLine in the demo, FURNACE_LINE otherwise', () => {
-  assert.equal(DEMO_TEXT.furnaceLine, 'Every move costs tolls. Overspend and fights pay more, but the Dimming spreads with every toll.');
+  assert.equal(DEMO_TEXT.furnaceLine, 'Every move costs tolls, and each toll spreads the Dimming a little further.'); // D186 (R5-1 item 1)
   assert.equal(furnaceLine({ data: { demo: { build: true } } }), DEMO_TEXT.furnaceLine);
   assert.equal(furnaceLine({ data: { demo: null } }), FURNACE_LINE);
   assert.equal(furnaceLine({ data: {} }), FURNACE_LINE);
