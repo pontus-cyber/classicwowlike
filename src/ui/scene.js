@@ -17,15 +17,15 @@
 // stand, poses, effect records and their lifetimes, particle motion, the floats' lanes, slam and rise.
 // Lantern Gouache (docs/art/style-guide.md, draft; D121, D184): while data-art="lantern" is on <html> (theme.js artStyle)
 // backdrops are built with art-world.js's Lantern pass (zones 1-2 and the camp), actors take the Lantern looks (art-actors.js
-// heroLook, foeLook...) and are drawn every frame with the painted rig (drawHumanoidL, drawBeastL) lit by the key light of
+// heroLook, foeLook via looks.js) and are drawn every frame as figures (art-figures.js drawFigure, A2) lit by the key light of
 // the backdrop on screen (keyLight()); art overhaul A0: no sprites, so every pose moves smoothly. A switch of the attribute
 // rebuilds the backdrops and the looks at once (restyle()).
 // Paint on demand (D175, docs/specs/demo.md 5.4 frame time): frame() moves the scene's state on every frame as before, but
 // on the map and in fights (IDLE_MODES) it paints the canvas only while something is moving or has changed (busy(), sig());
 // a still map or idle fight keeps its last paint. paintNow() paints a stale canvas at once (canvas-shot.mjs).
 import { buildBackdrop, drawBackdrop, drawForeground, THEMES, GROUND_Y, oak, pine } from './art-world.js';
-import { drawHumanoid, drawBeast, drawBoss, drawShard, drawHumanoidL, drawBeastL, warmPaint, DEFAULT_KEY } from './art-actors.js';
-import { drawFigure, figureBox, warmPaint as warmFigures } from './art-figures.js';
+import { drawHumanoid, drawBeast, drawBoss, drawShard } from './art-actors.js';
+import { drawFigure, figureBox, warmPaint, DEFAULT_KEY } from './art-figures.js';
 import { heroLook, petLook, foeLook, foeBeastLook, isFigure, npcLookFor } from './looks.js';
 import { drawProp as drawSetPiece, drawQuestMark } from './art-props.js';
 import {
@@ -50,6 +50,8 @@ const SCHOOL_COL = IMPACT; // theme.js: the --fx-impact-* tokens (frost: --schoo
 // fights; class select, the camp, the hub, nodes and the summary paint every frame as before); an actor or prop within
 // SETTLE_PX of its mark, a scroll under SETTLE_SPEED px/s and a dim within SETTLE_DIM of its target count as settled
 const IDLE_MODES = new Set(['map', 'combat', 'boss']);
+/** Paints per second of an idle Lantern fight (D189): enough for breathing and blinks, a fraction of a busy fight's cost. */
+const IDLE_FPS = 12;
 const SETTLE_PX = 0.25; const SETTLE_SPEED = 0.5; const SETTLE_DIM = 0.001;
 /** A small number per object (sig(): the same look or backdrop object, the same number). */
 const objIds = new WeakMap(); let objNext = 0;
@@ -123,7 +125,7 @@ export class Scene {
       const bd = buildBackdrop(theme, this.W, this.H, { hub, seed: hub ? 991 : 1234 + theme.length * 7, ...(lantern ? { lantern } : {}) });
       this.backdrops.set(key, bd);
       // Lantern: the actors' glaze textures for this light are built with the backdrop, so no fight's first frame pays for them
-      if (lantern) { const key = (bd.lantern && bd.theme && bd.theme.key) || DEFAULT_KEY; warmPaint(key); warmFigures(key); }
+      if (lantern) { const key = (bd.lantern && bd.theme && bd.theme.key) || DEFAULT_KEY; warmPaint(key); }
     }
     return this.backdrops.get(key);
   }
@@ -513,7 +515,7 @@ export class Scene {
     const t = now / 1000;
     const dt = this.last ? Math.min(0.05, t - this.last) : 0.016;
     this.last = t;
-    if (this.mustPaint()) { this.paint(dt); this.stale = false; this.painted++; return true; }
+    if (this.mustPaint()) { this.paint(dt); this.stale = false; this.painted++; this.paintedAt = this.time; return true; }
     this.coast(dt); this.stale = true; this.coasted++;
     return false;
   }
@@ -528,7 +530,9 @@ export class Scene {
   mustPaint() {
     if (this.dirty || !IDLE_MODES.has(this.mode) || this.busy()) { this.dirty = false; this.lastSig = null; return true; }
     const sig = this.sig();
-    if (sig === this.lastSig) return false;
+    // D189 (art overhaul A2b): under Lantern an idle fight repaints IDLE_FPS times a second, so the figures breathe and
+    // blink between rounds; today's look keeps D175's still idle fight
+    if (sig === this.lastSig) return this.art === 'lantern' && (this.mode === 'combat' || this.mode === 'boss') && this.time - (this.paintedAt || 0) >= 1 / IDLE_FPS;
     this.lastSig = sig;
     return true;
   }
@@ -693,8 +697,8 @@ export class Scene {
     if (lantern) { anim.light = this.keyLight(x, a.rank); anim.flatPaint = !figure && alpha < 0.999 && !(flash > 0.02); anim.calm = settings.reduceMotion; }
     const draw = (c) => {
       if (figure) drawFigure(c, x, gy, a.scale, a.look, anim);
-      else if (a.kind === 'humanoid') (lantern ? drawHumanoidL : drawHumanoid)(c, x, gy, a.scale, a.look, anim);
-      else if (a.kind === 'beast' || a.kind === 'hawk') (lantern ? drawBeastL : drawBeast)(c, x, gy, a.scale, a.look, anim);
+      else if (a.kind === 'humanoid') drawHumanoid(c, x, gy, a.scale, a.look, anim);
+      else if (a.kind === 'beast' || a.kind === 'hawk') drawBeast(c, x, gy, a.scale, a.look, anim);
       else if (a.kind === 'boss') drawBoss(c, x, gy, a.scale, { ...anim, flash });
       else if (a.kind === 'shard') drawShard(c, x, gy, a.scale, anim);
     };
