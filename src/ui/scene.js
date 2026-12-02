@@ -24,7 +24,9 @@
 // on the map and in fights (IDLE_MODES) it paints the canvas only while something is moving or has changed (busy(), sig());
 // a still map or idle fight keeps its last paint. paintNow() paints a stale canvas at once (canvas-shot.mjs).
 import { buildBackdrop, drawBackdrop, drawForeground, THEMES, GROUND_Y, oak, pine } from './art-world.js';
-import { drawHumanoid, drawBeast, drawBoss, drawShard, heroLook, petLook, foeLook, foeBeastLook, drawHumanoidL, drawBeastL, warmPaint, DEFAULT_KEY } from './art-actors.js';
+import { drawHumanoid, drawBeast, drawBoss, drawShard, drawHumanoidL, drawBeastL, warmPaint, DEFAULT_KEY } from './art-actors.js';
+import { drawFigure, figureBox, warmPaint as warmFigures } from './art-figures.js';
+import { heroLook, petLook, foeLook, foeBeastLook, isFigure } from './looks.js';
 import { drawProp as drawSetPiece, drawQuestMark } from './art-props.js';
 import {
   floatFont, drawShadow, drawTargetRing, drawRankAura, drawWard, drawStun, burnSpark, drawFrozen, drawHex, drawSleep, drawOffBalance,
@@ -121,7 +123,7 @@ export class Scene {
       const bd = buildBackdrop(theme, this.W, this.H, { hub, seed: hub ? 991 : 1234 + theme.length * 7, ...(lantern ? { lantern } : {}) });
       this.backdrops.set(key, bd);
       // Lantern: the actors' glaze textures for this light are built with the backdrop, so no fight's first frame pays for them
-      if (lantern) warmPaint((bd.lantern && bd.theme && bd.theme.key) || DEFAULT_KEY);
+      if (lantern) { const key = (bd.lantern && bd.theme && bd.theme.key) || DEFAULT_KEY; warmPaint(key); warmFigures(key); }
     }
     return this.backdrops.get(key);
   }
@@ -256,6 +258,7 @@ export class Scene {
     if (a.kind === 'shard') { top = gy - 125 * a.scale; cy = gy - 72 * a.scale; w = 30 * a.scale; }
     if (a.kind === 'boss') { top = gy - 380 * a.scale; cy = gy - 210 * a.scale; w = 150 * a.scale; }
     if (a.kind === 'humanoid' && a.look && a.look.build) top = gy - 112 * a.scale * Math.sqrt(a.look.build);
+    if (isFigure(a.look)) { const B = figureBox(a.look); top = gy - B.top * a.scale; if (a.kind === 'humanoid') cy = gy - B.top * 0.54 * a.scale; }
     // steadyX: x without the tremble of a held telegraph, for what must stay readable over the actor (its nameplate)
     return { x: a.x + (a.lunge || 0), steadyX: a.x + (a.lunge || 0) - (a.tremble || 0), feet: gy, top, cy, w, alive: a.alive !== false && !a.deadT0, visible: a.visible !== false };
   }
@@ -673,7 +676,8 @@ export class Scene {
     a.lunge = lunge; a.tremble = tremble; // anchor(): nameplates follow the lunge and recoil, not the telegraph's tremble
     const flash = a.flashT ? clamp(1 - (t - a.flashT) / 0.2, 0, 1) * (a.flashK ?? 1) : 0;
     let dead = a.dead || 0;
-    if (a.deadT0) { dead = clamp((t - a.deadT0) / 0.7, 0, 1); if (dead >= 1) a.dead = 1; }
+    // the fall takes 0.7 s (a figure's: divided by the speed, style guide 8.4)
+    if (a.deadT0) { dead = clamp((t - a.deadT0) / (isFigure(a.look) ? 0.7 / Math.max(1, settings.speedNow || 1) : 0.7), 0, 1); if (dead >= 1) a.dead = 1; }
     const alpha = (a.alpha ?? 1) * (a.kind === 'humanoid' && a.id === 'player' && this.stealth ? 0.55 : 1) * (dead > 0 && a.id !== 'player' ? 1 - clamp((dead - 0.6) / 0.4, 0, 0.75) : 1);
     const x = a.x + lunge;
     // shadow, the target / hover ring, the rank aura (art-fx.js)
@@ -685,16 +689,26 @@ export class Scene {
     // Lantern: the painted rig, lit by the backdrop's key light; a see-through actor (stealth, a fading body) is painted
     // flat, one fill per shape, so its layered fills do not show through each other
     const lantern = !!(a.look && a.look.lantern) && a.kind !== 'boss' && a.kind !== 'shard';
-    if (lantern) { anim.light = this.keyLight(x, a.rank); anim.flatPaint = alpha < 0.999 && !(flash > 0.02); }
+    const figure = lantern && isFigure(a.look); // art overhaul A2: a Lantern figure (art-figures.js)
+    if (lantern) { anim.light = this.keyLight(x, a.rank); anim.flatPaint = !figure && alpha < 0.999 && !(flash > 0.02); anim.calm = settings.reduceMotion; }
     const draw = (c) => {
-      if (a.kind === 'humanoid') (lantern ? drawHumanoidL : drawHumanoid)(c, x, gy, a.scale, a.look, anim);
+      if (figure) drawFigure(c, x, gy, a.scale, a.look, anim);
+      else if (a.kind === 'humanoid') (lantern ? drawHumanoidL : drawHumanoid)(c, x, gy, a.scale, a.look, anim);
       else if (a.kind === 'beast' || a.kind === 'hawk') (lantern ? drawBeastL : drawBeast)(c, x, gy, a.scale, a.look, anim);
       else if (a.kind === 'boss') drawBoss(c, x, gy, a.scale, { ...anim, flash });
       else if (a.kind === 'shard') drawShard(c, x, gy, a.scale, anim);
     };
     // the hit flash tints only the actor's own pixels (drawn on a scratch canvas), not the scene behind it
     if (flash > 0.02 && a.kind !== 'boss') this.drawFlashed(ctx, a, x, gy, flash, draw);
-    else draw(ctx);
+    else if (figure && alpha < 0.999) {
+      // a see-through figure (stealth, a fading or fallen body) is painted whole on the scratch canvas, then faded as one
+      // picture, so its parts do not show through each other; a body that has fallen and lies still is kept as that picture
+      const still = dead >= 1 && !act && !a.kb;
+      const key = still ? `${objId(a.look)}|${a.scale}|${a.flip ? 1 : 0}|${anim.light.dir}|${anim.light.lit}|${anim.light.shade}|${this.dpr}` : null;
+      const C = a.corpse;
+      if (key && C && C.key === key) ctx.drawImage(C.cv, 0, 0, C.pw, C.ph, x + C.dx, gy + C.dy, C.bw, C.bh);
+      else this.drawFlashed(ctx, a, x, gy, 0, draw, key);
+    } else draw(ctx);
     ctx.restore();
     // ward bubble / status visuals (art-fx.js); a burning actor throws an ember now and then
     if (!(a.fxWard || a.fxStun || a.fxBurn || a.fxFrozen || a.fxHex || a.fxSap || a.fxOffBal)) return;
@@ -718,21 +732,29 @@ export class Scene {
     return { dir: kx >= x ? 1 : -1, lit: (key && key.lit) || DEFAULT_KEY.lit, shade: (key && key.shade) || DEFAULT_KEY.shade, heavy: rank === 'elite' || rank === 'rare' || rank === 'dboss' };
   }
 
-  /** Draw an actor through a scratch canvas and tint its pixels white by `flash` (the contact frame of a hit). */
-  drawFlashed(ctx, a, x, gy, flash, draw) {
-    const u = this.u; const L = a.look || {}; const k = L.lantern ? Math.max(L.size || 1, (L.build || 1) / 1.15) : L.size || 1;
+  /**
+   * Draw an actor through a scratch canvas and tint its pixels white by `flash` (the contact frame of a hit); the canvas is
+   * drawn at the context's alpha. keep (a Lantern figure lying still): the picture is kept on the actor under that key.
+   */
+  drawFlashed(ctx, a, x, gy, flash, draw, keep = null) {
+    const u = this.u; const L = a.look || {}; const k = isFigure(L) ? Math.max(1, figureBox(L).top / 112) : L.lantern ? Math.max(L.size || 1, (L.build || 1) / 1.15) : L.size || 1;
     const bw = 340 * u * k; const bh = 360 * u * k; const left = x - bw / 2; const top = gy - bh + 30 * u;
     const dpr = this.dpr; const pw = Math.ceil(bw * dpr); const ph = Math.ceil(bh * dpr);
-    const oc = this.flashCanvas || (this.flashCanvas = document.createElement('canvas'));
+    let oc = keep ? null : this.flashCanvas || (this.flashCanvas = document.createElement('canvas'));
+    if (keep) { oc = document.createElement('canvas'); oc.width = pw; oc.height = ph; }
     if (oc.width < pw || oc.height < ph) { oc.width = Math.max(oc.width, pw); oc.height = Math.max(oc.height, ph); }
     const o = oc.getContext('2d');
     o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = 'source-over'; o.globalAlpha = 1; o.clearRect(0, 0, pw, ph);
     o.setTransform(dpr, 0, 0, dpr, -left * dpr, -top * dpr);
     draw(o);
-    o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = 'source-atop';
-    o.fillStyle = rgba(token('--fx-light'), 0.85 * clamp(flash, 0, 1)); o.fillRect(0, 0, pw, ph);
-    o.globalCompositeOperation = 'source-over';
+    o.setTransform(1, 0, 0, 1, 0, 0);
+    if (flash > 0.02) {
+      o.globalCompositeOperation = 'source-atop';
+      o.fillStyle = rgba(token('--fx-light'), 0.85 * clamp(flash, 0, 1)); o.fillRect(0, 0, pw, ph);
+      o.globalCompositeOperation = 'source-over';
+    }
     ctx.drawImage(oc, 0, 0, pw, ph, left, top, bw, bh);
+    if (keep) a.corpse = { key: keep, cv: oc, pw, ph, dx: left - x, dy: top - gy, bw, bh };
   }
 
   /** A prop's place this frame (where it is drawn), then its slide toward its mark (an arriving one); kept as pr.dx. */

@@ -34,7 +34,7 @@
 // is named by its source ("Ember of Return"), never "Resurrect charges".
 import { h, add, clear, fmtNum, moneyEl, clamp, rgba, lv as shownLv } from './util.js'; // shownLv: Legacy's hero scale (identity off)
 import { spellIcon, basicIcon, consumableIcon, statusIcon, abilityIcon, icon, nodeIcon, NODE_COLORS } from './art-icons.js';
-import { drawPortrait, heroLook, petLook, foeLook, foeBeastLook } from './art-actors.js';
+import { drawPortrait, heroLook, petLook, foeLook, foeBeastLook } from './looks.js';
 import { THEMES } from './art-world.js';
 import { tip, spellTip, basicTip, itemTip, statusTip, refreshTip } from './tooltip.js';
 import { settings } from './settings.js';

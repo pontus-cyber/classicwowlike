@@ -123,7 +123,7 @@ The rig is about 100 units tall with the feet at 0 [in code: art-actors.js `pose
 | Elite and rare | 1.3x their archetype | One oversized feature and the heavier edge. Bargh: rusted crown with verdigris, drowned cape that drips, mooring post with rope |
 | Dungeon boss | 1.45x | One oversized feature (A2) |
 
-Faces stay hidden or simple (hood, cowl, helm, sack); eyes are small and never glow. Each actor must separate from its backdrop in greyscale, and an elite must read as an elite with the HUD hidden (R6). Stage A2 gives every zone 1-2 actor idle, move, attack, cast, hit and death, and draws portraits as portraits.
+Faces are simple and readable (art overhaul A2, D187): a three-quarter face looking right with brow, a small eye with a warm white and a dark iris, nose, mouth and ear, framed by its hood, hat or helm, with the hood's shade on the forehead; no black face opening. Eyes are small and never glow. Figures are cut-out puppets of shaped parts (art-figures.js), not segment rigs. Each actor must separate from its backdrop in greyscale, and an elite must read as an elite with the HUD hidden (R6). Stage A2 gives every zone 1-2 actor idle, move, attack, cast, hit and death, and draws portraits as portraits.
 
 ## 7. Icons: the grid (stage A1)
 
@@ -241,7 +241,7 @@ Telegraphs keep their roles (proposal 1's values as the starting point): a wind-
 | Keep red for danger, and danger in red | Use madder or any red for health, buttons, targets, damage spells or fire |
 | Keep violet for the Dimming and the star | Use the Dimming violet (`--lg-violet`) for arcane, items or decoration |
 | Draw rank into the figure: size, one feature, heavier edge | Add glows for rank, eyes or decoration (glow is for spells, the Mage's orb and the level-up) |
-| Keep faces hidden or simple, eyes small | Draw detailed faces at this size |
+| Keep faces simple and readable: brow, small eye, nose, mouth | Draw a black face opening with dot eyes, or detailed faces at this size |
 | Carry state by line and shape as well as colour (rings, dashes, notches) | Let colour alone tell two states apart |
 | Draw icons on the 64 grid: one object, readable as a black shape at 24 px | Shrink a big drawing into a small icon without its simple form |
 | Build heavy art once (backdrops, glaze textures); draw actors as vectors each frame | Use canvas filters, `shadowBlur`, `getImageData` or extra canvas passes per actor per frame |
