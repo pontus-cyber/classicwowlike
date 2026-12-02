@@ -41,6 +41,7 @@ import { abilityIcon, roleIcon, engageIcon, controlIcon, statusIcon, spellIcon, 
 import { tip, spellTip } from './tooltip.js';
 import { ROLE_INFO, CONTROL_WORD, ENGAGE_KIND, engageText, engageHint, numWord, plural, windupAnswers, windupStakes, deathblowStakes, sapWaitText, WINDUP_WORD, MAIMS_PLAIN, MAIMS_PLAIN_PET, DEATHBLOW_FIRST_LINE, CRUSHING_TIP } from './ui-text.js';
 import { store } from './store.js';
+import { token } from './theme.js'; // art A4: EMPOWERED and STAGGERED tooltip lines in the art style's paints
 
 const pct = (x) => `${Math.round((x || 0) * 100)} %`;
 const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
@@ -452,8 +453,8 @@ export function stackTip(e, ctx) {
   const dbS = em ? em.deathblows || 0 : 0;
   return h('div.tt-spell', h('div.tt-name', `${e.name}: its wind-ups`),
     em && dbS ? h('div.tt-line', { style: { color: '#ff6a6a', fontWeight: 700 } }, `Deathblow landed: +${pctOf(em.deathblowValue)} damage for the rest of the fight.`) : null,
-    em && em.stacks > dbS ? h('div.tt-line', { style: { color: '#ff9a8a' } }, `Empowered ×${em.stacks - dbS}: +${pctOf(em.value - (em.deathblowValue || 0))} damage (${em.stacks - dbS} ${plural(em.stacks - dbS, 'wind-up')} landed${n.empowerDmg != null ? `, +${pctOf(n.empowerDmg)} each` : ''}).`) : null,
-    sg ? h('div.tt-line', { style: { color: '#9fdcff' } }, `Staggered ×${sg.stacks}: −${pctOf(sg.value)} damage (${sg.stacks} ${plural(sg.stacks, 'wind-up')} answered${n.staggerDmg != null ? `, −${pctOf(n.staggerDmg)} each` : ''}).`) : null,
+    em && em.stacks > dbS ? h('div.tt-line', { style: { color: token('--tip-empowered') } }, `Empowered ×${em.stacks - dbS}: +${pctOf(em.value - (em.deathblowValue || 0))} damage (${em.stacks - dbS} ${plural(em.stacks - dbS, 'wind-up')} landed${n.empowerDmg != null ? `, +${pctOf(n.empowerDmg)} each` : ''}).`) : null,
+    sg ? h('div.tt-line', { style: { color: token('--tip-staggered') } }, `Staggered ×${sg.stacks}: −${pctOf(sg.value)} damage (${sg.stacks} ${plural(sg.stacks, 'wind-up')} answered${n.staggerDmg != null ? `, −${pctOf(n.staggerDmg)} each` : ''}).`) : null,
     em && sg ? h('div.tt-line.num', `Together: ${net >= 0 ? '+' : '−'}${pctOf(Math.abs(net))} damage.`) : null,
     h('div.tt-sub', 'For the rest of the fight. Its estimates on the track include it.'));
 }

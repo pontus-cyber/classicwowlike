@@ -2,6 +2,7 @@
    Colours (Track R, R2), and type, spacing, radius, z-index and durations (R4) are tokens from tokens.css; the build
    puts it in place of this import. A new value goes into tokens.css first. */
 @import url("./tokens.css");
+@import url("./lantern.css"); /* art overhaul A4: the Lantern Gouache finish, only under data-art="lantern" */
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--surface-page); color: var(--ink); font-family: var(--font-ui); font-size: 10px; -webkit-font-smoothing: antialiased; }
 button { font-family: inherit; }

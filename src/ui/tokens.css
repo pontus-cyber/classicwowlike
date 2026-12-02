@@ -141,6 +141,11 @@
   --fx-answer: #9fdcff; --fx-answer-core: #e8f8ff; --fx-ember-core: #ffb07a;
   --fx-levelup-flash: #ffe8a0; --fx-levelup-mote: #fff6d6;
   --fx-float-outline: rgba(0, 0, 0, .85);
+  /* inline colours of screens.js and tracks.js that the Lantern art switch repaints (art overhaul A4): experience in text, a
+     dungeon's and an elite's name in a map tooltip, the summary's "has fallen", a shrine boon's name, rested experience at a
+     rest place, EMPOWERED and STAGGERED lines in a tooltip; the values the code wrote before */
+  --xp-text: #d0a8ff; --tip-dungeon: #c8a8ff; --tip-elite: #ffb08a; --summary-fell: #e8a090; --boon-name: #9fe0b0;
+  --rested-text: #9fb8ff; --tip-empowered: #ff9a8a; --tip-staggered: #9fdcff;
   /* icon backgrounds (art-icons.js; theme.js ICON_BG): the light and the deep end of the fill, by school, material
      and rarity. "danger" is the Deathblow, MAIMED and EMPOWERED icons (R4), apart from "blood" (damage spells, the
      potion); in the current look the two have the same values */
@@ -520,3 +525,54 @@
 /* the demo end: the panel steps right and down a little, so the hero at the road's last signpost and the lands ahead show */
 :root[data-art="lantern"] .summary.demo-end { margin-left: 8rem; margin-top: 3.2rem; background: linear-gradient(180deg, rgba(30, 22, 16, .9), rgba(20, 15, 11, .94)); }
 /* ==== end of the Lantern proof slice rules ==== */
+
+/* art overhaul A4 (docs/art/style-guide.md 2.5, draft): the HUD's paints under the Lantern switch. Today's dark panels stay
+   (D129); what is painted on them moves to the Lantern palette: warm ink shadows instead of black, the painted cream line
+   instead of the gold hairline, lantern and ochre accents, opaque gouache bars (health fen green, mana water, energy ochre,
+   focus burnt orange, experience dusk slate: violet is the Dimming's, red danger's, D120), the Furnace a kiln strip with
+   Infernal in burnt sienna (D129), wind-ups burnt orange, answers water, the off-balance window lantern (style guide 9).
+   Health and mana keep a middle value dark enough for white numbers at 4.5:1 (R4). The danger family keeps its bright
+   values on the dark panels (R4), rarity keeps today's (the A1 frames), and --ink-bright stays white (the canvas numbers,
+   A5). The rules that carry these paints into style.css's literals are in lantern.css. */
+:root[data-art="lantern"] {
+  --surface-well: #120d09; --surface-deep: #1b140e;
+  --ink: #f1e3c0; --ink-dim: #cdbc97; --ink-mute: #9a8b6e;
+  --ink-good: #b5cf8a; --ink-bad: #e8a070; --good: #a3c476;
+  --gold: #f2c56b; --gold-2: #d9a441; --gold-dim: #8f6f33;
+  --accent-hi: #f7d283; --accent-pale: #f9e0a4; --accent-cream: #f3d79a;
+  --gold-25: rgba(242, 197, 107, .25); --gold-35: rgba(242, 197, 107, .35); --gold-45: rgba(242, 197, 107, .45);
+  --gold-50: rgba(242, 197, 107, .5); --gold-70: rgba(242, 197, 107, .7); --gold-90: rgba(242, 197, 107, .9);
+  --edge: #6f5638; --edge-hi: #e6d4a8; --edge-lo: #1c140d;
+  --edge-hi-15: rgba(230, 212, 168, .15); --edge-hi-20: rgba(230, 212, 168, .2); --edge-hi-22: rgba(230, 212, 168, .22);
+  --edge-hi-25: rgba(230, 212, 168, .25); --edge-hi-28: rgba(230, 212, 168, .28); --edge-hi-30: rgba(230, 212, 168, .3);
+  --edge-hi-35: rgba(230, 212, 168, .35); --edge-hi-38: rgba(230, 212, 168, .38); --edge-hi-40: rgba(230, 212, 168, .4);
+  --edge-hi-45: rgba(230, 212, 168, .45); --edge-hi-50: rgba(230, 212, 168, .5);
+  --edge-scroll: #6a5335;
+  --shade: #150f0a;
+  --shade-25: rgba(21, 15, 10, .25); --shade-30: rgba(21, 15, 10, .3); --shade-35: rgba(21, 15, 10, .35);
+  --shade-50: rgba(21, 15, 10, .5); --shade-55: rgba(21, 15, 10, .55); --shade-60: rgba(21, 15, 10, .6);
+  --shade-65: rgba(21, 15, 10, .65); --shade-70: rgba(21, 15, 10, .7); --shade-90: rgba(21, 15, 10, .9);
+  --glint-06: rgba(255, 244, 214, .06); --glint-08: rgba(255, 244, 214, .08); --glint-10: rgba(255, 244, 214, .1);
+  --hp-1: #88a866; --hp-2: #567a42; --hp-3: #3a5530;
+  --mana-1: #67a3a2; --mana-2: #3f7778; --mana-3: #284f52;
+  --energy-1: #ecc368; --energy-2: #d9a441; --energy-3: #8a6418;
+  --focus-1: #e39a58; --focus-2: #c4762e; --focus-3: #84481a;
+  --xp-1: #9ab0c4; --xp-2: #5d7389; --rested: #4f8a8b;
+  --heat-clear: #5a9c9a; --heat-clear-ink: #0c1f20; --heat-clear-text: #a3d3cf;
+  --heat-warm: #e0b04c; --heat-warm-ink: #251a05; --heat-warm-text: #f0cf7e;
+  --heat-hot: #d57a2e; --heat-hot-ink: #241003; --heat-hot-text: #f0a868;
+  --heat-scorched: #97431f; --heat-scorched-ink: #fff0e2; --heat-scorched-text: #e8956a;
+  --heat-scorched-tip: #e8956a;
+  --tele-windup: #cf6a26; --tele-windup-ring: #e58d45; --tele-windup-hi: #f3b57a; --tele-windup-ink: #261003;
+  --tele-answer: #8fd0cb; --tele-answer-fill: #5aa3a2; --tele-answer-pale: #e2f4f0; --tele-answer-ink: #0b2526;
+  --tele-window: #eeb244;
+  /* A4's own paints (lantern.css): the board of a panel, the paper of a choice card and its rarity inks, the kinds of a
+     contract (Cull rust, Bounty ochre, Delve water: red and violet are reserved), experience on dark and on paper */
+  --lg-board-1: #2e2319; --lg-board-2: #1a140e; --lg-board-line: rgba(230, 212, 168, .3); --lg-board-lit: rgba(255, 236, 190, .1);
+  --lg-paper-1: #f4e8c9; --lg-paper-2: #e7d4a8; --lg-ink-edge: rgba(43, 33, 24, .7); --lg-ink-soft: #5a4630;
+  --lg-r-uncommon: #3f6e26; --lg-r-rare: #2d5c86; --lg-r-epic: #6d4a96; --lg-r-common: #2b2118; --lg-r-junk: #6f665a;
+  --lg-kind-cull: #8a4a26; --lg-kind-bounty: #a8641a; --lg-kind-delve: #3d6d6e; --lg-kind-vision: #3f5f78;
+  --lg-xp: #a9bfd4; --lg-xp-ink: #3f5a78;
+  --xp-text: #a9bfd4; --tip-dungeon: #b8c8dc; --tip-elite: #f3b57a; --summary-fell: #e9cdb2; --boon-name: #c4dca0;
+  --rested-text: #a8d0d0; --tip-empowered: #f3b57a; --tip-staggered: #a8dcd6;
+}

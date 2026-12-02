@@ -17,7 +17,7 @@
 // D159 (legacy.md 4.7 E6.1-E6.2, draft): under Economy v2 one name, "camp points" (content texts.economy: the camp's number
 // and tooltip, Set out, the hub offer, the tracker); no "Reserve", "points left" or "Preparation points"; the second camp's line.
 import { h, clear, moneyEl, fmtNum, lv, legacyShown, econShown, verbatim } from './util.js'; // Legacy: the hero scale and hero XP (identities off)
-import { icon, named, consumableIcon } from './icons.js'; // art A1: Lantern icons behind ?art=lantern
+import { icon, named, consumableIcon, lanternOn } from './icons.js'; // art A1: Lantern icons behind ?art=lantern; A4: the contracts' colours
 import { tip } from './tooltip.js';
 import {
   CONTRACT_KIND, contractTitle, contractSentence, familyName, hubOfferSentence, contractKindText, contractSitesText,
@@ -26,6 +26,8 @@ import {
 
 /** Contract colours (map marks, tracker dots, the held list): amber, teal, violet, rose. */
 export const CONTRACT_COLORS = ['#f2b64c', '#4fcab6', '#b98cff', '#ff8a7a'];
+/** Art overhaul A4 (draft): under Lantern the held contracts' colours leave violet and red (D120): lantern, water, moss, clay. */
+export const CONTRACT_COLORS_LANTERN = ['#f2c56b', '#7fc4c0', '#a8c070', '#d9a07a'];
 const OFF_COLOR = '#8a7c66';
 /**
  * Each held contract's colour: the colour of its number (k1 amber, k2 teal, ...), the next free one when two held
@@ -39,7 +41,7 @@ export function contractColors(cv) {
     const n = Number(String(c.id).replace(/\D/g, '')) || 1;
     let k = (n - 1) % CONTRACT_COLORS.length;
     for (let i = 0; i < CONTRACT_COLORS.length && used.has(k); i++) k = (k + 1) % CONTRACT_COLORS.length;
-    used.add(k); out.set(c.id, CONTRACT_COLORS[k]);
+    used.add(k); out.set(c.id, (lanternOn() ? CONTRACT_COLORS_LANTERN : CONTRACT_COLORS)[k]);
   }
   return out;
 }

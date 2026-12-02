@@ -5,8 +5,8 @@
 // screens.js take their looks and portraits from this file. With the art switch off every function gives exactly what
 // art-actors.js gave before.
 import { artStyle } from './theme.js';
-import { HERO_LOOKS, PET_LOOKS, enemyLook, beastLook, drawPortrait as drawPortraitToday } from './art-actors.js';
-import { lanternHeroLook, lanternPetLook, lanternFoeLook, lanternBeastLook, lanternNpcLook, drawFigurePortrait } from './art-figures.js';
+import { HERO_LOOKS, PET_LOOKS, enemyLook, beastLook, drawHumanoid, drawPortrait as drawPortraitToday } from './art-actors.js';
+import { lanternHeroLook, lanternPetLook, lanternFoeLook, lanternBeastLook, lanternNpcLook, drawFigurePortrait, drawFigure, DEFAULT_KEY } from './art-figures.js';
 
 /** True while the Lantern art style is on screen. */
 export const lanternOn = () => artStyle() === 'lantern';
@@ -27,4 +27,13 @@ export const isFigure = (look) => !!(look && look.rig);
 export function drawPortrait(ctx, size, look, kind = 'humanoid', extra = {}) {
   if (isFigure(look)) drawFigurePortrait(ctx, size, look, extra);
   else drawPortraitToday(ctx, size, look, kind, extra);
+}
+/**
+ * The hero standing whole, feet at (x, y), s px per actor unit (windows.js, the character sheet's figure; art overhaul A4): the
+ * Lantern figure at idle, lit from the upper right as the portraits are, or today's rig as before. anim: { t } (the pose's clock).
+ */
+export function drawHero(ctx, x, y, s, classId, anim = {}) {
+  const look = heroLook(classId);
+  if (isFigure(look)) drawFigure(ctx, x, y, s, look, { t: anim.t ?? 1.2, light: DEFAULT_KEY });
+  else drawHumanoid(ctx, x, y, s, look, { t: anim.t ?? 1.2 });
 }

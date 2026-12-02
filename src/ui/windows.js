@@ -7,6 +7,7 @@
 import { h, clear, fmtNum, moneyEl, pct, lv, lvLearn, econShown } from './util.js'; // lv, lvLearn: Legacy's hero scale (identity off)
 import { spellIcon, itemIcon, slotIcon, talentIcon, icon } from './icons.js'; // art A1: Lantern icons behind ?art=lantern
 import { drawHumanoid, HERO_LOOKS } from './art-actors.js';
+import { drawHero, lanternOn } from './looks.js'; // art A4: the character sheet's hero as the Lantern figure
 import { tip, itemTip, spellTip, talentTip, SLOT_NAMES, hideIn } from './tooltip.js';
 import { dragSource, dropTarget } from './hud.js';
 import { buildMap } from './screens.js';
@@ -21,6 +22,13 @@ const TREE_BG = {
   bladework: ['#3a3f4a', '#14161c'], shadowcraft: ['#2e2440', '#0e0a16'], venomcraft: ['#24361a', '#0a1208'],
   pyromancy: ['#4a1e10', '#160806'], rimecraft: ['#16324a', '#060e18'], arcanism: ['#2e1a4a', '#0c0618'],
   beastbond: ['#3a2c18', '#120c06'], marksmanship: ['#2c3a1e', '#0c1208'], wildcraft: ['#1e3a2e', '#08140e'],
+};
+/** Art overhaul A4 (draft): the trees' grounds in gouache under Lantern: no red (Pyromancy ember umber) and no violet (Arcanism
+ * periwinkle, Shadowcraft dusk; violet is the Dimming's, D120). */
+const TREE_BG_LANTERN = {
+  bladework: ['#3e3b35', '#16140f'], shadowcraft: ['#303843', '#10131a'], venomcraft: ['#36421f', '#10160a'],
+  pyromancy: ['#56311a', '#1a0e08'], rimecraft: ['#25494b', '#0b1a1c'], arcanism: ['#2e3568', '#0e1024'],
+  beastbond: ['#47361f', '#160f07'], marksmanship: ['#3b4525', '#10140a'], wildcraft: ['#2b4537', '#0b1610'],
 };
 
 const num2 = (x) => (Math.round(x * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -98,6 +106,18 @@ export function createWindows(root, ctx) {
         return el;
       };
       const model = h('div.model');
+      if (lanternOn()) {
+        // art overhaul A4 (draft): the hero as its Lantern figure (A2), whole and at its own proportions, on the painted ground of
+        // lantern.css (.paperdoll .model.lg-fig), standing on an umber pool (style guide 3.6), lit from the upper right
+        model.classList.add('lg-fig');
+        const cv = h('canvas', { width: 420, height: 560 });
+        model.appendChild(cv);
+        const g = cv.getContext('2d');
+        const pool = g.createRadialGradient(214, 524, 6, 214, 524, 132);
+        pool.addColorStop(0, 'rgba(21,15,10,0.62)'); pool.addColorStop(0.45, 'rgba(21,15,10,0.36)'); pool.addColorStop(1, 'rgba(21,15,10,0)');
+        g.fillStyle = pool; g.beginPath(); g.ellipse(214, 524, 132, 22, 0, 0, Math.PI * 2); g.fill();
+        drawHero(g, 204, 522, 4.1, p.classId, { t: 1.2 });
+      } else {
       const cv = h('canvas', { width: 520, height: 700 });
       model.appendChild(cv);
       const g = cv.getContext('2d');
@@ -105,6 +125,7 @@ export function createWindows(root, ctx) {
       bg.addColorStop(0, '#4a3a26'); bg.addColorStop(1, '#0c0a08'); g.fillStyle = bg; g.fillRect(0, 0, 520, 700);
       g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.ellipse(260, 640, 120, 20, 0, 0, Math.PI * 2); g.fill();
       drawHumanoid(g, 250, 636, 4.6, HERO_LOOKS[p.classId], { t: 1.2 });
+      }
       const s = p.stats;
       const stat = (k, val) => h('div', h('span', k), h('b', val));
       // the damage block (owner feedback 2026-11-11 11:58): every number from the engine (R.damageView), none worked out here
@@ -164,7 +185,7 @@ export function createWindows(root, ctx) {
       const L = v.legal.talents || {};
       const trees = h('div.trees');
       for (const [treeId, treeName] of cls.trees) {
-        const bgc = TREE_BG[treeId] || ['#2a2a2a', '#0a0a0a'];
+        const bgc = (lanternOn() ? TREE_BG_LANTERN : TREE_BG)[treeId] || ['#2a2a2a', '#0a0a0a'];
         const spent = (p.talentSpent || {})[treeId] || 0;
         const tiers = h('div.tiers');
         for (let tier = 1; tier <= 5; tier++) {

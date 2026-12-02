@@ -1,0 +1,533 @@
+/* src/ui/lantern.css - the Lantern Gouache finish of the HUD, its windows and screens and the zone chart (art overhaul stage
+   A4, docs/specs/art-overhaul.md 3; docs/art/style-guide.md 2.5, 4, 13; draft for the owner, D121). Imported by style.css
+   after tokens.css; every selector starts with :root[data-art="lantern"], so with the art switch off nothing here applies
+   and today's look is unchanged (style snapshot and canvas pixels identical).
+
+   Rules: today's dark panels stay (D129) and take the Lantern paints: a warm board with one painted cream line and a lit
+   upper edge from the upper right (the icons' key light, style guide 7.3), ochre studs with an ink edge and no glow; the
+   choices the player makes (reward cards, Engage options, contract notices) are paper cards with an ink edge (style guide 4.4);
+   red is danger's alone (D120): the Deathblow, LETHAL, MAIMED and the danger cue keep madder, flat with an ink edge; an
+   answer to the Deathblow is a lantern ring and its key; violet is the Dimming's alone (experience, Legacy points, casts and
+   epic frames leave it). The paints themselves are tokens (tokens.css, the A4 block). */
+
+/* ------------------------------------------------------------------ 1. boards, titles, studs */
+:root[data-art="lantern"] .panel {
+  background: radial-gradient(130% 90% at 88% -12%, rgba(242, 197, 107, .07), rgba(242, 197, 107, 0) 55%), linear-gradient(180deg, rgba(46, 35, 25, .97), rgba(25, 19, 13, .97));
+  border-color: #0d0906;
+  box-shadow: inset 0 1px 0 var(--lg-board-lit), inset 0 0 0 1px #5e4930, inset 0 0 0 2px #140e0a, inset 0 0 0 3px var(--lg-board-line), 0 1rem 2.6rem rgba(21, 15, 10, .62);
+}
+:root[data-art="lantern"] .panel::before, :root[data-art="lantern"] .panel::after { background: linear-gradient(135deg, #f6d68a, var(--lg-ochre) 55%, #8a6424); box-shadow: 0 0 0 1px var(--lg-ink), 0 .1rem .2rem rgba(21, 15, 10, .6); }
+:root[data-art="lantern"] .title { text-shadow: 0 1px 0 var(--shade), 0 .1rem .5rem rgba(21, 15, 10, .45); }
+:root[data-art="lantern"] .wtitle { border-bottom-color: rgba(230, 212, 168, .22); }
+:root[data-art="lantern"] .parchment { background: linear-gradient(172deg, var(--lg-paper-1), var(--lg-paper-2)); color: var(--lg-ink); box-shadow: inset 0 0 0 1px var(--lg-ink-edge), inset 0 0 1.8rem rgba(122, 86, 44, .22); }
+:root[data-art="lantern"] .xbtn:hover { filter: none; box-shadow: inset 0 0 0 1px var(--lg-lantern); color: var(--lg-lantern); }
+:root[data-art="lantern"] .warn { color: #eebd6a; }
+:root[data-art="lantern"] .bad { color: var(--ink-bad); }
+/* scrollbars in the board's paints */
+:root[data-art="lantern"] .rightside, :root[data-art="lantern"] .side > .body, :root[data-art="lantern"] .svc .list, :root[data-art="lantern"] .mbody,
+:root[data-art="lantern"] #combatlog .lines, :root[data-art="lantern"] .splist { scrollbar-color: #8f6f33 rgba(255, 244, 214, .06); }
+
+/* ------------------------------------------------------------------ 2. buttons: board, lantern primary, hover, press, focus */
+:root[data-art="lantern"] .btn { color: var(--lg-paper); background: linear-gradient(180deg, #54402c, #33271b 62%, #281e15); border-color: #0d0906; text-shadow: 0 1px 1px var(--shade);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 190, .2), inset 0 0 0 1px rgba(230, 212, 168, .34), 0 .2rem .45rem rgba(21, 15, 10, .55); }
+:root[data-art="lantern"] .btn:hover { filter: none; background: linear-gradient(180deg, #644c34, #3c2e20 62%, #2f2419); box-shadow: inset 0 1px 0 rgba(255, 236, 190, .28), inset 0 0 0 1px rgba(242, 197, 107, .85), 0 .2rem .5rem rgba(21, 15, 10, .6); }
+:root[data-art="lantern"] .btn:active { transform: translateY(1px); background: linear-gradient(180deg, #2b2117, #3a2c1f); box-shadow: inset 0 .15rem .35rem rgba(21, 15, 10, .6), inset 0 0 0 1px rgba(242, 197, 107, .55); }
+:root[data-art="lantern"] .btn:focus-visible { outline: 2px solid var(--lg-lantern); outline-offset: 2px; }
+:root[data-art="lantern"] .btn.primary:hover, :root[data-art="lantern"] .pp-card .pc-btn:hover { background: linear-gradient(180deg, #f8d68f, #e3b04e 65%, #c99536); box-shadow: inset 0 1px 0 rgba(255, 248, 225, .6), inset 0 0 0 1px var(--lg-ink-edge), 0 .25rem .6rem var(--shade-55); }
+:root[data-art="lantern"] .btn.primary:active, :root[data-art="lantern"] .pp-card .pc-btn:active { background: linear-gradient(180deg, #c18d33, #dfac4c); box-shadow: inset 0 .15rem .35rem rgba(43, 33, 24, .45), inset 0 0 0 1px var(--lg-ink-edge); }
+:root[data-art="lantern"] .btn .k { background: rgba(21, 15, 10, .35); color: var(--ink-dim); }
+:root[data-art="lantern"] .btn.primary .k { background: rgba(255, 244, 214, .35); color: var(--lg-ink); }
+:root[data-art="lantern"] .btn:disabled, :root[data-art="lantern"] .btn.disabled { filter: saturate(.25) brightness(.7); box-shadow: inset 0 0 0 1px var(--edge-hi-15); transform: none; }
+/* the button that starts a fight far above the hero (R5-1 item 12): danger, so madder, flat with an ink edge and no glow */
+:root[data-art="lantern"] .btn.dangergo { background: linear-gradient(180deg, #b8432f, #8e3020); color: #fff2e8; box-shadow: inset 0 1px 0 rgba(255, 220, 200, .35), inset 0 0 0 1px var(--lg-ink), 0 .2rem .45rem rgba(21, 15, 10, .55); }
+:root[data-art="lantern"] .btn.dangergo::before { color: #ffe3d6; }
+:root[data-art="lantern"] .btn.danger { background: linear-gradient(180deg, #5a4030, #32241a); color: #f6d8c0; box-shadow: inset 0 0 0 1px rgba(217, 140, 90, .7), 0 .2rem .45rem rgba(21, 15, 10, .55); }
+/* switches (Autoplay, the Oaths): fen green when on */
+:root[data-art="lantern"] .toggle, :root[data-art="lantern"] .ctrl .speedbtn { background: linear-gradient(180deg, #3c2e20, #211910); border-color: #0d0906; box-shadow: inset 0 1px 0 rgba(255, 236, 190, .14), inset 0 0 0 1px rgba(230, 212, 168, .3); }
+:root[data-art="lantern"] .ctrl .speedbtn:hover, :root[data-art="lantern"] .toggle:hover { box-shadow: inset 0 0 0 1px rgba(242, 197, 107, .85); }
+:root[data-art="lantern"] .toggle .sw::after { background: #a8946e; }
+:root[data-art="lantern"] .toggle.on { color: #d6e8b8; }
+:root[data-art="lantern"] .toggle.on .sw { background: #3e5a2c; }
+:root[data-art="lantern"] .toggle.on .sw::after { background: #e2efc8; box-shadow: 0 0 0 1px var(--lg-ink); }
+
+/* ------------------------------------------------------------------ 3. bars: opaque gouache, a soft lit top, no glass */
+:root[data-art="lantern"] .bar { background: linear-gradient(180deg, #0e0a07, #1b140e); border-color: #0d0906; box-shadow: inset 0 0 0 1px rgba(230, 212, 168, .08); }
+:root[data-art="lantern"] .bar .fill { box-shadow: inset 0 -1px 0 rgba(21, 15, 10, .4); }
+:root[data-art="lantern"] .bar .fill::after { height: 34%; background: linear-gradient(180deg, rgba(255, 244, 214, .2), rgba(255, 244, 214, 0)); }
+:root[data-art="lantern"] .bar.hp.low .fill { background: linear-gradient(180deg, #e8a058, #c26a2a 55%, #7a3a14); }
+:root[data-art="lantern"] .bar .ghost { background: rgba(241, 227, 192, .5); }
+:root[data-art="lantern"] .bar .ward { background: repeating-linear-gradient(135deg, rgba(196, 232, 228, .85) 0 .4rem, rgba(110, 170, 168, .6) .4rem .8rem); }
+:root[data-art="lantern"] .bar .dot { background: repeating-linear-gradient(135deg, rgba(21, 15, 10, .62) 0 .28rem, rgba(241, 227, 192, .5) .28rem .5rem); box-shadow: inset 0 0 0 1px rgba(241, 227, 192, .75); }
+:root[data-art="lantern"] .castbar { background: #10121e; }
+:root[data-art="lantern"] .castbar i { background: linear-gradient(90deg, #4a549e, #b8c0f0); }
+/* experience: dusk slate, rested water (violet is the Dimming's) */
+:root[data-art="lantern"] #xpbar { background: linear-gradient(180deg, #0e0a07, var(--surface-deep)); border-color: #0d0906; box-shadow: inset 0 0 0 1px rgba(230, 212, 168, .22), 0 .2rem .6rem var(--shade-60); }
+:root[data-art="lantern"] #xpbar .fill { background: linear-gradient(180deg, var(--xp-1), var(--xp-2) 60%, #3a4b5e); }
+:root[data-art="lantern"] #xpbar .fill.rest { background: linear-gradient(180deg, #8fc6c2, #4f8a8b 60%, #2c5458); }
+:root[data-art="lantern"] #xpbar .rested { background: linear-gradient(180deg, rgba(127, 196, 192, .5), rgba(79, 138, 139, .4)); }
+:root[data-art="lantern"] #xpbar .ticks { background: repeating-linear-gradient(90deg, transparent 0, transparent calc(5% - 1px), rgba(21, 15, 10, .5) calc(5% - 1px), rgba(21, 15, 10, .5) 5%); }
+:root[data-art="lantern"] #xpbar .txt { color: #f6efe0; }
+
+/* ------------------------------------------------------------------ 4. unit frames */
+:root[data-art="lantern"] .uf .portrait { border-color: #0d0906; background: #1b140e; box-shadow: 0 0 0 .2rem var(--lg-ink), 0 0 0 .34rem var(--lg-ochre), 0 0 0 .42rem rgba(21, 15, 10, .85), 0 .4rem 1rem var(--shade-60); }
+:root[data-art="lantern"] .uf .lvl { background: radial-gradient(circle at 35% 30%, #3c2e20, #17110b); border-color: #0d0906; box-shadow: 0 0 0 .16rem var(--lg-ochre), 0 0 0 .24rem var(--lg-ink), 0 .1rem .25rem rgba(21, 15, 10, .6); color: var(--lg-lantern); }
+:root[data-art="lantern"] .uf .plate {
+  background: radial-gradient(120% 120% at 92% -20%, rgba(242, 197, 107, .07), rgba(242, 197, 107, 0) 60%), linear-gradient(180deg, rgba(44, 34, 24, .95), rgba(24, 18, 13, .95));
+  border-color: #0d0906; box-shadow: inset 0 1px 0 var(--lg-board-lit), inset 0 0 0 1px #5e4930, inset 0 0 0 2px #140e0a, inset 0 0 0 3px rgba(230, 212, 168, .2), 0 .3rem 1rem var(--shade-55); }
+:root[data-art="lantern"] .uf .name .cls { color: var(--ink-mute); }
+:root[data-art="lantern"] #target-frame.elite .portrait { box-shadow: 0 0 0 .2rem var(--lg-ink), 0 0 0 .44rem var(--lg-lantern), 0 0 0 .54rem var(--lg-ink), 0 .4rem 1rem var(--shade-60); }
+:root[data-art="lantern"] #target-frame.rare .portrait { box-shadow: 0 0 0 .2rem var(--lg-ink), 0 0 0 .44rem var(--lg-paper), 0 0 0 .54rem var(--lg-ink), 0 .4rem 1rem var(--shade-60); }
+:root[data-art="lantern"] #target-frame.offbal .portrait { box-shadow: 0 0 0 .2rem var(--lg-ink), 0 0 0 .44rem var(--tele-window), 0 0 0 .54rem var(--lg-ink), 0 .4rem 1rem var(--shade-60); }
+:root[data-art="lantern"] .rank-tag { background: #3a2a12; color: var(--lg-lantern); box-shadow: inset 0 0 0 1px rgba(242, 197, 107, .5); }
+:root[data-art="lantern"] .rank-tag.rare { background: #3a3428; color: var(--lg-paper); box-shadow: inset 0 0 0 1px rgba(241, 227, 192, .6); }
+:root[data-art="lantern"] .cp i { background: #1d1610; border-color: #0d0906; }
+:root[data-art="lantern"] .cp i.on { background: radial-gradient(circle at 35% 35%, #fbe3a8, var(--lg-ochre) 60%, #7a5418); box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .resc { box-shadow: 0 0 0 1px var(--lg-ochre); }
+:root[data-art="lantern"] .st .s { background: #4a3812; }
+/* MAIMED (danger): flat madder with an ink edge, no glow */
+:root[data-art="lantern"] .uf .maimb { background: linear-gradient(180deg, #a63b29, #7e2a1b); box-shadow: 0 0 0 1px var(--lg-ink), inset 0 0 0 1px rgba(255, 226, 210, .45); }
+:root[data-art="lantern"] .uf .maimb .mn { color: #fff2e8; } :root[data-art="lantern"] .uf .maimb .mv { color: #ffe0d0; }
+
+/* ------------------------------------------------------------------ 5. intents: tracks, rows, chips (combat v2, v2.1) */
+:root[data-art="lantern"] .tk { background: linear-gradient(180deg, rgba(44, 34, 25, .96), rgba(22, 17, 12, .96)); border-color: #0d0906; box-shadow: inset 0 0 0 1px rgba(230, 212, 168, .36), 0 .25rem .6rem var(--shade-60); }
+:root[data-art="lantern"] .tk .r { background: #1c150e; border-color: rgba(241, 227, 192, .45); }
+:root[data-art="lantern"] .tk.now .r, :root[data-art="lantern"] .tr.now .rt { background: var(--lg-lantern); color: var(--lg-ink); border-color: #fff0c8; }
+:root[data-art="lantern"] .tk .tv b, :root[data-art="lantern"] .tr .td { color: #f2b48a; }
+:root[data-art="lantern"] .tk.sup .tv b, :root[data-art="lantern"] .tr .td.heal { color: #c4dca0; }
+:root[data-art="lantern"] .tk.heavy { background: linear-gradient(180deg, rgba(86, 42, 15, .96), rgba(36, 18, 7, .96)); box-shadow: inset 0 0 0 1px #e58d45, 0 .25rem .6rem var(--shade-60); }
+:root[data-art="lantern"] .tk.cast { background: linear-gradient(180deg, rgba(40, 46, 88, .96), rgba(18, 20, 42, .96)); box-shadow: inset 0 0 0 1px #8f98d8, 0 .25rem .6rem var(--shade-60); }
+:root[data-art="lantern"] .tk .b-sig { text-shadow: 0 0 .25rem var(--shade), 0 1px 0 var(--shade); }
+:root[data-art="lantern"] .tk .b-rep { background: #27313b; border-color: #8fd0cb; color: #e2f4f0; }
+:root[data-art="lantern"] .tr { background: rgba(255, 244, 214, .035); }
+:root[data-art="lantern"] .tr.heavy { box-shadow: inset .3rem 0 0 #e58d45; background: rgba(120, 60, 20, .26); }
+:root[data-art="lantern"] .tr.cast { box-shadow: inset .3rem 0 0 #8f98d8; background: rgba(50, 58, 110, .24); }
+:root[data-art="lantern"] .tr.cancel .ts { color: #c8cdf0; }
+:root[data-art="lantern"] .ttrack { background: rgba(21, 15, 10, .45); border-color: rgba(255, 244, 214, .08); }
+:root[data-art="lantern"] .ttrack .tr-h .zz, :root[data-art="lantern"] #engage .eg-sub b { color: var(--lg-paper); }
+:root[data-art="lantern"] .flag.cast { background: #2c3366; color: #dfe3ff; box-shadow: none; }
+:root[data-art="lantern"] .flag.heavy { background: #7a3a12; color: #fbd9b8; }
+:root[data-art="lantern"] .flag.int { background: #2f4a26; color: #d6edb8; }
+:root[data-art="lantern"] .flag.sig { background: #4a3a14; color: var(--accent-pale); }
+:root[data-art="lantern"] .rtag.look { background: #4a3812; color: #f6d68a; box-shadow: none; }
+:root[data-art="lantern"] .rtag.ward { background: #27313b; color: #cfe0ea; }
+:root[data-art="lantern"] .rtag.blood { background: #4e3020; color: #f0c8a8; }
+:root[data-art="lantern"] img.role { box-shadow: 0 0 0 1px rgba(241, 227, 192, .3); }
+:root[data-art="lantern"] .np .nm { color: #f6e2cc; }
+:root[data-art="lantern"] .np .nm .lv { background: rgba(21, 15, 10, .6); }
+:root[data-art="lantern"] .np .ntag .zz { background: rgba(39, 49, 59, .92); color: #dfe7ee; box-shadow: inset 0 0 0 1px rgba(159, 176, 196, .5); }
+:root[data-art="lantern"] .np.sel .bar { box-shadow: 0 0 0 1px var(--lg-lantern), 0 0 .5rem rgba(242, 197, 107, .45); }
+:root[data-art="lantern"] .np.eg-valid .bar { box-shadow: 0 0 0 1px #a3c476, 0 0 .5rem rgba(163, 196, 118, .55); }
+:root[data-art="lantern"] .np.eg-pv .bar { box-shadow: 0 0 0 2px var(--lg-lantern), 0 0 .8rem rgba(242, 197, 107, .6); }
+:root[data-art="lantern"] .np .newtag { background: linear-gradient(180deg, #fbefc8, #e5bc5c); }
+/* the off-balance window: lantern, a quieter pulse */
+:root[data-art="lantern"] .obal { background: linear-gradient(180deg, #f8dd9c, #dca443); color: var(--lg-ink); box-shadow: 0 0 0 1px var(--lg-ink), 0 0 .8rem rgba(238, 178, 68, .55); }
+:root[data-art="lantern"] .np.offbal .bar { box-shadow: 0 0 0 1px var(--tele-window), 0 0 .7rem rgba(238, 178, 68, .6); }
+/* a wind-up (a warning, not yet the Deathblow): burnt orange, umber ground */
+:root[data-art="lantern"] .np .wub { background: linear-gradient(180deg, rgba(86, 42, 15, .95), rgba(40, 19, 7, .95)); box-shadow: 0 0 0 1px var(--lg-ink), inset 0 0 0 1px var(--tele-windup-ring), 0 0 .8rem rgba(207, 106, 38, .45); }
+:root[data-art="lantern"] .np .wub.now { box-shadow: 0 0 0 1px var(--lg-ink), inset 0 0 0 2px var(--tele-windup-hi), 0 0 1.1rem rgba(207, 106, 38, .65); }
+:root[data-art="lantern"] .np .wub .wu-t { color: #fbe2c8; }
+:root[data-art="lantern"] .np .wub.ans, :root[data-art="lantern"] .np .wub.db.ans { background: linear-gradient(180deg, rgba(24, 56, 58, .95), rgba(10, 28, 30, .95)); box-shadow: 0 0 0 1px var(--lg-ink), inset 0 0 0 1px var(--tele-answer); }
+:root[data-art="lantern"] .np .wub.ans .wu-t { color: #e2f4f0; }
+:root[data-art="lantern"] .tk.wu { background: linear-gradient(180deg, rgba(86, 42, 15, .97), rgba(36, 18, 7, .97)); box-shadow: inset 0 0 0 2px var(--tele-windup-ring), 0 0 .7rem rgba(207, 106, 38, .5); }
+:root[data-art="lantern"] .tk.wu.wu-answered, :root[data-art="lantern"] .tk.wu.wu-preview, :root[data-art="lantern"] .tk.db.wu-answered, :root[data-art="lantern"] .tk.db.wu-preview { background: linear-gradient(180deg, rgba(24, 56, 58, .97), rgba(10, 28, 30, .97)); box-shadow: inset 0 0 0 2px var(--tele-answer); }
+:root[data-art="lantern"] .tk .b-wu { box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .tr.wu { box-shadow: inset .3rem 0 0 var(--tele-windup-ring); background: rgba(120, 60, 20, .3); }
+:root[data-art="lantern"] .tr.wu.wu-answered, :root[data-art="lantern"] .tr.wu.wu-preview, :root[data-art="lantern"] .tr.db.wu-answered, :root[data-art="lantern"] .tr.db.wu-preview { box-shadow: inset .3rem 0 0 var(--tele-answer); background: rgba(40, 90, 92, .3); }
+:root[data-art="lantern"] .tr .wuo { color: #f3b57a; } :root[data-art="lantern"] .tr .wut { color: #a8dcd6; }
+:root[data-art="lantern"] .flag.wu { box-shadow: none; }
+/* EMPOWERED off red (a landed wind-up's gain is a warning): burnt orange; STAGGERED water */
+:root[data-art="lantern"] .wst { box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .wst.emp { background: linear-gradient(180deg, #8a4a1a, #4e270c); color: #fbe2c8; box-shadow: 0 0 0 1px var(--lg-ink), inset 0 0 0 1px #e58d45; }
+:root[data-art="lantern"] .wst.emp b { color: #f8c08a; }
+:root[data-art="lantern"] .wst.stg { background: linear-gradient(180deg, #24585a, #10302f); color: #e2f4f0; box-shadow: 0 0 0 1px var(--lg-ink), inset 0 0 0 1px #8fd0cb; }
+:root[data-art="lantern"] .wst.stg b { color: #a8dcd6; }
+/* the Deathblow (danger, D120): flat madder with an ink edge and a cream line, no glow; it pops in once and does not pulse */
+:root[data-art="lantern"] .np .wub.db:not(.ans) { background: #a53a26; box-shadow: 0 0 0 2px var(--lg-ink), inset 0 0 0 1px rgba(255, 242, 232, .55), .2rem .3rem 0 var(--shade-50); animation: dbin var(--dur-slow-2) ease-out 1; }
+:root[data-art="lantern"] .np .wub.db.now:not(.ans) { animation: dbin var(--dur-slow-2) ease-out 1; }
+:root[data-art="lantern"] .np .wub.db:not(.ans) .db-est { color: #fff4ec; text-shadow: 0 1px 1px var(--shade); }
+:root[data-art="lantern"] .np .wub.db:not(.ans) .db-m, :root[data-art="lantern"] .np .wub.db:not(.ans) .db-a .db-al { color: var(--danger-soft); }
+:root[data-art="lantern"] .np .wub.db .wu-b, :root[data-art="lantern"] .tk .b-wu.db:not(.ans):not(.soft), :root[data-art="lantern"] .flag.wu.db { background: linear-gradient(180deg, #f6e6da, #f0c9b8); color: #4a1a12; box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .tk.db:not(.wu-answered):not(.wu-preview) { background: linear-gradient(180deg, #a53a26, #7e2a1b); box-shadow: inset 0 0 0 1px rgba(255, 226, 210, .5), 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .tr.db:not(.wu-answered):not(.wu-preview) { box-shadow: inset .35rem 0 0 #b8432f; background: rgba(140, 50, 30, .34); }
+:root[data-art="lantern"] .wst.emp.db { background: #a53a26; color: #fff2e8; box-shadow: 0 0 0 1px var(--lg-ink), inset 0 0 0 1px rgba(255, 226, 210, .5); }
+:root[data-art="lantern"] .np .wub .db-lethal, :root[data-art="lantern"] .np .wub .db-warn .db-lethal, :root[data-art="lantern"] #turnprompt .tp-lethal, :root[data-art="lantern"] .flag.lethal { background: #b8432f; color: #fff4ec; box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .np .wub .db-lethal.maybe, :root[data-art="lantern"] #turnprompt .tp-lethal.maybe { background: #3a1610; color: #f6d2c4; box-shadow: 0 0 0 1px #b8432f; }
+:root[data-art="lantern"] .tk.lethal { box-shadow: 0 0 0 2px #b8432f; }
+:root[data-art="lantern"] .np .wub .db-warn { color: #f3ab96; }
+/* "Breaks Sap" (a warning): burnt orange */
+:root[data-art="lantern"] .ab .sapw { background: rgba(140, 70, 20, .92); color: #fff0e0; }
+:root[data-art="lantern"] .ab.breaks-sap { box-shadow: inset 0 0 0 2px #e58d45; }
+
+/* ------------------------------------------------------------------ 6. the action bar and its states (style guide 7.6) */
+:root[data-art="lantern"] .ab { background: radial-gradient(circle at 50% 40%, #241b13, var(--surface-well)); border-color: #0d0906; box-shadow: inset 0 0 0 1px rgba(230, 212, 168, .3), 0 .25rem .6rem var(--shade-65); }
+:root[data-art="lantern"] .ab.empty { background: repeating-linear-gradient(135deg, #17110c 0 .5rem, #1c150f .5rem 1rem); }
+:root[data-art="lantern"] .ab:not(.off):not(.empty):hover { box-shadow: inset 0 0 0 2px rgba(242, 197, 107, .95), 0 .25rem .6rem var(--shade-65); }
+:root[data-art="lantern"] .ab.pressed { transform: scale(.94) translateY(1px); }
+/* the cooldown: an ink sweep from 12 o'clock (hud.js paints it under Lantern), the rounds left in bold paper */
+:root[data-art="lantern"] .ab .cd { color: var(--lg-paper); font-weight: var(--fw-black); text-shadow: 0 1px 0 var(--lg-ink), 0 0 .3rem rgba(21, 15, 10, .9); }
+/* not usable now: the icon at 30 % of its colour and darker; out of resource: the same, its cost in the resource's own paint */
+:root[data-art="lantern"] .ab.off img { filter: saturate(.3) brightness(.55); }
+:root[data-art="lantern"] .ab.nores img { filter: saturate(.3) brightness(.6); }
+:root[data-art="lantern"] .ab.nores .cost { color: #f0c8a0; }
+:root[data-art="lantern"] .ab.nores::before { content: ''; position: absolute; left: .2rem; right: .2rem; bottom: .2rem; height: .3rem; border-radius: var(--radius-hair-1); background: repeating-linear-gradient(90deg, rgba(241, 227, 192, .55) 0 .35rem, transparent .35rem .6rem); pointer-events: none; }
+:root[data-art="lantern"] .ab .key, :root[data-art="lantern"] .ab .cnt { color: #fff8e6; }
+:root[data-art="lantern"] .ab .cost { color: #d8ece8; }
+:root[data-art="lantern"] .ab-label { color: var(--ink-mute); }
+:root[data-art="lantern"] #actionbar .sep { background: linear-gradient(180deg, transparent, rgba(230, 212, 168, .45), transparent); }
+:root[data-art="lantern"] #actionbar.your-turn { box-shadow: inset 0 1px 0 var(--lg-board-lit), inset 0 0 0 1px rgba(242, 197, 107, .7), 0 0 1rem rgba(242, 197, 107, .22), 0 .4rem 1.4rem var(--shade-60); }
+/* an answer to the Deathblow: a lantern ring and its key, never a red tile. Now: a solid lantern ring with a slow pulse; kept
+   for its round: a dashed lantern ring and "R3" on a dusk tag */
+:root[data-art="lantern"] .ab.db-now, :root[data-art="lantern"] .btn.db-now { box-shadow: inset 0 0 0 2px var(--lg-lantern), 0 0 0 2px var(--lg-ink), 0 0 0 4px var(--lg-lantern); animation: lgdbans var(--dur-slow-6) ease-in-out infinite; }
+@keyframes lgdbans { 50% { box-shadow: inset 0 0 0 2px #fff0c8, 0 0 0 2px var(--lg-ink), 0 0 0 5px rgba(242, 197, 107, .55); } }
+:root[data-art="lantern"] .ab.db-soon::after { border: 2px dashed var(--lg-lantern); box-shadow: 0 0 0 1px rgba(21, 15, 10, .6); }
+:root[data-art="lantern"] .ab .atag.db { background: linear-gradient(180deg, #fbe6b0, var(--lg-lantern)); color: var(--lg-ink); box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .ab .atag.db.soon { background: #27313b; color: var(--lg-lantern); box-shadow: 0 0 0 1px var(--lg-lantern); }
+/* a wind-up's answer on the bar: burnt orange (Stop), water (Avoid); the queued action and the off-balance window: lantern */
+:root[data-art="lantern"] .ab.wu-ans { box-shadow: inset 0 0 0 2px #f3b57a, 0 0 0 2px rgba(207, 106, 38, .8); animation: lgwuans var(--dur-slow-4) ease-in-out infinite; }
+@keyframes lgwuans { 50% { box-shadow: inset 0 0 0 2px #fbe2c8, 0 0 0 3px rgba(229, 141, 69, .95); } }
+:root[data-art="lantern"] .ab.wu-else { box-shadow: inset 0 0 0 2px rgba(229, 141, 69, .6); }
+:root[data-art="lantern"] .ab.wu-avoid { box-shadow: inset 0 0 0 2px #a8dcd6, 0 0 0 2px rgba(90, 163, 162, .7); }
+:root[data-art="lantern"] .ab.wu-hl::after { border-color: #f3b57a; box-shadow: none; }
+:root[data-art="lantern"] .ab .atag { box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .ab.wu-else .atag { background: rgba(40, 19, 7, .95); color: #f3b57a; box-shadow: 0 0 0 1px var(--tele-windup-ring); }
+:root[data-art="lantern"] .ab.window { box-shadow: inset 0 0 0 2px var(--tele-window), 0 0 0 2px rgba(238, 178, 68, .6); animation: lgwin var(--dur-slow-5) ease-in-out infinite; }
+@keyframes lgwin { 50% { box-shadow: inset 0 0 0 2px #fbe6b0, 0 0 0 3px rgba(238, 178, 68, .9); } }
+:root[data-art="lantern"] .ab.window-else { box-shadow: inset 0 0 0 2px rgba(238, 178, 68, .5); }
+:root[data-art="lantern"] .ab .wtag { color: var(--lg-ink); box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .ab.window-else .wtag { background: rgba(40, 30, 12, .95); color: #f6d68a; }
+:root[data-art="lantern"] .ab.queued { box-shadow: inset 0 0 0 2px var(--lg-lantern), 0 0 0 2px rgba(242, 197, 107, .5); animation: none; }
+:root[data-art="lantern"] .ab.queued::after, :root[data-art="lantern"] .btn.queued::after { background: var(--lg-lantern); color: var(--lg-ink); box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .qtag { background: rgba(26, 20, 14, .94); border-color: var(--lg-lantern); color: var(--accent-pale); box-shadow: none; }
+/* the interrupt hint and Pre-cast: water (an answer), periwinkle (the Mage's arcane); never violet */
+:root[data-art="lantern"] .ab.hint::before { box-shadow: 0 0 0 2px rgba(143, 208, 203, .9), 0 0 .6rem rgba(90, 163, 162, .5); }
+:root[data-art="lantern"] .ab.precast { box-shadow: inset 0 0 0 2px #b8c0f0, 0 0 0 2px rgba(143, 152, 216, .55); }
+:root[data-art="lantern"] .ab.drop { box-shadow: inset 0 0 0 2px var(--good), 0 0 .6rem rgba(163, 196, 118, .5); }
+:root[data-art="lantern"] .ab .ftag { background: linear-gradient(180deg, #fbefc8, var(--lg-ochre)); color: var(--lg-ink); }
+:root[data-art="lantern"] .ab.pulse { box-shadow: inset 0 0 0 2px #c4dca0, 0 0 0 2px rgba(163, 196, 118, .8); animation: lgpot var(--dur-slow-6) ease-in-out infinite; }
+@keyframes lgpot { 50% { box-shadow: inset 0 0 0 2px #e6f2d0, 0 0 0 3px rgba(163, 196, 118, 1); } }
+:root[data-art="lantern"] .ab.pulse::after { background: linear-gradient(180deg, #e2efc8, #8fae6a); color: #1e2a12; box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .ab .mtag { background: linear-gradient(180deg, #f6d2c4, #c5472f); box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .ab.maimed { box-shadow: inset 0 0 0 2px rgba(184, 67, 47, .85); }
+/* the armed Flee button and its ask: a question, not danger: umber with a lantern line */
+:root[data-art="lantern"] #actionbar .ctrl .btn.armed { color: var(--lg-ink); background: linear-gradient(180deg, #f2c56b, #d9a441 65%, #c18d33); box-shadow: inset 0 0 0 1px var(--lg-ink-edge), 0 0 0 2px var(--lg-lantern); text-shadow: none; }
+:root[data-art="lantern"] #fleeask { background: linear-gradient(180deg, rgba(52, 40, 28, .97), rgba(28, 21, 15, .97)); box-shadow: inset 0 0 0 1px var(--lg-lantern), 0 .4rem 1rem var(--shade-60); color: var(--lg-paper); }
+:root[data-art="lantern"] #fleeask .fa-l { color: var(--ink-dim); }
+/* the turn prompt: board; the Deathblow's and LETHAL's are flat madder bands (danger), a wind-up's burnt orange */
+:root[data-art="lantern"] #turnprompt { background: linear-gradient(180deg, rgba(46, 35, 24, .95), rgba(24, 18, 12, .95)); box-shadow: inset 0 0 0 1px rgba(242, 197, 107, .55); }
+:root[data-art="lantern"] #turnprompt .tp-k, :root[data-art="lantern"] #autohold .ah-b { background: linear-gradient(180deg, #fbe6b0, var(--lg-lantern)); color: var(--lg-ink); }
+:root[data-art="lantern"] #turnprompt kbd { background: #2a2016; color: var(--lg-paper); box-shadow: inset 0 0 0 1px rgba(242, 197, 107, .7); }
+:root[data-art="lantern"] #turnprompt[data-kind="windup"] { box-shadow: inset 0 0 0 1px var(--tele-windup-ring); }
+:root[data-art="lantern"] #turnprompt[data-kind="potion"] { box-shadow: inset 0 0 0 1px var(--good); }
+:root[data-art="lantern"] #turnprompt[data-kind="deathblow"], :root[data-art="lantern"] #turnprompt[data-kind="deathblow-no"], :root[data-art="lantern"] #turnprompt[data-kind="auto-db"], :root[data-art="lantern"] #turnprompt[data-kind="lethal"] { background: linear-gradient(180deg, rgba(64, 26, 18, .96), rgba(36, 14, 10, .96)); box-shadow: inset 0 0 0 2px #b8432f; }
+:root[data-art="lantern"] #turnprompt[data-kind="deathblow"] .tp-k, :root[data-art="lantern"] #turnprompt[data-kind="deathblow-no"] .tp-k, :root[data-art="lantern"] #turnprompt[data-kind="auto-db"] .tp-k, :root[data-art="lantern"] #turnprompt[data-kind="lethal"] .tp-k { background: #b8432f; color: #fff4ec; box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] #turnprompt .tp-no, :root[data-art="lantern"] #turnprompt .tp-w { color: #f3ab96; }
+:root[data-art="lantern"] #autohold { background: linear-gradient(180deg, rgba(52, 40, 28, .96), rgba(28, 21, 15, .96)); box-shadow: inset 0 0 0 1px rgba(242, 197, 107, .7); color: var(--lg-paper); }
+:root[data-art="lantern"] #autohold[data-kind="bell"] { background: linear-gradient(180deg, rgba(39, 49, 59, .96), rgba(20, 26, 32, .96)); box-shadow: inset 0 0 0 1px rgba(159, 176, 196, .7); color: #e8eef2; }
+:root[data-art="lantern"] #hud .ctrl .auto.held, :root[data-art="lantern"] #actionbar .auto.held { outline-color: var(--lg-lantern); }
+
+/* ------------------------------------------------------------------ 7. the Engage panel: Engage options as paper cards; clear of the hero */
+/* at 1366x768 the hero stands at 27 % of the width (scene.js), about 34 rem from the left: the panel keeps 2.6 rem off him */
+:root[data-art="lantern"] #engage { left: 1.4rem; top: 19.2rem; width: 28rem; padding: var(--sp-60) var(--sp-70) var(--sp-70); }
+:root[data-art="lantern"] .eg-opts { gap: var(--sp-45); }
+:root[data-art="lantern"] .eg-opt { --kc: #b8862f; background: linear-gradient(172deg, var(--lg-paper-1), var(--lg-paper-2)); color: var(--lg-ink); border-left-color: var(--kc); box-shadow: inset 0 0 0 1px var(--lg-ink-edge), .12rem .2rem 0 rgba(21, 15, 10, .45); padding: var(--sp-45) var(--sp-55) var(--sp-50) var(--sp-45); }
+:root[data-art="lantern"] .eg-opt:hover { background: linear-gradient(172deg, #fbf2da, #efdfb8); box-shadow: inset 0 0 0 1px var(--lg-ink-edge), 0 0 0 2px var(--lg-lantern), .12rem .2rem 0 rgba(21, 15, 10, .45); }
+:root[data-art="lantern"] .eg-opt.k-strike { --kc: #c4622a; } :root[data-art="lantern"] .eg-opt.k-control { --kc: #5e6ab0; } :root[data-art="lantern"] .eg-opt.k-setup { --kc: #3f7f7c; } :root[data-art="lantern"] .eg-opt.disrupt { --kc: #c4622a; }
+:root[data-art="lantern"] .eg-opt.armed { box-shadow: inset 0 0 0 1px var(--lg-ink-edge), 0 0 0 2px #8f98d8, .12rem .2rem 0 rgba(21, 15, 10, .45); }
+:root[data-art="lantern"] .eg-opt.off { filter: saturate(.35); opacity: .6; }
+:root[data-art="lantern"] .eg-ic { border-color: rgba(43, 33, 24, .6); }
+:root[data-art="lantern"] .eg-name { color: var(--lg-ink); }
+:root[data-art="lantern"] .eg-kind { color: var(--kc); }
+:root[data-art="lantern"] .eg-txt { color: #4a3820; }
+:root[data-art="lantern"] .eg-tg { color: #6a5434; }
+:root[data-art="lantern"] .eg-tg.ok { color: #3f6e26; } :root[data-art="lantern"] .eg-tg.warn { color: #8a5a12; } :root[data-art="lantern"] .eg-tg.bad { color: #8a4a26; }
+:root[data-art="lantern"] .eg-alt, :root[data-art="lantern"] .eg-was { color: #6a5434; }
+:root[data-art="lantern"] .eg-opt .kbd { background: var(--lg-ink); color: var(--lg-paper); box-shadow: none; border-color: transparent; }
+:root[data-art="lantern"] .eg-sp { background: var(--surface-well); border-color: rgba(43, 33, 24, .7); box-shadow: inset 0 0 0 1px rgba(43, 33, 24, .4); }
+:root[data-art="lantern"] .eg-sp:hover { box-shadow: inset 0 0 0 2px var(--lg-lantern); }
+:root[data-art="lantern"] .eg-ans { background: #24585a; color: #e2f4f0; box-shadow: inset 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .eg-sp.ans { box-shadow: inset 0 0 0 2px var(--tele-answer); }
+:root[data-art="lantern"] .eg-any { background: rgba(21, 15, 10, .3); box-shadow: inset 0 0 0 1px rgba(230, 212, 168, .2); }
+/* the options that answer the Deathblow: the lantern ring (the turn prompt says what to press) */
+:root[data-art="lantern"] .eg-opt.db-ans { box-shadow: inset 0 0 0 1px var(--lg-ink-edge), 0 0 0 2px var(--lg-ink), 0 0 0 4px var(--lg-lantern), .12rem .2rem 0 rgba(21, 15, 10, .45); }
+:root[data-art="lantern"] .eg-opt.db-ans:hover { box-shadow: inset 0 0 0 1px var(--lg-ink-edge), 0 0 0 2px var(--lg-ink), 0 0 0 5px #fbe6b0; }
+:root[data-art="lantern"] .eg-ans.db { background: var(--lg-lantern); color: var(--lg-ink); box-shadow: inset 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .eg-sp.db { box-shadow: inset 0 0 0 2px var(--lg-lantern), 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] body.eg-bar-hint #actionbar { box-shadow: inset 0 0 0 1px var(--edge), inset 0 0 0 2px #120d08, 0 0 0 2px rgba(242, 197, 107, .85); }
+
+/* ------------------------------------------------------------------ 8. minimap, menu, gold, tracker, log, toasts, banners */
+:root[data-art="lantern"] #minimap .zname { background: linear-gradient(180deg, rgba(44, 34, 24, .92), rgba(22, 17, 12, .92)); box-shadow: inset 0 0 0 1px rgba(230, 212, 168, .35); text-shadow: 0 1px 0 var(--shade); }
+:root[data-art="lantern"] #minimap .disc { border-color: #0d0906; box-shadow: 0 0 0 .26rem var(--lg-ink), 0 0 0 .4rem var(--lg-ochre), 0 0 0 .48rem var(--lg-ink), 0 .5rem 1.4rem var(--shade-70); }
+:root[data-art="lantern"] .mm { background: linear-gradient(180deg, #33271b, #1b140e); border-color: #0d0906; box-shadow: inset 0 1px 0 rgba(255, 236, 190, .12), inset 0 0 0 1px rgba(230, 212, 168, .34); }
+:root[data-art="lantern"] .mm:hover { box-shadow: inset 0 0 0 2px var(--lg-lantern); }
+:root[data-art="lantern"] .mm .badge { background: radial-gradient(circle at 35% 30%, #fbefc8, var(--lg-ochre)); color: var(--lg-ink); box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] #micromenu .mm .mm-new { background: #3e5a2c; color: #eef6dc; box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .goldline { background: rgba(26, 20, 14, .82); box-shadow: inset 0 0 0 1px rgba(230, 212, 168, .3); }
+:root[data-art="lantern"] #tracker .tk-h, :root[data-art="lantern"] #tracker .tk-l { background: rgba(21, 15, 10, .45); }
+:root[data-art="lantern"] #tracker .tk-h .lg-qobj { width: 1.7rem; height: 1.7rem; margin-right: var(--sp-40); vertical-align: -.3rem; border-radius: var(--radius-round); }
+:root[data-art="lantern"] #combatlog { background: linear-gradient(180deg, rgba(21, 15, 10, .55), rgba(21, 15, 10, .78)); box-shadow: inset 0 0 0 1px rgba(230, 212, 168, .2); }
+:root[data-art="lantern"] .lg-taken { color: #f0a888; } :root[data-art="lantern"] .lg-xp { color: var(--lg-xp); } :root[data-art="lantern"] .lg-sys { color: #a8c8d8; }
+:root[data-art="lantern"] .lg-heal { color: #c4dca0; } :root[data-art="lantern"] .lg-crit { color: #f6c860; } :root[data-art="lantern"] .lg-you { color: #f6e2b8; }
+:root[data-art="lantern"] .toast { background: rgba(26, 20, 14, .86); box-shadow: inset 0 0 0 1px rgba(230, 212, 168, .35); }
+:root[data-art="lantern"] .toast.info { color: #cfe0e6; }
+:root[data-art="lantern"] #banner .b1 { color: var(--accent-pale); text-shadow: 0 .3rem 0 var(--lg-ink), 0 0 2rem rgba(242, 197, 107, .5); }
+:root[data-art="lantern"] #banner.zone .b1 { color: var(--lg-lantern); }
+:root[data-art="lantern"] .deathmsg .d1 { color: #e9d6b8; text-shadow: 0 .3rem 0 var(--lg-ink), 0 0 2.4rem rgba(21, 15, 10, .9); }
+:root[data-art="lantern"] .overlay-dark { background: radial-gradient(ellipse at 50% 45%, rgba(39, 49, 59, .25), rgba(21, 15, 10, .8)); }
+
+/* ------------------------------------------------------------------ 9. tooltips: the board, not the old night-blue glass */
+:root[data-art="lantern"] .tooltip { background: radial-gradient(120% 80% at 90% -10%, rgba(242, 197, 107, .06), rgba(242, 197, 107, 0) 60%), linear-gradient(180deg, rgba(42, 32, 23, .97), rgba(22, 17, 12, .97)); border-color: #0d0906; box-shadow: inset 0 1px 0 var(--lg-board-lit), inset 0 0 0 1px rgba(230, 212, 168, .38), 0 .6rem 2rem rgba(21, 15, 10, .7); }
+:root[data-art="lantern"] .tt-name.bad { color: #f0b090; }
+:root[data-art="lantern"] .tt-kind.good { background: #2f4626; color: #d6edb8; } :root[data-art="lantern"] .tt-kind.bad { background: #4e2c1c; color: #f6c8a8; }
+:root[data-art="lantern"] .tt-line.affix, :root[data-art="lantern"] .tt-line.use { color: #b5cf8a; }
+:root[data-art="lantern"] .tt-hint { color: #a8d0d0; }
+:root[data-art="lantern"] .tt-compare .up, :root[data-art="lantern"] .tt-deltas .up { color: #b5cf8a; }
+:root[data-art="lantern"] .tt-compare .down, :root[data-art="lantern"] .tt-deltas .down { color: #e8a070; }
+:root[data-art="lantern"] .tt-tags .tag, :root[data-art="lantern"] .arch { background: rgba(255, 244, 214, .08); }
+:root[data-art="lantern"] .tt-line.wu { color: #f3b57a; } :root[data-art="lantern"] .tt-line.wu b { color: #fbd7b0; }
+:root[data-art="lantern"] .tt-hint.ans { color: #a8dcd6; }
+:root[data-art="lantern"] .tt-foes .k { color: #f6dfb8; }
+
+/* ------------------------------------------------------------------ 10. screens: dialogs, rewards, loot, vendor, trainer, hub */
+/* a reward's choices are paper cards (the player picks one); rarity on paper in its dark ink, the frame on the icon keeps the colour */
+:root[data-art="lantern"] .icard { background: linear-gradient(172deg, var(--lg-paper-1), var(--lg-paper-2)); color: var(--lg-ink); box-shadow: inset 0 0 0 1px var(--lg-ink-edge), .12rem .22rem 0 rgba(21, 15, 10, .45); }
+:root[data-art="lantern"] .icard:hover { background: linear-gradient(172deg, #fbf2da, #efdfb8); box-shadow: inset 0 0 0 1px var(--lg-ink-edge), 0 0 0 2px var(--lg-lantern), .12rem .22rem 0 rgba(21, 15, 10, .45); }
+:root[data-art="lantern"] .icard.dflt { box-shadow: inset 0 0 0 1px var(--lg-ink-edge), 0 0 0 2px var(--lg-ochre), .12rem .22rem 0 rgba(21, 15, 10, .45); }
+:root[data-art="lantern"] .icard img { border-color: rgba(43, 33, 24, .6); }
+:root[data-art="lantern"] .icard .meta { color: var(--lg-ink-soft); }
+:root[data-art="lantern"] .icard .stats { color: #3f6e26; }
+:root[data-art="lantern"] .icard .r-common, :root[data-art="lantern"] .icard .nm:not([style]) { color: var(--lg-r-common); }
+:root[data-art="lantern"] .icard .r-uncommon { color: var(--lg-r-uncommon); } :root[data-art="lantern"] .icard .r-rare { color: var(--lg-r-rare); }
+:root[data-art="lantern"] .icard .r-epic { color: var(--lg-r-epic); } :root[data-art="lantern"] .icard .r-junk { color: var(--lg-r-junk); }
+:root[data-art="lantern"] .icard .upg .good, :root[data-art="lantern"] .icard .good { color: #3f6e26; }
+:root[data-art="lantern"] .icard .bad { color: #8a4a26; }
+:root[data-art="lantern"] .icard .eqnow, :root[data-art="lantern"] .lrow .btn.eqnow { color: #f4f8e8; background: linear-gradient(180deg, #6d8a4c, #46602f); box-shadow: inset 0 1px 0 rgba(230, 245, 200, .3), inset 0 0 0 1px var(--lg-ink); text-shadow: 0 1px 0 rgba(21, 15, 10, .5); }
+:root[data-art="lantern"] .icard .eqnow:hover { background: linear-gradient(180deg, #7c9a58, #506c36); }
+:root[data-art="lantern"] .qtext .giver { color: #6a4a22; }
+:root[data-art="lantern"] .dialog .actions .btn.primary { min-width: 12rem; }
+:root[data-art="lantern"] .found { background: rgba(21, 15, 10, .32); border-color: rgba(230, 212, 168, .18); }
+:root[data-art="lantern"] .lrow, :root[data-art="lantern"] .trow, :root[data-art="lantern"] .svc-card { background: linear-gradient(180deg, rgba(58, 45, 32, .5), rgba(30, 23, 16, .5)); box-shadow: inset 0 0 0 1px rgba(230, 212, 168, .12); }
+:root[data-art="lantern"] .lrow:hover, :root[data-art="lantern"] .svc-card:hover { background: linear-gradient(180deg, rgba(86, 66, 44, .6), rgba(44, 34, 24, .6)); box-shadow: inset 0 0 0 1px rgba(242, 197, 107, .7); }
+:root[data-art="lantern"] .svc-card.ask { background: rgba(70, 46, 24, .55); box-shadow: inset 0 0 0 1px rgba(242, 197, 107, .75); }
+:root[data-art="lantern"] .lrow .meta, :root[data-art="lantern"] .trow .meta { color: var(--ink-mute); }
+:root[data-art="lantern"] .lrow.rare img { box-shadow: 0 0 0 1px var(--lg-ink); } :root[data-art="lantern"] .lrow.epic img { box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .lnext { background: rgba(79, 138, 139, .14); box-shadow: inset 0 0 0 1px rgba(143, 208, 203, .4); }
+:root[data-art="lantern"] .lnext .nx { color: #a8dcd6; }
+:root[data-art="lantern"] .vendor-cols h3, :root[data-art="lantern"] .summary .card h3 { color: var(--lg-lantern); }
+:root[data-art="lantern"] .vendor-cols > div:first-child { padding-right: var(--sp-60); border-right: 1px solid rgba(230, 212, 168, .14); }
+:root[data-art="lantern"] .slot { background: radial-gradient(circle at 50% 40%, #241b13, var(--surface-well)); border-color: #0d0906; box-shadow: inset 0 0 0 1px rgba(230, 212, 168, .22); }
+:root[data-art="lantern"] .slot.q-rare { box-shadow: inset 0 0 0 2px var(--r-rare); } :root[data-art="lantern"] .slot.q-epic { box-shadow: inset 0 0 0 2px var(--r-epic); }
+:root[data-art="lantern"] .slot .upg { color: #b5cf8a; }
+:root[data-art="lantern"] .foe { background: rgba(21, 15, 10, .4); box-shadow: inset 0 0 0 1px rgba(230, 212, 168, .12); }
+:root[data-art="lantern"] .foes-calls, :root[data-art="lantern"] .tt-calls { color: #f6d68a; }
+:root[data-art="lantern"] .hubcarry, :root[data-art="lantern"] .hubtaken { box-shadow: inset 0 0 0 1px rgba(230, 212, 168, .25); }
+:root[data-art="lantern"] .ctxmenu button:hover { background: rgba(242, 197, 107, .16); }
+
+/* ------------------------------------------------------------------ 11. windows: character sheet, bags, spellbook, talents, settings */
+:root[data-art="lantern"] .paperdoll .model { background: radial-gradient(ellipse 60% 55% at 72% 18%, rgba(246, 212, 138, .3), rgba(246, 212, 138, 0) 70%), linear-gradient(180deg, rgba(0, 0, 0, 0) 0 79%, rgba(21, 15, 10, .35) 79% 79.6%, rgba(0, 0, 0, 0) 79.6%), linear-gradient(180deg, #4b3d33 0%, #3b302b 52%, #33282a 79%, #2c2119 79.5%, #1d160f 100%); box-shadow: inset 0 0 0 1px rgba(230, 212, 168, .25), inset 0 0 2.6rem rgba(21, 15, 10, .6); }
+:root[data-art="lantern"] .paperdoll .model.lg-fig canvas { left: 50%; right: auto; width: auto; height: 100%; transform: translateX(-50%); }
+:root[data-art="lantern"] .statgrid div { border-bottom-color: rgba(230, 212, 168, .14); }
+:root[data-art="lantern"] .dmgblock { background: linear-gradient(180deg, rgba(64, 48, 30, .45), rgba(30, 22, 15, .45)); }
+:root[data-art="lantern"] .sprow { background: rgba(21, 15, 10, .32); }
+:root[data-art="lantern"] .sprow.onbar { box-shadow: inset 0 0 0 1px rgba(163, 196, 118, .4); }
+:root[data-art="lantern"] .tal { background: var(--surface-well); }
+:root[data-art="lantern"] .tal.can { box-shadow: inset 0 0 0 2px var(--good), 0 0 .5rem rgba(163, 196, 118, .4); }
+:root[data-art="lantern"] .tal.max { box-shadow: inset 0 0 0 2px var(--lg-lantern), 0 0 .5rem rgba(242, 197, 107, .4); }
+:root[data-art="lantern"] .tree { box-shadow: inset 0 0 0 1px rgba(230, 212, 168, .25); }
+
+/* ------------------------------------------------------------------ 12. run summary and the demo end */
+:root[data-art="lantern"] .summary .card { background: linear-gradient(180deg, rgba(58, 45, 32, .38), rgba(26, 20, 14, .38)); box-shadow: inset 0 0 0 1px rgba(230, 212, 168, .14); }
+:root[data-art="lantern"] .summary .echo.total { color: var(--lg-lantern); }
+:root[data-art="lantern"] .summary .shead .t2 { text-shadow: 0 .2rem 0 var(--lg-ink); }
+:root[data-art="lantern"] .heatcard { box-shadow: inset 0 0 0 1px rgba(230, 212, 168, .14); }
+/* the demo end: a narrower panel, right of the hero at the road's last signpost, so the lands ahead show (A3 issue 2) */
+:root[data-art="lantern"] .summary.demo-end { left: auto; right: 2.4rem; top: calc(50% + 1rem); transform: translateY(-50%); width: min(68rem, calc(100vw - 30rem)); margin: 0; background: linear-gradient(180deg, rgba(34, 26, 19, .86), rgba(22, 17, 12, .9)); }
+:root[data-art="lantern"] .summary.demo-end .sbody { grid-template-columns: 1fr 1fr; }
+:root[data-art="lantern"] .summary.demo-end .sbody > .card:nth-child(3) { grid-column: 1 / -1; }
+
+/* ------------------------------------------------------------------ 13. the Hall (Legacy points: lantern and ochre, not violet) */
+:root[data-art="lantern"] #meta { background: radial-gradient(ellipse at 50% 38%, rgba(39, 30, 22, .72), rgba(12, 9, 6, .93)); }
+:root[data-art="lantern"] .eamt, :root[data-art="lantern"] .btn.echoes .n, :root[data-art="lantern"] .mh-cls .fk.wait, :root[data-art="lantern"] .oaths .of.on { color: var(--accent-pale); }
+:root[data-art="lantern"] .mbal .n { color: var(--lg-lantern); text-shadow: 0 .15rem 0 var(--lg-ink); }
+:root[data-art="lantern"] .mtick.on.k-gain { color: var(--accent-pale); text-shadow: 0 1px 1px var(--shade); }
+:root[data-art="lantern"] .mtick.on.k-buy { text-shadow: 0 1px 1px var(--shade); }
+:root[data-art="lantern"] .btn .badge { background: radial-gradient(circle at 35% 30%, #fbefc8, var(--lg-ochre)); color: var(--lg-ink); box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .mhist { background: rgba(21, 15, 10, .25); border-bottom-color: rgba(230, 212, 168, .16); }
+:root[data-art="lantern"] .mh-cls { background: rgba(21, 15, 10, .32); }
+:root[data-art="lantern"] .mcard { background: linear-gradient(180deg, rgba(56, 43, 30, .5), rgba(28, 21, 15, .5)); box-shadow: inset 0 0 0 1px rgba(230, 212, 168, .14); }
+:root[data-art="lantern"] .mcard .mc-fx { color: #e8d6ac; }
+:root[data-art="lantern"] .mcard .mc-req { color: #e8a070; } :root[data-art="lantern"] .mcard .mc-req.when { color: #d8c49a; }
+:root[data-art="lantern"] .mcard.affordable { box-shadow: inset 0 0 0 1px rgba(163, 196, 118, .6); }
+:root[data-art="lantern"] .mcard.owned { background: linear-gradient(180deg, rgba(74, 56, 28, .55), rgba(34, 25, 12, .55)); box-shadow: inset 0 0 0 1px rgba(242, 197, 107, .6); }
+:root[data-art="lantern"] .mcard.locked .mc-fx { color: #9a8c70; }
+:root[data-art="lantern"] .mcard .mexp { color: #cfe0ea; box-shadow: inset 0 0 0 1px rgba(159, 176, 196, .55); }
+:root[data-art="lantern"] .pips i { background: #1d1610; box-shadow: inset 0 0 0 1px rgba(230, 212, 168, .45); }
+:root[data-art="lantern"] .pips i.on { background: linear-gradient(135deg, #fbe6b0, var(--lg-ochre)); box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .buy { color: #f4f8e8; background: linear-gradient(180deg, #6d8a4c, #46602f); border-color: #0d0906; box-shadow: inset 0 1px 0 rgba(230, 245, 200, .25), inset 0 0 0 1px rgba(21, 15, 10, .5); text-shadow: 0 1px 0 rgba(21, 15, 10, .5); }
+:root[data-art="lantern"] .buy:hover:not(:disabled) { filter: none; background: linear-gradient(180deg, #7c9a58, #506c36); box-shadow: inset 0 1px 0 rgba(230, 245, 200, .3), inset 0 0 0 1px var(--lg-lantern); }
+:root[data-art="lantern"] .buy:disabled { background: linear-gradient(180deg, #2c2218, #18120d); color: var(--ink-mute); box-shadow: inset 0 0 0 1px rgba(230, 212, 168, .2); text-shadow: none; }
+:root[data-art="lantern"] .mcard.unaffordable .buy .eamt { color: #e8a070; }
+:root[data-art="lantern"] .buy .eamt { color: #fbf2d8; }
+:root[data-art="lantern"] .mtag.owned { background: linear-gradient(180deg, #fbe6b0, var(--lg-ochre)); color: var(--lg-ink); box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .mnext, :root[data-art="lantern"] .mfoot { border-top-color: rgba(230, 212, 168, .16); }
+:root[data-art="lantern"] .mnext { background: rgba(21, 15, 10, .22); }
+:root[data-art="lantern"] .mn-chip { background: rgba(79, 110, 50, .24); box-shadow: inset 0 0 0 1px rgba(163, 196, 118, .45); color: #dfeec8; }
+:root[data-art="lantern"] .oath.on { background: linear-gradient(180deg, #4a2e18, #26180c); box-shadow: inset 0 0 0 1px rgba(229, 141, 69, .85); }
+:root[data-art="lantern"] .oath.on b { color: #f6c08a; } :root[data-art="lantern"] .oath.on .sw { background: #7a3e14; } :root[data-art="lantern"] .oath.on .sw::after { background: #f6c08a; box-shadow: none; }
+
+/* ------------------------------------------------------------------ 14. the start camp: notices pinned with brass, supplies wide enough to read */
+:root[data-art="lantern"] .pp-card::before { background: radial-gradient(circle at 35% 30%, #f8e0a8, #a8783c 55%, #4a3218); }
+:root[data-art="lantern"] .pp-card[data-kind="cull"] .pc-kind { color: var(--lg-kind-cull); } :root[data-art="lantern"] .pp-card[data-kind="bounty"] .pc-kind { color: var(--lg-kind-bounty); } :root[data-art="lantern"] .pp-card[data-kind="delve"] .pc-kind { color: var(--lg-kind-delve); }
+:root[data-art="lantern"] .ctag[data-kind="cull"] { background: var(--lg-kind-cull); } :root[data-art="lantern"] .ctag[data-kind="bounty"] { background: var(--lg-kind-bounty); } :root[data-art="lantern"] .ctag[data-kind="delve"] { background: var(--lg-kind-delve); } :root[data-art="lantern"] .ctag[data-kind="vision"] { background: var(--lg-kind-vision); }
+:root[data-art="lantern"] .pp-card .pc-reward .xp { color: var(--lg-xp-ink); }
+:root[data-art="lantern"] .pp-card .r-rare { color: var(--lg-r-rare); } :root[data-art="lantern"] .pp-card .r-epic { color: var(--lg-r-epic); }
+:root[data-art="lantern"] .pp-card .seal { color: #7a4a26; }
+:root[data-art="lantern"] .pp-opt { background: linear-gradient(180deg, rgba(56, 43, 30, .95), rgba(30, 23, 16, .95)); box-shadow: inset 0 1px 0 rgba(255, 236, 190, .1), inset 0 0 0 1px rgba(230, 212, 168, .26); }
+:root[data-art="lantern"] .pp-opt:hover, :root[data-art="lantern"] .pp-opt:focus-visible { box-shadow: inset 0 0 0 1px rgba(242, 197, 107, .85); }
+:root[data-art="lantern"] .pp-opt.bought { background: linear-gradient(180deg, rgba(58, 76, 40, .95), rgba(30, 40, 20, .95)); box-shadow: inset 0 0 0 1px rgba(163, 196, 118, .6); }
+:root[data-art="lantern"] .pp-opt.bought .po-act { color: #dfeec8; }
+:root[data-art="lantern"] .pp-opt[data-kind="vision"] .po-nm { color: #dfe7ee; }
+:root[data-art="lantern"] .pp-opt .po-nm { color: #fbf0d8; }
+/* A3 issue 1: four supplies right of the hero cut their lines; the row takes two columns of two, each line whole */
+:root[data-art="lantern"] #prep .pp-opts { grid-template-columns: repeat(min(var(--n, 4), 2), minmax(0, 1fr)); row-gap: var(--sp-70); }
+:root[data-art="lantern"] .pp-opt .po-desc { -webkit-line-clamp: 3; }
+:root[data-art="lantern"] #prep .pm-n { text-shadow: 0 2px 0 var(--shade); }
+:root[data-art="lantern"] #prep .pp-t1 { text-shadow: 0 2px 0 var(--shade); }
+:root[data-art="lantern"] #pp-go { box-shadow: inset 0 1px 0 rgba(255, 248, 225, .5), inset 0 0 0 1px var(--lg-ink-edge), 0 .4rem 1rem var(--shade-60); }
+:root[data-art="lantern"] i.dot { box-shadow: 0 0 0 1px var(--lg-ink); }
+
+/* ------------------------------------------------------------------ 15. the Furnace: a kiln strip (D129: Infernal burnt sienna, no red) */
+:root[data-art="lantern"] #heat { background: linear-gradient(90deg, rgba(14, 34, 36, .95), rgba(24, 19, 14, .95) 42%, rgba(30, 20, 13, .95) 58%, rgba(52, 26, 12, .96)); }
+:root[data-art="lantern"] #heat .ht-seg[data-hs="clear"] { background: linear-gradient(180deg, #3e7a78, #2e6462 45%, #20494a 100%); }
+:root[data-art="lantern"] #heat .ht-seg[data-hs="clear"].on { background: linear-gradient(180deg, #8ac4c0, #5a9c9a 50%, #3a7472); }
+:root[data-art="lantern"] #heat .ht-seg[data-hs="warm"] { background: linear-gradient(180deg, #7e6224, #54401a); }
+:root[data-art="lantern"] #heat .ht-seg[data-hs="hot"] { background: linear-gradient(180deg, #a8581e, #763a12 60%, #4a240a); }
+:root[data-art="lantern"] #heat .ht-seg[data-hs="scorched"] { background: radial-gradient(ellipse at 50% 120%, #e08a3a 0%, #97431f 40%, #4e220e 76%, #26120a 100%); }
+:root[data-art="lantern"] #heat .ht-core::before { background: linear-gradient(90deg, transparent, rgba(224, 138, 58, .3) 40%, rgba(214, 122, 46, .45)); }
+:root[data-art="lantern"] #heat .ht-core i { background-image: radial-gradient(circle, rgba(247, 210, 131, .95) 0 1px, transparent 1.6px), radial-gradient(circle, rgba(224, 140, 60, .9) 0 1px, transparent 1.8px); }
+:root[data-art="lantern"] #heat .ht-clock[data-by="dim"] { color: #e8e0f6; background: #2e2448; box-shadow: inset 0 0 0 1px rgba(143, 120, 204, .7); }
+:root[data-art="lantern"] #heat.noted { box-shadow: inset 0 0 0 1px var(--edge), 0 0 0 2px rgba(242, 197, 107, .8); }
+:root[data-art="lantern"] #heat-intro::after { border-bottom-color: rgba(242, 197, 107, .7); }
+
+/* ------------------------------------------------------------------ 16. the zone chart (D129, D184: the hatched paper map with a compass rose)
+   Node states by line as well as colour (R7): in sight, a solid ink ring inside a lantern ring; remembered, one thin ink ring and
+   a faded medallion; seen from afar, a dashed ink ring and the medallion in ink; unknown, a small cross-hatched blank with a
+   dotted ring; Dimmed, a void disc in the Dimming's violet ring; the Shardfall, its violet star. The paths: the hero's own as a
+   dotted trail, known roads ink dashes, unknown ones faint dots. The side panels are paper cards in ink (style frame A). */
+:root[data-art="lantern"] .expmap .xbody {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-60 -60 120 120'%3E%3Cg fill='none' stroke='%232b2118'%3E%3Ccircle r='40' stroke-width='1.3' opacity='.6'/%3E%3Ccircle r='35' stroke-width='.8' opacity='.5'/%3E%3Ccircle r='35' stroke-width='3' stroke-dasharray='.7 5.4' opacity='.55'/%3E%3Ccircle r='18' stroke-width='.8' opacity='.5'/%3E%3C/g%3E%3Cg transform='rotate(45)'%3E%3Cpath d='M0-30 4.5-4.5 0 0Z M30 0 4.5 4.5 0 0Z M0 30-4.5 4.5 0 0Z M-30 0-4.5-4.5 0 0Z' fill='%23b8905a'/%3E%3Cpath d='M0-30-4.5-4.5 0 0Z M30 0 4.5-4.5 0 0Z M0 30 4.5 4.5 0 0Z M-30 0-4.5 4.5 0 0Z' fill='%235d7a5a' opacity='.85'/%3E%3C/g%3E%3Cpath d='M0-52 7-7 0 0Z M52 0 7 7 0 0Z M0 52-7 7 0 0Z M-52 0-7-7 0 0Z' fill='%232b2118'/%3E%3Cpath d='M0-52-7-7 0 0Z M52 0 7-7 0 0Z M0 52 7 7 0 0Z M-52 0-7 7 0 0Z' fill='%23d9a441'/%3E%3Ccircle r='3.2' fill='%23f1e3c0' stroke='%232b2118' stroke-width='1.2'/%3E%3Ctext x='0' y='-54' text-anchor='middle' font-size='11' font-family='Georgia,serif' font-weight='700' fill='%232b2118'%3EN%3C/text%3E%3C/svg%3E") no-repeat right 1.4rem bottom 1.1rem / 9.4rem 9.4rem,
+    radial-gradient(120% 90% at 50% 45%, rgba(255, 248, 228, .5), rgba(255, 248, 228, 0) 60%),
+    repeating-linear-gradient(97deg, rgba(110, 80, 40, 0) 0 .9rem, rgba(110, 80, 40, .035) .9rem 1rem),
+    repeating-linear-gradient(8deg, rgba(110, 80, 40, 0) 0 1.7rem, rgba(110, 80, 40, .03) 1.7rem 1.8rem),
+    linear-gradient(175deg, #f3e6c6, #e7d3a6);
+  box-shadow: inset 0 0 0 1px var(--chart-ink-edge), inset 0 0 0 .55rem rgba(243, 230, 198, 0), inset 0 0 0 .62rem rgba(43, 33, 24, .32), inset 0 0 2.6rem rgba(122, 86, 44, .38), inset 0 0 .5rem rgba(122, 86, 44, .3), .15rem .25rem 0 var(--shade-35);
+}
+/* the chart's side panels: paper cards with an ink edge, ink text */
+:root[data-art="lantern"] .expmap .xpanel { background: linear-gradient(172deg, rgba(248, 238, 212, .97), rgba(234, 218, 182, .97)); color: var(--lg-ink); box-shadow: inset 0 0 0 1px var(--lg-ink-edge), .12rem .2rem 0 rgba(43, 33, 24, .3); }
+:root[data-art="lantern"] .expmap .xph { color: var(--lg-ink); letter-spacing: .04em; border-bottom: 1px solid rgba(43, 33, 24, .25); padding-bottom: var(--sp-15); }
+:root[data-art="lantern"] .expmap .xpl { color: var(--lg-ink); } :root[data-art="lantern"] .expmap .xpl.muted { color: #6f5f48; }
+:root[data-art="lantern"] .expmap .xdimp { box-shadow: inset 0 0 0 1px var(--lg-ink-edge), inset .35rem 0 0 var(--lg-violet), .12rem .2rem 0 rgba(43, 33, 24, .3); }
+:root[data-art="lantern"] .expmap .xdimp .xph { color: #4e3a7e; }
+:root[data-art="lantern"] .expmap .xdimp .xmine { color: var(--lg-ink); }
+:root[data-art="lantern"] .expmap .xdimp.urgent { animation: none; box-shadow: inset 0 0 0 2px var(--lg-violet), inset .35rem 0 0 var(--lg-violet), .12rem .2rem 0 rgba(43, 33, 24, .3); }
+:root[data-art="lantern"] .expmap .xdimp.urgent .xmine { color: #4e3a7e; }
+:root[data-art="lantern"] .expmap .xk, :root[data-art="lantern"] .expmap .xki b { color: #4a3a26; }
+:root[data-art="lantern"] .expmap .xreg span { color: var(--lg-ink); }
+:root[data-art="lantern"] .expmap .xreg i { box-shadow: 0 0 0 1px var(--lg-ink-edge); }
+:root[data-art="lantern"] .expmap .xnote { color: #5a4630; }
+:root[data-art="lantern"] .expmap .xregp { scrollbar-color: #8f6f33 rgba(43, 33, 24, .1); }
+/* the Key's swatches drawn as the nodes are: rings by line */
+:root[data-art="lantern"] .expmap .xk i { background: #efe2c0; }
+:root[data-art="lantern"] .expmap .xk-seen { box-shadow: 0 0 0 .14rem var(--lg-ink), 0 0 0 .3rem var(--lg-lantern), 0 0 0 .38rem var(--lg-ink); }
+:root[data-art="lantern"] .expmap .xk-rem { box-shadow: 0 0 0 .12rem #6f5a3a; filter: saturate(.4); }
+:root[data-art="lantern"] .expmap .xk-typed { box-shadow: none; outline: .14rem dashed var(--lg-ink); outline-offset: 0; }
+:root[data-art="lantern"] .expmap .xk-unk { background: repeating-linear-gradient(45deg, #e6d6b0 0 .18rem, #9a8460 .18rem .26rem); outline: .12rem dotted var(--lg-ink); outline-offset: .06rem; box-shadow: none; opacity: 1; }
+:root[data-art="lantern"] .expmap .xk-dim { background: radial-gradient(circle at 40% 35%, #3a2a5a, #1a1028); box-shadow: 0 0 0 .14rem var(--lg-violet), 0 0 0 .22rem var(--lg-ink); }
+:root[data-art="lantern"] .expmap .xk-shard { background: radial-gradient(circle, #f1eaff 0 22%, #9f88d8 45%, #2a1d48 70%); box-shadow: 0 0 0 .12rem var(--lg-violet); }
+:root[data-art="lantern"] .expmap .xk-clock { color: #f1eaff; background: #3e2d66; box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .expmap .xk-badges i { background: rgba(43, 33, 24, .92); box-shadow: 0 0 0 1px rgba(241, 227, 192, .35); }
+/* the danger cue (danger): flat madder, ink edge, no glow */
+:root[data-art="lantern"] .expmap .mnode .xhard, :root[data-art="lantern"] .expmap .xk-badges .xk-hard { background: #b8432f; box-shadow: 0 0 0 1px var(--lg-ink), inset 0 0 0 1px rgba(255, 226, 210, .5); }
+/* nodes: the medallion (A1's paper place icons) and its ring by state */
+:root[data-art="lantern"] .expmap .mnode .ring { background: #efe2c0; box-shadow: 0 0 0 .14rem var(--lg-ink), 0 .2rem .45rem rgba(43, 33, 24, .45); }
+:root[data-art="lantern"] .expmap .mnode.x-seen .ring { box-shadow: 0 0 0 .14rem var(--lg-ink), 0 0 0 .32rem var(--lg-lantern), 0 0 0 .4rem var(--lg-ink), 0 .25rem .5rem rgba(43, 33, 24, .45); }
+:root[data-art="lantern"] .expmap .mnode.x-remembered .ring { box-shadow: 0 0 0 .1rem #6f5a3a, 0 .15rem .35rem rgba(43, 33, 24, .35); }
+:root[data-art="lantern"] .expmap .mnode.x-remembered img { filter: saturate(.35) sepia(.35) brightness(.9) contrast(.9); opacity: .9; }
+:root[data-art="lantern"] .expmap .mnode.x-typed .ring { box-shadow: 0 .15rem .35rem rgba(43, 33, 24, .3); outline: .16rem dashed var(--lg-ink); outline-offset: .1rem; }
+:root[data-art="lantern"] .expmap .mnode.x-typed img { filter: grayscale(1) sepia(.5) brightness(.82) contrast(1.15); opacity: .9; }
+:root[data-art="lantern"] .expmap .mnode.x-unknown .ring { background: repeating-linear-gradient(45deg, #ece0bf 0 .22rem, #b29e7a .22rem .3rem); box-shadow: 0 .1rem .25rem rgba(43, 33, 24, .3); outline: .14rem dotted var(--lg-ink); outline-offset: .08rem; opacity: 1; }
+:root[data-art="lantern"] .expmap .mnode.x-unknown .fogq { color: var(--lg-ink); font-weight: var(--fw-heavy); text-shadow: 0 0 .25rem #f4e8c9, 0 0 .25rem #f4e8c9; }
+:root[data-art="lantern"] .expmap .mnode.here img { filter: none; opacity: 1; }
+:root[data-art="lantern"] .expmap .mnode.visited:not(.here) img { filter: grayscale(.85) sepia(.45) brightness(.78); }
+:root[data-art="lantern"] .expmap .mnode.visited:not(.here) .ring::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: repeating-linear-gradient(135deg, rgba(43, 33, 24, 0) 0 .32rem, rgba(43, 33, 24, .32) .32rem .42rem); pointer-events: none; }
+:root[data-art="lantern"] .expmap .mnode.dimmed .ring { background: #1a1028; box-shadow: 0 0 0 .16rem var(--lg-violet), 0 0 0 .26rem var(--lg-ink), 0 .2rem .5rem rgba(34, 22, 58, .6); outline: none; }
+:root[data-art="lantern"] .expmap .mnode.dimmed img { filter: grayscale(1) brightness(.42) sepia(.3) hue-rotate(210deg); opacity: .85; }
+:root[data-art="lantern"] .expmap .mnode.dimmed .fogq { color: #d9ccf6; text-shadow: none; }
+:root[data-art="lantern"] .expmap .mnode.xsf .ring { background: transparent; box-shadow: none; outline: none; }
+:root[data-art="lantern"] .expmap .mnode.lost img { filter: grayscale(1) brightness(.4) sepia(.3) hue-rotate(210deg); }
+/* the moves from the hero's place: a lantern ring, and a slow dashed ring that turns once in a while (they are the choices) */
+:root[data-art="lantern"] .expmap .mnode.reach .ring { box-shadow: 0 0 0 .14rem var(--lg-ink), 0 0 0 .36rem var(--lg-lantern), 0 0 0 .44rem var(--lg-ink), 0 .25rem .5rem rgba(43, 33, 24, .45); }
+:root[data-art="lantern"] .expmap .mnode.reach::after { inset: -.62rem; box-shadow: none; border: .14rem dashed rgba(184, 120, 42, .95); animation: lgreach var(--dur-long-3) ease-in-out infinite; }
+@keyframes lgreach { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+:root[data-art="lantern"] .expmap .mnode.reach:hover .ring, :root[data-art="lantern"] .expmap .mnode.lit .ring { box-shadow: 0 0 0 .14rem var(--lg-ink), 0 0 0 .42rem #fbe6b0, 0 0 0 .5rem var(--lg-ink), 0 .3rem .6rem rgba(43, 33, 24, .5); }
+/* the hero's place: a lantern-white double ring and the lantern pin (screens.js flagSvg) */
+:root[data-art="lantern"] .expmap .mnode.here .ring { box-shadow: 0 0 0 .14rem var(--lg-ink), 0 0 0 .3rem #fff6dc, 0 0 0 .44rem var(--lg-ochre), 0 0 0 .52rem var(--lg-ink), 0 .3rem .7rem rgba(43, 33, 24, .55); }
+:root[data-art="lantern"] .expmap .mnode .flagm.xpin { top: -2.75rem; width: 1.9rem; height: 2.55rem; filter: none; }
+:root[data-art="lantern"] .expmap .mnode.xrd .ring { outline-color: #9a6420; }
+:root[data-art="lantern"] .expmap .mnode.onroute .ring { box-shadow: 0 0 0 .14rem var(--lg-ink), 0 0 0 .36rem #e8b84a, 0 0 0 .44rem var(--lg-ink); }
+/* labels on the chart: ink tags with paper text (the level keeps its colour against the hero's) */
+:root[data-art="lantern"] .expmap .mnode .cl, :root[data-art="lantern"] .expmap .mnode .mhrs, :root[data-art="lantern"] .expmap .mnode .xfoes { background: rgba(43, 33, 24, .92); box-shadow: 0 0 0 1px rgba(241, 227, 192, .3); text-shadow: none; }
+:root[data-art="lantern"] .expmap .mnode .cl.band { background: rgba(43, 33, 24, .82); color: #e6d8bc !important; }
+:root[data-art="lantern"] .expmap .mnode.quiet .cl.lvl { box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .expmap .mnode .xclock { background: #3e2d66; color: #f1eaff; box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .expmap .mnode .xclock.soon { background: #4e3a7e; color: #fff; box-shadow: 0 0 0 1px var(--lg-ink), 0 0 0 2px #9f88d8; }
+:root[data-art="lantern"] .expmap .mnode .xclock.urgent { background: #2a1d48; color: #fff; box-shadow: 0 0 0 2px #9f88d8, 0 0 0 3px var(--lg-ink); animation: none; }
+:root[data-art="lantern"] .expmap .mnode .xsite { background: rgba(43, 33, 24, .9); box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .expmap .mnode .xsite i { box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .expmap .mnode .xheld { filter: drop-shadow(0 .1rem .1rem rgba(43, 33, 24, .5)); }
+/* the paths: the hero's trail dotted in deep ochre on a paper case, known roads ink dashes, unknown roads faint ink dots */
+:root[data-art="lantern"] .expmap .xedge.near { stroke: #8a5a1c; stroke-width: 5.5; stroke-dasharray: .1 11; opacity: 1; }
+:root[data-art="lantern"] .expmap .xedge.known { stroke: #2b2118; stroke-width: 2.8; stroke-dasharray: 12 8; opacity: .62; }
+:root[data-art="lantern"] .expmap .xedge.unk { stroke: #2b2118; stroke-width: 2.4; stroke-dasharray: .1 9; opacity: .4; }
+:root[data-art="lantern"] .expmap .xroute-line { stroke: #e0a83c; }
+/* the Roads: signboards in umber with a paper face line */
+:root[data-art="lantern"] .expmap .xroad .xsign { background: linear-gradient(180deg, #7a5634, #553a20); box-shadow: 0 0 0 1px var(--lg-ink), inset 0 1px 0 rgba(255, 236, 190, .25), 0 .2rem .3rem rgba(43, 33, 24, .45); }
+:root[data-art="lantern"] .expmap .xroad .xsign b { color: #fbefd2; }
+:root[data-art="lantern"] .expmap .xroad .xpost { background: linear-gradient(90deg, #3d2c20, #7a5634); }
+:root[data-art="lantern"] .expmap .xroad.dimmed .xsign { background: linear-gradient(180deg, #4e3a7e, #2e2448); }
+:root[data-art="lantern"] .expmap .xroad.on .xsign { box-shadow: 0 0 0 1px var(--lg-ink), 0 0 0 3px var(--lg-lantern); }
+:root[data-art="lantern"] .expmap .xroad.rclosed .xsign { background: linear-gradient(180deg, #6a5040, #44302a); }
+:root[data-art="lantern"] .expmap .xroad .xsign .xshut { background: #6a3a26; }
+:root[data-art="lantern"] .expmap .mnode.rclosed::before { background: repeating-linear-gradient(135deg, #8a4a26 0 .45rem, #f0dcb0 .45rem .9rem); }
+/* the asks over the chart (leave the zone, rest, a deadly elite): a board with a lantern line; a deadly elite's ask keeps madder */
+:root[data-art="lantern"] .expmap .leavewarn { background: linear-gradient(180deg, rgba(52, 40, 28, .97), rgba(28, 21, 15, .97)); box-shadow: 0 0 0 1px var(--lg-lantern), 0 .6rem 1.6rem var(--shade-70); }
+:root[data-art="lantern"] .expmap .leavewarn.eliteask { box-shadow: 0 0 0 2px #b8432f, 0 .6rem 1.6rem var(--shade-70); }
+:root[data-art="lantern"] .leavewarn .lw-t { color: var(--accent-pale); }
+:root[data-art="lantern"] .leavewarn .lw-l { color: var(--lg-paper); }
+:root[data-art="lantern"] .leavewarn .lw-l.lw-foes, :root[data-art="lantern"] .leavewarn .lw-l.lw-fight { color: #f3c08a; }
+:root[data-art="lantern"] .leavewarn.eliteask .lw-peril, :root[data-art="lantern"] .dd.peril, :root[data-art="lantern"] dd.peril { color: #f0a088; }
+:root[data-art="lantern"] .expmap .xpass { background: rgba(43, 33, 24, .94); box-shadow: 0 0 0 1px rgba(242, 197, 107, .7); }
+:root[data-art="lantern"] .expmap .mhead .btn.demoexit { background: var(--lg-lantern); color: var(--lg-ink); border-color: var(--lg-ink); text-shadow: none; }
+:root[data-art="lantern"] .expmap.spying .xbody { box-shadow: inset 0 0 0 .25rem rgba(79, 138, 139, .7), inset 0 0 3rem rgba(79, 138, 139, .25); }
+
+/* ------------------------------------------------------------------ 17. icons A1 drew that today's look never showed (A4 places them)
+   A pet's own ability on the pet frame and on its companion card at class select; a quest's objective by the quest's title
+   (its panel, the tracker, the map's tooltip). Round icons with an ink ring, read at 18-36 px. */
+:root[data-art="lantern"] .uf .name .lg-petab { flex: none; width: 1.9rem; height: 1.9rem; margin: 0 var(--sp-40) 0 auto; border-radius: var(--radius-sm-1); box-shadow: 0 0 0 1px var(--lg-ink); cursor: help; align-self: center; }
+:root[data-art="lantern"] .pet { position: relative; background: rgba(21, 15, 10, .3); box-shadow: inset 0 0 0 1px rgba(230, 212, 168, .12); }
+:root[data-art="lantern"] .pet.sel { box-shadow: inset 0 0 0 2px var(--lg-lantern); }
+:root[data-art="lantern"] .pet .lg-petab { position: absolute; right: .5rem; top: .5rem; width: 2.2rem; height: 2.2rem; border-radius: var(--radius-sm-1); box-shadow: 0 0 0 1px var(--lg-ink), 0 .1rem .2rem rgba(21, 15, 10, .5); }
+:root[data-art="lantern"] .lg-qbadge { gap: var(--sp-60); align-items: center; }
+:root[data-art="lantern"] .lg-qbadge .lg-qobj { width: 3.6rem; height: 3.6rem; border-radius: var(--radius-round); box-shadow: 0 0 0 1px var(--lg-ink), 0 0 0 .2rem var(--lg-ochre), 0 0 0 .26rem var(--lg-ink); }
+:root[data-art="lantern"] .tt-line .lg-qobj-s { width: 1.7rem; height: 1.7rem; margin-right: var(--sp-40); vertical-align: -.4rem; border-radius: var(--radius-round); box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] #tracker .tk-h .lg-qobj { box-shadow: 0 0 0 1px var(--lg-ink); }
+/* the Furnace's first-time note: the board with a lantern line (not the old violet glass) */
+:root[data-art="lantern"] #heat-intro { background: linear-gradient(180deg, rgba(46, 35, 25, .97), rgba(26, 20, 14, .97)); box-shadow: inset 0 0 0 1px rgba(242, 197, 107, .55), 0 .6rem 1.6rem var(--shade-60); }
+/* the summary's dev tag and the Furnace's chasing line: the Star's own violet (the Dimming's family), not red */
+:root[data-art="lantern"] .summary .devrun { background: #27313b; color: #dfe7ee; box-shadow: inset 0 0 0 1px rgba(159, 176, 196, .5); }
+:root[data-art="lantern"] #heat .ht-line { background: linear-gradient(180deg, #e9e0fa, #8f78cc 30%, #8f78cc 70%, #e9e0fa); box-shadow: 0 0 0 1px #160e26; }
+:root[data-art="lantern"] .hc-chart .starline { stroke: #8f78cc; }
+:root[data-art="lantern"] .hc-chart .sl { fill: #b8a6e6; }
+:root[data-art="lantern"] .hc-chart .grid { stroke: rgba(241, 227, 192, .12); }
+/* the contract notices right of the hero are narrower (A3): their task line takes two lines rather than an ellipsis */
+:root[data-art="lantern"] .pp-card .pc-do { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: var(--lh-snug-2); }
