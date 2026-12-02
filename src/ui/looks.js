@@ -7,16 +7,16 @@
 import { artStyle } from './theme.js';
 import {
   HERO_LOOKS, PET_LOOKS, enemyLook, beastLook, drawPortrait as drawPortraitToday,
-  petLook as petLookA0, foeLook as foeLookA0, foeBeastLook as foeBeastLookA0,
+  foeLook as foeLookA0, foeBeastLook as foeBeastLookA0,
 } from './art-actors.js';
-import { lanternHeroLook, drawFigurePortrait } from './art-figures.js';
+import { lanternHeroLook, lanternPetLook, drawFigurePortrait } from './art-figures.js';
 
 /** True while the Lantern art style is on screen. */
 export const lanternOn = () => artStyle() === 'lantern';
 /** The hero's look: a Lantern figure, or today's. */
 export function heroLook(classId) { return lanternOn() ? lanternHeroLook(classId) : (HERO_LOOKS[classId] || HERO_LOOKS.rogue); }
 /** The pet's look (undefined for an unknown pet). */
-export function petLook(petId) { return lanternOn() ? petLookA0(petId) : PET_LOOKS[petId]; }
+export function petLook(petId) { return lanternOn() ? lanternPetLook(petId) : PET_LOOKS[petId]; }
 /** A humanoid enemy's look. */
 export function foeLook(arch, theme, rank, name = '') { return lanternOn() ? foeLookA0(arch, theme, rank, name) : enemyLook(arch, theme, rank, name); }
 /** A beast enemy's look. */

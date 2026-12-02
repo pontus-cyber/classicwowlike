@@ -965,6 +965,174 @@ export const LANTERN_HEROES = {
 /** The look of a hero class under Lantern. */
 export function lanternHeroLook(classId) { return LANTERN_HEROES[classId] || LANTERN_HEROES.rogue; }
 
+// ================================================================== beasts: the quadruped puppet and the hawk
+// A beast faces right, paws at y 0: a body from the hip to the shoulder (chest deeper than the loin), a neck to a head of
+// its kind (a long muzzle and pointed ears, a boar's snout and tusks, a cat's round head and short muzzle) whose jaw opens to
+// bite, a tail of four links that trails the body, and four legs set by IK on planted paws (front: shoulder, elbow, paw;
+// hind: hip, hock, paw). Gait: a trot (diagonal pairs). Attack: it crouches back, springs and snaps, recovers. Hit: it
+// flinches back, head down. Death: the legs give, it slumps and rolls onto its side.
+const QUAD = {
+  wolf: { len: 34, hipY: 30, shY: 31, chest: 15, loin: 10, neck: [8, -10], head: 1.3, leg: 1, tail: 'brush', tailLen: 24 },
+  boar: { len: 32, hipY: 25, shY: 27, chest: 18, loin: 15, neck: [6, -3], head: 1.45, leg: 0.8, tail: 'thin', tailLen: 10 },
+  cat: { len: 36, hipY: 25, shY: 24, chest: 13, loin: 10, neck: [7, -9], head: 1.2, leg: 0.9, tail: 'long', tailLen: 34 },
+};
+function quadPose(L, anim) {
+  const B = QUAD[L.kind] || QUAD.wolf; const t = anim.t || 0; const sd = L.seed || 0; const calm = !!anim.calm;
+  const dead = clamp(anim.dead || 0, 0, 1); const still = 1 - dead;
+  const br = Math.sin(t * 2.4 + sd) * still;
+  let q = { x: 0, y: br * 0.35, tilt: 0, head: Math.sin(t * 0.6 + sd) * 0.06 * still, jaw: 0, crouch: 0, tail: Math.sin(t * 2.2 + sd) * 0.25 * still, ear: 0,
+    pf: [B.len / 2 + 3, 0], pb: [-B.len / 2 - 2, 0], pf2: [B.len / 2 - 3, 0], pb2: [-B.len / 2 + 3, 0] };
+  if (anim.walk) {
+    const ph = anim.phase || 0; const S = 7;
+    const foot = (phi) => { const u = ((phi / TAU) % 1 + 1) % 1; if (u < 0.5) return [S * (1 - 4 * u), 0]; const k = (u - 0.5) * 2; return [-S + 2 * S * ease.inOut(k), -Math.sin(k * Math.PI) * 5]; };
+    const a = foot(ph); const b = foot(ph + Math.PI);
+    q.pf = [q.pf[0] + a[0], a[1]]; q.pb2 = [q.pb2[0] + a[0], a[1]]; q.pf2 = [q.pf2[0] + b[0], b[1]]; q.pb = [q.pb[0] + b[0], b[1]];
+    q.y += Math.abs(Math.sin(ph)) * -1.5; q.tail += 0.35; q.head += 0.05 * Math.sin(ph * 2);
+  }
+  const act = anim.act; const p = act ? clamp(act.p, 0, 1) : 0;
+  if (act) {
+    const k = act.kind === 'hit' ? null : 1;
+    if (k) { // crouch back, spring, snap (contact at 0.5), recover
+      const keys = [[0, q], [0.32, { ...q, x: -4, y: 4, tilt: 0.12, head: 0.15, crouch: 1, ear: -1, tail: q.tail - 0.4 }, ease.out],
+        [0.5, { ...q, x: 7, y: -3, tilt: -0.16, head: -0.25, jaw: 1, pf: [q.pf[0] + 9, -4], pf2: [q.pf2[0] + 7, -2], tail: q.tail + 0.6 }, ease.in],
+        [0.66, { ...q, x: 5, y: 0, tilt: -0.05, head: 0.05, jaw: 0.3, pf: [q.pf[0] + 6, 0], pf2: [q.pf2[0] + 5, 0] }, ease.out], [1, q, ease.inOut]];
+      q = keyed(keys, p);
+    } else {
+      const h = blend(q, { ...q, x: -4, y: 2, tilt: 0.14, head: 0.35, ear: -1, jaw: 0.4, tail: q.tail - 0.6 }, Math.sin(Math.PI * p) * (calm ? 0.3 : 1));
+      q = h;
+    }
+  }
+  if (dead) q = blend(q, { ...q, y: 9 + B.hipY * 0.35, tilt: 0.05, head: 0.55, jaw: 0.2, tail: -0.3, ear: -1, crouch: 1 }, ease.out(clamp(dead / 0.5, 0, 1)));
+  return { B, q, dead, t, roll: dead > 0.35 ? ease.inOut(clamp((dead - 0.35) / 0.55, 0, 1)) : 0 };
+}
+/** One beast leg: hip or shoulder to the paw by IK, a paw at the end. */
+function quadLeg(K, top, paw, l1, l2, r0, r1, col, mode, hind, pz = 1) {
+  const an = [paw[0], paw[1] - 2.2 * pz];
+  const [j, e] = ik(top, an, l1, l2, hind ? 1 : -1);
+  limb(K, top, j, r0, r0 * 0.72, col, mode, hind ? 1.2 : 0.4, hind ? 0.3 : 0.8, 0.4);
+  limb(K, j, e, r0 * 0.62, r1, col, mode, 0.2, 0.3, 0.4);
+  pShape(K, shape(K).m(e[0] - 2.2 * pz, e[1] - 0.6).q(e[0] - 2.6 * pz, e[1] + 2.4 * pz, e[0], e[1] + 2.3 * pz).l(e[0] + 3.6 * pz, e[1] + 2.3 * pz).q(e[0] + 3.8 * pz, e[1], e[0] + 1.6 * pz, e[1] - 1.4).z(), L_DARK(col), mode);
+}
+const L_DARK = (c) => shade(c, -0.18);
+function drawQuad(ctx, x, y, s, L, anim) {
+  const P = quadPose(L, anim); const B = P.B; const q = P.q; const z = L.size || 1;
+  ctx.save(); ctx.translate(x, y); ctx.scale((anim.flip ? -1 : 1) * s * z, s * z);
+  let rot = 0;
+  if (P.roll) { ctx.translate(0, -2); ctx.rotate(P.roll * 0.18); ctx.scale(1, 1 - P.roll * 0.35); rot = P.roll * 0.18; }
+  const K = paintKit(ctx, anim, 'beast', 1, rot);
+  const fur = L.fur; const lg = B.leg * 22 * (L.legZ || 1);
+  const hip = [-B.len / 2 + q.x, -B.hipY + q.y + q.crouch * 4 - Math.sin(q.tilt) * -B.len / 2];
+  const sh = [B.len / 2 + q.x, -B.shY + q.y + q.crouch * 3 + Math.sin(q.tilt) * -B.len / 2 * -1];
+  // tail
+  const tl = B.tailLen; const cat = L.kind === 'cat'; let ta = (cat ? -0.5 : 0.75) - q.tail * 0.8 + P.dead * 0.6; const pts = [[hip[0] - 3, hip[1] - 1]];
+  for (let i = 1; i <= 4; i++) { ta += (cat ? -0.32 : 0.12) + Math.sin(P.t * 2.6 + i) * 0.05 * (1 - P.dead); const pv = pts[i - 1]; pts.push([pv[0] - Math.cos(ta) * tl / 4, pv[1] + Math.sin(ta) * tl / 4]); }
+  if (B.tail === 'brush') pShape(K, ribbon(K, pts, 6.5, 4.5), fur, 'part');
+  else if (B.tail === 'long') pShape(K, ribbon(K, pts, 3.6, 2.6), fur, 'part');
+  else pStroke(K, shape(K).m(...pts[0]).q(...pts[1], ...pts[2]), 1.6, fur);
+  // far legs
+  quadLeg(K, [hip[0] + 2, hip[1] + 4], [q.pb2[0] + q.x * 0.3, q.pb2[1]], lg * 0.55, lg * 0.6, 4.6, 2.2, fur, 'far', true);
+  quadLeg(K, [sh[0] - 1, sh[1] + 5], [q.pf2[0] + q.x * 0.3, q.pf2[1]], lg * 0.5, lg * 0.62, 4.2, 2.0, fur, 'far', false);
+  // body: chest deep, loin tucked; belly lighter
+  const c = B.chest; const lo = B.loin;
+  const body = shape(K).m(hip[0] - 4, hip[1] - 2).q((hip[0] + sh[0]) / 2, Math.min(hip[1], sh[1]) - 5, sh[0] + 3, sh[1] - 4)
+    .q(sh[0] + 9, sh[1] + c * 0.5, sh[0] + 2, sh[1] + c).q((hip[0] + sh[0]) / 2 + 2, sh[1] + c * 0.95 - (c - lo) * 0.6, hip[0] + 3, hip[1] + lo)
+    .q(hip[0] - 8, hip[1] + lo * 0.6, hip[0] - 4, hip[1] - 2).z();
+  pShape(K, body, fur, 'mass', () => {
+    if (L.belly) mark(K, shape(K).m(sh[0] + 1, sh[1] + c * 0.75).q((hip[0] + sh[0]) / 2, sh[1] + c * 0.9, hip[0] + 4, hip[1] + lo * 0.8).q((hip[0] + sh[0]) / 2, sh[1] + c * 0.98, sh[0] + 1, sh[1] + c * 0.75).z(), rgba(L.belly, 0.7));
+    if (L.stripes) for (let i = 0; i < 4; i++) { const xx = hip[0] + 6 + i * 6; mark(K, shape(K).m(xx, sh[1] - 3).q(xx + 2, sh[1] + 2, xx - 1, sh[1] + 5), L.stripes, 1.2); }
+  });
+  if (L.bristle || L.kind === 'boar') { const S = shape(K).m(hip[0] - 3, hip[1] - 1); for (let i = 0; i <= 8; i++) { const k = i / 8; const px = hip[0] - 2 + (sh[0] + 4 - hip[0]) * k; const py = (hip[1] - 2) + (sh[1] - 5 - hip[1]) * k - 3 - Math.sin(k * Math.PI) * 3; S.l(px, py - (i % 2 ? (L.spikes ? 6 : 3) : 0)); } S.l(sh[0] + 4, sh[1] - 2).q((hip[0] + sh[0]) / 2, sh[1] - 2, hip[0] - 3, hip[1] - 1).z(); pShape(K, S, L.mane || shade(fur, -0.25), 'part'); }
+  // near legs
+  quadLeg(K, [hip[0] + 1, hip[1] + 5], [q.pb[0] + q.x * 0.3, q.pb[1]], lg * 0.55, lg * 0.6, 5.2, 2.4, fur, 'part', true);
+  // neck and head (its own frame)
+  const nk = [sh[0] + B.neck[0] * 0.4, sh[1] + B.neck[1] * 0.4];
+  const hd = [sh[0] + B.neck[0], sh[1] + B.neck[1] + q.crouch * 3];
+  if (L.ruff) { const S = shape(K).m(sh[0] - 6, sh[1] - 3); for (let i = 0; i <= 6; i++) { const k = i / 6; S.l(sh[0] - 6 + 15 * k + (i % 2) * 1.5, sh[1] - 4 - Math.sin(k * Math.PI) * 6 + (i % 2 ? 3 : -1)); } S.l(sh[0] + 8, sh[1] + c * 0.75).q(sh[0], sh[1] + c * 0.9, sh[0] - 6, sh[1] + 5).z(); pShape(K, S, L.ruff, 'part'); }
+  pShape(K, shape(K).m(sh[0] - 4, sh[1] - 3).q(nk[0], nk[1] - 6, hd[0] + 1, hd[1] - 5).l(hd[0] + 3, hd[1] + 5).q(nk[0] + 4, sh[1] + c * 0.5, sh[0] + 4, sh[1] + c * 0.6).z(), fur, 'part');
+  quadLeg(K, [sh[0] + 1, sh[1] + 6], [q.pf[0] + q.x * 0.3, q.pf[1]], lg * 0.5, lg * 0.62, 4.8, 2.2, fur, 'part', false);
+  quadHead(K, hd, q.head + q.tilt * 0.5, L, q);
+  if (anim.flash > 0) { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = rgba('#ffffff', anim.flash * 0.75); ctx.fillRect(-90, -100, 180, 120); }
+  ctx.restore();
+}
+/** A beast's head in its frame at hd turned by a (+: nose down): skull, muzzle and the jaw (opens with q.jaw), ears, eye, nose. */
+function quadHead(K, hd, a, L, q) {
+  const z = (QUAD[L.kind] || QUAD.wolf).head; const F = frame(hd, a); const S = () => shape({ ...K, at: hd }, { p: (x, y) => F.p(x * z, y * z), r: a });
+  const Kh = { ...K, at: hd }; const fur = L.fur; const jw = q.jaw || 0; const ear = q.ear || 0;
+  if (L.kind === 'boar') {
+    pShape(Kh, S().m(-6, -6).q(4, -9, 13, -3).l(16, 1).q(16.5, 5, 13, 6).q(4, 9, -5, 6).q(-9, 0, -6, -6).z(), fur, 'part');
+    pShape(Kh, S().ell(15.8, 2.2, 1.8, 3.2), shade(fur, 0.12), 'part');
+    pShape(Kh, S().m(8, 5 + jw * 2).q(13, 7 + jw * 3, 15, 6 + jw * 2).q(12, 9 + jw * 3, 7, 8 + jw * 2).z(), shade(fur, -0.15), 'part');
+    pShape(Kh, S().m(10.5, 5).q(15, 3.5, 14.5, -1.5).q(13, 3, 9.5, 6.5).z(), '#ece2c8', 'part');
+    pShape(Kh, S().m(-4, -5).l(-2, -11 + ear * 2).l(2, -6).z(), shade(fur, -0.1), 'part');
+    mark(Kh, S().ell(4.5, -2.5, 1.0, 0.9), '#1e1812'); mark(Kh, S().ell(4.8, -2.8, 0.3, 0.3), L.eye);
+    return;
+  }
+  const cat = L.kind === 'cat'; const mz = cat ? 6 : 13; // muzzle length
+  // far ear
+  pShape(Kh, S().m(-5, -5).l(-4 + ear * 2, cat ? -13 : -15).l(0, -6).z(), fur, 'far');
+  // lower jaw (behind the skull), then the skull and upper muzzle
+  const jo = jw * 0.5;
+  pShape(Kh, S().m(-2, 3).q(4 + mz * 0.4, 5 + jo * 6, mz + 3, 3 + jo * 9).l(mz + 1, 5 + jo * 10).q(4, 9 + jo * 4, -3, 6).z(), shade(fur, -0.08), 'part');
+  if (jw > 0.2) { mark(Kh, S().m(4, 3.2).q(mz * 0.7, 3.5 + jo * 3, mz + 1.5, 3 + jo * 7).q(mz * 0.6, 5 + jo * 6, 4, 4.5).z(), '#5a3a34'); mark(Kh, S().m(mz - 1, 2.6).l(mz - 0.3, 4.3).l(mz + 0.5, 2.6).z(), '#ece2c8'); }
+  pShape(Kh, S().m(-7, -1).q(-6, -8, 1, -7.5).q(5, -7, 8, -4).q(mz * 0.7, -3.2, mz + 3.5, 0.2).q(mz + 4, 2.6, mz + 2, 3.2).q(mz * 0.5, 3.4 - jo, 2, 4.5).q(-5, 6, -7, -1).z(), fur, 'part');
+  if (L.muzzle) pShape(Kh, S().m(4, 2).q(mz * 0.6, 0.5, mz + 2.4, 2.6).q(mz * 0.5, 4.2, 4, 3.8).z(), L.muzzle, 'part');
+  mark(Kh, S().ell(mz + 2.6, 0.6, 1.4, 1.1), '#1e1812');
+  // near ear, eye (amber, small, never lit)
+  pShape(Kh, S().m(-1.5, -6).l(1 + ear * 2, cat ? -14 : -16).l(4, -5.5).z(), fur, 'part');
+  mark(Kh, S().m(0.2, -7).l(1.2 + ear * 2, -12.5).l(2.6, -6.5).z(), shade(fur, -0.3));
+  if (cat) mark(Kh, S().m(1 + ear * 2, cat ? -14 : -16).l(1.4 + ear * 2, -17.5), shade(fur, -0.35), 0.8);
+  const ey = cat ? -2.6 : -3;
+  if (q.blinkShut) return;
+  mark(Kh, S().m(3.2, ey).q(4.6, ey - 1.5, 6.2, ey - 0.2).q(4.6, ey + 0.9, 3.2, ey).z(), L.eye || '#f2c56b');
+  mark(Kh, S().ell(5.0, ey - 0.3, cat ? 0.35 : 0.55, 0.65), '#1e1812');
+}
+
+// ------------------------------------------------------------------ the hawk
+function drawHawkF(ctx, x, y, s, L, anim) {
+  const t = anim.t || 0; const z = L.size || 1; const dead = clamp(anim.dead || 0, 0, 1);
+  const act = anim.act; const p = act ? clamp(act.p, 0, 1) : 0;
+  let fx = 0; let fy = 0; let pitch = 0;
+  if (act && act.kind !== 'hit') { const k = Math.sin(p * Math.PI); fx = k * 30; fy = k * 26; pitch = k * 0.5; }
+  if (act && act.kind === 'hit') { fx = -Math.sin(p * Math.PI) * 8; pitch = -Math.sin(p * Math.PI) * 0.4; }
+  const hover = anim.portrait ? 0 : -70 + Math.sin(t * 2) * 4;
+  const fallY = dead ? ease.in(dead) * 68 : 0;
+  const flapRate = anim.walk ? 11 : 7; const fl = dead ? -0.6 : Math.sin(t * flapRate + (L.seed || 0));
+  ctx.save(); ctx.translate(x, y + (hover + fallY) * s); ctx.scale((anim.flip ? -1 : 1) * s * z, s * z);
+  ctx.translate(fx, fy); ctx.rotate(pitch + dead * 0.4);
+  const K = paintKit(ctx, anim, 'hawk', 1, pitch + dead * 0.4); const c = L.fur;
+  const wing = (far) => {
+    const up = fl * (far ? 0.85 : 1); const tip = [-30, -4 - up * 22]; const mid = [-10, -4 - up * 13];
+    const S = shape(K).m(2, -3).q(mid[0], mid[1] - 4, tip[0], tip[1]);
+    for (let i = 0; i < 5; i++) { const k = i / 4; S.l(tip[0] + 6 + k * 16 + (i % 2) * 1.5, tip[1] + 6 + k * (up * 14) + 4 + k * 5 + (i % 2 ? 3 : 0)); }
+    S.q(-6, 4, 2, 2).z();
+    pShape(K, S, far ? shade(c, -0.12) : c, far ? 'far' : 'part');
+    if (!far) for (let i = 0; i < 3; i++) mark(K, shape(K).m(-6 - i * 6, -1 - up * (6 + i * 4)).l(-4 - i * 6, 3 + i), shade(c, -0.25), 0.8);
+  };
+  wing(true);
+  pShape(K, shape(K).m(-18, -2).l(-28, -5).l(-29, 2).l(-27, 5).l(-17, 3).z(), shade(c, -0.1), 'part');
+  pShape(K, shape(K).m(-17, -1).q(-6, -8, 9, -6).q(15, -4, 14, 2).q(6, 7, -6, 5).q(-16, 4, -17, -1).z(), c, 'mass', () => {
+    mark(K, shape(K).m(-4, 3).q(5, 6, 12, 1).q(6, 3, -4, 3).z(), L.belly);
+    for (let i = 0; i < 3; i++) mark(K, shape(K).m(-2 + i * 4, 3.4).l(0 + i * 4, 4.4), shade(L.belly, -0.3), 0.7);
+  });
+  pShape(K, shape(K).ell(14, -6, 5.5, 5.0), c, 'part');
+  pShape(K, shape(K).m(18, -7.5).q(23, -7.5, 23, -3).q(21, -4.5, 18.5, -3.6).z(), '#d9a441', 'part');
+  mark(K, shape(K).m(9.5, -5).q(13, -2.8, 17, -4.2), shade(L.belly, 0), 1.4);
+  mark(K, shape(K).ell(15.5, -7.2, 1.2, 1.1), L.eye); mark(K, shape(K).ell(15.8, -7.3, 0.55, 0.6), '#1e1812');
+  if (!anim.portrait) { const tal = shape(K).m(3, 4).l(4, 9).l(6.5, 10).m(6, 4).l(7, 9).l(9.5, 10); mark(K, tal, '#b8905a', 1.2); }
+  wing(false);
+  ctx.restore();
+}
+
+// ------------------------------------------------------------------ pet looks
+/** The pets (style guide 2.4): a wolf with a lit ruff, a boar with a spiked ridge, a dark lean cat, a hawk in flight. */
+export const LANTERN_PETS = {
+  ridgewolf: { lantern: true, rig: 'quad', kind: 'wolf', key: 'pet:ridgewolf', fur: '#8a8c8e', belly: '#d8cfba', ruff: '#b9b4a6', muzzle: '#c9c2b0', eye: '#f2c56b', size: 0.86, build: 0.82, seed: 1.1, top: 66, half: 40 },
+  thornback: { lantern: true, rig: 'quad', kind: 'boar', key: 'pet:thornback', fur: '#6b4a2e', belly: '#9a7a56', mane: '#3d2c20', spikes: true, eye: '#f2c56b', size: 0.9, build: 0.86, seed: 2.2, top: 56, half: 40 },
+  duskcat: { lantern: true, rig: 'quad', kind: 'cat', key: 'pet:duskcat', fur: '#33384a', belly: '#4f566a', stripes: '#262a38', muzzle: '#4f566a', eye: '#d9c48a', size: 0.88, build: 0.84, seed: 3.3, top: 56, half: 42 },
+  stormhawk: { lantern: true, rig: 'hawk', key: 'pet:stormhawk', fur: '#5b6f7c', belly: '#d8d4c4', eye: '#f2c56b', size: 0.95, build: 0.9, seed: 4.4, top: 105, half: 36 },
+};
+export function lanternPetLook(petId) { return LANTERN_PETS[petId]; }
+
 // ================================================================== entry points
 /**
  * Draw one Lantern actor, feet at (x, y), s px per actor unit. anim: { t (s), walk (0/1), phase (gait), act: { kind:
@@ -974,6 +1142,8 @@ export function lanternHeroLook(classId) { return LANTERN_HEROES[classId] || LAN
 export function drawFigure(ctx, x, y, s, look, anim) {
   if (!look) return;
   if (look.rig === 'human') drawHuman(ctx, x, y, s, look, anim);
+  else if (look.rig === 'quad') drawQuad(ctx, x, y, s, look, anim);
+  else if (look.rig === 'hawk') drawHawkF(ctx, x, y, s, look, anim);
 }
 
 /**
@@ -992,7 +1162,11 @@ export function drawFigurePortrait(ctx, size, look, extra = {}) {
     const s = (size * (fr.k || 0.205)) / (9.2 * look.prop.head) / z; // the head's radius is about a fifth of the frame
     const x = size * (fr.x || 0.47) - P.head[0] * s * z; const y = size * (fr.y || 0.44) - P.head[1] * s * z;
     drawHuman(ctx, x, y, s, look, anim);
-  }
+  } else if (look.rig === 'quad') { // the head and forequarters: the head near the middle of the frame
+    const B = QUAD[look.kind] || QUAD.wolf; const s = size / 30 / (look.size || 1) / B.head;
+    const hx = B.len / 2 + B.neck[0] + 4; const hy = -B.shY + B.neck[1];
+    drawQuad(ctx, size * 0.5 - hx * s * (look.size || 1), size * 0.5 - hy * s * (look.size || 1), s, look, anim);
+  } else if (look.rig === 'hawk') drawHawkF(ctx, size * 0.36, size * 0.62, size / 34, look, { ...anim, portrait: true });
   ctx.restore();
   void extra;
 }
@@ -1004,6 +1178,7 @@ export function drawFigurePortrait(ctx, size, look, extra = {}) {
 export function figureLooks() {
   const out = [];
   for (const [id, look] of Object.entries(LANTERN_HEROES)) out.push({ group: 'heroes', name: id, look, kind: 'humanoid' });
+  for (const [id, look] of Object.entries(LANTERN_PETS)) out.push({ group: 'pets', name: id, look, kind: look.rig === 'hawk' ? 'hawk' : 'beast' });
   return out;
 }
 
