@@ -551,7 +551,7 @@ body:not(.in-fight) #actionbar .ctrl .btn { display: none; }
 /* R5-1 item 10 (draft; blind round 5 newcomer and returning: the bags opened in different places and jumped when the loot window
    closed, so the next click hit an Equip / Discard menu): one fixed place, left of the right-hand panels (loot, dialogs, the
    hub) and right of the character window, whatever is open */
-#win-bags { right: min(56.8rem, calc(100vw - 24.4rem)); bottom: 9.5rem; width: 22.4rem; }
+#win-bags { right: min(62.8rem, calc(100vw - 24.4rem)); bottom: 9.5rem; width: 22.4rem; } /* 62.8: the widest such panel (a reward, 60rem) + its 2rem margin + a gap */
 #win-spellbook { left: 2rem; top: 17rem; width: 44rem; }
 #win-talents { left: 50%; top: calc(50% - 2rem); transform: translate(-50%, -50%); width: 88rem; max-width: calc(100vw - 2rem); }
 #win-questlog { left: 2rem; top: 17rem; width: 40rem; }

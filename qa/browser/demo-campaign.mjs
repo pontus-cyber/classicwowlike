@@ -19,8 +19,8 @@
  *     today's (no data-art / data-theme on <html>); a Hunter shows no Stormhawk
  *   - the Legacy hall lists exactly seven cards and no level-20 wing
  *   - Start over: the profile is new (no runs, no Legacy points, no heroes), and the next run is the guided one
- *   - text logic (hand-off content-2026-11-25 L1, L3, L4): the Furnace meter's tooltip at the first hub is the demo line (no
- *     "final boss") and its "Boss +N %" is never shown; the hall's five stat and kit cards read one rank; Settings has no
+ *   - text logic (hand-off content-2026-11-25 L1, L3, L4; D186, R5-1 item 1): no Furnace meter, first-map note or "Overspend"
+ *     sentence at the first hub, and no Furnace card on the demo-end screen; the hall's five stat and kit cards read one rank; Settings has no
  *     "Engine: ... build ..." line
  *   - demo.md 1.2a (R2-1, draft): on zone 2's map the header shows the progress chip and the Bell button reads "End the demo
  *     run" / "End this run early" with its own look (class demoexit); one extra run leaves zone 2 early by that button and
@@ -109,17 +109,14 @@ check(!(await page.evaluate(() => /\bSeed\b/.test(document.body.innerText))), 'h
 const CLASSES = ['rogue', 'mage', 'hunter'];
 let shotEnd = false; let shotHall = false; let hubTip = null; let hubSaid = false; const signs = {}; const z2bell = [];
 let heroPrev = {}; // R3-2: per class, the hero's level at the start and the end of its last run on this profile
-/** L1: the Furnace meter's tooltip text (hover #heat), or '' when it could not be hovered. */
-const FURNACE_SENTENCE = 'Every move costs tolls. Overspend and fights pay more, but the Dimming spreads with every toll.';
+/**
+ * D186 (R5-1 item 1, draft): the demo shows no Furnace: the meter (#heat) and its first-map note are never visible. Returns
+ * 'hidden', or what the meter shows when it is on screen (a failure). hubSaid: the old Overspend sentence was on screen.
+ */
+const FURNACE_SENTENCE = 'Overspend and fights pay more';
 async function heatTipText() {
-  try {
-    // R4-4 (draft): the tooltip does not repeat the sentence while its coach line or first-map note is on screen: one of the two says it
-    hubSaid = hubSaid || await page.evaluate((t) => document.body.innerText.includes(t), FURNACE_SENTENCE);
-    await page.locator('#heat').hover({ timeout: 3000 });
-    const t = await page.getByRole('tooltip').innerText({ timeout: 3000 });
-    await page.mouse.move(2, 2);
-    return t;
-  } catch { return ''; }
+  hubSaid = hubSaid || await page.evaluate((t) => document.body.innerText.includes(t), FURNACE_SENTENCE);
+  return page.evaluate(() => { const v = (sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.closest('.hidden') ? e.innerText : null; }; return v('#heat') || v('#heat-intro') || 'hidden'; });
 }
 async function oneRun(n, cls) {
   await page.locator(`#create .ccard[data-cls="${cls}"]`).click(); await idle();
@@ -183,11 +180,13 @@ async function oneRun(n, cls) {
     // (its last line was cut off by it) and the Furnace card ends above the buttons' row
     if (H <= 800) {
       const fit = await page.evaluate(() => {
-        const b = document.querySelector('.summary .sbody'); const f = document.querySelector('.summary .heatcard'); const foot = document.querySelector('.summary .sfoot');
+        // D186: no heat card in the demo; the last card of the body is checked
+        const b = document.querySelector('.summary .sbody'); const f = document.querySelector('.summary .sbody > .card:last-child'); const foot = document.querySelector('.summary .sfoot');
         const last = f ? f.lastElementChild : null; const lr = last ? last.getBoundingClientRect() : null; const fr = foot ? foot.getBoundingClientRect() : null;
         return { cards: [...document.querySelectorAll('.summary .sbody > .card')].map((c) => Math.round(c.getBoundingClientRect().height)), scroll: b ? b.scrollHeight : null, client: b ? b.clientHeight : null, lastBottom: lr ? Math.round(lr.bottom) : null, footTop: fr ? Math.round(fr.top) : null };
       });
-      check(fit.scroll != null && fit.scroll <= fit.client + 1 && fit.lastBottom != null && fit.lastBottom <= fit.footTop, `run ${n}: the demo-end screen's body scrolls (the Furnace text is cut): ${JSON.stringify(fit)}`);
+      check(fit.scroll != null && fit.scroll <= fit.client + 1 && fit.lastBottom != null && fit.lastBottom <= fit.footTop, `run ${n}: the demo-end screen's body scrolls (its last card is cut): ${JSON.stringify(fit)}`);
+      check(!(await page.$('.summary .heatcard')), `run ${n}: D186: the demo-end screen shows no Furnace card`);
     }
     if (!shotEnd) { await page.screenshot({ path: path.join(SHOTS, `demo-end-${W}x${H}.png`) }); shotEnd = true; log(`  demo block: ${out.text.replace(/\n/g, ' | ')}`); }
     // demo blind round 1 D: "Same hero" is on the demo-end screen too; used once, it starts the next run at the start camp
@@ -238,7 +237,7 @@ async function campaign(label) {
 const c1 = await campaign('A');
 // L1: the meter's tooltip at the first hub
 log(`hub tooltip: ${hubTip && hubTip.replace(/\n/g, ' | ').slice(0, 160)}`);
-check(!!hubTip && (hubTip.includes(FURNACE_SENTENCE) || hubSaid) && !/final boss|\bboss\b/i.test(hubTip), `the Furnace tooltip at the hub (the sentence in it, or on screen once: ${hubSaid}): "${hubTip}"`);
+check(hubTip === 'hidden' && !hubSaid, `D186: no Furnace meter, note or Overspend sentence in the demo (meter: "${hubTip}", sentence seen: ${hubSaid})`);
 log(`road signs: ${JSON.stringify(signs)}`);
 check(!!signs[1] && signs[1].every((x) => x === 'Next zone'), `zone 1's Road signs read "Next zone": ${JSON.stringify(signs[1])}`);
 check(!!signs[2] && signs[2].every((x) => x === 'End of the demo'), `zone 2's Road signs read "End of the demo": ${JSON.stringify(signs[2])}`);

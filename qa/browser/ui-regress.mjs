@@ -3136,7 +3136,9 @@ async function partM(browser, W, H) {
     await page.locator('#prep .pp-opt[data-id="prep_tracker"]').hover(); await page.waitForTimeout(80);
     const tt2 = await page.evaluate(() => (document.querySelector('.tooltip.on') || {}).innerText || '');
     const want2 = T.prepOptionEffect(spy, { vision: R.C.VISION_RADIUS, guide: R.C.GUIDE_RADIUS_BONUS, tracker: R.C.TRACKER_RADIUS, bountyPlaced: R.C.BOUNTY_PLACED, bellMax: R.C.BELL_MAX_CHARGES, emberMax: R.C.EMBER_MAX_CARRIED }, (id) => R.C.CONSUMABLE[id].name);
-    check('M-prep', `an option's tooltip says what it does in one line ("${want2}") and its refund`, tt2.includes(want2) && /full refund/.test(tt2), tt2.replace(/\n/g, ' / '));
+    // R5-1 item 7 (draft): the one line on what it does stands on the card itself; the tooltip keeps flavour and refund, no second copy
+    const card2 = await page.evaluate(() => (document.querySelector('#prep .pp-opt[data-id="prep_tracker"] .po-desc') || {}).textContent || '');
+    check('M-prep', `an option's card says what it does in one line ("${want2}"), its tooltip the refund without repeating it`, card2 === want2 && !tt2.includes(want2) && /full refund/.test(tt2), `${card2} // ${tt2.replace(/\n/g, ' / ')}`);
     // QA playtest 2026-11-11 finding 5: every number on a card has its word (levels, price, sites, XP, gold, the item choice)
     const lab = await page.evaluate(() => [...document.querySelectorAll('#prep .pp-card')].map((b) => { const pay = b.querySelector('.pc-reward'); return { zone: b.querySelector('.pc-zone').textContent, price: b.querySelector('.pc-price').textContent,
       pl: (b.querySelector('.pc-pl') || {}).textContent, do: b.querySelector('.pc-do').textContent, pay: pay.innerText.replace(/\s+/g, ' '), it: (b.querySelector('.pc-reward .it') || {}).textContent, one: pay.scrollWidth <= pay.clientWidth + 1 && pay.getClientRects().length === 1 }; }));
