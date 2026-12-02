@@ -1385,7 +1385,7 @@ function drawHawkF(ctx, x, y, s, L, anim) {
 /** A swarm of rats: four small rats heaped and jostling, each a quadruped of its own (Cellar Rat Swarm). */
 function drawSwarm(ctx, x, y, s, L, anim) {
   const R = { ...L, rig: 'quad', kind: 'rat', size: (L.size || 1) * 0.85 };
-  const spots = [[-26, 0, 0.9], [20, -2, 0.85], [-4, 1, 1.0], [8, 3, 0.95], [-16, 4, 0.8]];
+  const spots = [[-28, 0, 0.9], [22, -2, 0.85], [-4, 1, 1.0], [9, 3, 0.95], [-17, 4, 0.8]];
   spots.forEach(([dx, dy, k], i) => {
     const a = { ...anim, t: (anim.t || 0) + i * 1.7, phase: (anim.phase || 0) + i * 1.3, walk: anim.walk || (anim.act ? 0 : Math.sin((anim.t || 0) * 1.3 + i) > 0.6 && !anim.dead ? 1 : 0) };
     if (anim.act) a.act = { ...anim.act, p: clamp(anim.act.p - i * 0.06, 0, 1) };
@@ -1646,7 +1646,9 @@ export function lanternFoeLook(arch, theme, rank = 'normal', name = '') {
 export function lanternBeastLook(theme, name = '', rank = 'normal') {
   const n = name.toLowerCase(); const k = RANK[rank] || 1;
   const q = (o) => ({ lantern: true, rig: 'quad', eye: '#f2c56b', seed: n.length * 0.37, ...o, size: (o.size || 1) * k, build: (o.build || 1) * k, top: (o.top || 64) * k * (o.size || 1), half: 44 });
-  if (/rat|swarm/.test(n)) return { lantern: true, rig: 'swarm', key: 'z1:rats', kind: 'rat', fur: '#3a3430', belly: '#5a5048', tailCol: '#8a6a5a', eye: '#d9a441', size: k, build: 1.4 * k, top: 40 * k, half: 50 };
+  // A4 (A3 issue: the swarm sank into the cellar floor, both near grey 48 of 255): dusty grey-brown rats lighter than the
+  // floor, a size larger, pale ears and tails, so the heap reads as rats in greyscale (R6)
+  if (/rat|swarm/.test(n)) return { lantern: true, rig: 'swarm', key: 'z1:rats', kind: 'rat', fur: '#857464', belly: '#ab9880', tailCol: '#c4a08e', eye: '#d9a441', size: k * 1.18, build: 1.4 * k, top: 46 * k, half: 58 };
   if (/eel/.test(n)) return { lantern: true, rig: 'eel', key: 'z2:eel', fur: '#3d4a3e', belly: '#8a9a7a', fin: '#2f3a32', spot: '#5d7a5a', eye: '#d9c48a', size: 1.0 * k, build: 1.2 * k, top: 108 * k, half: 60 };
   if (/crab|crawler/.test(n)) return { lantern: true, rig: 'crab', key: 'z2:crab', fur: '#c9c0a8', claw: '#d8cfba', spot: '#8a8478', size: 1.0 * k, build: 1.2 * k, top: 52 * k, half: 50 };
   if (/lurker|toad|frog/.test(n)) return q({ kind: 'toad', key: 'z2:lurker', fur: '#4f5a46', belly: '#a8a888', stripes: '#3d4a36', eye: '#d9c48a', size: 1.05, top: 46 });
