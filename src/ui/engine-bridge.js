@@ -558,7 +558,8 @@ function engineBackend(seedOpt, runOpts = {}) {
       // M2b v13 (engine-api.md 6): EMPOWERED's stacks and value from Deathblows (shown apart: "+100 % (Deathblow)"); MAIMED's
       // Deathblow by name (srcName is the enemy that landed it)
       ...(x.id === 'EMPOWERED' ? { deathblows: x.deathblows || 0, deathblowValue: x.deathblowValue || 0 } : {}),
-      ...(x.id === 'MAIMED' ? { ability: x.name || null } : {}) }));
+      // R5-2 D2 (draft): in a danger demo fight (the engine fight's `danger`) MAIMED is said plainly ("your healing is halved")
+      ...(x.id === 'MAIMED' ? { ability: x.name || null, ...(f && f.danger ? { plain: true } : {}) } : {}) }));
     if (shield > 0 && !out.some((x) => x.id === 'WARD')) out.push({ id: 'WARD', rounds: 99, stacks: 1, value: shield, amount: shield, srcName: null });
     if (enraged > 0) out.push({ id: 'ENRAGED', rounds: 99, stacks: 1, value: enraged, srcName: null });
     return out;
@@ -783,7 +784,7 @@ function engineBackend(seedOpt, runOpts = {}) {
    * a replaced now-entry keeps it: the wind-up that did not happen); heavy and cast are the ability's own flags (a wind-up
    * always has cast). cancel.stagger: the predicted cancel answers the wind-up (D52: the engine's `stagger`).
    */
-  function convTrack(e, f) {
+  function convTrack(e, f, danger = false) {
     if (!e.alive || !Array.isArray(e.track) || !e.track.length) return null;
     const T = e.turn || 0; // 0 before its turn 1: every entry is still to come
     const ctl = CONTROL.map((id) => (e.st || []).find((x) => x.id === id)).find(Boolean);
@@ -824,7 +825,10 @@ function engineBackend(seedOpt, runOpts = {}) {
         // combat v2.1: the wind-up flag, and the wind-up's own name and heavy flag when the shown action replaced it
         windup: wu, ...(wu && src !== x ? { windupOf: { id: x.id, name: x.name, heavy: !!x.heavy } } : {}),
         // M2b v13 (rules 7.12): the entry is a Deathblow (its est includes DEATHBLOW_MULT), or a first meeting's wind-up
-        deathblow: !!x.deathblow, firstMeet: !!x.firstMeet };
+        deathblow: !!x.deathblow, firstMeet: !!x.firstMeet,
+        // R5-2 D1 (draft): a wind-up's badge word (R.windupWord: 'deathblow', 'heavy', 'hex', 'heal', 'shield'; 'windup' in the
+        // full game), and a returning Deathblow (A2)
+        ...(wu && R.windupWord ? { word: R.windupWord(x, danger) } : {}), ...(x.repeat ? { repeat: true } : {}) };
     });
   }
   /**
@@ -852,8 +856,10 @@ function engineBackend(seedOpt, runOpts = {}) {
   function convFight(s) {
     const f = s.fight; if (!f) return null;
     const key = fightKey(s);
+    // R5-2 A and D (draft): a danger demo run (R.dangerDemo): the wind-ups' words and the plain Maimed lines
+    const danger = !!(R.dangerDemo && R.dangerDemo(s));
     const enemies = f.enemies.map((e) => {
-      const track = convTrack(e, f);
+      const track = convTrack(e, f, danger);
       let ob = null;
       if (e.alive && R.offBalance) { try { ob = R.offBalance(s, e.idx); } catch { ob = null; } }
       return { idx: e.idx, uid: `${key}:${e.idx}`, tplId: e.tid, name: e.name, level: e.level, rank: rankOf(e), arch: e.arch || (e.kind === 'boss' ? 'boss' : 'shard'),
@@ -874,7 +880,7 @@ function engineBackend(seedOpt, runOpts = {}) {
       cooldowns: cds, potionCd: Math.max(0, (f.p.potionReady || 0) - f.round), kind: f.kind === 'trash' ? 'dungeon' : f.kind, isBoss: f.kind === 'boss',
       boss: f.boss ? { phase: f.boss.phase, asc: f.boss.asc || 0, telegraph: bossE && bossE.intent ? bossE.intent.telegraph : null, linked: linkedOf(f) } : null,
       over: f.over, canFlee: f.canFlee, title, fightNo: (f.k || 0) + 1, fights, engage: engageView(s), hasEngage: !!f.engage,
-      windups: windupsOf(s), autoEngage: autoEngageOf(s) };
+      windups: windupsOf(s), autoEngage: autoEngageOf(s), ...(danger ? { danger: true } : {}) };
   }
   /**
    * M2b v13 (engine-api.md 6.2): every wind-up on the living enemies' tracks with its Deathblow flag, estimate, stakes and

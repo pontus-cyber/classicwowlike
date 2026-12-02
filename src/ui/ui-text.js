@@ -141,6 +141,19 @@ export function deathblowStakes(w) {
   if (!w) return '';
   return `Stopped: staggered, −${pct(w.stagger)} damage for the rest of the fight. Landed: empowered, +${pct(w.empower)} damage${w.maims ? `, and you are MAIMED: healing you receive −${pct(w.maimHeal)}, potions included` : ''}.`;
 }
+/**
+ * R5-2 D1 (docs/handoffs/design-2026-12-02-r5.md 5, D188, draft): the badge word of a wind-up by the engine's word
+ * (R.windupWord). One word per mechanic (D150): "Deathblow" only for a special enemy's damaging signature; "Heavy hit" for any
+ * other wind-up that deals damage; the effect's name for one that deals none; "Wind-up" in the full game (and as the
+ * umbrella word in explanations).
+ */
+export const WINDUP_WORD = Object.freeze({ deathblow: 'Deathblow', heavy: 'Heavy hit', hex: 'Hex', heal: 'Heal', shield: 'Shield', windup: 'Wind-up' });
+/** R5-2 D2 (draft): the Deathblow line's stakes in place of "MAIMS if it lands" (a danger demo run). */
+export const MAIMS_PLAIN = 'halves your healing if it lands';
+/** R5-2 D2 (draft): the same for a Deathblow aimed at your pet. */
+export const MAIMS_PLAIN_PET = 'halves your healing if it hits your pet';
+/** R5-2 D2 (draft): the one line the first Deathblow a profile meets adds to the turn prompt (windupView `firstEver`). */
+export const DEATHBLOW_FIRST_LINE = 'A Deathblow that lands also halves your healing for the rest of the fight. Stop it, or drink before it lands.';
 /** What answers a Deathblow of this type (the map's `type`: 'heavy' or 'cast'; rules 7.12, 7.13 (3)), without its noun. */
 export function deathblowAnswers(type) {
   return type === 'heavy' ? 'stun, control or interrupt it on its turn; a full dodge, a ward or your pet taking it also stop it'
@@ -555,7 +568,11 @@ export function statusEffect(s, r, info = {}) {
     case 'EMPOWERED': if (s.value) effect = `Deals ${pct(s.value)} more damage: ${s.stacks || 1} ${plural(s.stacks || 1, 'wind-up')} landed.`; break;
     case 'STAGGERED': if (s.value) effect = `Deals ${pct(s.value)} less damage: ${s.stacks || 1} ${plural(s.stacks || 1, 'wind-up')} stopped.`; break;
     // M2b v13 (rules 7.4, 7.5): value = MAIM_HEAL, the share of every heal on you (potions too) that is lost
-    case 'MAIMED': if (s.value) effect = `Healing you receive is ${pct(s.value)} lower, potions included, until the fight ends. Cleansing does not remove it.`; break;
+    // R5-2 D2 (draft): `plain` (a danger demo fight): "Your healing is halved for the rest of this fight." when the cut is a half
+    case 'MAIMED':
+      if (s.plain && s.value === 0.5) effect = 'Your healing is halved for the rest of this fight, potions included. Cleansing does not remove it.';
+      else if (s.value) effect = `Healing you receive is ${pct(s.value)} lower, potions included, until the fight ends. Cleansing does not remove it.`;
+      break;
     case 'BRAND':
       if (R.brandDmg != null) {
         effect = `Takes ${R.brandDmg} shadow damage per stack at the end of each round: ${R.brandDmg * (s.stacks || 1)} at ${s.stacks || 1} ${plural(s.stacks || 1, 'stack')}.`; // D150: no "before level difference and Ascendancy"

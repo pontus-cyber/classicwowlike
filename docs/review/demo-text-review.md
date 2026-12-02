@@ -768,6 +768,21 @@ All rows are draft. Hand-off docs/handoffs/engine-2026-12-02-r5-1.md; feedback d
 | R5-1.15 | Elite intro panel, the same fight: Threat: the line above; buttons Flee now ({n} % chance) and Fight it anyway (danger red, no Space) | draft | new (item 12) | ui/screens.js |
 | R5-1.16 | A far place clicked: tag at the place {n} steps away: walk next to it first; its tooltip: Not next to you ({n} steps away): walk next to it first. | draft | new (item 13) | ui/screens.js |
 
+## R5-2a Danger and Deathblow naming (R5-2 parts A and D, draft)
+
+All rows are draft for the owner (design questions 3 and 5: the word "Deathblow" only for a special enemy's damaging signature, "Heavy hit", the Maimed lines, the name Knell of Straw). Design docs/handoffs/design-2026-12-02-r5.md 5; hand-off docs/handoffs/engine-2026-12-02-r5-2a.md; D188. Demo only (`dangerDemo`); the full game keeps "Wind-up" and "MAIMS if it lands".
+
+| ID | Where and the line | Draft | Note | Source |
+|---|---|---|---|---|
+| R52.1 | Badge words on a wind-up (chip ribbon, row flag, the line over the enemy, its tooltip's title): Deathblow (a special enemy's damaging signature only) · Heavy hit (any other wind-up that deals damage) · Hex · Heal · Shield (a wind-up that deals none, by its effect) | draft | new (D1); was "Wind-up" for every wind-up that is not a Deathblow, and "Deathblow" also on curse, heal and shield signatures | ui/ui-text.js WINDUP_WORD, ui/tracks.js |
+| R52.2 | Line over the enemy: Deathblow R3 · halves your healing if it lands (aimed at the pet: halves your healing if it hits your pet) | draft | new (D2); replaces "MAIMS if it lands" / "MAIMS you if it hits your pet" | ui/ui-text.js, ui/tracks.js |
+| R52.3 | Its tooltip: Maimed · If the Deathblow lands, your healing is halved for the rest of the fight, potions included. · Stopping the Deathblow avoids it. | draft | new (D2) | ui/tracks.js |
+| R52.4 | Maimed status tooltip (player frame): Your healing is halved for the rest of this fight, potions included. Cleansing does not remove it. | draft | new (D2); was "Healing you receive is 50 % lower, potions included, until the fight ends. ..." | ui/ui-text.js |
+| R52.5 | Turn prompt, the first Deathblow a profile meets (any class), second line: A Deathblow that lands also halves your healing for the rest of the fight. Stop it, or drink before it lands. | draft | new (D2) | ui/ui-text.js, ui/tracks.js, ui/hud.js |
+| R52.6 | A stopped heavy hit over the enemy: Heavy hit stopped. It is weakened: hit it now. (also Hex / Heal / Shield stopped) | draft | new (D1); was "Wind-up stopped. ..." | ui/tracks.js |
+| R52.7 | Wind-up tooltip title: Heavy hit, round 5: {enemy}'s wind-up, shown on its track ahead of time. (Hex / Heal / Shield the same) | draft | new (D1); was "Wind-up, round 5: {enemy}'s strongest move, ..." | ui/tracks.js |
+| R52.8 | Enemy ability: Knell of Straw (Old Marrow the Hexer's Deathblow, a dark cast) | draft | new name (D1): his only ability was a curse, which is no Deathblow under D1 | content/abilities.js |
+
 ## Method and limits
 
 - Built by reading src, not by playing the build: content tables are loaded from src/content, UI strings are copied from src/ui. A line that is built from several strings (a tooltip) is one row. The wording of a screen may differ slightly where the UI joins pieces at run time.

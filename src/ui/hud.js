@@ -867,7 +867,8 @@ export function createHud(root, ctx) {
       dbLethal = isLethal(v, { kind: dbw.kind, target: dbw.target, est: dbw.est }, dbw.est);
       dbCrit = !dbLethal && critLethal(v, { kind: dbw.kind, target: dbw.target }, dbw.crit);
       const pp = deathblowPrompt(dbw, dbSh, v, ctx, ctx.ui.target ?? c.target) || [];
-      parts = pp.map((x) => (typeof x === 'string' ? x : kb(x.key)));
+      // R5-2 D2 (draft): a { line } part is a second line (the first-Deathblow line)
+      parts = pp.flatMap((x) => (typeof x === 'string' ? [x] : x.line ? [h('br'), h('span.tp-first', x.line)] : [kb(x.key)]));
       // R4-2: no answer, or none that keeps you alive through the crit: the heal, if one is ready
       const noSave = (dbLethal || dbCrit) && !(dbSh.list || []).some((q) => q.a.saves !== false);
       if ((!dbw.ready || noSave) && (dbLethal || dbCrit)) parts.push(...healHint(' Heal: '));

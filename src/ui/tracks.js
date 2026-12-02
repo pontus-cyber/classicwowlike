@@ -29,12 +29,17 @@
 // (the chips over the enemies stay; the target frame's full list shows on hover, hud.js); a stopped wind-up or Deathblow
 // reads "Deathblow stopped. It is weakened: hit it now." over the enemy, with the Staggered badge as its one status chip
 // (stoppedNow: the off-balance marks give way meanwhile). Naming rule: a wind-up is stopped, never answered.
+// R5-2 D (docs/handoffs/design-2026-12-02-r5.md 5, D188, draft; a danger demo run): one word per mechanic on the badges. A
+// Deathblow is only a damaging signature; every other wind-up is named by the engine's word (R.windupWord on the bridge's
+// entries: "Heavy hit", or by its effect "Hex", "Heal", "Shield"); "Wind-up" stays the umbrella word in explanations.
+// "MAIMS if it lands" reads "halves your healing if it lands", and a profile's first Deathblow adds one line to the turn
+// prompt (windupView `firstEver`). The full game keeps "Wind-up" and "MAIMS".
 // Presentation only: every entry, target, estimate, option, preview and window comes from the engine through the bridge
 // view (engine-bridge.js convTrack, convRole, engageView, legal.spells[].window, bridge.engagePreview).
 import { h, add, clear, fmtNum } from './util.js';
 import { abilityIcon, roleIcon, engageIcon, controlIcon, statusIcon, spellIcon, windupIcon, deathblowIcon, PX } from './icons.js'; // art A1: Lantern icons behind ?art=lantern
 import { tip, spellTip } from './tooltip.js';
-import { ROLE_INFO, CONTROL_WORD, ENGAGE_KIND, engageText, engageHint, numWord, plural, windupAnswers, windupStakes, deathblowStakes, sapWaitText } from './ui-text.js';
+import { ROLE_INFO, CONTROL_WORD, ENGAGE_KIND, engageText, engageHint, numWord, plural, windupAnswers, windupStakes, deathblowStakes, sapWaitText, WINDUP_WORD, MAIMS_PLAIN, MAIMS_PLAIN_PET, DEATHBLOW_FIRST_LINE } from './ui-text.js';
 import { store } from './store.js';
 
 const pct = (x) => `${Math.round((x || 0) * 100)} %`;
@@ -144,13 +149,26 @@ export function critLethal(v, x, crit) {
 export const critText = (crit) => (crit ? `, up to ${fmtNum(crit)} on a crit` : '');
 /** A hard cancel (not soft, not a preview) stops the entry: it cannot be lethal. */
 const hardCancel = (c) => !!(c && !c.breaks && !c.preview);
-/** R4-4 (draft; newcomer s0331, s0548: "MAIMS if it lands" was never explained): the tooltip of that word (wi: the windupView item, for the number). */
-function maimTip(wi) {
+/**
+ * R4-4 (draft; newcomer s0331, s0548: "MAIMS if it lands" was never explained): the tooltip of that word (wi: the windupView
+ * item, for the number). R5-2 D2 (draft, `plain`: a danger demo run): "your healing is halved" when the cut is a half.
+ */
+function maimTip(wi, plain = false) {
+  const half = wi && wi.maimHeal === 0.5;
   const cut = wi && wi.maimHeal ? ` ${Math.round(wi.maimHeal * 100)} % lower` : ' lower';
+  if (plain) return h('div', h('div.tt-name', 'Maimed'), h('div.tt-line', `If the Deathblow lands, ${half ? 'your healing is halved' : `the healing you receive is${cut}`} for the rest of the fight, potions included.`), h('div.tt-sub', 'Stopping the Deathblow avoids it.'));
   return h('div', h('div.tt-name', 'Maimed'), h('div.tt-line', `If the Deathblow lands you are Maimed: the healing you receive is${cut} for the rest of the fight, potions included.`), h('div.tt-sub', 'Stopping the Deathblow avoids it.'));
 }
-/** "MAIMS if it lands"; a Deathblow aimed at your pet lands when it hits your pet, and still maims you (rules 7.12, 7.13 (3)). */
-export const maimsText = (target) => (target === 'pet' ? 'MAIMS you if it hits your pet' : 'MAIMS if it lands');
+/**
+ * "MAIMS if it lands"; a Deathblow aimed at your pet lands when it hits your pet, and still maims you (rules 7.12, 7.13 (3)).
+ * R5-2 D2 (draft, `plain`: a danger demo run): "halves your healing if it lands" / "... if it hits your pet".
+ */
+export const maimsText = (target, plain = false) => (plain ? (target === 'pet' ? MAIMS_PLAIN_PET : MAIMS_PLAIN) : target === 'pet' ? 'MAIMS you if it hits your pet' : 'MAIMS if it lands');
+/**
+ * R5-2 D1 (draft): a wind-up's badge word: "Deathblow", else the engine's word on the bridge's entry (R.windupWord: "Heavy hit",
+ * "Hex", "Heal", "Shield" in a danger demo run; "Wind-up" in the full game and without a word).
+ */
+export const windupLabel = (x) => (x && x.deathblow ? WINDUP_WORD.deathblow : (x && WINDUP_WORD[x.word]) || WINDUP_WORD.windup);
 /** The LETHAL badge (a skull and the word). */
 const lethalBadge = (tag = 'span.db-lethal') => h(tag, { title: 'Its estimate is at least your health: it kills you if it lands' }, h('img', { src: deathblowIcon(), alt: '' }), 'LETHAL');
 /** R4-2 (draft): the faint badge of a hit that kills you only on a crit at its worst roll. */
@@ -254,7 +272,7 @@ export function windupLines(e, x, ctx, st) {
     ? [h('div.tt-line.wu.db', h('img', { src: deathblowIcon(), alt: '' }), h('b', `Deathblow${x.round != null ? `, round ${x.round}` : ''}`), `: ${e.name}'s signature${n.deathblowMult && isDamage(x) ? `, at ×${n.deathblowMult} damage` : ''}. It decides the fight.`),
       (w ? w.est : x.est) && isDamage(x) ? h('div.tt-line.num.db', `Estimated damage to ${targetWord(x, v) || 'you'}: about ${fmtNum(w ? w.est : x.est)}${critText(w ? w.crit : x.crit)}`) : null,
       h('div.tt-line.num', w ? deathblowStakes(w) : windupStakes(n)), h('div.tt-hint', windupAnswers(x.heavy, !!e.ccImmune))]
-    : [h('div.tt-line.wu', h('img', { src: windupIcon(), alt: '' }), h('b', `Wind-up${x.round != null ? `, round ${x.round}` : ''}`), `: ${e.name}'s strongest move, shown on its track ahead of time.`),
+    : [h('div.tt-line.wu', h('img', { src: windupIcon(), alt: '' }), h('b', `${windupLabel(x)}${x.round != null ? `, round ${x.round}` : ''}`), `: ${e.name}'s ${x.word && x.word !== 'windup' ? 'wind-up' : 'strongest move'}, shown on its track ahead of time.`),
       h('div.tt-line.num', windupStakes(n)), h('div.tt-hint', windupAnswers(x.heavy, !!e.ccImmune))];
   let nothingStops = false; // L2: the line below already says nothing can stop it
   if (w && (!st || st.kind === 'open')) {
@@ -295,7 +313,7 @@ export function stoppedNow(e, ctx) {
 }
 /** D150 item 24: the one line of a stopped wind-up or Deathblow: "Deathblow stopped. It is weakened: hit it now." */
 export function stoppedText(e, x) {
-  return `${x.deathblow ? 'Deathblow' : 'Wind-up'} stopped. It is weakened${e && e.offBalance ? ': hit it now' : ''}.`;
+  return `${windupLabel(x)} stopped. It is weakened${e && e.offBalance ? ': hit it now' : ''}.`;
 }
 /**
  * The wind-up line over an enemy (its nameplate, combat-v2.md 10.9), from the first round its track shows the wind-up:
@@ -306,7 +324,7 @@ export function stoppedText(e, x) {
 export function windupBanner(box, e, ctx) {
   const w = e.alive ? firstWindup(e, ctx) : null;
   const wi = w && w.x.deathblow ? windupItem(ctx.view, e, w.x) : null;
-  const key = w ? JSON.stringify([e.idx, w.x.turn, w.x.round, w.x.now, w.state, w.x.name, !!(w.cancel && w.cancel.done), w.cancel && w.cancel.by, w.x.deathblow, wi && [wi.est, wi.ready, wi.maims, wi.empower],
+  const key = w ? JSON.stringify([e.idx, w.x.turn, w.x.round, w.x.now, w.state, w.x.name, w.x.word, !!(w.cancel && w.cancel.done), w.cancel && w.cancel.by, w.x.deathblow, wi && [wi.est, wi.ready, wi.maims, wi.empower],
     w.x.target, w.x.est, isLethal(ctx.view, w.x, wi ? wi.est : w.x.est), critLethal(ctx.view, w.x, wi ? wi.crit : w.x.crit), !!e.offBalance, softPending(ctx.view, e, w.x, w.state)]) : '';
   if (box.dataset.key === key) return;
   box.dataset.key = key; clear(box);
@@ -335,7 +353,8 @@ export function windupBanner(box, e, ctx) {
       if (lethal) box.append(lethalBadge());
       else if (maybe) box.append(critBadge());
       if (x.target === 'pet' && isDamage(x)) box.append(h('span.db-pet', '▸ your pet'));
-      if (!wi || wi.maims) { const mm = h('span.db-m', maimsText(x.target)); tip(mm, () => maimTip(wi)); box.append(mm); } // R4-4 (draft): "MAIMS" explained on hover
+      const plain = !!(ctx.view.combat && ctx.view.combat.danger); // R5-2 D2 (draft): "halves your healing if it lands"
+      if (!wi || wi.maims) { const mm = h('span.db-m', maimsText(x.target, plain)); tip(mm, () => maimTip(wi, plain)); box.append(mm); } // R4-4 (draft): "MAIMS" explained on hover
       else box.append(h('span.db-m', `+${Math.round((wi.empower || 0) * 100)} % if it lands`));
     } else box.append(h('span.wu-t', `${answeredBy(state)}: stopped`));
   } else {
@@ -343,7 +362,7 @@ export function windupBanner(box, e, ctx) {
     box.dataset.lethal = lethal ? '1' : '';
     const msg = state.kind === 'open' ? null : state.kind === 'preview' ? (state.by === 'PET' ? 'your pet takes it' : 'this opening stops it') : `${answeredBy(state)}: stopped${state.soft ? ' if not hit' : ''}`;
     // blind panel 2026-11-13 ("WIND-UP R3 null"): Element.append prints a null child as the text "null"; add() skips it
-    add(box, h('span.wu-b', h('img', { src: windupIcon(), alt: '' }), `Wind-up ${whenText(x)}`), lethal ? lethalBadge() : null, msg ? h('span.wu-t', msg) : null);
+    add(box, h('span.wu-b', h('img', { src: windupIcon(), alt: '' }), `${windupLabel(x)} ${whenText(x)}`), lethal ? lethalBadge() : null, msg ? h('span.wu-t', msg) : null);
   }
   tip(box, () => h('div.tt-spell', h('div.tt-row', h('div.tt-name', `${e.name}: ${x.windupOf ? x.windupOf.name : x.name}`), h('div.tt-rank', x.now ? 'This round' : `Round ${x.round}`)), windupLines(e, x, ctx, state)));
   windupHover(box, e, x, ctx);
@@ -352,9 +371,15 @@ export function windupBanner(box, e, ctx) {
 /**
  * D150 item 2: the Deathblow's instruction, said once, in the turn prompt (hud.js), built from the view: "Round 3:
  * Threshing Blow, about 85. Sap now [W], then Pass [X]." w: an R.windupView item; list: answersToShow(w). Parts: strings and
- * { key } chips (a key list is pressed in turn: Pre-cast "Q then 3"). tgt: the current target. null with nothing to say.
+ * { key } chips (a key list is pressed in turn: Pre-cast "Q then 3"); R5-2 D2: a { line } part is a second line (the
+ * first-Deathblow line). tgt: the current target. null with nothing to say.
  */
 export function deathblowPrompt(w, list, v, ctx, tgt = null) {
+  const parts = deathblowParts(w, list, v, ctx, tgt);
+  // R5-2 D2 (draft): the first Deathblow a profile meets (windupView `firstEver`, any class) adds one line, once
+  return parts && w && w.firstEver ? [...parts, { line: DEATHBLOW_FIRST_LINE }] : parts;
+}
+function deathblowParts(w, list, v, ctx, tgt = null) {
   if (!w) return null;
   // R4-2 (draft): the worst case beside the estimate when a crit would kill you ("about 179, up to 295 on a crit")
   const dmg = w.est && DAMAGE_KINDS.has(w.kind);
@@ -475,7 +500,7 @@ export function trackChips(box, e, ctx, opts = {}) {
     const soft = softPending(v, e, x, wu);
     // D150 item 24: stopped this round, the line over the enemy says it; the chip keeps its mark, no word
     const stopNow = !!(wu && wu.kind === 'answered' && x.now && (!cancel || cancel.done || cancel.by === 'INTERRUPT'));
-    const wuRib = wu && wu.kind === 'open' ? (x.deathblow ? 'DEATHBLOW' : 'WIND-UP') : soft ? SOFT_TAG[soft].toUpperCase() : stopNow ? null : wu && wu.kind === 'answered' ? 'STOPPED' : wu && wu.kind === 'preview' ? 'STOPS IT' : null;
+    const wuRib = wu && wu.kind === 'open' ? windupLabel(x).toUpperCase() : soft ? SOFT_TAG[soft].toUpperCase() : stopNow ? null : wu && wu.kind === 'answered' ? 'STOPPED' : wu && wu.kind === 'preview' ? 'STOPS IT' : null;
     const lethal = !hardCancel(cancel) && !(wu && wu.kind === 'answered' && !soft) && isLethal(v, x, x.deathblow ? (windupItem(v, e, x) || x).est : x.est);
     const cls = ['tk', big ? 'big' : 'sm', x.now ? 'now' : '', x.heavy ? 'heavy' : '', x.cast ? 'cast' : '', x.signature && !x.windup ? 'sig' : '', cancel ? 'cancel' : '',
       cancel && (cancel.breaks || cancel.preview) ? 'soft' : '', ob ? 'ob' : '', p ? 'pv' : '', p && p.window ? 'pvwin' : '', isHeal(x) || x.support ? 'sup' : '',
@@ -523,7 +548,7 @@ export function trackRows(box, e, ctx) {
     const soft = softPending(v, e, x, wu); // QA 2026-11-12: "If you wait" until Sap cancels it
     const lethal = !hardCancel(cancel) && !(wu && wu.kind === 'answered' && !soft) && isLethal(v, x, x.deathblow ? (windupItem(v, e, x) || x).est : x.est);
     // combat v2.1: a wind-up shows one flag (it is always a cast; "heavy" goes to the line below), so its name keeps its room
-    const flags = wu ? [h(`span.flag.wu${wu.kind !== 'open' ? '.ans' : ''}${soft ? '.soft' : ''}${x.deathblow && wu.kind === 'open' ? '.db' : ''}`, soft ? { title: cap(SOFT_WORDS[soft]) } : {}, wu.kind === 'open' ? (x.deathblow ? 'Deathblow' : 'Wind-up') : wu.kind === 'void' ? 'Wind-up ↺' : soft ? SOFT_TAG[soft] : 'Stopped')]
+    const flags = wu ? [h(`span.flag.wu${wu.kind !== 'open' ? '.ans' : ''}${soft ? '.soft' : ''}${x.deathblow && wu.kind === 'open' ? '.db' : ''}`, soft ? { title: cap(SOFT_WORDS[soft]) } : {}, wu.kind === 'open' ? windupLabel(x) : wu.kind === 'void' ? `${windupLabel(x)} ↺` : soft ? SOFT_TAG[soft] : 'Stopped')]
       : [x.heavy ? h('span.flag.heavy', 'Heavy') : null, x.cast ? h('span.flag.cast', 'Cast') : null, x.signature ? h('span.flag.sig', '★ Signature') : null];
     if (lethal) flags.push(h('span.flag.lethal', 'Lethal'));
     let sub = '';
@@ -547,8 +572,11 @@ export function trackRows(box, e, ctx) {
     box.appendChild(row);
   }
 }
-/** A Deathblow row's stakes, as the line over the enemy: "MAIMS if it lands", or "+100 % if it lands" once you are MAIMED. */
-const rowStake = (v, e, x) => { const w = windupItem(v, e, x); return !w || w.maims ? maimsText(x.target) : `+${Math.round((w.empower || 0) * 100)} % if it lands`; };
+/**
+ * A Deathblow row's stakes, as the line over the enemy: "MAIMS if it lands" (R5-2 D2, a danger demo run: "halves your
+ * healing if it lands"), or "+100 % if it lands" once you are MAIMED.
+ */
+const rowStake = (v, e, x) => { const w = windupItem(v, e, x); return !w || w.maims ? maimsText(x.target, !!(v.combat && v.combat.danger)) : `+${Math.round((w.empower || 0) * 100)} % if it lands`; };
 const supportWord = (x) => ({ brace: 'Braces itself', selfShield: 'Shields itself', selfHeal: 'Heals itself', heal: 'Mends itself', bolster: 'Shields itself', signal: 'Calls a reinforcement', summon: 'Calls for help', curse: 'Curses you' }[x.kind] || '');
 
 /** Tooltip of a track entry: what, when, to whom, how hard, its marks, and what control or a preview does to it. */
