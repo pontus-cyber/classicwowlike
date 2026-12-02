@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
- * qa/browser/lantern-sweep.mjs - every Lantern look drawn through the painted rigs (art-actors.js drawHumanoidL,
- * drawBeastL, drawHawkL; docs/art/style-guide.md; art overhaul A0): the three heroes, the four pets, every enemy archetype
- * in every zone's paint at normal, elite and dungeon-boss rank, the named zone 1-2 features (the Scarecrow Hexer, Bargh),
- * every beast kind, in every pose (idle, walk, melee, smash, cast, shoot, hit, falling, dead), facing both ways, lit from
- * both sides, painted flat (see-through) and as portraits. A page or console error, or a draw that throws, fails the run.
- * Writes a contact sheet of one row per group (default /tmp/lantern-sweep.png) for the actor stages (A2) to review.
+ * qa/browser/lantern-sweep.mjs - every Lantern look drawn: the figures of art overhaul A2 (art-figures.js drawFigure,
+ * drawFigurePortrait; figureLooks(): every demo actor drawn as a figure so far) and the A0 painted rigs still in use
+ * (art-actors.js drawHumanoidL, drawBeastL, drawHawkL: every enemy archetype in every zone's paint at normal, elite and
+ * dungeon-boss rank, the named zone 1-2 features, every beast kind; docs/art/style-guide.md), in every pose (idle, walk,
+ * melee, smash, cast, shoot, hit, cheer, item, falling, dead; a figure also at several points of each action and with
+ * reduced motion), facing both ways, lit from both sides, painted flat (see-through) and as portraits. A page or console
+ * error, or a draw that throws, fails the run. Writes a contact sheet of one row per group (default /tmp/lantern-sweep.png).
  * The page imports src/ui over a local route (as tools/art-sheet.mjs does), with data-art="lantern" on <html>.
  *
  *   NODE_PATH=/opt/npm-tools/node_modules node qa/browser/lantern-sweep.mjs [--out /tmp/lantern-sweep.png]
@@ -32,13 +33,17 @@ function loadPlaywright() {
 const PAGE = `<!DOCTYPE html><html data-art="lantern"><head><meta charset="utf-8"><link rel="stylesheet" href="/src/ui/tokens.css"></head>
 <body style="margin:0;background:#17120d"><canvas id="c"></canvas><script type="module">
 import * as A from '/src/ui/art-actors.js';
+import * as F from '/src/ui/art-figures.js';
 const ZONES = ['farmland', 'wetlands', 'highlands', 'ruins', 'haunted', 'scorched', 'observatory'];
 const ARCH = ['brute', 'skulker', 'caster', 'guardian', 'mender', 'other'];
 const KINDS = [['wolf', 'Barn Wolf'], ['boar', 'Furrow Boar'], ['cat', 'Reed Stalker cat'], ['rat', 'Cellar Rat Swarm'], ['lizard', 'Marsh Snapper lizard'], ['bear', 'Mire Bear']];
 const POSES = [null, ['walk'], ['melee', 0.5], ['smash', 0.3], ['cast', 0.6], ['shoot', 0.5], ['hit', 0.5], ['dead', 0.5], ['dead', 1]];
 const LIGHTS = [{ dir: 1, lit: '#f6d48a', shade: '#3a2638' }, { dir: -1, lit: '#efdca6', shade: '#2e2a3c', heavy: true }];
 const rows = [];
-rows.push(['heroes', Object.keys(A.LANTERN_HERO_LOOKS).map((id) => ['h', A.LANTERN_HERO_LOOKS[id]])]);
+// the A2 figures, a row per group
+const figs = F.figureLooks(); const groups = [...new Set(figs.map((f) => f.group))];
+for (const g of groups) rows.push(['fig ' + g, figs.filter((f) => f.group === g).map((f) => ['f', f.look, f.kind])]);
+rows.push(['A0 heroes', Object.keys(A.LANTERN_HERO_LOOKS).map((id) => ['h', A.LANTERN_HERO_LOOKS[id]])]);
 rows.push(['pets', Object.keys(A.LANTERN_PET_LOOKS).map((id) => ['b', A.LANTERN_PET_LOOKS[id]])]);
 for (const rank of ['normal', 'elite', 'dboss']) rows.push([\`enemies \${rank}\`, ZONES.flatMap((z) => ARCH.map((a) => ['h', A.lanternEnemyLook(a, z, rank, '')]))]);
 rows.push(['named', [['h', A.lanternEnemyLook('caster', 'farmland', 'normal', 'Scarecrow Hexer')], ['h', A.lanternEnemyLook('brute', 'wetlands', 'elite', 'Bargh the Drowned King')], ['h', A.lanternEnemyLook('brute', 'farmland', 'elite', 'Gorrak the Fieldbreaker')]]]);
@@ -54,7 +59,7 @@ rows.forEach(([name, looks], r) => {
   looks.forEach(([kind, look], i) => {
     const x = 150 + i * W + W / 2; const y = r * H + H - 18;
     c.fillStyle = 'rgba(43,33,24,.26)'; c.beginPath(); c.ellipse(x, y + 2, 26, 5, 0, 0, 7); c.fill();
-    const draw = kind === 'h' ? A.drawHumanoidL : A.drawBeastL; const s = kind === 'h' ? 1 : 0.95;
+    const draw = kind === 'f' ? F.drawFigure : kind === 'h' ? A.drawHumanoidL : A.drawBeastL; const s = kind === 'b' ? 0.95 : 1;
     run(name + ' ' + i, () => draw(c, x, y, s, look, { t: 1.3, light: LIGHTS[0], flip: r % 2 === 1 }));
   });
 });
@@ -62,9 +67,17 @@ rows.forEach(([name, looks], r) => {
 const off = document.createElement('canvas'); off.width = 300; off.height = 300; const o = off.getContext('2d');
 for (const [name, looks] of rows) for (const [kind, look] of looks) for (const pz of POSES) for (const L of LIGHTS) for (const flip of [false, true]) for (const flat of [false, true]) {
   const anim = { t: 2.7, flip, light: L, flatPaint: flat, walk: pz && pz[0] === 'walk' ? 1 : 0, phase: 1.1, act: pz && !['walk', 'dead'].includes(pz[0]) ? { kind: pz[0], p: pz[1] } : null, dead: pz && pz[0] === 'dead' ? pz[1] : 0 };
-  run(name + ' pose ' + (pz ? pz[0] : 'idle'), () => (kind === 'h' ? A.drawHumanoidL : A.drawBeastL)(o, 150, 250, 1.2, look, anim));
+  run(name + ' pose ' + (pz ? pz[0] : 'idle'), () => (kind === 'f' ? F.drawFigure : kind === 'h' ? A.drawHumanoidL : A.drawBeastL)(o, 150, 250, 1.2, look, anim));
 }
-for (const [name, looks] of rows) for (const [kind, look] of looks) run(name + ' portrait', () => A.drawPortrait(o, 96, look, kind === 'h' ? 'humanoid' : 'beast', {}));
+// a figure through every action at eleven points, walking at eight, falling at eleven, with and without reduced motion
+const ACTS = ['melee', 'smash', 'cast', 'shoot', 'hit', 'cheer', 'item'];
+for (const f of figs) for (const calm of [false, true]) {
+  for (const kind of ACTS) for (let i = 0; i <= 10; i++) run(f.name + ' ' + kind + ' ' + i, () => F.drawFigure(o, 150, 250, 1.2, f.look, { t: 1 + i * 0.1, light: LIGHTS[i % 2], calm, act: { kind, p: i / 10 } }));
+  for (let i = 0; i < 8; i++) run(f.name + ' walk ' + i, () => F.drawFigure(o, 150, 250, 1.2, f.look, { t: 1, light: LIGHTS[0], calm, walk: 1, phase: i * 0.785 }));
+  for (let i = 0; i <= 10; i++) run(f.name + ' dead ' + i, () => F.drawFigure(o, 150, 250, 1.2, f.look, { t: 1, light: LIGHTS[1], calm, dead: i / 10, flip: true }));
+}
+for (const [name, looks] of rows) for (const [kind, look] of looks) run(name + ' portrait', () => (kind === 'f' ? F.drawFigurePortrait(o, 96, look, {}) : A.drawPortrait(o, 96, look, kind === 'h' ? 'humanoid' : 'beast', {})));
+run('warmPaint figures', () => F.warmPaint(LIGHTS[1]));
 run('warmPaint', () => A.warmPaint(LIGHTS[1]));
 window.__done = { draws, errors };
 </script></body></html>`;
