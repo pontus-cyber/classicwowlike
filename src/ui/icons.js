@@ -94,6 +94,14 @@ export function controlIcon(by, px = PX.badge) {
 }
 export function windupIcon(px = PX.mark) { const again = () => windupIcon(px); return keep((lanternOn() && lan('mark:windup', { px })) || A.windupIcon(), again); }
 export function deathblowIcon(px = PX.mark) { const again = () => deathblowIcon(px); return keep((lanternOn() && lan('mark:deathblow', { px })) || A.deathblowIcon(), again); }
+/**
+ * Art overhaul A4 (draft): icons today's look never showed, so with the switch off they are '' and the caller adds nothing.
+ * questIcon: a quest's objective (content quests[id].objective: slay, rescue, scout, gather, deliver), shown with the quest's
+ * title (the quest's own panel, the tracker, the map's tooltip); petAbilityIcon: a pet's own ability (its special), shown on the
+ * pet frame and in the companion's tooltip at class select.
+ */
+export function questIcon(objective, px = PX.mark) { const again = () => questIcon(objective, px); return lanternOn() && objective ? keep(lan(`quest:${objective}`, { px }), again) : ''; }
+export function petAbilityIcon(petId, px = PX.badge) { const again = () => petAbilityIcon(petId, px); return lanternOn() && petId ? keep(lan(`pet:${petId}`, { px }), again) : ''; }
 export const NODE_COLORS = A.NODE_COLORS;
 export const GLYPHS = A.GLYPHS;
 export const weaponKindOf = A.weaponKindOf;

@@ -22,7 +22,7 @@
 // "Ascendancy" or "par"; a Dimmed node's fight is "with this zone's creatures, made stronger by the dark" (no "Shardspawn":
 // the engine fights the zone's own enemies there, variant shardspawn; engine-2026-11-14d UI need 15).
 import { h, add, clear, fmtNum, moneyEl, moneyText, clamp, lv, lvLearn, legacyShown, econShown } from './util.js'; // lv, lvLearn: Legacy's hero scale (identity off)
-import { spellIcon, itemIcon, nodeIcon, icon, named, consumableIcon, roleIcon, deathblowIcon } from './icons.js'; // art A1: Lantern icons behind ?art=lantern
+import { spellIcon, itemIcon, nodeIcon, icon, named, consumableIcon, roleIcon, deathblowIcon, questIcon, petAbilityIcon, PX } from './icons.js'; // art A1: Lantern icons behind ?art=lantern; A4: quest objectives, pet abilities
 import { drawPortrait, petLook } from './looks.js';
 import { tip, itemTip, spellTip, hide as hideTip, STAT_NAMES, told } from './tooltip.js';
 import { conColor, heroPortrait, travelState } from './hud.js';
@@ -72,6 +72,16 @@ const NODE_NAME = { quest: 'Quest', grind: 'Grind', elite: 'Elite', dungeon: 'Du
 const RES_WORD = { energy: 'Energy', mana: 'Mana', focus: 'Focus' };
 const NO_FIGHT = new Set(['rest', 'vendor', 'trainer', 'shrine']); // nodes that hold no fight: labels in a neutral colour
 const NEUTRAL = '#f0e0c0';
+/**
+ * Art overhaul A4 (draft): a quest's objective icon (icons.js questIcon, Lantern only; '' with the switch off) for a quest node of
+ * the view (its questId) or of the map (its title), as an <img> or null. cls: its place's class (lantern.css).
+ */
+function questMark(ctx, n, cls, px) {
+  const qs = (ctx.data.content && ctx.data.content.quests) || {};
+  const q = n.questId ? qs[n.questId] : n.title ? Object.values(qs).find((x) => x.title === n.title) : null;
+  const src = q ? questIcon(q.objective, px) : '';
+  return src ? h('img.' + cls, { src, alt: '', dataset: { objective: q.objective } }) : null;
+}
 /**
  * A fight's pack as role badges (combat v2, rules 7.14: the map shows the enemy count and archetypes so a pull can be
  * planned): one chip per archetype with its count, "2 × Brute", in the order the engine lists the enemies.
@@ -406,9 +416,10 @@ function updateCreate(root, v, ctx) {
     for (const [id, pd] of Object.entries(d.pets)) {
       const cv = document.createElement('canvas'); cv.width = 120; cv.height = 120;
       drawPortrait(cv.getContext('2d'), 120, petLook(id), 'beast', { bg1: '#2e3a26' });
-      const el = h('div.pet' + (c.petId === id ? '.sel' : '') + (pd.locked ? '.locked' : ''), cv, h('div.pn', pd.name));
+      const pab = petAbilityIcon(id, PX.badge); // art A4 (draft): the companion's own ability, Lantern only
+      const el = h('div.pet' + (c.petId === id ? '.sel' : '') + (pd.locked ? '.locked' : ''), cv, h('div.pn', pd.name), pab ? h('img.lg-petab', { src: pab, alt: '' }) : null);
       const unlockName = pd.meta && d.meta && d.meta.entries[pd.meta] ? d.meta.entries[pd.meta].name : null;
-      tip(el, () => h('div', h('div.tt-name', pd.name), h('div.tt-line.desc', pd.text), pd.locked ? h('div.tt-warn', unlockName ? `Unlock it with ${unlockName} in the Hall of Echoes.` : 'Unlocked in the Hall of Echoes.') : null), { avoid: '.pets .pet' }); // blind round 2 (tactician s0005-s0008): not over the other companions
+      tip(el, () => h('div', pab ? h('div.tt-head', h('img.tt-icon', { src: petAbilityIcon(id, PX.card), alt: '' }), h('div.tt-name', pd.name)) : h('div.tt-name', pd.name), h('div.tt-line.desc', pd.text), pd.locked ? h('div.tt-warn', unlockName ? `Unlock it with ${unlockName} in the Hall of Echoes.` : 'Unlocked in the Hall of Echoes.') : null), { avoid: '.pets .pet' }); // blind round 2 (tactician s0005-s0008): not over the other companions
       if (!pd.locked) el.addEventListener('click', () => ctx.act({ type: 'SELECT_PET', petId: id }));
       pets.appendChild(el);
     }
@@ -626,6 +637,9 @@ export function buildMap(v, ctx, readOnly) {
 // zone is read; the Shardfall's hop distances are counted on mapView's own edges (the skeleton is always visible, 5.1).
 const SVGNS = 'http://www.w3.org/2000/svg';
 const REGION_TINT = { wilds: '#7fa646', road: '#c8913c', haunt: '#8a6cc0', steads: '#e0bc52' };
+/** Art overhaul A4 (draft): the region washes under Lantern: moss, clay, ash slate, wheat; the haunt leaves violet, the Dimming's alone (D120). */
+const REGION_TINT_LANTERN = { wilds: '#8fa35e', road: '#c79a5e', haunt: '#8592a0', steads: '#dcbc66' };
+const regionTint = (kind) => (artStyle() === 'lantern' ? REGION_TINT_LANTERN : REGION_TINT)[kind] || '#a08a60';
 const REGION_FEEL = { wilds: 'Wilds: beasts, open country', road: 'Road country: bandits and waystations', haunt: 'Haunt: ruins, casters and shrines', steads: 'Steads: farms, villages and rest' };
 const XR = [0, 138, 262, 376]; // ring radii in the disc's 1000 units
 /** The colour of a Road's post line (newcomer check 2026-11-15): open, closed (the guided zone, D142), Dimmed. */
@@ -633,7 +647,12 @@ const ROAD_LINE = { open: '#c98a3e', closed: '#a0705a', dimmed: '#9b7cf0' };
 const XCELL = [[0, 66], [66, 200], [200, 320], [320, 468]]; // each ring's band of the disc
 const LANTERN_MAP_DEFS = '<filter id="xf-lwash" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="16"/><feGaussianBlur stdDeviation="1.2"/></filter>'
   + '<filter id="xf-lsoak" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".02" numOctaves="3" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="34"/><feGaussianBlur stdDeviation="5"/></filter>'
-  + '<pattern id="xp-lhatch" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><rect width="14" height="14" fill="#efe2c2"/><path d="M0 7 H14" stroke="#9a8460" stroke-width="1.3" opacity=".45"/></pattern>';
+  + '<pattern id="xp-lhatch" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><rect width="14" height="14" fill="#efe2c2"/><path d="M0 7 H14" stroke="#9a8460" stroke-width="1.3" opacity=".45"/></pattern>'
+  // art overhaul A4 (draft): uncharted land cross-hatched, land seen from afar hatched one way (R7: the fog by line, not
+  // only by tone); the Dimming a violet halo round a near-black void that puts the paper's specks out (the Nocturne language)
+  + '<pattern id="xp-lxhatch" width="13" height="13" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><rect width="13" height="13" fill="#e9dbb8"/><path d="M0 6.5 H13 M6.5 0 V13" stroke="#7d6646" stroke-width="1.25" opacity=".5"/></pattern>'
+  + '<pattern id="xp-lvoid" width="46" height="46" patternUnits="userSpaceOnUse"><rect width="46" height="46" fill="#221636"/><circle cx="9" cy="12" r="1.3" fill="#b9a6e8" opacity=".55"/><circle cx="31" cy="7" r=".9" fill="#d9ccf6" opacity=".5"/><circle cx="38" cy="33" r="1.4" fill="#9f88d8" opacity=".45"/><circle cx="17" cy="37" r=".8" fill="#d9ccf6" opacity=".45"/></pattern>'
+  + '<filter id="xf-lhalo" x="-40%" y="-40%" width="180%" height="180%"><feTurbulence type="fractalNoise" baseFrequency=".02" numOctaves="3" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="34"/><feGaussianBlur stdDeviation="11"/></filter>';
 const svgEl = (tag, attrs = {}, parent = null) => { const e = document.createElementNS(SVGNS, tag); for (const [k, x] of Object.entries(attrs)) e.setAttribute(k, x); if (parent) parent.appendChild(e); return e; };
 const polar = (r, deg) => { const a = (deg * Math.PI) / 180; return [500 + r * Math.cos(a), 500 + r * Math.sin(a)]; };
 /** A node's cell: the annular sector of its ring between the half-steps to its ring neighbours (the hub: a disc). */
@@ -822,7 +841,7 @@ function buildExpMap(v, ctx, readOnly) {
   const regAngles = new Map();
   for (const n of mv.nodes) {
     if (n.hub || n.region == null || !mv.regions[n.region]) continue;
-    svgEl('path', { d: cellPath(n.ring, n.angle, step(n.ring)), fill: REGION_TINT[mv.regions[n.region].kind] || '#a08a60', 'data-region': n.region }, gReg);
+    svgEl('path', { d: cellPath(n.ring, n.angle, step(n.ring)), fill: regionTint(mv.regions[n.region].kind), 'data-region': n.region }, gReg);
     if (n.ring >= 2) { if (!regAngles.has(n.region)) regAngles.set(n.region, []); regAngles.get(n.region).push(n.angle); }
   }
   // rings and the rim
@@ -848,8 +867,15 @@ function buildExpMap(v, ctx, readOnly) {
   // the Lantern proof slice: gouache edges on the washes, uncharted land as hatched paper, the Dimming a violet soak
   if (artStyle() === 'lantern') {
     gReg.setAttribute('filter', 'url(#xf-lwash)'); gFog.setAttribute('filter', 'url(#xf-lwash)');
-    for (const pth of gFog.children) { pth.setAttribute('fill', 'url(#xp-lhatch)'); pth.setAttribute('opacity', pth.getAttribute('opacity') === '0.34' ? '0.55' : '0.92'); }
-    for (const pth of gDim.children) { pth.setAttribute('fill', '#36265a'); pth.setAttribute('filter', 'url(#xf-lsoak)'); }
+    // A4 (R7): land seen from afar hatched one way, uncharted land cross-hatched and denser
+    for (const pth of gFog.children) { const typed = pth.getAttribute('opacity') === '0.34'; pth.setAttribute('fill', typed ? 'url(#xp-lhatch)' : 'url(#xp-lxhatch)'); pth.setAttribute('opacity', typed ? '0.62' : '0.94'); }
+    // A4: the Dimming in violet, a halo soaking into the paper round a void (the same cells, drawn first wide and soft)
+    const halo = svgEl('g', { 'clip-path': 'url(#xc-disc)', class: 'xdimhalo' });
+    svg.insertBefore(halo, gDim);
+    for (const pth of gDim.children) {
+      svgEl('path', { d: pth.getAttribute('d'), fill: '#7a5cc0', opacity: 0.75, filter: 'url(#xf-lhalo)' }, halo);
+      pth.setAttribute('fill', 'url(#xp-lvoid)'); pth.setAttribute('opacity', '0.93'); pth.setAttribute('filter', 'url(#xf-lsoak)');
+    }
   }
   // paths: every edge; the ones from the player's node lit
   const XY = (n) => polar(XR[n.ring], n.angle);
@@ -864,12 +890,14 @@ function buildExpMap(v, ctx, readOnly) {
   // R4-4 (draft): and the route to it is drawn, place by place (the gold line under the nodes)
   const gateNow = !readOnly && atDemoExit(v, ctx) && demoExitOf(v) && demoExitOf(v).done && !bellLeft(v) ? nearestGate(v) : null;
   const routeIds = gateNow && gateNow.path.length > 1 ? new Set(gateNow.path.slice(1)) : new Set();
+  const lanEdges = artStyle() === 'lantern'; // A4: the chart's paths by line (lantern.css .xedge.known, .unk; the hero's own trail)
   for (const [a, b] of mv.edges) {
     const na = mv.nodes[a]; const nb = mv.nodes[b];
     const near = !readOnly && (a === mv.pos || b === mv.pos);
     const known = na.know !== 'none' && nb.know !== 'none';
     const d = edgeD(na, nb);
-    svgEl('path', { d, fill: 'none', stroke: near ? '#f2c25a' : '#5a3c1c', 'stroke-width': near ? 5 : known ? 3.2 : 2.4, 'stroke-dasharray': near ? '3 9' : known ? '11 9' : '4 10', 'stroke-linecap': 'round', opacity: near ? 0.95 : known ? 0.62 : 0.4, class: near ? 'xedge near' : 'xedge' }, svg);
+    if (lanEdges && near) svgEl('path', { d, fill: 'none', stroke: '#f4e8c9', 'stroke-width': 10, 'stroke-linecap': 'round', opacity: 0.75, class: 'xedge-case' }, svg);
+    svgEl('path', { d, fill: 'none', stroke: near ? '#f2c25a' : '#5a3c1c', 'stroke-width': near ? 5 : known ? 3.2 : 2.4, 'stroke-dasharray': near ? '3 9' : known ? '11 9' : '4 10', 'stroke-linecap': 'round', opacity: near ? 0.95 : known ? 0.62 : 0.4, class: near ? 'xedge near' : lanEdges ? (known ? 'xedge known' : 'xedge unk') : 'xedge' }, svg);
   }
   // R4-4 (draft): the route to the nearest Road, a gold line over the paths, drawn under the nodes and the Shardfall
   if (gateNow && gateNow.path.length > 1) {
@@ -884,9 +912,11 @@ function buildExpMap(v, ctx, readOnly) {
   const sf = mv.nodes[mv.shardfall];
   if (sf) {
     const [sx, sy] = XY(sf); const g = svgEl('g', { class: 'xshard', transform: `translate(${sx.toFixed(1)} ${sy.toFixed(1)})` }, svg);
-    svgEl('circle', { r: 58, fill: '#7a5cff', opacity: 0.28, filter: 'url(#xf-soft)' }, g);
+    const lanSf = artStyle() === 'lantern'; // A4: the Dimming's own violet (style guide 2.1), an ink edge, no glow
+    svgEl('circle', { r: 58, fill: lanSf ? '#6b4fa0' : '#7a5cff', opacity: lanSf ? 0.42 : 0.28, filter: 'url(#xf-soft)' }, g);
+    if (lanSf) svgEl('circle', { r: 31, fill: '#160e26', stroke: '#9f88d8', 'stroke-width': 2.2, opacity: 0.95 }, g);
     const pts = []; for (let i = 0; i < 16; i++) { const rr = i % 2 ? 17 : 44 - (i % 4 === 0 ? 0 : 8); const a = (i * Math.PI) / 8 - Math.PI / 2; pts.push(`${(rr * Math.cos(a)).toFixed(1)},${(rr * Math.sin(a)).toFixed(1)}`); }
-    svgEl('polygon', { points: pts.join(' '), fill: '#cfc2ff', stroke: '#2a1660', 'stroke-width': 3, opacity: 0.85 }, g);
+    svgEl('polygon', { points: pts.join(' '), fill: lanSf ? '#d9ccf6' : '#cfc2ff', stroke: lanSf ? '#160e26' : '#2a1660', 'stroke-width': 3, opacity: lanSf ? 0.95 : 0.85 }, g);
     svgEl('path', { d: 'M-4 -30 L3 -8 L-6 4 L5 22 M3 -8 L16 -4 M-6 4 L-20 9', fill: 'none', stroke: '#1a0c40', 'stroke-width': 2.6, 'stroke-linecap': 'round' }, g);
   }
   // ---- the Roads: signposts on the rim with the zone they lead to
@@ -1058,7 +1088,7 @@ function buildExpMap(v, ctx, readOnly) {
   const regBox = h('div.xpanel.xregp', h('div.xph', 'Regions'), mv.vision.regions ? h('div.xnote', 'Your Region Charts show every region and the dungeon.') : null); // the line shows only when the Charts are owned: without them the map is as before (part T's word budget)
   mv.regions.forEach((r, i) => {
     const seen = mv.nodes.some((n) => n.region === i);
-    const row = h('div.xreg' + (seen ? '' : '.unseen'), { dataset: { region: i } }, h('i', { style: { background: REGION_TINT[r.kind] || '#a08a60' } }), h('span', r.name || REGION_FEEL[r.kind] || r.kind));
+    const row = h('div.xreg' + (seen ? '' : '.unseen'), { dataset: { region: i } }, h('i', { style: { background: regionTint(r.kind) } }), h('span', r.name || REGION_FEEL[r.kind] || r.kind));
     tip(row, () => h('div', h('div.tt-name', r.name || r.kind), h('div.tt-line', REGION_FEEL[r.kind] || r.kind), h('div.tt-sub', seen ? (mv.vision.regions ? 'Charted' : 'Seen in part') : 'Not yet found')));
     regBox.appendChild(row);
   });
@@ -1390,8 +1420,8 @@ function expNodeTip(n, mv, v, ctx, m, here, readOnly, act) {
   else if (fog === 'typed') box.appendChild(h('div.tt-line.muted', 'Seen from afar: only what kind of place it is.'));
   else if (fog === 'remembered') box.appendChild(h('div.tt-line.muted', 'Remembered: seen before, out of sight now.'));
   if (full && !n.hub) {
-    if (n.type === 'quest' && n.title) box.appendChild(h('div.tt-line', { style: { color: token('--accent-cream'), fontWeight: 700 } }, n.title));
-    if (n.type === 'dungeon' && n.name) box.appendChild(h('div.tt-line', { style: { color: '#c8a8ff', fontWeight: 700 } }, n.name));
+    if (n.type === 'quest' && n.title) box.appendChild(h('div.tt-line', { style: { color: token('--accent-cream'), fontWeight: 700 } }, questMark(ctx, n, 'lg-qobj-s', PX.mark), n.title));
+    if (n.type === 'dungeon' && n.name) box.appendChild(h('div.tt-line', { style: { color: token('--tip-dungeon'), fontWeight: 700 } }, n.name));
     const dbl = deathblowLine(n.type === 'elite' ? n.deathblow : n.type === 'dungeon' ? n.bossDeathblow : null, n.type === 'dungeon'); // M2b v13 (UI needs 7)
     if (dbl) box.appendChild(dbl);
     // blind demo round 1 (A): a node lost to the Dimming shows only the Dimmed line below (what it held is gone, so its
@@ -1512,6 +1542,17 @@ function lampMark() {
 /** The held corridor's tooltip line (content guide.holdLine), or null. */
 function holdLine(data) { const g = data.tutorial && data.tutorial.table && data.tutorial.table.guide; return g && g.holdLine ? g.holdLine : null; }
 function flagSvg() {
+  // art overhaul A4 (draft): under Lantern the hero's place is a lantern pin (ochre, ink edge, lit from the upper right, a
+  // lit lantern in it), not a red flag: red is danger's alone (D120)
+  if (artStyle() === 'lantern') {
+    const d = h('div.flagm.xpin');
+    d.innerHTML = '<svg viewBox="0 0 24 32" width="100%" height="100%"><ellipse cx="12" cy="30.2" rx="5.2" ry="1.5" fill="#2b2118" opacity=".38"/>'
+      + '<path d="M12 30 C7 22.5 3 18.5 3 11.6 A9 9 0 0 1 21 11.6 C21 18.5 17 22.5 12 30 Z" fill="#d9a441" stroke="#2b2118" stroke-width="1.5"/>'
+      + '<path d="M13.6 3.9 A7.9 7.9 0 0 1 19.6 11" fill="none" stroke="#fbe6b0" stroke-width="1.6" stroke-linecap="round"/>'
+      + '<path d="M12 28 C9.4 23.6 6.6 20.2 5.4 16.4" fill="none" stroke="#8a6424" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>'
+      + '<circle cx="12" cy="11.6" r="5.4" fill="#2b2118"/><circle cx="12" cy="11.6" r="3.7" fill="#f2c56b"/><circle cx="12.6" cy="11" r="1.7" fill="#fff6dc"/></svg>';
+    return d;
+  }
   const d = h('div.flagm');
   d.innerHTML = '<svg viewBox="0 0 24 30" width="100%" height="100%"><rect x="3" y="2" width="2.4" height="27" fill="#3a2410"/><path d="M5.4 3 L22 7 L5.4 13 Z" fill="#c0281a" stroke="#4a0a04" stroke-width="1"/></svg>';
   return d;
@@ -1532,9 +1573,9 @@ function nodeTip(n, v, ctx, reach, hp = null) {
   const p = v.player;
   const box = h('div.tt-node');
   box.appendChild(h('div.tt-row', h('div.tt-name', NODE_NAME[n.type] + (n.type === 'elite' && n.rare && n.rareVisible ? ' (rare)' : '')), h('div', { style: { color: NO_FIGHT.has(n.type) ? NEUTRAL : conColor(n.cl, p.level), fontWeight: 800 } }, `Level ${lv(n.cl)}`)));
-  if (n.type === 'quest') add(box, h('div.tt-line', { style: { color: token('--accent-cream'), fontWeight: 700 } }, n.title), h('div.tt-sub', `From ${n.giver}`));
-  if (n.type === 'elite') add(box, h('div.tt-line', { style: { color: '#ffb08a', fontWeight: 700 } }, n.eliteName || 'An elite'), n.level ? h('div.tt-sub', `Elite level ${lv(n.level)}`) : null);
-  if (n.type === 'dungeon') add(box, h('div.tt-line', { style: { color: '#c8a8ff', fontWeight: 700 } }, n.dungeon), h('div.tt-sub', `Boss: ${n.bossName}`));
+  if (n.type === 'quest') add(box, h('div.tt-line', { style: { color: token('--accent-cream'), fontWeight: 700 } }, questMark(ctx, n, 'lg-qobj-s', PX.mark), n.title), h('div.tt-sub', `From ${n.giver}`));
+  if (n.type === 'elite') add(box, h('div.tt-line', { style: { color: token('--tip-elite'), fontWeight: 700 } }, n.eliteName || 'An elite'), n.level ? h('div.tt-sub', `Elite level ${lv(n.level)}`) : null);
+  if (n.type === 'dungeon') add(box, h('div.tt-line', { style: { color: token('--tip-dungeon'), fontWeight: 700 } }, n.dungeon), h('div.tt-sub', `Boss: ${n.bossName}`));
   // M2b v13 (UI needs 7): the special enemy's Deathblow and its kind (mapView `deathblow`, `bossDeathblow`), to plan the answer
   const dbl = deathblowLine(n.type === 'elite' ? n.deathblow : n.type === 'dungeon' ? n.bossDeathblow : null, n.type === 'dungeon');
   if (dbl) box.appendChild(dbl);
@@ -1603,11 +1644,12 @@ function buildNode(v, ctx) {
   // a node entered Hot or Scorched shows what it pays (its entry state, rules 1.7.3) in the dialog's title
   const hb = heatBadge(n.heat, ctx);
   if (n.type === 'quest' && n.step === 'intro') {
+    const qm = questMark(ctx, n, 'lg-qobj', PX.card); // art A4 (draft): the quest's objective by its title, Lantern only
     return dialog(n.title, `Quest · level ${lv(n.cl)}`, [
       h('div.qtext.parchment', h('div.giver', `${n.giver} says:`), h('div', `“${n.text}”`)),
       h('div.subtitle', 'Enemies'), foeList(v, n.mobs, ctx), callsLine(n.calls),
       h('div.dim', { style: { fontSize: '1.2rem' } }, 'Reward: experience, gold and a choice of two items.'),
-    ], [keyed(btn('Accept', () => ctx.act({ type: 'ACCEPT' }), '.primary'))], { left, badge: hb });
+    ], [keyed(btn('Accept', () => ctx.act({ type: 'ACCEPT' }), '.primary'))], { left, badge: qm ? h('span.row.lg-qbadge', hb, qm) : hb });
   }
   if (n.type === 'grind' && n.step === 'intro') {
     const R = ctx.data.rules;
@@ -1667,12 +1709,12 @@ function buildNode(v, ctx) {
   }
   if (n.type === 'rest') {
     return dialog('Rest', 'Campfire', [h('div', { style: { font: 'italic 1.5rem var(--font-title)', color: 'var(--ink-dim)' } }, 'You rest by the fire until the ache leaves your bones.'),
-      h('dl.kv', h('dt', 'Health'), h('dd.good', 'Full'), h('dt', RES_WORD[p.res.kind] || 'Resource'), h('dd.good', 'Full'), p.pet ? h('dt', 'Pet') : null, p.pet ? h('dd.good', 'Restored') : null, h('dt', 'Rested'), h('dd', { style: { color: '#9fb8ff' } }, `${fmtNum(p.rested)} XP: kills give double experience`))],
+      h('dl.kv', h('dt', 'Health'), h('dd.good', 'Full'), h('dt', RES_WORD[p.res.kind] || 'Resource'), h('dd.good', 'Full'), p.pet ? h('dt', 'Pet') : null, p.pet ? h('dd.good', 'Restored') : null, h('dt', 'Rested'), h('dd', { style: { color: token('--rested-text') } }, `${fmtNum(p.rested)} XP: kills give double experience`))],
     [keyed(btn('Continue', () => ctx.act({ type: 'LEAVE' }), '.primary'))], { left });
   }
   if (n.type === 'shrine') {
     const cards = h('div.choice-cards', (n.boons || []).map((b, i) => {
-      const c = h('div.icard', h('img', { src: named(`boon:${b.id}`, boonGlyph(b.id), 'heal'), alt: '' }), h('div', h('div.nm', { style: { color: '#9fe0b0' } }, b.name), h('div.meta', b.text)));
+      const c = h('div.icard', h('img', { src: named(`boon:${b.id}`, boonGlyph(b.id), 'heal'), alt: '' }), h('div', h('div.nm', { style: { color: token('--boon-name') } }, b.name), h('div.meta', b.text)));
       c.addEventListener('click', () => ctx.act({ type: 'CHOOSE_REWARD', i }));
       return c;
     }));
@@ -1722,7 +1764,7 @@ function lootRows(L, v, ctx, rows) {
   const p = v.player;
   // D150 item 19: no notes under the coins and the experience (Continue already says they are yours)
   if (L.gold) rows.appendChild(h('div.lrow', { style: { cursor: 'default' } }, h('img', { src: icon('coin', 'gold'), alt: '' }), h('div', h('div.nm', moneyEl(L.gold)))));
-  if (L.xp) rows.appendChild(h('div.lrow', { style: { cursor: 'default' } }, h('img', { src: icon('stars3', 'epic'), alt: '' }), h('div', h('div.nm', { style: { color: '#d0a8ff' } }, `${fmtNum(L.xp)} experience`))));
+  if (L.xp) rows.appendChild(h('div.lrow', { style: { cursor: 'default' } }, h('img', { src: icon('stars3', 'epic'), alt: '' }), h('div', h('div.nm', { style: { color: token('--xp-text') } }, `${fmtNum(L.xp)} experience`))));
   if (L.trap) rows.appendChild(h('div.lrow', { style: { cursor: 'default' } }, h('img', { src: icon('trap', 'blood'), alt: '' }), h('div', h('div.nm.bad', 'A needle trap!'), h('div.meta', 'You lost some health opening it.'))));
   // R2-3 (draft): the junk of these spoils was sold as it was picked up (the bridge's CASH_JUNK): one row with its price
   if (L.junk && L.junk.count) rows.appendChild(h('div.lrow.junksold', { style: { cursor: 'default' } }, h('img', { src: icon('junk', 'earth'), alt: '' }), h('div', h('div.nm.r-junk', junkRowText(L.junk.count)), h('div.meta', moneyEl(L.junk.gold), junkPriceSaid(ctx, v) ? ' · at the vendor\'s price' : null))));
@@ -1829,7 +1871,7 @@ function buildReward(v, ctx) {
     // (the bridge's sums of its `why: 'bounty'` XP and gold) and its item choice
     return dialog(L.title, '', [
       L.text ? h('div.qtext.parchment.bounty', h('div.turnin', L.text)) : null,
-      h('div.row', { style: { gap: '2rem' } }, L.xp ? h('span', { style: { color: '#d0a8ff', fontWeight: 700, fontSize: '1.35rem' } }, `+${fmtNum(L.xp)} XP`) : null, L.gold ? h('span', moneyEl(L.gold)) : null),
+      h('div.row', { style: { gap: '2rem' } }, L.xp ? h('span', { style: { color: token('--xp-text'), fontWeight: 700, fontSize: '1.35rem' } }, `+${fmtNum(L.xp)} XP`) : null, L.gold ? h('span', moneyEl(L.gold)) : null),
       h('div.subtitle', 'Choose one reward'), cards, found,
     ], btns, opts({ style: { width: '60rem' }, cls: 'bounty-reward' }));
   }
@@ -1839,14 +1881,14 @@ function buildReward(v, ctx) {
     const head = h('div.qtext.parchment.ctr', c ? h('div.giver', h('img', { src: kindIcon(c.kind), alt: '' }), contractTitle(c, ctx.data.content)) : null, h('div.turnin', `“${contractDoneLine(c, L.hubName, ctx.data.content)}”`));
     if (c) tip(head, () => contractTip(c, ctx, { status: 'Complete' }));
     return dialog('Contract complete', c ? `Zone ${c.z} · ${c.zoneName}` : '', [head,
-      h('div.row', { style: { gap: '2rem' } }, L.xp ? h('span', { style: { color: '#d0a8ff', fontWeight: 700, fontSize: '1.35rem' } }, `+${fmtNum(L.xp)} XP`) : null, L.gold ? h('span', moneyEl(L.gold)) : null),
+      h('div.row', { style: { gap: '2rem' } }, L.xp ? h('span', { style: { color: token('--xp-text'), fontWeight: 700, fontSize: '1.35rem' } }, `+${fmtNum(L.xp)} XP`) : null, L.gold ? h('span', moneyEl(L.gold)) : null),
       h('div.subtitle', 'Choose one reward'), cards, found,
     ], btns, opts({ style: { width: '60rem' }, cls: 'contract-reward' }));
   }
   const story = L.kind === 'story';
   return dialog(story ? 'Zone story complete' : 'Quest complete', L.title, [
     h('div.qtext.parchment', L.giver ? h('div.giver', `${L.giver} says:`) : null, h('div.turnin', `“${L.text}”`)),
-    h('div.row', { style: { gap: '2rem' } }, L.xp ? h('span', { style: { color: '#d0a8ff', fontWeight: 700, fontSize: '1.35rem' } }, `+${fmtNum(L.xp)} XP`) : null, L.gold ? h('span', moneyEl(L.gold)) : null),
+    h('div.row', { style: { gap: '2rem' } }, L.xp ? h('span', { style: { color: token('--xp-text'), fontWeight: 700, fontSize: '1.35rem' } }, `+${fmtNum(L.xp)} XP`) : null, L.gold ? h('span', moneyEl(L.gold)) : null),
     h('div.subtitle', story ? 'Choose one rare reward' : 'Choose your reward'), cards, found,
   ], btns, opts({ style: { width: '60rem' } }));
 }
@@ -1857,7 +1899,7 @@ function buildReward(v, ctx) {
 function foundBlock(L, v, ctx) {
   const F = L.found; if (!F) return null;
   // the coins, experience, needle trap and junk sold in one line; the items as compact rows (their own actions)
-  const bits = [F.gold ? h('span.fb', moneyEl(F.gold)) : null, F.xp ? h('span.fb', { style: { color: '#d0a8ff' } }, `${fmtNum(F.xp)} experience`) : null,
+  const bits = [F.gold ? h('span.fb', moneyEl(F.gold)) : null, F.xp ? h('span.fb', { style: { color: token('--xp-text') } }, `${fmtNum(F.xp)} experience`) : null,
     F.trap ? h('span.fb.bad', 'A needle trap!') : null, F.junk && F.junk.count ? h('span.fb.r-junk', junkRowText(F.junk.count), ' ', moneyEl(F.junk.gold)) : null].filter(Boolean);
   const rows = h('div.rows.frows');
   lootRows({ items: F.items }, v, ctx, rows);
@@ -1995,7 +2037,7 @@ function buildSummary(v, ctx) {
     h('div.subtitle.s-who', `${named ? `${named} · level` : 'Level'} ${lv(s.level)} ${s.className}${s.petId ? ' with ' + ctx.data.pets[s.petId].name : ''} · ${s.zone}`)));
   else win.appendChild(h('div.shead', h('div.t1.subtitle', { style: { letterSpacing: '.4em', textTransform: 'uppercase' } }, won ? 'Victory' : 'The run has ended'),
     // Legacy (legacy.md 1.5; draft line): a run abandoned from the menu ends as a death, and says so
-    h('div.t2', { style: { color: won ? token('--accent-pale') : '#e8a090' } }, won ? 'Oruvath has fallen' : s.death && s.death.abandoned ? `${named || `Your ${s.className}`} left the run` : named ? `${named} has fallen` : `Your ${s.className} has fallen`),
+    h('div.t2', { style: { color: won ? token('--accent-pale') : token('--summary-fell') } }, won ? 'Oruvath has fallen' : s.death && s.death.abandoned ? `${named || `Your ${s.className}`} left the run` : named ? `${named} has fallen` : `Your ${s.className} has fallen`),
     h('div.subtitle.s-who', `${named ? `${named} · level` : 'Level'} ${lv(s.level)} ${s.className}${s.petId ? ' with ' + ctx.data.pets[s.petId].name : ''} · ${s.zone}`),
     // a dev run (engine-api.md 12): the dev tools changed it, so it earns no Echoes
     s.dev ? h('div.devrun', `Dev run${s.dev.god ? ' · god mode' : ''}`) : null));

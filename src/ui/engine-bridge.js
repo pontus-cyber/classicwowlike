@@ -481,7 +481,7 @@ function engineBackend(seedOpt, runOpts = {}) {
     statuses: Object.fromEntries(Object.entries(TXT.STATUS_INFO).map(([id, x]) => [id, { ...x, debuff: C.DEBUFFS ? C.DEBUFFS.includes(id) || !!x.v2Debuff : x.debuff }])),
     boons: Object.fromEntries(Object.values(C.BOON).map((b) => [b.id, { id: b.id, name: b.name, text: TXT.boonText(b.id, CONTENT) }])),
     slots: C.SLOT_IDS, zones: CONTENT.zones, camp: CONTENT.camp,
-    content: { texts: CONTENT.texts || {} },
+    content: { texts: CONTENT.texts || {}, quests: Object.fromEntries(Object.entries(CONTENT.quests || {}).map(([id, q]) => [id, { title: q.title, objective: q.objective }])) }, // art A4: each quest's objective (its icon, Lantern)
     zone1Name: (CONTENT.zones && CONTENT.zones[0] && CONTENT.zones[0].name) || null, // the start camp's heading (D152: a first run has no board to name it) // texts.families, .prep, .contracts: the contract and start-camp words (ui-text.js)
     nodeTime: Object.fromEntries(Object.values(C.NODE_TYPE).map((t) => [t.id, t.time])),
     boss: { name: C.BOSS_TEXT.name, intro: (CONTENT.camp && CONTENT.camp.bossText) || '' },

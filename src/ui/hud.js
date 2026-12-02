@@ -33,7 +33,7 @@
 // or Ascendancy; a bar spell's tooltip has no "Right-click to clear · drag to reorder" (the spellbook keeps it); the revive
 // is named by its source ("Ember of Return"), never "Resurrect charges".
 import { h, add, clear, fmtNum, moneyEl, clamp, rgba, lv as shownLv } from './util.js'; // shownLv: Legacy's hero scale (identity off)
-import { spellIcon, basicIcon, consumableIcon, statusIcon, abilityIcon, icon, named, nodeIcon, NODE_COLORS, PX } from './icons.js'; // art A1: Lantern icons behind ?art=lantern
+import { spellIcon, basicIcon, consumableIcon, statusIcon, abilityIcon, icon, named, nodeIcon, NODE_COLORS, PX, questIcon, petAbilityIcon } from './icons.js'; // art A1: Lantern icons behind ?art=lantern; A4: quest objectives, pet abilities
 import { drawPortrait, heroLook, petLook, foeLook, foeBeastLook } from './looks.js';
 import { THEMES } from './art-world.js';
 import { tip, spellTip, basicTip, itemTip, statusTip, refreshTip } from './tooltip.js';
@@ -439,6 +439,7 @@ export function createHud(root, ctx) {
       if (below > 0) els.pet.style.top = `${Math.round(below + parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.5)}px`;
       if (els.pet.dataset.pet !== p.pet.id) { els.pet.dataset.pet = p.pet.id; clear(els.pet.querySelector('.portrait')).appendChild(petPortrait(p.pet.id)); }
       els.pet.querySelector('.pn').textContent = p.pet.name;
+      petAbility(p.pet.id);
       setBar(els.pet.querySelector('.bar.hp'), p.pet.alive ? p.pet.hp : 0, p.pet.maxHp, p.pet.alive ? `${fmtNum(p.pet.hp)} / ${fmtNum(p.pet.maxHp)}` : 'Dead', 0, p.pet.alive ? p.pet.dot : null);
       els.pet.style.opacity = p.pet.alive ? 1 : 0.55;
       statusRow(els.pet.querySelector('.statuses'), p.pet.statuses, ctx);
@@ -701,7 +702,7 @@ export function createHud(root, ctx) {
       b.classList.toggle('nores', !!(fight && s && !s.ok && /enough/.test(s.reason || '')));
       if (cdLeft > 0 && c && !c.over) {
         const frac = clamp(cdLeft / Math.max(1, sp.cd || cdLeft), 0, 1);
-        cd.style.background = `conic-gradient(rgba(0,0,0,.74) ${frac * 360}deg, rgba(0,0,0,.18) 0)`; cd.textContent = cdLeft;
+        cd.style.background = cdSweep(frac); cd.textContent = cdLeft;
       } else { cd.style.background = ''; cd.textContent = ''; }
       const intr = fight && ok && sp.tags.includes('interrupt') && c.enemies.some((e) => e.alive && e.intent && e.intent.cast && !e.intent.interrupted);
       b.classList.toggle('hint', !!intr);
@@ -773,7 +774,7 @@ export function createHud(root, ctx) {
       let ft = b.querySelector('.ftag');
       if (free && !ft) { ft = h('span.ftag', 'Free'); b.appendChild(ft); } else if (!free && ft) ft.remove();
       if (free) b.setAttribute('aria-label', `${b.getAttribute('aria-label')}. ${freeActionText(s.mult)}`); // M2b v8: "Free action, half strength (Packed Satchel)"
-      if (s && s.cd) { cd.style.background = `conic-gradient(rgba(0,0,0,.74) ${clamp(s.cd / ctx.data.rules.potionCd, 0, 1) * 360}deg, rgba(0,0,0,.18) 0)`; cd.textContent = s.cd; } else { cd.style.background = ''; cd.textContent = ''; }
+      if (s && s.cd) { cd.style.background = cdSweep(clamp(s.cd / ctx.data.rules.potionCd, 0, 1)); cd.textContent = s.cd; } else { cd.style.background = ''; cd.textContent = ''; }
       // M2b v13 (rules 7.5): MAIMED: a healing potion shows what it restores now, the engine's cut amount (R.potionInfo heal)
       const maimed = !!(c && !c.over && s && s.maim > 0 && s.heal > 0 && count > 0);
       let mt = b.querySelector('.mtag');
@@ -901,6 +902,21 @@ export function createHud(root, ctx) {
     els.turn.dataset.kind = dbKind || (c.engage ? 'engage' : ans || els2 || avoid || wuLive ? 'windup' : k === 'Lethal' || k === 'Danger' ? 'lethal' : pot ? 'potion' : win ? 'window' : 'plain');
   }
 
+  /**
+   * Art overhaul A4 (draft): under Lantern the pet frame names the pet's own ability with its icon (A1's pet keys), before the
+   * word Pet; its tooltip says what the pet does. With the switch off the frame is as before (no icon).
+   */
+  function petAbility(petId) {
+    const nameEl = els.pet.querySelector('.name'); let img = nameEl.querySelector('img.lg-petab');
+    const src = petAbilityIcon(petId, PX.badge);
+    if (!src) { if (img) img.remove(); return; }
+    if (!img) {
+      img = h('img.lg-petab', { alt: '' }); nameEl.insertBefore(img, nameEl.querySelector('.cls'));
+      tip(img, () => { const pd = (ctx.data.pets || {})[els.pet.dataset.pet] || {}; return h('div', h('div.tt-head', h('img.tt-icon', { src: petAbilityIcon(els.pet.dataset.pet, PX.card), alt: '' }), h('div.tt-name', pd.name || 'Pet')), pd.text ? h('div.tt-line.desc', pd.text) : null); });
+    }
+    if (img.getAttribute('src') !== src) img.src = src;
+  }
+
   function updateTracker(v) {
     const lines = [];
     const z = v.zone; const p = v.player; const n = v.node; const R = ctx.data.rules;
@@ -933,6 +949,10 @@ export function createHud(root, ctx) {
     // the zone's lines (.zl) give way in a fight (style.css body.in-fight), the node's lines stay
     const line = ([k, t], i) => h((k === 'h' ? 'div.tk-h' : 'div.tk-l' + (k === 'd' ? '.done' : '')) + (i >= nNode ? '.zl' : ''), t);
     lines.slice(0, nNode).forEach((x, i) => els.tracker.appendChild(line(x, i)));
+    // art overhaul A4 (draft): under Lantern a quest's heading carries its objective's icon (no icon today)
+    const qd = n && v.phase === 'NODE' && n.type === 'quest' && n.questId && ctx.data.content && ctx.data.content.quests ? ctx.data.content.quests[n.questId] : null;
+    const qo = qd ? questIcon(qd.objective, PX.mark) : '';
+    if (qo && els.tracker.firstChild) els.tracker.firstChild.prepend(h('img.lg-qobj', { src: qo, alt: '' }));
     if (cv && z && !z.camp) els.tracker.append(...trackerContracts(v, ctx));
     lines.slice(nNode).forEach((x, i) => els.tracker.appendChild(line(x, i + nNode)));
   }
@@ -986,8 +1006,18 @@ export function resurrectTip(v) {
     h('div.tt-sub', 'When you die, it brings you back to the fight at once.'));
 }
 
+/**
+ * The cooldown sweep of an action bar button (frac: the share of the cooldown left, from 12 o'clock clockwise). Today's: black
+ * at 74 % over 18 %. Lantern (art overhaul A4, style guide 7.6, draft): ink at 55 % over a faint ink, so the icon still reads
+ * under the sweep; the rounds left in bold paper (lantern.css).
+ */
+export function cdSweep(frac) {
+  return artStyle() === 'lantern' ? `conic-gradient(rgba(43,33,24,.55) ${frac * 360}deg, rgba(43,33,24,.14) 0)` : `conic-gradient(rgba(0,0,0,.74) ${frac * 360}deg, rgba(0,0,0,.18) 0)`;
+}
+
 // ------------------------------------------------------------------ minimap
 function drawMinimap(cv, v, th) {
+  if (artStyle() === 'lantern') { drawMinimapChart(cv, v); return; }
   const c = cv.getContext('2d'); const S = cv.width; const z = v.zone;
   const g = c.createRadialGradient(S / 2, S / 2, 10, S / 2, S / 2, S / 2);
   g.addColorStop(0, th.ground); g.addColorStop(1, th.near);
@@ -1029,6 +1059,75 @@ function drawMinimap(cv, v, th) {
   const rim = c.createRadialGradient(S / 2, S / 2, S * 0.36, S / 2, S / 2, S * 0.5);
   rim.addColorStop(0, 'rgba(0,0,0,0)'); rim.addColorStop(1, token('--shade-60'));
   c.fillStyle = rim; c.fillRect(0, 0, S, S);
+}
+
+/**
+ * Art overhaul A4 (draft; style guide 13): the minimap under Lantern, the zone chart in small: paper with a fibre, the rings in
+ * ink dots, the known paths, every place by its state as on the chart (in sight: lantern dot in an ink ring; remembered: paper
+ * dot; seen from afar: a hollow ring; unknown: an ink speck; Dimmed: the Dimming's violet over a void), the Shardfall's star, the
+ * hero's lantern; the classic row map gets the same paper and its dots. Drawn on each view, not each frame (a few hundred
+ * canvas operations).
+ */
+const MINI_RING = [0, 0.295, 0.56, 0.803]; // the chart's ring radii (screens.js XR) over its rim (468)
+function drawMinimapChart(cv, v) {
+  const c = cv.getContext('2d'); const S = cv.width; const z = v.zone; const TAU = Math.PI * 2;
+  const g = c.createRadialGradient(S * 0.44, S * 0.38, S * 0.04, S / 2, S / 2, S * 0.62);
+  g.addColorStop(0, '#f7eed6'); g.addColorStop(0.62, '#e9d7ad'); g.addColorStop(1, '#c4a46e');
+  c.fillStyle = g; c.fillRect(0, 0, S, S);
+  c.strokeStyle = 'rgba(110,80,40,0.07)'; c.lineWidth = 1.2;
+  for (let i = -S; i < S * 1.4; i += 10) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + S * 0.3, S); c.stroke(); }
+  const ink = '#2b2118'; const R = S * 0.45;
+  const mv = z && z.exp;
+  if (mv) {
+    const P = (n) => { const a = (n.angle * Math.PI) / 180; const r = R * (MINI_RING[n.ring] || 0); return [S / 2 + r * Math.cos(a), S / 2 + r * Math.sin(a)]; };
+    c.setLineDash([2, 7]); c.strokeStyle = 'rgba(43,33,24,0.35)'; c.lineWidth = 1.6;
+    for (const r of MINI_RING.slice(1)) { c.beginPath(); c.arc(S / 2, S / 2, R * r, 0, TAU); c.stroke(); }
+    c.setLineDash([]);
+    // the Dimming: a violet soak round each Dimmed place, then its void
+    const dim = mv.nodes.filter((n) => n.dimmed);
+    c.fillStyle = 'rgba(122,92,192,0.45)'; for (const n of dim) { const [x, y] = P(n); c.beginPath(); c.arc(x, y, S * 0.085, 0, TAU); c.fill(); }
+    c.fillStyle = 'rgba(34,22,54,0.88)'; for (const n of dim) { const [x, y] = P(n); c.beginPath(); c.arc(x, y, S * 0.06, 0, TAU); c.fill(); }
+    // known paths in ink, the hero's in ochre
+    for (const [a, b] of mv.edges) {
+      const na = mv.nodes[a]; const nb = mv.nodes[b]; if (na.know === 'none' || nb.know === 'none') continue;
+      const near = a === mv.pos || b === mv.pos; const [x1, y1] = P(na); const [x2, y2] = P(nb);
+      c.strokeStyle = near ? 'rgba(138,90,28,0.95)' : 'rgba(43,33,24,0.38)'; c.lineWidth = near ? 3.4 : 2; c.setLineDash(near ? [1, 6] : [6, 5]); c.lineCap = 'round';
+      c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+    }
+    c.setLineDash([]);
+    for (const n of mv.nodes) {
+      const [x, y] = P(n); const fog = n.hub ? 'seen' : n.know === 'full' ? (n.hops <= mv.vision.radius ? 'seen' : 'remembered') : n.know === 'type' ? 'typed' : 'unknown';
+      if (n.shardfall) { c.fillStyle = '#d9ccf6'; c.strokeStyle = '#160e26'; c.lineWidth = 2; c.beginPath(); for (let i = 0; i < 8; i++) { const rr = i % 2 ? 5 : 13; const a = (i * Math.PI) / 4 - Math.PI / 2; c.lineTo(x + rr * Math.cos(a), y + rr * Math.sin(a)); } c.closePath(); c.fill(); c.stroke(); continue; }
+      if (n.dimmed) { c.fillStyle = '#9f88d8'; c.beginPath(); c.arc(x, y, 3.2, 0, TAU); c.fill(); continue; }
+      if (fog === 'unknown') { c.fillStyle = 'rgba(43,33,24,0.45)'; c.beginPath(); c.arc(x, y, 2.6, 0, TAU); c.fill(); continue; }
+      const rr = n.hub ? 9 : 6.5;
+      c.lineWidth = 2.2; c.strokeStyle = ink;
+      if (fog === 'typed') { c.setLineDash([2.5, 2.5]); c.beginPath(); c.arc(x, y, rr, 0, TAU); c.stroke(); c.setLineDash([]); continue; }
+      c.fillStyle = fog === 'seen' ? (n.done && !n.hub ? '#c9b48a' : '#f2c56b') : '#efe2c0';
+      c.beginPath(); c.arc(x, y, rr, 0, TAU); c.fill(); c.stroke();
+    }
+    const me = mv.nodes[mv.pos];
+    if (me) { const [x, y] = P(me); heroLantern(c, x, y); }
+  } else if (z && z.rows && z.rows.length) {
+    // the classic row map: its places as ink dots on the paper, the hero's lantern at its place
+    const LANES = z.rows[0].length; const row = z.pos.row; const lane = z.pos.lane == null ? (LANES - 1) / 2 : z.pos.lane;
+    const cy = S * 0.62; const pos = (r, l) => [S / 2 + (l - lane) * 64, cy - (r - row) * 54];
+    for (let r = Math.max(1, row - 1); r <= Math.min(z.rows.length, row + 3); r++) for (let l = 0; l < LANES; l++) {
+      const n = z.rows[r - 1][l]; const [x, y] = pos(r, l);
+      c.fillStyle = n.visited ? '#c9b48a' : '#f2c56b'; c.strokeStyle = ink; c.lineWidth = 2.2; c.beginPath(); c.arc(x, y, 8, 0, TAU); c.fill(); c.stroke();
+    }
+    heroLantern(c, ...(row === 0 ? [S / 2, cy] : pos(row, lane)));
+  } else heroLantern(c, S / 2, S / 2);
+  const rim = c.createRadialGradient(S / 2, S / 2, S * 0.4, S / 2, S / 2, S * 0.5);
+  rim.addColorStop(0, 'rgba(43,33,24,0)'); rim.addColorStop(1, 'rgba(43,33,24,0.45)');
+  c.fillStyle = rim; c.fillRect(0, 0, S, S);
+}
+/** The hero on the minimap: a lantern-white dot in an ochre and ink ring (the chart's pin, in small). */
+function heroLantern(c, x, y) {
+  c.fillStyle = 'rgba(43,33,24,0.3)'; c.beginPath(); c.ellipse(x + 1.5, y + 3, 11, 6, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#d9a441'; c.strokeStyle = '#2b2118'; c.lineWidth = 2.4; c.beginPath(); c.arc(x, y, 10, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.fillStyle = '#2b2118'; c.beginPath(); c.arc(x, y, 6, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#fff4d6'; c.beginPath(); c.arc(x, y, 3.6, 0, Math.PI * 2); c.fill();
 }
 
 // ------------------------------------------------------------------ drag and drop (bar editing)
