@@ -377,10 +377,10 @@ const BIRD_PATH = (ctx, x, y, s, flap) => { const w = 7 * s; const up = (flap * 
  * everything at rest, nothing moves (style guide 8.4). Deterministic from the clock, so a paint after a pause shows the
  * same moment a paint every frame would have.
  */
-export function drawSceneAmbient(ctx, bd, scroll, t, front, calm = false, alpha = 1) {
+export function drawSceneAmbient(ctx, bd, scroll, t, front, calm = false, alpha = 1, lite = false) {
   const A = bd.amb; if (!A || alpha <= 0.01) return;
   const u = bd.H / 768; const T = calm ? 0 : t; const al = alpha;
-  if (front) { drawMotes(ctx, bd, scroll, T, u, calm, al); return; }
+  if (front) { drawMotes(ctx, bd, scroll, T, u, calm, al, lite); return; }
   ctx.save();
   // drifting haze: soft strips moving slowly sideways (fen haze, a field mist), drawn twice to tile
   for (const hz of A.haze) {
@@ -392,8 +392,8 @@ export function drawSceneAmbient(ctx, bd, scroll, t, front, calm = false, alpha 
   // water glints: short strokes of paper that brighten and fade in turn
   if (A.glints.length) {
     ctx.fillStyle = A.glintCol || '#f1e3c0';
-    for (const g of A.glints) {
-      const x = ((((g.x - scroll * g.factor) % bd.SW) + bd.SW) % bd.SW); if (x > bd.W + 30) continue;
+    for (let gi = 0; gi < A.glints.length; gi += lite ? 2 : 1) {
+      const g = A.glints[gi]; const x = ((((g.x - scroll * g.factor) % bd.SW) + bd.SW) % bd.SW); if (x > bd.W + 30) continue;
       const k = calm ? 0.5 : 0.5 + 0.5 * Math.sin(T * g.sp + g.ph);
       ctx.globalAlpha = al * g.a * k * k; ctx.fillRect(x - g.w / 2 + (calm ? 0 : Math.sin(T * 0.6 + g.ph) * 2 * u), g.y, g.w, g.h);
     }
@@ -431,7 +431,7 @@ export function drawSceneAmbient(ctx, bd, scroll, t, front, calm = false, alpha 
   }
   ctx.globalAlpha = al;
   // swaying tufts on the ground (behind the actors)
-  if (A.sway.length) {
+  if (A.sway.length && !lite) { // lite (a fight): the tufts stand under the action bar; left out (R9)
     const m = ctx.getTransform();
     for (const f of A.sway) {
       const x = ((((f.x - scroll * f.factor) % bd.SW) + bd.SW) % bd.SW); if (x - f.sp.w > bd.W) continue;
@@ -466,7 +466,7 @@ function fireAt(ctx, x, y, s, t, ph, calm) {
   if (!calm) { ctx.fillStyle = 'rgba(248,236,208,0.85)'; for (let i = 0; i < 3; i++) { const k = (t * 0.7 + i * 0.33 + ph) % 1; ctx.beginPath(); ctx.arc(x + Math.sin(t * 2 + i * 2) * 10 * s, y - (40 + k * 60) * s, (1.4 - k) * 1.2 * s, 0, TAU); ctx.fill(); } }
 }
 /** The place's motes, deterministic from the clock: seed fluff, midges, fireflies, dust in a light, embers, drips. */
-function drawMotes(ctx, bd, scroll, T, u, calm, al = 1) {
+function drawMotes(ctx, bd, scroll, T, u, calm, al = 1, lite = false) {
   const A = bd.amb; const kind = A.motes; if (!kind) return;
   if (!A.moteList) {
     const rnd = prng(77 + bd.W); const n = { fluff: 26, midges: 30, fireflies: 22, dust: 34, embers: 18, drips: 16 }[kind] || 20;
@@ -474,8 +474,8 @@ function drawMotes(ctx, bd, scroll, T, u, calm, al = 1) {
   }
   const W = bd.W; const H = bd.H; ctx.save();
   const box = A.moteBox || [0, 0, 1, 1];
-  for (const m of A.moteList) {
-    let x; let y; let a; let r; let col;
+  for (let mi = 0; mi < A.moteList.length; mi += lite ? 2 : 1) {
+    const m = A.moteList[mi]; let x; let y; let a; let r; let col;
     if (kind === 'fluff') { x = (m.x * W - T * 9 * u * m.v - scroll * 0.4) % W; y = H * (0.25 + m.y * 0.55) + Math.sin(T * 0.8 + m.p) * 8 * u; a = 0.35 + 0.3 * Math.sin(T * 1.7 + m.p); r = 1.4 * u * m.s; col = '#fbf0d4'; }
     else if (kind === 'midges') { const cx = W * (0.15 + 0.7 * ((m.p * 0.13) % 1)); x = cx + Math.sin(T * 3.1 * m.v + m.p) * 22 * u + Math.sin(T * 7 + m.p * 2) * 4 * u - scroll * 0.3; y = H * (0.5 + m.y * 0.22) + Math.cos(T * 2.3 * m.v + m.p) * 12 * u; a = 0.5; r = 0.9 * u; col = '#2b2a24'; }
     else if (kind === 'fireflies') { x = m.x * W + Math.sin(T * 0.4 * m.v + m.p) * 30 * u - scroll * 0.3; y = H * (0.45 + m.y * 0.35) + Math.cos(T * 0.5 * m.v + m.p) * 14 * u; a = Math.max(0, Math.sin(T * 1.1 * m.v + m.p)) * 0.85; r = 1.7 * u; col = '#f4d78a'; }

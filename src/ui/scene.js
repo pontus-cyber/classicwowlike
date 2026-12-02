@@ -663,7 +663,8 @@ export class Scene {
     this.drawAmbient(ctx, dt, false, still);
     // A3: a Lantern scene's ambient motion (haze, glints, sway, smoke, birds), behind the props and the actors
     if (this.prevBd && this.prevBd.place) drawSceneAmbient(ctx, this.prevBd, this.scroll, this.time, false, settings.reduceMotion, 1 - fadeIn);
-    if (this.bd.place) drawSceneAmbient(ctx, this.bd, this.scroll, this.time, false, settings.reduceMotion, fadeIn);
+    const lite = this.mode === 'combat' || this.mode === 'boss'; // a fight: a lighter ambient pass (R9)
+    if (this.bd.place) drawSceneAmbient(ctx, this.bd, this.scroll, this.time, false, settings.reduceMotion, fadeIn, lite);
     // props (set pieces) scroll with the ground
     for (const pr of this.props) this.drawProp(ctx, pr, still);
 
@@ -681,7 +682,7 @@ export class Scene {
 
     this.drawFx(ctx, dt);
     this.drawAmbient(ctx, dt, true, still);
-    if (this.bd.place) drawSceneAmbient(ctx, this.bd, this.scroll, this.time, true, settings.reduceMotion, fadeIn);
+    if (this.bd.place) drawSceneAmbient(ctx, this.bd, this.scroll, this.time, true, settings.reduceMotion, fadeIn, lite);
     ctx.restore();
 
     // grade + vignette, desaturation, dim and the screen flash (art-fx.js drawGrade); the flash ends here
