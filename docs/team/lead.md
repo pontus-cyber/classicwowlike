@@ -27,6 +27,8 @@ Run agents whose tasks do not depend on each other in parallel, but at most 2 ma
 ## Scheduled sessions (D2)
 Sessions start on the schedule in DECISIONS.md D2 or when the owner writes. If nothing can move, update the session log and end. The 17:47 session sends the daily report with the latest build attached, even if little changed; if nothing changed, the report says so in one line.
 
+Screenshots (owner 2026-12-02 13:16: "feed me screens shots as i have limited time for testing", D185): whenever a visible change lands (an art stage, a UI fix, a blind-round fix batch), send the owner 2-6 screenshots at 1366x768 with SendUserFile, before and after side by side where possible, with a one-line caption each. The daily report attaches the screenshots of the day's visible changes as well as game.html. Prefer pictures to asking the owner to play.
+
 ## Report format (short)
 ```
 # Report YYYY-MM-DD HH:MM
