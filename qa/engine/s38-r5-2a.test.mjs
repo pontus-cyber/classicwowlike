@@ -4,8 +4,9 @@
 // proof over demo campaigns), A2 the Deathblow's return every DEATHBLOW_REPEAT_TURNS turns from hero DEATHBLOW_REPEAT_HERO
 // (turns 2, 5, 8; none at hero 1-2; its ability's cooldown does not hold it back), A3 Muzzle Shot at hero 3 in the demo
 // (hero 6 in the full game), A4 no rare elite fewer than DEMO_RARE_MIN_STEPS steps from zone 1's hub for a hero who starts
-// at level 1-2 (200 seeds per hero level), D1 a Deathblow only for a damaging signature (Old Marrow's Knell of Straw; a
-// curse signature stays a wind-up, its word 'hex'), windupWord, and D2's `firstEver`.
+// at level 1-2 (200 seeds per hero level), D1 a Deathblow only for a damaging signature (Old Marrow's Lament of Straw; a
+// curse signature stays a wind-up, its word 'curse'), windupWord, and D2's `firstEver`. Shown names as renamed by the content
+// review (design section 12): Crushing hit, Curse, Restore, Barrier, Lament of Straw.
 // The full D3 sweep (seeds 9000-9039, hero 1-7) runs with R52_FULL=1; the default run takes 8 seeds and hero 1, 3, 5, 7.
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -163,7 +164,7 @@ describe('R5-2 A2: the Deathblow comes back every DEATHBLOW_REPEAT_TURNS turns f
     assert.deepEqual(intents.slice(0, 3), [S, S + T, S + 2 * T]);
     assert.ok(!replaced.some((ev) => ev.fromName === 'Rotting Haymaker'), JSON.stringify(replaced));
   });
-  test('a dungeon boss: Deathblows on its returns; its SIGNATURE_TURN_2 wind-up stays a heavy hit (no Deathblow, word heavy)', () => {
+  test('a dungeon boss: Deathblows on its returns; its SIGNATURE_TURN_2 wind-up stays a Crushing hit (no Deathblow, word crushing)', () => {
     const T = C.DEATHBLOW_REPEAT_TURNS; const S = C.SIGNATURE_TURN;
     let s = fight('rogue', 3, 'z1_belk', { level: 3, god: true });
     s.fight.enemies[0].hp = s.fight.enemies[0].maxHp = 1e7;
@@ -173,7 +174,7 @@ describe('R5-2 A2: the Deathblow comes back every DEATHBLOW_REPEAT_TURNS turns f
       s = R.step(s, { type: 'PASS' }).state;
     }
     assert.notEqual(C.SIGNATURE_TURN_2 % T, S % T, 'the boss\'s second wind-up turn is no return');
-    assert.deepEqual([words[S], words[C.SIGNATURE_TURN_2], words[S + T], words[S + 2 * T]], ['deathblow', 'heavy', 'deathblow', 'deathblow']);
+    assert.deepEqual([words[S], words[C.SIGNATURE_TURN_2], words[S + T], words[S + 2 * T]], ['deathblow', 'crushing', 'deathblow', 'deathblow']);
   });
 });
 
@@ -251,16 +252,16 @@ describe('R5-2 A4: no rare elite near zone 1\'s hub for a hero who starts at lev
 describe('R5-2 D1: a Deathblow is a damaging signature; other wind-ups are named by what they do', () => {
   describe('danger on', () => {
     demoGates(true);
-    test('Old Marrow plays Knell of Straw (his demoAbilities) as his Deathblow; the map knows it', () => {
+    test('Old Marrow plays Lament of Straw (his demoAbilities) as his Deathblow; the map knows it', () => {
       const s = fight('mage', 3, 'z1_marrow', { level: 3 });
       const e = s.fight.enemies[0];
-      assert.deepEqual(e.abilities, ['ab_z1_marrow_curse', 'ab_z1_marrow_knell']);
+      assert.deepEqual(e.abilities, ['ab_z1_marrow_curse', 'ab_z1_marrow_lament']);
       const [[, x]] = dbEntries(s);
-      assert.equal(x.name, 'Knell of Straw');
+      assert.equal(x.name, 'Lament of Straw');
       assert.equal(R.windupWord(x, true), 'deathblow');
       assert.equal(R.dangerDemo(s), true);
     });
-    test('a curse signature (Old Marrow without Knell of Straw) stays a wind-up: no Deathblow, word hex; the map shows none', () => {
+    test('a curse signature (Old Marrow without Lament of Straw) stays a wind-up: no Deathblow, word curse; the map shows none', () => {
       const content = JSON.parse(JSON.stringify(CONTENT));
       delete content.enemies.z1_marrow.demoAbilities;
       let s = R.debug.build({ content, classId: 'rogue', zone: 1, level: R.powerOfLevel(3), seed: 9000, profile: later('rogue', 3) }).state;
@@ -268,17 +269,17 @@ describe('R5-2 D1: a Deathblow is a damaging signature; other wind-ups are named
       const x = s.fight.enemies[0].track.find((y) => y.turn === C.SIGNATURE_TURN);
       assert.equal(x.windup, true);
       assert.ok(!x.deathblow);
-      assert.equal(R.windupWord(x, true), 'hex');
+      assert.equal(R.windupWord(x, true), 'curse');
       const w = R.windupView(s).find((y) => y.turn === C.SIGNATURE_TURN);
       assert.equal(w.deathblow, false);
-      assert.equal(w.word, 'hex');
+      assert.equal(w.word, 'curse');
     });
-    test('windupWord: heavy for a damaging non-Deathblow wind-up, heal and shield by effect, windup outside the demo', () => {
-      assert.equal(R.windupWord({ windup: true, kind: 'hit' }, true), 'heavy');
-      assert.equal(R.windupWord({ windup: true, kind: 'cleave' }, true), 'heavy');
-      assert.equal(R.windupWord({ windup: true, kind: 'selfHeal' }, true), 'heal');
-      assert.equal(R.windupWord({ windup: true, kind: 'selfShield' }, true), 'shield');
-      assert.equal(R.windupWord({ windup: true, kind: 'curse' }, true), 'hex');
+    test('windupWord: crushing for a damaging non-Deathblow wind-up, restore and barrier by effect, windup outside the demo', () => {
+      assert.equal(R.windupWord({ windup: true, kind: 'hit' }, true), 'crushing');
+      assert.equal(R.windupWord({ windup: true, kind: 'cleave' }, true), 'crushing');
+      assert.equal(R.windupWord({ windup: true, kind: 'selfHeal' }, true), 'restore');
+      assert.equal(R.windupWord({ windup: true, kind: 'selfShield' }, true), 'barrier');
+      assert.equal(R.windupWord({ windup: true, kind: 'curse' }, true), 'curse');
       assert.equal(R.windupWord({ windup: true, kind: 'hit' }, false), 'windup');
       assert.equal(R.windupWord({ windup: true, deathblow: true, kind: 'curse' }, false), 'deathblow');
       assert.equal(R.windupWord({ kind: 'hit' }, true), null);

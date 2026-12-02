@@ -144,7 +144,7 @@ export { econV2, xpRef };
 /**
  * R5-2 A and D (docs/handoffs/design-2026-12-02-r5.md 2 and 5, D188, draft): dangerDemo(state), the danger and Deathblow
  * naming rules apply to the run (a demo run with GATES.dangerDemo on). windupWord(entry, danger): a wind-up's badge word
- * ('deathblow', 'heavy', 'hex', 'heal', 'shield' or 'windup'; null for no wind-up), the front end's name for it.
+ * ('deathblow', 'crushing', 'curse', 'restore', 'barrier' or 'windup'; null for no wind-up), the front end's name for it.
  */
 export { dangerDemo, windupWord };
 

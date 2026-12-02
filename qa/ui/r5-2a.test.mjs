@@ -1,6 +1,7 @@
 // R5-2 part D (docs/handoffs/design-2026-12-02-r5.md 5 and 7.3; D188; lines draft), the UI's side in Node: one word per
-// mechanic on the wind-up badges in a danger demo run (D1: "Deathblow" only on entries with the flag, "Heavy hit" for other
-// damaging wind-ups, the effect's name for the others; the full game keeps "Wind-up"), "halves your healing if it lands" in
+// mechanic on the wind-up badges in a danger demo run (D1: "Deathblow" only on entries with the flag, "Crushing hit" for other
+// damaging wind-ups, the effect's name for the others: Curse, Restore, Barrier, as renamed by the content review in the
+// design's section 12; the full game keeps "Wind-up"), "halves your healing if it lands" in
 // place of "MAIMS if it lands" (no "MAIMS" alone in the demo), Maimed said plainly on its status, and the one first-Deathblow
 // line in the turn prompt (D2). Runs tracks.js on a minimal stand-in for the DOM, and the bridge on engine states.
 import { test } from 'node:test';
@@ -56,16 +57,16 @@ function demoFight(classId, tid, danger = true, patch = null) {
   } finally { R.setGates(saved); }
 }
 
-test('D1: the badge words are exactly Deathblow, Heavy hit and the effect names (Hex, Heal, Shield); Wind-up only without a word', () => {
-  assert.deepEqual({ ...TXT.WINDUP_WORD }, { deathblow: 'Deathblow', heavy: 'Heavy hit', hex: 'Hex', heal: 'Heal', shield: 'Shield', windup: 'Wind-up' });
+test('D1: the badge words are exactly Deathblow, Crushing hit and the effect names (Curse, Restore, Barrier); Wind-up only without a word', () => {
+  assert.deepEqual({ ...TXT.WINDUP_WORD }, { deathblow: 'Deathblow', crushing: 'Crushing hit', curse: 'Curse', restore: 'Restore', barrier: 'Barrier', windup: 'Wind-up' });
   assert.equal(T0.windupLabel({ windup: true, deathblow: true, word: 'deathblow' }), 'Deathblow');
-  assert.equal(T0.windupLabel({ windup: true, word: 'heavy' }), 'Heavy hit');
-  assert.equal(T0.windupLabel({ windup: true, word: 'hex' }), 'Hex');
-  assert.equal(T0.windupLabel({ windup: true, word: 'heal' }), 'Heal');
-  assert.equal(T0.windupLabel({ windup: true, word: 'shield' }), 'Shield');
+  assert.equal(T0.windupLabel({ windup: true, word: 'crushing' }), 'Crushing hit');
+  assert.equal(T0.windupLabel({ windup: true, word: 'curse' }), 'Curse');
+  assert.equal(T0.windupLabel({ windup: true, word: 'restore' }), 'Restore');
+  assert.equal(T0.windupLabel({ windup: true, word: 'barrier' }), 'Barrier');
   assert.equal(T0.windupLabel({ windup: true }), 'Wind-up', 'the full game (no word)');
   assert.equal(T0.windupLabel({ windup: true, word: 'windup' }), 'Wind-up');
-  assert.equal(T0.stoppedText({ offBalance: true }, { windup: true, word: 'heavy' }), 'Heavy hit stopped. It is weakened: hit it now.');
+  assert.equal(T0.stoppedText({ offBalance: true }, { windup: true, word: 'crushing' }), 'Crushing hit stopped. It is weakened: hit it now.');
 });
 
 test('D2: "halves your healing if it lands" in a danger demo run; the full game keeps "MAIMS"', () => {
@@ -73,7 +74,9 @@ test('D2: "halves your healing if it lands" in a danger demo run; the full game 
   assert.equal(T0.maimsText('pet', true), 'halves your healing if it hits your pet');
   assert.equal(T0.maimsText('player'), 'MAIMS if it lands');
   assert.equal(T0.maimsText('pet'), 'MAIMS you if it hits your pet');
-  assert.equal(TXT.statusEffect({ id: 'MAIMED', value: 0.5, plain: true }, {}, {}).effect, 'Your healing is halved for the rest of this fight, potions included. Cleansing does not remove it.');
+  const fx = TXT.statusEffect({ id: 'MAIMED', value: 0.5, plain: true }, {}, {});
+  assert.equal(fx.effect, 'Your healing is halved for the rest of this fight.');
+  assert.deepEqual(fx.lines, ['Potions too. Cleansing does not remove it.']);
   assert.match(TXT.statusEffect({ id: 'MAIMED', value: 0.5 }, {}, {}).effect, /^Healing you receive is 50 % lower/);
 });
 
@@ -95,8 +98,8 @@ test('D1-D2 on the bridge: a danger demo Deathblow\'s banner reads "Deathblow R3
   assert.ok(t2.includes('MAIMS if it lands'), t2);
 });
 
-test('D1 on the bridge: a dungeon boss\'s turn-4 wind-up is a Heavy hit (Warden Belk) or a Heal (Mawgrim); "Deathblow" only where the flag is', () => {
-  for (const [tid, word] of [['z1_belk', 'heavy'], ['z2_mawgrim', 'heal']]) {
+test('D1 on the bridge: a dungeon boss\'s turn-4 wind-up is a Crushing hit (Warden Belk) or a Restore (Mawgrim); "Deathblow" only where the flag is', () => {
+  for (const [tid, word] of [['z1_belk', 'crushing'], ['z2_mawgrim', 'restore']]) {
     const saved = { ...C.GATES };
     let s;
     try {

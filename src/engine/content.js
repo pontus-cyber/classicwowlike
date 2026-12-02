@@ -82,7 +82,7 @@ const EFFECTS = ['proc', 'healOnKill', 'eliteDmg', 'potion', 'ward'];
 /**
  * R5-2 D1 (docs/handoffs/design-2026-12-02-r5.md 5, D188, draft; SCHEMA.md 2.2): the ability ids enemy template t plays:
  * its `abilities`, plus its `demoAbilities` when `danger` (a demo run with GATES.dangerDemo, legacy.js dangerDemo). Old
- * Marrow's Knell of Straw is the one today: his only ability is a curse, so without it he would have no Deathblow under D1.
+ * Marrow's Lament of Straw is the one today: his only ability is a curse, so without it he would have no Deathblow under D1.
  */
 export function templateAbilities(t, danger = false) {
   if (!t) return [];

@@ -510,7 +510,7 @@ export const RARE_HP_MULT_Z1 = 3.0;
  * and every golden hash stay as they were); DEMO_GATES turns it on. On, in a demo run only (state.demo; legacy.js
  * dangerDemo): DEATHBLOW_FLOOR, the Deathblow's return (DEATHBLOW_REPEAT_TURNS from DEATHBLOW_REPEAT_HERO), Muzzle Shot
  * at hero 3 (DEMO_SPELL), no rare elite near zone 1's hub for a hero at level 1-2 (DEMO_RARE_MIN_STEPS), a Deathblow only
- * for a damaging signature, and the templates' `demoAbilities` (Old Marrow's Knell of Straw).
+ * for a damaging signature, and the templates' `demoAbilities` (Old Marrow's Lament of Straw).
  */
 export const GATES = { rareHpMultZ1: true, firstMeetWindup: true, sapHold: true, passStealth: true, swiftRoad: false, campReroll: false, boardAcrossRun: true, autoEmberFirst: true, rewardPrimary: true, zone2InnerCap: true, z1Dmg: true, firstRunLean: true, gorrakBounty: true, guidedHold: true, steadyDim: true, rescueDim: true, gorrakLevel: true, bountyRoad: true, legacy: false, oruvathLegacy: false, economyV2: false, eliteSpread: false, demo: false, dangerDemo: false };
 // ---------------- The demo build (docs/specs/demo.md 1-4, 10; D170-D171, draft for the owner) ----------------

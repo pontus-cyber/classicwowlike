@@ -143,11 +143,13 @@ export function deathblowStakes(w) {
 }
 /**
  * R5-2 D1 (docs/handoffs/design-2026-12-02-r5.md 5, D188, draft): the badge word of a wind-up by the engine's word
- * (R.windupWord). One word per mechanic (D150): "Deathblow" only for a special enemy's damaging signature; "Heavy hit" for any
- * other wind-up that deals damage; the effect's name for one that deals none; "Wind-up" in the full game (and as the
- * umbrella word in explanations).
+ * (R.windupWord). One word per mechanic (D150): "Deathblow" only for a special enemy's damaging signature; "Crushing hit" for
+ * any other wind-up that deals damage; the effect's name for one that deals none ("Curse", "Restore", "Barrier"); "Wind-up" in
+ * the full game (and as the umbrella word in explanations). Names as renamed by the content review (design section 12).
  */
-export const WINDUP_WORD = Object.freeze({ deathblow: 'Deathblow', heavy: 'Heavy hit', hex: 'Hex', heal: 'Heal', shield: 'Shield', windup: 'Wind-up' });
+export const WINDUP_WORD = Object.freeze({ deathblow: 'Deathblow', crushing: 'Crushing hit', curse: 'Curse', restore: 'Restore', barrier: 'Barrier', windup: 'Wind-up' });
+/** R5-2 D1 (draft; text review R5-2.24): the first tooltip line of a Crushing hit badge, after its round. */
+export const CRUSHING_TIP = 'a big wind-up. Stop it and the enemy is staggered; if it lands it hits harder for the rest of the fight.';
 /** R5-2 D2 (draft): the Deathblow line's stakes in place of "MAIMS if it lands" (a danger demo run). */
 export const MAIMS_PLAIN = 'halves your healing if it lands';
 /** R5-2 D2 (draft): the same for a Deathblow aimed at your pet. */
@@ -570,7 +572,7 @@ export function statusEffect(s, r, info = {}) {
     // M2b v13 (rules 7.4, 7.5): value = MAIM_HEAL, the share of every heal on you (potions too) that is lost
     // R5-2 D2 (draft): `plain` (a danger demo fight): "Your healing is halved for the rest of this fight." when the cut is a half
     case 'MAIMED':
-      if (s.plain && s.value === 0.5) effect = 'Your healing is halved for the rest of this fight, potions included. Cleansing does not remove it.';
+      if (s.plain && s.value === 0.5) { effect = 'Your healing is halved for the rest of this fight.'; lines.push('Potions too. Cleansing does not remove it.'); }
       else if (s.value) effect = `Healing you receive is ${pct(s.value)} lower, potions included, until the fight ends. Cleansing does not remove it.`;
       break;
     case 'BRAND':

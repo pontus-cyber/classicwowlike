@@ -558,19 +558,20 @@ export function refreshTrack(s, e) {
 }
 
 /** R5-2 D1: the effect word of a wind-up that deals no damage (rules 7.12 "Demo danger"), by its kind. */
-const EFFECT_WORD = { curse: 'hex', selfHeal: 'heal', heal: 'heal', selfShield: 'shield', shieldAlly: 'shield', bolster: 'shield', brace: 'shield' };
+const EFFECT_WORD = { curse: 'curse', selfHeal: 'restore', heal: 'restore', selfShield: 'barrier', shieldAlly: 'barrier', bolster: 'barrier', brace: 'barrier' };
 /**
  * R5-2 D1 (docs/handoffs/design-2026-12-02-r5.md 5, D188, draft; rules 7.12 "Demo danger"): the badge word of wind-up entry x
- * (a track entry or an intent): 'deathblow' for a Deathblow; in a danger demo run (`danger`: legacy.js dangerDemo) 'heavy'
+ * (a track entry or an intent): 'deathblow' for a Deathblow; in a danger demo run (`danger`: legacy.js dangerDemo) 'crushing'
  * for any other wind-up that deals damage (a first meeting's, a dungeon boss's SIGNATURE_TURN_2 one) and its effect for one
- * that deals none ('hex' a curse, 'heal' a heal, 'shield' a shield); else 'windup' (the full game's one word). null when x
- * is no wind-up. Read-only; the front end shows "Deathblow", "Heavy hit", "Hex", "Heal", "Shield" or "Wind-up".
+ * that deals none ('curse' a curse, 'restore' a heal, 'barrier' a shield); else 'windup' (the full game's one word). null when
+ * x is no wind-up. Read-only; the front end shows "Deathblow", "Crushing hit", "Curse", "Restore", "Barrier" or "Wind-up"
+ * (names renamed clash-free by the content review, design section 12 "Renamed names").
  */
 export function windupWord(x, danger = false) {
   if (!x || !x.windup) return null;
   if (x.deathblow) return 'deathblow';
   if (!danger) return 'windup';
-  if (DAMAGING.includes(x.kind)) return 'heavy';
+  if (DAMAGING.includes(x.kind)) return 'crushing';
   return EFFECT_WORD[x.kind] || 'windup';
 }
 

@@ -31,7 +31,7 @@
 // (stoppedNow: the off-balance marks give way meanwhile). Naming rule: a wind-up is stopped, never answered.
 // R5-2 D (docs/handoffs/design-2026-12-02-r5.md 5, D188, draft; a danger demo run): one word per mechanic on the badges. A
 // Deathblow is only a damaging signature; every other wind-up is named by the engine's word (R.windupWord on the bridge's
-// entries: "Heavy hit", or by its effect "Hex", "Heal", "Shield"); "Wind-up" stays the umbrella word in explanations.
+// entries: "Crushing hit", or by its effect "Curse", "Restore", "Barrier"); "Wind-up" stays the umbrella word in explanations.
 // "MAIMS if it lands" reads "halves your healing if it lands", and a profile's first Deathblow adds one line to the turn
 // prompt (windupView `firstEver`). The full game keeps "Wind-up" and "MAIMS".
 // Presentation only: every entry, target, estimate, option, preview and window comes from the engine through the bridge
@@ -39,7 +39,7 @@
 import { h, add, clear, fmtNum } from './util.js';
 import { abilityIcon, roleIcon, engageIcon, controlIcon, statusIcon, spellIcon, windupIcon, deathblowIcon, PX } from './icons.js'; // art A1: Lantern icons behind ?art=lantern
 import { tip, spellTip } from './tooltip.js';
-import { ROLE_INFO, CONTROL_WORD, ENGAGE_KIND, engageText, engageHint, numWord, plural, windupAnswers, windupStakes, deathblowStakes, sapWaitText, WINDUP_WORD, MAIMS_PLAIN, MAIMS_PLAIN_PET, DEATHBLOW_FIRST_LINE } from './ui-text.js';
+import { ROLE_INFO, CONTROL_WORD, ENGAGE_KIND, engageText, engageHint, numWord, plural, windupAnswers, windupStakes, deathblowStakes, sapWaitText, WINDUP_WORD, MAIMS_PLAIN, MAIMS_PLAIN_PET, DEATHBLOW_FIRST_LINE, CRUSHING_TIP } from './ui-text.js';
 import { store } from './store.js';
 
 const pct = (x) => `${Math.round((x || 0) * 100)} %`;
@@ -165,8 +165,8 @@ function maimTip(wi, plain = false) {
  */
 export const maimsText = (target, plain = false) => (plain ? (target === 'pet' ? MAIMS_PLAIN_PET : MAIMS_PLAIN) : target === 'pet' ? 'MAIMS you if it hits your pet' : 'MAIMS if it lands');
 /**
- * R5-2 D1 (draft): a wind-up's badge word: "Deathblow", else the engine's word on the bridge's entry (R.windupWord: "Heavy hit",
- * "Hex", "Heal", "Shield" in a danger demo run; "Wind-up" in the full game and without a word).
+ * R5-2 D1 (draft): a wind-up's badge word: "Deathblow", else the engine's word on the bridge's entry (R.windupWord: "Crushing
+ * hit", "Curse", "Restore", "Barrier" in a danger demo run; "Wind-up" in the full game and without a word).
  */
 export const windupLabel = (x) => (x && x.deathblow ? WINDUP_WORD.deathblow : (x && WINDUP_WORD[x.word]) || WINDUP_WORD.windup);
 /** The LETHAL badge (a skull and the word). */
@@ -272,7 +272,7 @@ export function windupLines(e, x, ctx, st) {
     ? [h('div.tt-line.wu.db', h('img', { src: deathblowIcon(), alt: '' }), h('b', `Deathblow${x.round != null ? `, round ${x.round}` : ''}`), `: ${e.name}'s signature${n.deathblowMult && isDamage(x) ? `, at ×${n.deathblowMult} damage` : ''}. It decides the fight.`),
       (w ? w.est : x.est) && isDamage(x) ? h('div.tt-line.num.db', `Estimated damage to ${targetWord(x, v) || 'you'}: about ${fmtNum(w ? w.est : x.est)}${critText(w ? w.crit : x.crit)}`) : null,
       h('div.tt-line.num', w ? deathblowStakes(w) : windupStakes(n)), h('div.tt-hint', windupAnswers(x.heavy, !!e.ccImmune))]
-    : [h('div.tt-line.wu', h('img', { src: windupIcon(), alt: '' }), h('b', `${windupLabel(x)}${x.round != null ? `, round ${x.round}` : ''}`), `: ${e.name}'s ${x.word && x.word !== 'windup' ? 'wind-up' : 'strongest move'}, shown on its track ahead of time.`),
+    : [h('div.tt-line.wu', h('img', { src: windupIcon(), alt: '' }), h('b', `${windupLabel(x)}${x.round != null ? `, round ${x.round}` : ''}`), x.word === 'crushing' ? `: ${CRUSHING_TIP}` : `: ${e.name}'s ${x.word && x.word !== 'windup' ? 'wind-up' : 'strongest move'}, shown on its track ahead of time.`),
       h('div.tt-line.num', windupStakes(n)), h('div.tt-hint', windupAnswers(x.heavy, !!e.ccImmune))];
   let nothingStops = false; // L2: the line below already says nothing can stop it
   if (w && (!st || st.kind === 'open')) {

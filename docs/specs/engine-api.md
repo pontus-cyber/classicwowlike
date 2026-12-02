@@ -490,7 +490,7 @@ none), null outside a fight:
 | `cancel` | the track's prediction (D52) that it will be cancelled, or null |
 | `answers` | `[{ via, id, name, target, spellId, how, sure, chance, now, breaks, wait, stealth }]`: `via` `engage` (engage round only: an ENGAGE whose preview cancels it, or sends a heavy single hit to the pet; `name` 'Disrupt' on a CC-immune enemy), `pass` (M2b v14: `id` 'pass', `how` 'wait', `sure`, `now`: while every living enemy is SAPPED and the track predicts its cancel by SAPPED, waiting answers it; `stealth`: the PASS keeps STEALTH, rules 7.4; show it on the Pass button) or `spell` (a bar spell that answers it in its round: interrupt-tagged, stun-tagged, Hexbind; for a heavy one Glacial Tomb, Feign Stillness, Beastcall Horn, Arcane Ward, Mirrorshade, Smoke Veil, Vanishing Step), listed when its cooldown is over by the wind-up's round; `how`: `disrupt`, `control`, `pet`, `interrupt`, `stun`, `immune`, `ward`, `image`, `dodge`, `stealth`; `sure` false for a chance, an amount or a hit roll (Rime Burst, Deadfall Trap); `chance` (D144; only on an answer that lands on a hit, Rime Burst or Deadfall Trap, bar or Pre-cast): that hit roll's chance on this enemy now (`spellInfo` `hit`; blind tester report 2026-11-13, tactician s0204: a missed Rime Burst left one wind-up unanswered with no visible reason); `now`: usable this round (engage options in the engage round; a spell only in the wind-up's own round, by `castError`); `breaks`: Sap or Hexbind, which any damage ends before the wind-up's turn; `wait` (M2b v14, Sap only): sure if the player then passes until its turn, because every other living enemy is SAPPED or none lives and the wind-up comes after the enemy's turn 1 ("Sure if you wait: press Pass next round"); `stealth` with it: those passes keep STEALTH ("you stay hidden") |
 | `ready` | "answers ready": an answer, or a `cancel` that answers it and does not break; false: show "no answer ready" in red |
-| `word`, `firstEver`, `repeat` | R5-2 D1-D2 and A2 (draft; a danger demo run only, `R.dangerDemo`): the badge word (`R.windupWord`: `deathblow`, `heavy`, `hex`, `heal`, `shield`); on a Deathblow, `firstEver` (no class on the profile has ended a fight with a Deathblow: the turn prompt adds the one first-Deathblow line) and `repeat` (a return of the Deathblow, A2) |
+| `word`, `firstEver`, `repeat` | R5-2 D1-D2 and A2 (draft; a danger demo run only, `R.dangerDemo`): the badge word (`R.windupWord`: `deathblow`, `crushing`, `curse`, `restore`, `barrier`); on a Deathblow, `firstEver` (no class on the profile has ended a fight with a Deathblow: the turn prompt adds the one first-Deathblow line) and `repeat` (a return of the Deathblow, A2) |
 
 `autoplayEngage(state)`: in the engage round, when autoplay's rule E2 acts (rules 7.9): `{ action (the ENGAGE `autoAction`
 returns), option, name ('Disrupt' or the option's name), target, enemy, windup: { turn, id, name, deathblow }, wait }`; else
@@ -499,8 +499,8 @@ wind-up after the enemy's turn 1, so rule H will wait a round (`C.GATES.sapHold`
 answer the Deathblow with <name>" (with `wait`: "..., then wait a round") while autoplay is on.
 
 `windupWord(entry, danger)` (R5-2 D1, draft): the badge word of a wind-up track entry or intent: `deathblow` for a
-Deathblow; with `danger` (`R.dangerDemo(state)`) `heavy` for any other damaging wind-up, else its effect (`hex` a curse,
-`heal` a heal, `shield` a shield); `windup` without `danger`; null for an entry that is no wind-up. The bridge puts it on its
+Deathblow; with `danger` (`R.dangerDemo(state)`) `crushing` for any other damaging wind-up, else its effect (`curse` a
+curse, `restore` a heal, `barrier` a shield); `windup` without `danger`; null for an entry that is no wind-up. The bridge puts it on its
 track entries (`word`) for every wind-up.
 
 Map tooltips (`mapView`): an elite node's `deathblow` and a dungeon node's `bossDeathblow` = `{ id, name, kind (the
@@ -1377,7 +1377,7 @@ Read at each use, as `oruvathLegacy` (legacy.js `econV2(state)`: `state.legacy` 
   learned at power level 6 (`C.DEMO_SPELL.muzzle_shot`, with `C.DEMO_SPELL_GATE`; hero 3) (A3); in a run whose hero
   started at level `C.DEMO_RARE_HERO_MAX` (2) or below, an Elite node of zone 1 fewer than `C.DEMO_RARE_MIN_STEPS` steps
   from the hub is never a rare (its rare draw is made, then the elite pool's pick) (A4); a template's `demoAbilities` join
-  its abilities (Old Marrow's Knell of Straw). `windupView` items add `word`, and on a Deathblow `firstEver` and `repeat`
+  its abilities (Old Marrow's Lament of Straw). `windupView` items add `word`, and on a Deathblow `firstEver` and `repeat`
   (6.2); `R.windupWord` names a wind-up. The full game is unchanged (`sim/blindahash.mjs`).
 - The first contract (demo.md 4.3, R4-2 item 5, draft): the one offer of a demo profile's small board (its second run) is a
   Cull (`C.DEMO_FIRST_CONTRACT`): `drawOffer(content, rng, z, only)` makes the kind draw as always, then takes `only`.

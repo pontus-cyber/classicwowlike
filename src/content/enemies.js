@@ -104,7 +104,7 @@ export const ENEMIES = {
    "ab_z1_marrow_curse"
   ],
   "demoAbilities": [
-   "ab_z1_marrow_knell"
+   "ab_z1_marrow_lament"
   ],
   "text": "A gaunt scarecrow-maker whose last straw man learned to curse its master."
  },

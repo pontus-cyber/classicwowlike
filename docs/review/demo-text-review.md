@@ -19,7 +19,7 @@ This is every player-facing line, name and number a demo player can see, grouped
 | Part 2: **open: needs logic** (text change alone cannot fix it; hand-off docs/handoffs/content-2026-11-25.md L1-L6) | **0** (L1-L6 built, docs/handoffs/ui-2026-11-26.md; FT5, FT11, HL2, HL3, HL4, HL5, HL7, ST8 moved to fixed) |
 | Part 2: **open: owner name** (a rename is proposed on the owner page; not applied, see below) | **7** (FU2, EN15, EN31, EN32, IT1, IT4, IT5) |
 | Still flagged (open) | **7** (the owner-name rows) |
-| R5-1 (D190) and R5-2 (D188), 2026-12-02 | **53** new rows: R5-1.1 to R5-1.16, GR59, FT9 (R5-1) and R5-2.1 to R5-2.35 (not built). **24 Furnace rows and 5 part-rows are marked hidden in the demo (D186).** All draft |
+| R5-1 (D190) and R5-2 (D188), 2026-12-02 | **56** new rows: R5-1.1 to R5-1.16, GR59, FT9 (R5-1) and R5-2.1 to R5-2.38 (parts A and D built: R5-2.10-12, 21-24, 35-38; the rest not built). **24 Furnace rows and 5 part-rows are marked hidden in the demo (D186).** All draft |
 | Blind round 4, R4-4 (2026-11-29, ui-2026-11-29d) | **20** new rows (R4-4.1 to R4-4.20), covering about 45 reworded lines. All draft |
 | Blind round 3, R3-6 (2026-11-29, ui-2026-11-29b) | **10** new rows (R3-1 to R3-10). All draft |
 | Blind round 2, R2-6 (2026-11-26, ui-2026-11-26e) | **34** earlier rows reworded ("place" for a map location, N27, and the rows named in the section R2), **8** new rows (R2-1 to R2-8). All draft |
@@ -768,21 +768,6 @@ All rows are draft. Hand-off docs/handoffs/engine-2026-12-02-r5-1.md; feedback d
 | R5-1.15 | Elite intro panel, the same fight: Threat: the line above; buttons Flee now ({n} % chance) and Fight it anyway (danger red, no Space) | draft | new (item 12) | ui/screens.js |
 | R5-1.16 | A far place clicked: tag at the place {n} steps away: walk next to it first; its tooltip: Not next to you ({n} steps away): walk next to it first. | draft | new (item 13) | ui/screens.js |
 
-## R5-2a Danger and Deathblow naming (R5-2 parts A and D, draft)
-
-All rows are draft for the owner (design questions 3 and 5: the word "Deathblow" only for a special enemy's damaging signature, "Heavy hit", the Maimed lines, the name Knell of Straw). Design docs/handoffs/design-2026-12-02-r5.md 5; hand-off docs/handoffs/engine-2026-12-02-r5-2a.md; D188. Demo only (`dangerDemo`); the full game keeps "Wind-up" and "MAIMS if it lands".
-
-| ID | Where and the line | Draft | Note | Source |
-|---|---|---|---|---|
-| R52.1 | Badge words on a wind-up (chip ribbon, row flag, the line over the enemy, its tooltip's title): Deathblow (a special enemy's damaging signature only) · Heavy hit (any other wind-up that deals damage) · Hex · Heal · Shield (a wind-up that deals none, by its effect) | draft | new (D1); was "Wind-up" for every wind-up that is not a Deathblow, and "Deathblow" also on curse, heal and shield signatures | ui/ui-text.js WINDUP_WORD, ui/tracks.js |
-| R52.2 | Line over the enemy: Deathblow R3 · halves your healing if it lands (aimed at the pet: halves your healing if it hits your pet) | draft | new (D2); replaces "MAIMS if it lands" / "MAIMS you if it hits your pet" | ui/ui-text.js, ui/tracks.js |
-| R52.3 | Its tooltip: Maimed · If the Deathblow lands, your healing is halved for the rest of the fight, potions included. · Stopping the Deathblow avoids it. | draft | new (D2) | ui/tracks.js |
-| R52.4 | Maimed status tooltip (player frame): Your healing is halved for the rest of this fight, potions included. Cleansing does not remove it. | draft | new (D2); was "Healing you receive is 50 % lower, potions included, until the fight ends. ..." | ui/ui-text.js |
-| R52.5 | Turn prompt, the first Deathblow a profile meets (any class), second line: A Deathblow that lands also halves your healing for the rest of the fight. Stop it, or drink before it lands. | draft | new (D2) | ui/ui-text.js, ui/tracks.js, ui/hud.js |
-| R52.6 | A stopped heavy hit over the enemy: Heavy hit stopped. It is weakened: hit it now. (also Hex / Heal / Shield stopped) | draft | new (D1); was "Wind-up stopped. ..." | ui/tracks.js |
-| R52.7 | Wind-up tooltip title: Heavy hit, round 5: {enemy}'s wind-up, shown on its track ahead of time. (Hex / Heal / Shield the same) | draft | new (D1); was "Wind-up, round 5: {enemy}'s strongest move, ..." | ui/tracks.js |
-| R52.8 | Enemy ability: Knell of Straw (Old Marrow the Hexer's Deathblow, a dark cast) | draft | new name (D1): his only ability was a curse, which is no Deathblow under D1 | content/abilities.js |
-
 ## Method and limits
 
 - Built by reading src, not by playing the build: content tables are loaded from src/content, UI strings are copied from src/ui. A line that is built from several strings (a tooltip) is one row. The wording of a screen may differ slightly where the UI joins pieces at run time.
@@ -795,7 +780,7 @@ All rows are draft for the owner (design questions 3 and 5: the word "Deathblow"
 
 ## R5-2 Design pass: danger, hall, finale, naming, autoplay (draft)
 
-All rows are draft and not built yet (D188). Names are the clash-free names on the owner page. Hand-off docs/handoffs/design-2026-12-02-r5.md.
+All rows are draft (D188). Names are the clash-free names on the owner page. Hand-off docs/handoffs/design-2026-12-02-r5.md. Parts A and D are built (R5-2a, demo only, hand-off docs/handoffs/engine-2026-12-02-r5-2a.md): rows R5-2.10-12, R5-2.21-24, R5-2.35 and the new rows R5-2.36-38; the rest are not built yet.
 
 | ID | Where and the line | Draft | Note | Source |
 |---|---|---|---|---|
@@ -808,9 +793,9 @@ All rows are draft and not built yet (D188). Names are the clash-free names on t
 | R5-2.7 | Name: The six Bearings (Rogue, Mage, Hunter), "Bearing of the ...": Fleet Hand, Wile; Flare, Glaze; Leash, Pitfall (alternative: Sly Step, Feint; Kindle, Lull; Tether, Gin) | draft | new (D188), not built; clash-checked | docs/handoffs/design-2026-12-02-r5.md |
 | R5-2.8 | Name: Zone 2 finale boss: Gulmar the Lampdrinker (alternative: Orrel the Lamp-Eater) | draft | new (D188), not built; clash-checked | docs/handoffs/design-2026-12-02-r5.md |
 | R5-2.9 | Name: His three abilities (a Deathblow, a big wind-up, a summon) and the summoned: Drink the Lamps, Black Undertow, Call the Mudlings (Mudlings) (alternative: Put Out the Lamps, Drowning Pull, Call the Reedlings (Reedlings)) | draft | new (D188), not built; clash-checked | docs/handoffs/design-2026-12-02-r5.md |
-| R5-2.10 | Name: Old Marrow the Hexer's new Deathblow: Lament of Straw (alternative: Wail of Chaff) | draft | new (D188), not built; clash-checked | docs/handoffs/design-2026-12-02-r5.md |
-| R5-2.11 | Name: The badge for a damaging wind-up that is not a Deathblow: Crushing hit (alternative: Smashing hit) | draft | new (D188), not built; clash-checked | docs/handoffs/design-2026-12-02-r5.md |
-| R5-2.12 | Name: Badges for wind-ups that do no damage: Curse, Restore, Barrier (alternative: Doom, Renew, Aegis) | draft | new (D188), not built; clash-checked | docs/handoffs/design-2026-12-02-r5.md |
+| R5-2.10 | Name: Old Marrow the Hexer's new Deathblow: Lament of Straw (alternative: Wail of Chaff) | draft | new (D188), clash-checked; built (R5-2a, demo only: `dangerDemo`; hand-off docs/handoffs/engine-2026-12-02-r5-2a.md); content id ab_z1_marrow_lament (demoAbilities) | docs/handoffs/design-2026-12-02-r5.md |
+| R5-2.11 | Name: The badge for a damaging wind-up that is not a Deathblow: Crushing hit (alternative: Smashing hit) | draft | new (D188), clash-checked; built (R5-2a, demo only: `dangerDemo`; hand-off docs/handoffs/engine-2026-12-02-r5-2a.md): the chip ribbon, the row flag, the line over the enemy ("Crushing hit R5"), its stopped line | docs/handoffs/design-2026-12-02-r5.md |
+| R5-2.12 | Name: Badges for wind-ups that do no damage: Curse, Restore, Barrier (alternative: Doom, Renew, Aegis) | draft | new (D188), clash-checked; built (R5-2a, demo only: `dangerDemo`; hand-off docs/handoffs/engine-2026-12-02-r5-2a.md) | docs/handoffs/design-2026-12-02-r5.md |
 | R5-2.13 | Name: The two Autoplay modes: Autoplay: fights only / Autoplay: fights and walking (alternative: Auto: fights / Auto: fights and route) | draft | new (D188), not built; clash-checked | docs/handoffs/design-2026-12-02-r5.md |
 | R5-2.14 | Map header, finale open: Gulmar the Lampdrinker holds the causeway out. Beat him to finish the demo. | draft | new (D188), not built | docs/handoffs/design-2026-12-02-r5.md |
 | R5-2.15 | Finale, Weir cleared: The Weir's sluices are open: the water under the causeway runs low. Gulmar is weakened. | draft | new (D188), not built | docs/handoffs/design-2026-12-02-r5.md |
@@ -819,10 +804,10 @@ All rows are draft and not built yet (D188). Names are the clash-free names on t
 | R5-2.18 | Demo end after the finale: The causeway lamps burn again. Past them the road climbs to Highcairn Reach. | draft | new (D188), not built; "Highcairn" sounds like Tavrik Cairnfist's cairns | docs/handoffs/design-2026-12-02-r5.md |
 | R5-2.19 | Demo end, next step: Level 7 brings Smoke Veil and your first talent points. (at the cap: Vex has reached level 7, the highest level in the demo.) | draft | new (D188), not built | docs/handoffs/design-2026-12-02-r5.md |
 | R5-2.20 | Summary line: Finale won · +10 Legacy points | draft | new (D188), not built | docs/handoffs/design-2026-12-02-r5.md |
-| R5-2.21 | Deathblow line over the enemy: Deathblow {R} · halves your healing if it lands (pet: halves your healing if it hits your pet) | draft | new (D188), not built; replaces "MAIMS if it lands" | docs/handoffs/design-2026-12-02-r5.md |
-| R5-2.22 | First Deathblow a profile meets: A Deathblow that lands also halves your healing for the rest of the fight. Stop it, or drink before it lands. | draft | new (D188), not built; shown once | docs/handoffs/design-2026-12-02-r5.md |
-| R5-2.23 | Maimed status tooltip: Maimed: your healing is halved for the rest of this fight. | draft | new (D188), not built | docs/handoffs/design-2026-12-02-r5.md |
-| R5-2.24 | Crushing hit badge tooltip: Crushing hit: a big wind-up. Stop it and the enemy is staggered; if it lands it hits harder for the rest of the fight. | draft | new (D188), not built; new, drafted here | docs/handoffs/design-2026-12-02-r5.md |
+| R5-2.21 | Deathblow line over the enemy: Deathblow {R} · halves your healing if it lands (pet: halves your healing if it hits your pet) | draft | new (D188), replaces "MAIMS if it lands"; built (R5-2a, demo only: `dangerDemo`; hand-off docs/handoffs/engine-2026-12-02-r5-2a.md); also in the target frame's row | docs/handoffs/design-2026-12-02-r5.md |
+| R5-2.22 | First Deathblow a profile meets: A Deathblow that lands also halves your healing for the rest of the fight. Stop it, or drink before it lands. | draft | new (D188), shown once (windupView `firstEver`: no class on the profile has ended a Deathblow fight); built (R5-2a, demo only: `dangerDemo`; hand-off docs/handoffs/engine-2026-12-02-r5-2a.md); a second line of the turn prompt | docs/handoffs/design-2026-12-02-r5.md |
+| R5-2.23 | Maimed status tooltip: Maimed: your healing is halved for the rest of this fight. | draft | new (D188); built (R5-2a, demo only: `dangerDemo`; hand-off docs/handoffs/engine-2026-12-02-r5-2a.md): title "Maimed", line "Your healing is halved for the rest of this fight.", second line "Potions too. Cleansing does not remove it." | docs/handoffs/design-2026-12-02-r5.md |
+| R5-2.24 | Crushing hit badge tooltip: Crushing hit: a big wind-up. Stop it and the enemy is staggered; if it lands it hits harder for the rest of the fight. | draft | new (D188), drafted by Content; built (R5-2a, demo only: `dangerDemo`; hand-off docs/handoffs/engine-2026-12-02-r5-2a.md): first line of the badge tooltip "Crushing hit, round {R}: a big wind-up. ...", then the numbers line | docs/handoffs/design-2026-12-02-r5.md |
 | R5-2.25 | Autoplay recap after a fast fight: Won in 6 rounds · took 34 damage · Ember Bolt x5, Frost Lance x1 · 1 wind-up stopped | draft | new (D188), not built | docs/handoffs/design-2026-12-02-r5.md |
 | R5-2.26 | Hall card, Stillchime: Stillchime · 60 Legacy points · Once a zone, ring it to stop an enemy's next wind-up. Works on any enemy. | draft | new (D188), not built; new, drafted here | docs/handoffs/design-2026-12-02-r5.md |
 | R5-2.27 | Stillchime in a fight: Stillchime rung: {ability} stopped. | draft | new (D188), not built | docs/handoffs/design-2026-12-02-r5.md |
@@ -833,5 +818,8 @@ All rows are draft and not built yet (D188). Names are the clash-free names on t
 | R5-2.32 | Bearing cards, Rogue: Fleet Hand: Ambush deals 50 % more. · Wile: Sap holds 1 round longer and Premeditate gives 1 more combo point. | draft | new (D188), not built; effects from the design | docs/handoffs/design-2026-12-02-r5.md |
 | R5-2.33 | Bearing cards, Mage: Flare: Gathered Power lasts for 1 more spell. · Glaze: Binding Glyph also chills every enemy for 2 rounds. | draft | new (D188), not built | docs/handoffs/design-2026-12-02-r5.md |
 | R5-2.34 | Bearing cards, Hunter: Leash: Send the Pet leads 1 round longer and the companion deals 10 % more. · Pitfall: Lay Trap stuns 1 round longer. | draft | new (D188), not built | docs/handoffs/design-2026-12-02-r5.md |
-| R5-2.35 | Muzzle Shot learned at hero 3: New spell: Muzzle Shot. Learn it at a trainer. | draft | new (D188), not built; the existing banner, new level | docs/handoffs/design-2026-12-02-r5.md |
+| R5-2.35 | Muzzle Shot learned at hero 3: New spell: Muzzle Shot. Learn it at a trainer. | draft | new (D188), the existing banner, new level; built (R5-2a, demo only: `dangerDemo`; hand-off docs/handoffs/engine-2026-12-02-r5-2a.md). In the demo a level-up teaches it (demo.md 3.5), so the banner reads "New spell learned: Muzzle Shot." | docs/handoffs/design-2026-12-02-r5.md |
+| R5-2.36 | Tooltip of "halves your healing if it lands": Maimed · If the Deathblow lands, your healing is halved for the rest of the fight, potions included. · Stopping the Deathblow avoids it. | draft | new (R5-2a); built (R5-2a, demo only: `dangerDemo`; hand-off docs/handoffs/engine-2026-12-02-r5-2a.md) | ui/tracks.js |
+| R5-2.37 | Over the enemy, a stopped wind-up that is not a Deathblow: Crushing hit stopped. It is weakened: hit it now. (Curse / Restore / Barrier stopped the same) | draft | new (R5-2a), was "Wind-up stopped. ..."; built (R5-2a, demo only: `dangerDemo`; hand-off docs/handoffs/engine-2026-12-02-r5-2a.md) | ui/tracks.js |
+| R5-2.38 | Tooltip title of a Curse, Restore or Barrier badge: Curse, round {R}: {enemy}'s wind-up, shown on its track ahead of time. | draft | new (R5-2a), was "Wind-up, round {R}: {enemy}'s strongest move, ..."; built (R5-2a, demo only: `dangerDemo`; hand-off docs/handoffs/engine-2026-12-02-r5-2a.md) | ui/tracks.js |
 

@@ -101,7 +101,7 @@ the two template multipliers below.
 | `hpMult` | number | 0.85-1.20 |
 | `dmgMult` | number | 0.85-1.20, and `hpMult × dmgMult` in 0.90-1.15 |
 | `abilities` | id[] | Ability ids. normal and trash: `[]`; elite: exactly 1; rare: exactly 2; dboss: exactly 2 |
-| `demoAbilities` | id[] | optional (R5-2 D1, D188, draft): one more ability an elite or rare plays in a demo run with `GATES.dangerDemo` (the full game never reads it). Used when its only ability deals no damage, so it has a Deathblow there (a Deathblow is a damaging signature in the demo): Old Marrow's Knell of Straw. Strict check: every elite and rare of zones 1-2 has a damaging signature with these |
+| `demoAbilities` | id[] | optional (R5-2 D1, D188, draft): one more ability an elite or rare plays in a demo run with `GATES.dangerDemo` (the full game never reads it). Used when its only ability deals no damage, so it has a Deathblow there (a Deathblow is a damaging signature in the demo): Old Marrow's Lament of Straw. Strict check: every elite and rare of zones 1-2 has a damaging signature with these |
 | `family` | string | optional tag (<= 28 chars, lowercase word) on normal, elite and rare templates (expedition regions and contracts). Every family used in a zone needs 2+ normal templates of different archetypes there, and not only guardian plus mender (rules 7.14) |
 | `text` | string | <= 140 chars |
 
