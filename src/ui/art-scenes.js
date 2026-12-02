@@ -418,7 +418,7 @@ export function drawSceneAmbient(ctx, bd, scroll, t, front, calm = false, alpha 
   }
   ctx.globalAlpha = al;
   // fires: a hearth's or a brazier's flames (the place's key light), tongues that lick and lean
-  for (const f of A.fires) fireAt(ctx, f.x, f.y, f.s * u, T, f.ph, calm);
+  for (const f of A.fires) { const x = f.factor ? ((((f.x - scroll * f.factor) % bd.SW) + bd.SW) % bd.SW) : f.x; if (x < bd.W + 40 * u) fireAt(ctx, x, f.y, f.s * u, T, f.ph, calm); }
   // smoke: soft puffs rising from a chimney, a brazier or the fire, each on its own clock
   for (const s of A.smoke) {
     const x0 = ((((s.x - scroll * s.factor) % bd.SW) + bd.SW) % bd.SW); if (x0 > bd.W + 60 * u) continue;
@@ -1340,3 +1340,149 @@ function musterYard(B, which) {
 }
 BUILD.select = (B) => musterYard(B, 'select');
 BUILD.camp = (B) => musterYard(B, 'camp');
+
+// ================================================================== the hubs: the zone's own scene with a village on the bank
+// Millbrook Rest ("a mill, a well and a militia that has not slept in days"): cottages lit within, the water mill whose
+// wheel turns, the well, the militia's watch post with its brazier; chimneys smoke. Stilt Haven ("rope bridges and lamplit
+// stilts above black water"): stilt houses joined by rope bridges over black water that holds their lamps. The village
+// replaces the zone's bank strip (factor 0.55), so it slides past on arrival as the bank does.
+/** A cottage: limewashed wall in two values, thatch lit on the key side, warm windows, a chimney. */
+function cottageL(ctx, x, y, s, c, rnd, side) {
+  const w = (62 + rnd() * 26) * s; const hh = (40 + rnd() * 14) * s; const wall = c.wall;
+  ctx.fillStyle = shade(wall, -0.14); ctx.fillRect(x - w / 2, y - hh, w, hh);
+  ctx.fillStyle = mix(wall, c.light, 0.2); ctx.fillRect(side > 0 ? x : x - w / 2, y - hh, w / 2, hh);
+  ctx.fillStyle = c.trunk; ctx.fillRect(x - w / 2, y - hh, w, 3 * s); ctx.fillRect(x - w / 2, y - 3 * s, w, 3 * s);
+  for (const fx of [-0.5, 0, 0.5]) ctx.fillRect(x + fx * w - 1.5 * s - (fx > 0 ? 1.5 * s : 0), y - hh, 3 * s, hh);
+  ctx.fillStyle = shade(wall, -0.3); ctx.fillRect(x - side * w * 0.3 - 4 * s, y - hh - 44 * s, 9 * s, 30 * s);
+  ctx.fillStyle = shade(c.straw, -0.32);
+  ctx.beginPath(); ctx.moveTo(x - w / 2 - 9 * s, y - hh + 2 * s); ctx.quadraticCurveTo(x - w * 0.2, y - hh - 30 * s, x, y - hh - 38 * s); ctx.quadraticCurveTo(x + w * 0.2, y - hh - 30 * s, x + w / 2 + 9 * s, y - hh + 2 * s); ctx.closePath(); ctx.fill();
+  ctx.save(); ctx.clip(); ctx.beginPath(); cutBlob(ctx, x + side * w * 0.28, y - hh - 16 * s, w * 0.42, 22 * s, rnd, 0.1, 9); ctx.fillStyle = mix(c.straw, c.light, 0.25); ctx.fill();
+  strokes(ctx, rnd, x - w / 2 - 9 * s, y - hh - 38 * s, w + 18 * s, 40 * s, [shade(c.straw, -0.45)], 18, 12 * s, 0.35, 1.3 * s, 2.2, -1.2); ctx.restore();
+  for (const wx of [-w / 4, w / 4]) { glow(ctx, x + wx, y - hh * 0.62, 14 * s, '#f2c56b', 0.35); ctx.fillStyle = '#f2c56b'; ctx.fillRect(x + wx - 5 * s, y - hh * 0.72, 10 * s, 10 * s); ctx.fillStyle = c.trunk; ctx.fillRect(x + wx - 0.8 * s, y - hh * 0.72, 1.6 * s, 10 * s); }
+  ctx.fillStyle = c.trunk; ctx.fillRect(x - 6 * s, y - 19 * s, 12 * s, 19 * s);
+  return { cx: x - side * w * 0.3, cy: y - hh - 46 * s };
+}
+/** The water mill: a tall stone-and-timber house by the brook; its wheel is a sprite turned in the ambient pass. */
+function millL(ctx, x, y, s, c, rnd, side) {
+  const w = 96 * s; const hh = 92 * s;
+  lit3(ctx, () => { ctx.beginPath(); ctx.rect(x - w / 2, y - hh, w, hh); }, x - w / 2, x + w / 2, c.stone, c.light, c.shade, side, 0.32, 0.3);
+  ctx.fillStyle = c.trunk; for (let k = 0; k < 3; k++) ctx.fillRect(x - w / 2, y - hh + k * 30 * s, w, 3 * s);
+  ctx.fillStyle = shade(c.roof, -0.1); ctx.beginPath(); ctx.moveTo(x - w / 2 - 10 * s, y - hh); ctx.lineTo(x, y - hh - 50 * s); ctx.lineTo(x + w / 2 + 10 * s, y - hh); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = rgba(c.light, 0.3); ctx.beginPath(); ctx.moveTo(x, y - hh - 50 * s); ctx.lineTo(x + side * (w / 2 + 10 * s), y - hh); ctx.lineTo(x, y - hh); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#f2c56b'; ctx.fillRect(x - 10 * s, y - hh + 40 * s, 12 * s, 14 * s);
+  ctx.fillStyle = mix(c.water, '#f1e3c0', 0.2); ctx.fillRect(x - w * 0.9, y - 6 * s, w * 1.6, 8 * s); // the brook at its foot
+}
+const wheelSprite = (u, c) => sprite(`wheel|${u}`, 96 * u, 96 * u, 48 * u, 48 * u, (g) => {
+  g.strokeStyle = c.trunk; g.lineWidth = 5 * u; g.beginPath(); g.arc(0, 0, 40 * u, 0, TAU); g.stroke(); g.lineWidth = 3 * u; g.beginPath(); g.arc(0, 0, 14 * u, 0, TAU); g.stroke();
+  for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; g.beginPath(); g.moveTo(Math.cos(a) * 14 * u, Math.sin(a) * 14 * u); g.lineTo(Math.cos(a) * 44 * u, Math.sin(a) * 44 * u); g.stroke(); g.fillStyle = shade(c.trunk, 0.15); g.save(); g.rotate(a); g.fillRect(36 * u, -5 * u, 10 * u, 10 * u); g.restore(); }
+});
+/** The well: a stone ring, a little roof on two posts, the bucket on its rope. */
+function wellL(ctx, x, y, s, c, side) {
+  lit3(ctx, () => { ctx.beginPath(); ctx.rect(x - 24 * s, y - 26 * s, 48 * s, 26 * s); }, x - 24 * s, x + 24 * s, c.stone, c.light, c.shade, side);
+  ctx.fillStyle = c.trunk; ctx.fillRect(x - 22 * s, y - 70 * s, 4 * s, 46 * s); ctx.fillRect(x + 18 * s, y - 70 * s, 4 * s, 46 * s); ctx.fillRect(x - 22 * s, y - 56 * s, 44 * s, 3 * s);
+  ctx.fillStyle = shade(c.straw, -0.3); ctx.beginPath(); ctx.moveTo(x - 32 * s, y - 66 * s); ctx.lineTo(x, y - 86 * s); ctx.lineTo(x + 32 * s, y - 66 * s); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = c.rope; ctx.lineWidth = 1.4 * s; ctx.beginPath(); ctx.moveTo(x, y - 55 * s); ctx.lineTo(x, y - 36 * s); ctx.stroke(); ctx.fillStyle = c.trunk; ctx.fillRect(x - 5 * s, y - 38 * s, 10 * s, 9 * s);
+}
+/** The militia's watch post: a raised platform on legs, a spear rack, a brazier on top (its fire in the ambient pass). */
+function watchPostL(ctx, x, y, s, c, side) {
+  ctx.strokeStyle = c.trunk; ctx.lineWidth = 5 * s; ctx.lineCap = 'round';
+  for (const dx of [-26, 26]) { ctx.beginPath(); ctx.moveTo(x + dx * s, y); ctx.lineTo(x + dx * 0.7 * s, y - 120 * s); ctx.stroke(); }
+  ctx.lineWidth = 2.6 * s; ctx.beginPath(); ctx.moveTo(x - 24 * s, y - 20 * s); ctx.lineTo(x + 20 * s, y - 100 * s); ctx.moveTo(x + 24 * s, y - 20 * s); ctx.lineTo(x - 20 * s, y - 100 * s); ctx.stroke();
+  ctx.fillStyle = c.trunk; ctx.fillRect(x - 32 * s, y - 124 * s, 64 * s, 8 * s); ctx.fillRect(x - 32 * s, y - 146 * s, 4 * s, 22 * s); ctx.fillRect(x + 28 * s, y - 146 * s, 4 * s, 22 * s); ctx.fillRect(x - 32 * s, y - 146 * s, 64 * s, 3 * s);
+  ctx.fillStyle = c.iron || '#2e2a28'; ctx.beginPath(); ctx.moveTo(x - 12 * s, y - 136 * s); ctx.lineTo(x + 12 * s, y - 136 * s); ctx.lineTo(x + 6 * s, y - 126 * s); ctx.lineTo(x - 6 * s, y - 126 * s); ctx.closePath(); ctx.fill();
+  for (const dx of [40, 48, 56]) { ctx.strokeStyle = c.trunk; ctx.lineWidth = 2.2 * s; ctx.beginPath(); ctx.moveTo(x + dx * s, y); ctx.lineTo(x + (dx + 3) * s, y - 80 * s); ctx.stroke(); ctx.fillStyle = '#a9a596'; ctx.beginPath(); ctx.moveTo(x + (dx + 1.5) * s, y - 78 * s); ctx.lineTo(x + (dx + 4) * s, y - 92 * s); ctx.lineTo(x + (dx + 6) * s, y - 78 * s); ctx.fill(); }
+}
+/** A stilt house over black water: posts, a deck, plank walls, a reed roof, a lamp at the door. */
+function stiltHouseL(ctx, x, y, s, c, rnd, side) {
+  const deck = y - 46 * s;
+  ctx.strokeStyle = c.trunk; ctx.lineWidth = 4 * s; for (const dx of [-30, -10, 10, 30]) { ctx.beginPath(); ctx.moveTo(x + dx * s, y + 10 * s); ctx.lineTo(x + dx * s, deck); ctx.stroke(); }
+  ctx.fillStyle = shade(c.wood, -0.2); ctx.fillRect(x - 42 * s, deck - 5 * s, 84 * s, 7 * s);
+  lit3(ctx, () => { ctx.beginPath(); ctx.rect(x - 30 * s, deck - 40 * s, 60 * s, 36 * s); }, x - 30 * s, x + 30 * s, c.wood, c.light, c.shade, side, 0.3, 0.3);
+  ctx.strokeStyle = rgba(c.ink, 0.35); ctx.lineWidth = 1 * s; for (let k = 1; k < 6; k++) { ctx.beginPath(); ctx.moveTo(x - 30 * s, deck - 40 * s + k * 6 * s); ctx.lineTo(x + 30 * s, deck - 40 * s + k * 6 * s); ctx.stroke(); }
+  ctx.fillStyle = '#f2c56b'; ctx.fillRect(x - side * 14 * s - 5 * s, deck - 30 * s, 10 * s, 10 * s);
+  ctx.fillStyle = mix(c.reed, c.shade, 0.25); ctx.beginPath(); ctx.moveTo(x - 40 * s, deck - 38 * s); ctx.quadraticCurveTo(x - 8 * s, deck - 72 * s, x, deck - 76 * s); ctx.quadraticCurveTo(x + 10 * s, deck - 70 * s, x + 40 * s, deck - 38 * s); ctx.closePath(); ctx.fill();
+  strokes(ctx, rnd, x - 34 * s, deck - 70 * s, 68 * s, 30 * s, [shade(c.reed, -0.35)], 12, 10 * s, 0.35, 1.3 * s, 1.4, -1.2);
+  const lx = x + side * 38 * s; ctx.fillStyle = c.trunk; ctx.fillRect(lx - 1.5 * s, deck - 34 * s, 3 * s, 30 * s); glow(ctx, lx, deck - 34 * s, 30 * s, '#f2c56b', 0.55); ctx.fillStyle = '#f6d48a'; ctx.fillRect(lx - 3 * s, deck - 40 * s, 6 * s, 8 * s);
+  glow(ctx, lx, y + 16 * s, 26 * s, '#f2c56b', 0.3, 5 * s); // the lamp on the black water
+  return deck;
+}
+/** A rope bridge sagging between two decks. */
+function ropeBridge(ctx, x0, y0, x1, y1, s, c) {
+  const sag = 18 * s; ctx.strokeStyle = c.rope; ctx.lineWidth = 1.6 * s;
+  for (const dy of [0, -16 * s]) { ctx.beginPath(); ctx.moveTo(x0, y0 + dy); ctx.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + sag * 2 + dy, x1, y1 + dy); ctx.stroke(); }
+  ctx.fillStyle = c.wood; for (let k = 1; k < 14; k++) { const t = k / 14; const x = x0 + (x1 - x0) * t; const y = (1 - t) * (1 - t) * y0 + 2 * t * (1 - t) * ((y0 + y1) / 2 + sag * 2) + t * t * y1; ctx.fillRect(x - 3 * s, y - 1 * s, 6 * s, 3 * s); }
+}
+function hubVillage(B, zoneBuild, which) {
+  const pal = zoneBuild(B); const { H, u, SW, seed } = B;
+  const i = B.layers.findIndex((L) => L.factor === 0.55); const side = which === 'farmland' ? 1 : -1;
+  const c = which === 'farmland'
+    ? { wall: '#d8c8a0', straw: '#d9a441', trunk: '#3d2c20', light: '#f2c56b', stone: '#9a968a', roof: '#7a5a3a', water: '#4f8a8b', shade: '#3a2638', rope: '#a8945c', near: '#4a6446', leaf: '#6f8a4e', iron: '#2e2a28' }
+    : { wood: '#6a5640', reed: '#a59a6a', trunk: '#2f2a22', light: '#efd9a0', shade: '#2e2a3c', ink: '#1c1612', rope: '#a8945c', near: '#33493d', water: '#1d2a2a' };
+  const cv = canvas(SW, H * 0.64); const ctx = cv.getContext('2d'); const y0 = H * 0.16; const rnd = prng(seed + 900); const by = H * 0.735 - y0;
+  if (which === 'farmland') {
+    const f = periodic(rnd, 3); const pts = ridge(SW, by + 4 * u, 14 * u, f, rnd); ridgePath(ctx, pts, H * 0.64);
+    ctx.fillStyle = vgrad(ctx, by - 20 * u, H * 0.64, [shade(c.near, 0.1), c.near]); ctx.fill(); dryRidge(ctx, pts, mix(c.near, c.light, 0.4), rnd, 2.6 * u, 0.5);
+    const n = Math.round(SW / (230 * u));
+    for (let k = 0; k < n; k++) {
+      const x = (k + 0.5) * (SW / n); const y = ridgeAt(pts, x) + 8 * u; const r2 = prng(seed + 910 + k); const kind = k % 5;
+      wrap(SW, x, 120 * u, (xx) => {
+        if (kind === 1) { millL(ctx, xx, y, u, c, r2, side); if (xx === x) B.amb.spin.push({ x: x - 56 * u, y: y0 + y - 30 * u, factor: 0.55, rate: 0.5, a0: 0, sp: wheelSprite(u, c) }); }
+        else if (kind === 3) { wellL(ctx, xx - 50 * u, y + 4 * u, u, c, side); watchPostL(ctx, xx + 40 * u, y + 4 * u, u, c, side); if (xx === x) B.amb.fires.push({ x: x + 40 * u, y: y0 + y - 132 * u, s: 0.45, ph: k, factor: 0.55 }); }
+        else { const ch = cottageL(ctx, xx, y, u * (0.95 + r2() * 0.2), c, r2, side); if (xx === x) B.amb.smoke.push({ sp: haloSprite(`smokeH|${u}`, 20 * u, '#8a8478', 0.8), x: ch.cx, y: y0 + ch.cy, factor: 0.55, n: 5, life: 6, r: 10 * u, rise: 110 * u, drift: 0.5, a: 0.35 }); }
+      });
+    }
+  } else {
+    ctx.fillStyle = vgrad(ctx, by - 10 * u, H * 0.64, [mix(c.water, '#4a5c58', 0.3), c.water]); ctx.fillRect(0, by - 6 * u, SW, H * 0.64);
+    const n = Math.round(SW / (210 * u)); const decks = [];
+    for (let k = 0; k < n; k++) { const x = (k + 0.5) * (SW / n); const y = by - (k % 2 ? 10 : 0) * u; const r2 = prng(seed + 930 + k); let d = 0; wrap(SW, x, 120 * u, (xx) => { const dd = stiltHouseL(ctx, xx, y, u * (0.95 + r2() * 0.2), c, r2, side); if (xx === x) d = dd; }); decks.push([x, d]); }
+    for (let k = 0; k < decks.length; k++) { const [x0, d0] = decks[k]; const [x1, d1] = k + 1 < decks.length ? decks[k + 1] : [decks[0][0] + SW, decks[0][1]]; wrap(SW, x0, SW / n, () => {}); ropeBridge(ctx, x0 + 42 * u, d0 - 2 * u, x1 - 42 * u, d1 - 2 * u, u, c); if (x1 > SW) ropeBridge(ctx, x0 + 42 * u - SW, d0 - 2 * u, x1 - 42 * u - SW, d1 - 2 * u, u, c); }
+    for (let k = 0; k < 40; k++) { ctx.fillStyle = rgba('#efd9a0', 0.25); ctx.fillRect(rnd() * SW, by + rnd() * 40 * u, (10 + rnd() * 30) * u, 1.2 * u); }
+  }
+  B.layers[i] = { canvas: cv, y: y0, factor: 0.55 };
+  return pal;
+}
+BUILD['hub-farmland'] = (B) => hubVillage(B, BUILD.farmland, 'farmland');
+BUILD['hub-wetlands'] = (B) => hubVillage(B, BUILD.wetlands, 'wetlands');
+
+// ================================================================== the road's end (behind the demo-end screen)
+// The edge of the fens at sundown, looking on along the road: the moors of the Reach with their standing stones, a warm
+// haze where the Wastes lie, a dark band of forest and, on the far horizon, a mountain with a thread of smoke: the four
+// zones and the end the full game goes on to (docs/lore/world.md 2, the order of src/content/zones.js). The hero stands at
+// the left by the last signpost of the demo's road, looking out.
+BUILD.roadsend = (B) => {
+  const { W, H, u, gy, lg } = B; const seed = B.seed; const side = 1;
+  const c = { sky: ['#2a2f42', '#5a4a5e', '#c9825a', '#f0c27e'], sun: '#fbe2a8', sunGlow: '#f2c56b', cloud: '#7a5e6a', cloudLit: '#f0b27a', cloudShade: '#3a3046' };
+  sky(B, (ctx) => {
+    const rnd = prng(seed + 51);
+    ctx.fillStyle = vgrad(ctx, 0, H * 0.6, c.sky); ctx.fillRect(0, 0, W, H);
+    glow(ctx, W * 0.8, H * 0.5, W * 0.6, '#f2c56b', 0.35, H * 0.35, 0.3);
+    lowSun(ctx, W * 0.8, H * 0.47, H * 0.055, c, rnd, H, 6, true, 0.9);
+    for (let i = 0; i < 40; i++) { ctx.fillStyle = rgba('#f1e3c0', 0.2 + rnd() * 0.4); ctx.beginPath(); ctx.arc(rnd() * W * 0.6, rnd() * H * 0.2, (0.5 + rnd() * 0.8) * u, 0, TAU); ctx.fill(); }
+    streaks(ctx, W, H, u, c, rnd, side, 9, 0.12, 0.4, 0.55);
+    // the far lands, back to front, each a step warmer and darker (atmospheric distance)
+    const bandAt = (base, amp, k, col, litA, n = 4) => { const f = periodic(rnd, n); const pts = ridge(W, H * base, H * amp, f, rnd, 6, 1); ridgePath(ctx, pts, H); ctx.fillStyle = col; ctx.fill(); dryRidge(ctx, pts, '#f6cf8e', rnd, 1.6 * u, litA); return pts; };
+    // the mountain with its smoke, far right of centre
+    { const mx = W * 0.62; const top = H * 0.3; ctx.fillStyle = mix('#5e5068', c.sky[2], 0.35); ctx.beginPath(); ctx.moveTo(mx - W * 0.2, H * 0.56); ctx.lineTo(mx - 24 * u, top + 6 * u); ctx.lineTo(mx - 8 * u, top); ctx.lineTo(mx + 10 * u, top + 2 * u); ctx.lineTo(mx + 26 * u, top + 10 * u); ctx.lineTo(mx + W * 0.22, H * 0.56); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = rgba('#f6cf8e', 0.25); ctx.beginPath(); ctx.moveTo(mx + 10 * u, top + 2 * u); ctx.lineTo(mx + W * 0.22, H * 0.56); ctx.lineTo(mx + W * 0.08, H * 0.56); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = rgba('#5a4a52', 0.5); ctx.lineCap = 'round'; ctx.lineWidth = 7 * u; ctx.beginPath(); ctx.moveTo(mx, top); ctx.bezierCurveTo(mx - 10 * u, top - 50 * u, mx + 40 * u, top - 80 * u, mx + 20 * u, top - 140 * u); ctx.stroke(); glow(ctx, mx, top + 2 * u, 12 * u, '#e0782e', 0.6); }
+    bandAt(0.56, 0.05, 0, mix('#3e3c50', c.sky[2], 0.45), 0.25, 6); // the dark forest
+    { const pts = bandAt(0.6, 0.035, 0, mix('#8a6a58', c.sky[3], 0.45), 0.4, 3); for (const x of [W * 0.48, W * 0.72]) { const y = ridgeAt(pts, x); ctx.fillStyle = mix('#7a5a4c', c.sky[3], 0.35); ctx.beginPath(); ctx.moveTo(x - 50 * u, y + 4 * u); ctx.lineTo(x - 36 * u, y - 22 * u); ctx.lineTo(x + 34 * u, y - 24 * u); ctx.lineTo(x + 48 * u, y + 4 * u); ctx.fill(); } ctx.fillStyle = mix('#6a5048', c.sky[3], 0.3); ctx.fillRect(W * 0.58, ridgeAt(pts, W * 0.58) - 30 * u, 4 * u, 32 * u); } // the Wastes' mesas and an obelisk
+    { const pts = bandAt(0.66, 0.06, 0, mix('#5a6458', c.sky[2], 0.3), 0.45, 4); for (let i = 0; i < 7; i++) { const x = W * (0.3 + rnd() * 0.6); const y = ridgeAt(pts, x); ctx.fillStyle = shade('#5a6458', -0.25); ctx.fillRect(x, y - 10 * u, 3.4 * u, 12 * u); } } // the moors and their standing stones
+    band(ctx, 0, W, H * 0.55, H * 0.7, '#e8b880', 0.3);
+    // the fen's edge: dark reeds, a last pool holding the sky, the road climbing out of the reeds to the right
+    { const pts = bandAt(0.73, 0.03, 0, '#2c3a30', 0.4, 3); ctx.fillStyle = vgrad(ctx, H * 0.72, H, ['#3a4434', '#2a3024']); ctx.fillRect(0, H * 0.76, W, H);
+      ctx.fillStyle = mix(lg.water, '#f0c27e', 0.45); ctx.beginPath(); cutBlob(ctx, W * 0.45, H * 0.775, W * 0.16, 6 * u, rnd, 0.1, 11); ctx.fill();
+      ctx.strokeStyle = rgba('#a88a5c', 0.8); ctx.lineWidth = 16 * u; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-20 * u, gy + 10 * u); ctx.quadraticCurveTo(W * 0.5, gy + 18 * u, W * 0.72, H * 0.7); ctx.quadraticCurveTo(W * 0.8, H * 0.66, W * 0.9, H * 0.64); ctx.stroke();
+      ctx.strokeStyle = rgba('#f6cf8e', 0.35); ctx.lineWidth = 3 * u; ctx.stroke();
+      for (let i = 0; i < 26; i++) reedsL(ctx, rnd() * W, H * (0.76 + rnd() * 0.05), u * (0.8 + rnd() * 0.5), { reed: '#5a5a3a', near: '#2c3a30', light: '#f6cf8e', trunk: '#2a2218' }, rnd, 8, 70);
+      // the last signpost of the demo's road: two blank boards pointing on
+      const sx = W * 0.155; ctx.fillStyle = '#3d2c20'; ctx.fillRect(sx - 3 * u, gy - 120 * u, 6 * u, 124 * u);
+      for (const [dy, dir] of [[-112, 1], [-86, -1]]) { ctx.fillStyle = '#7a5a3a'; ctx.beginPath(); ctx.moveTo(sx, gy + dy * u); ctx.lineTo(sx + dir * 54 * u, gy + dy * u); ctx.lineTo(sx + dir * 64 * u, gy + (dy + 8) * u); ctx.lineTo(sx + dir * 54 * u, gy + (dy + 16) * u); ctx.lineTo(sx, gy + (dy + 16) * u); ctx.closePath(); ctx.fill(); ctx.fillStyle = rgba('#f6cf8e', 0.35); ctx.fillRect(sx + (dir > 0 ? 0 : -54 * u), gy + dy * u, 54 * u, 2 * u); } }
+    grain(ctx, rnd, 0, 0, W, H, 1200, 0.03, 7 * u);
+  });
+  const fg = '#1e2418';
+  clumps(B, B.amb.fore, 6, H * 1.01, 6 * u, 0, (i, rnd) => clumpSprite(`fe|${i}|${u}`, u * (1 + rnd() * 0.4), [shade(fg, -0.2), fg, mix(fg, '#f6cf8e', 0.15)], prng(seed + 880 + i), 22, 40, 110, 30, 0.4, '#2a2218'), 0.12, seed + 76);
+  birds(B, 4, 0.18, 0.38, '#2a2230', 1.1, 3);
+  B.amb.smoke.push({ sp: haloSprite(`smokeV|${u}`, 20 * u, '#5a4a52', 0.7), x: W * 0.62 + 20 * u, y: H * 0.3 - 120 * u, factor: 0, n: 4, life: 9, r: 16 * u, rise: 60 * u, drift: 0.8, a: 0.3 });
+  return { near: '#2c3a30', leaf: '#4a5a3a', light: '#f6cf8e', accent: lg.ochre, ui: { tint: lg.ochre }, grade: 'rgba(242,170,100,0.06)', stone: '#7a7468' };
+};

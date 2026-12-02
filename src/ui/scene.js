@@ -236,7 +236,7 @@ export class Scene {
     else if (m === 'node') { hx = 0.3; px = 0.22; }
     else if (m === 'combat') { hx = 0.27; px = 0.37; }
     else if (m === 'boss') { hx = 0.2; px = 0.3; }
-    else if (m === 'summary') { hx = 0.5; px = 0.42; }
+    else if (m === 'summary') { hx = 0.5; px = 0.42; if (this.bd && this.bd.place === 'roadsend') { hx = 0.085; px = 0.035; } } // A3: the demo end's hero at the road's last signpost
     // A3 (Lantern): class select stands the hero right of its party by the fire; the start camp stands it left of the
     // panels by its fire, smaller, so the board and the supplies no longer cover it
     const place = m === 'create' && this.bd && this.bd.place;

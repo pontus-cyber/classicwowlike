@@ -517,4 +517,6 @@
 :root[data-art="lantern"] #create .ctitle::before { transition: opacity .6s .5s; }
 :root[data-art="lantern"] #create.intro .ctitle::before { opacity: 0; transition: none; }
 @media (prefers-reduced-motion: reduce) { :root[data-art="lantern"] #create .ctitle, :root[data-art="lantern"] #create .ctitle .t1 { transition: none; } }
+/* the demo end: the panel steps right and down a little, so the hero at the road's last signpost and the lands ahead show */
+:root[data-art="lantern"] .summary.demo-end { margin-left: 8rem; margin-top: 3.2rem; background: linear-gradient(180deg, rgba(30, 22, 16, .9), rgba(20, 15, 11, .94)); }
 /* ==== end of the Lantern proof slice rules ==== */
