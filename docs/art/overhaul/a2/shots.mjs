@@ -54,6 +54,13 @@ Object.assign(STATES, {
   'pets-fight': { set: 'pets', title: 'Zone 2 elite fight: Hunter and Ridgewolf vs Bargh the Drowned King', go: fight('hunter', 2, ['z2_bargh']) },
   'close-ridgewolf': { set: 'pets', title: 'Hunter and Ridgewolf, 3x pixels, HUD hidden', go: PET('hunter', 'ridgewolf'), clip: { x: 300, y: 430, width: 280, height: 185 }, dpr: 3 },
 });
+Object.assign(STATES, {
+  'zone1-fight': { set: 'zone1', title: 'Zone 1 fight: Hunter vs Hedge Ogre, Scarecrow Hexer, Furrow Boar, Hedgerow Cutpurse', go: fight('hunter', 1, ['z1_hedge_ogre', 'z1_scarecrow_hexer', 'z1_furrow_boar', 'z1_hedgerow_cutpurse']) },
+  'zone2-elite': { set: 'zone2', title: 'Zone 2 elite fight: Hunter and Ridgewolf vs Bargh the Drowned King, Deathblow pending', go: fight('hunter', 2, ['z2_bargh']) },
+  'zone2-fight': { set: 'zone2', title: 'Zone 2 fight: Mage vs Reed Stalker, Bog Witch, Mistfang Hound', go: fight('mage', 2, ['z2_reed_stalker', 'z2_bog_witch', 'z2_mist_hound']) },
+  'boss-belk': { set: 'boss', title: 'Dungeon boss (zone 1): Rogue vs Warden Belk of Harrow and a Rust-Shackled Guard', go: fight('rogue', 1, ['z1_belk', 'z1_rust_shackled_guard'], 1) },
+  'boss-mawgrim': { set: 'boss', title: 'Dungeon boss (zone 2): Mage vs Mawgrim of the Locks and the Weir Crawler', go: fight('mage', 2, ['z2_mawgrim', 'z2_weir_crawler']) },
+});
 const LABEL = { current: 'Today (art switch off)', lantern: 'Lantern Gouache after A2 (?art=lantern, draft)' };
 
 const { chromium } = loadPlaywright();
@@ -122,7 +129,8 @@ async function compose(out, spec) {
       b.imgs.forEach((im, i) => {
         c.font = '500 16px system-ui, "Segoe UI", sans-serif'; c.fillStyle = '#cdbc97'; c.fillText(b.labels[i], x + (i ? 12 : 0), y + head + lab / 2);
         if (i) { c.fillStyle = '#d9a441'; c.fillRect(x, y + head + 4, 4, lab - 8); }
-        c.drawImage(im, x, y + head + lab, im.width * (b.k || 1), im.height * (b.k || 1)); x += im.width * (b.k || 1) + gap;
+        c.filter = b.grey ? 'grayscale(1)' : 'none';
+        c.drawImage(im, x, y + head + lab, im.width * (b.k || 1), im.height * (b.k || 1)); x += im.width * (b.k || 1) + gap; c.filter = 'none';
       });
       y += head + lab + hh + gap;
     }
@@ -150,6 +158,7 @@ for (const set of SETS.filter((x) => x !== 'heroes')) {
   for (const name of names.filter((n) => STATES[n].set === set)) {
     const f = files[name]; if (!f || !f.current || !f.lantern) continue;
     bl.push({ title: STATES[name].title, imgs: [b64(f.current), b64(f.lantern)], labels: [LABEL.current, LABEL.lantern] });
+    if (f.grey) bl.push({ title: `${STATES[name].title}: Lantern in greyscale, HUD hidden (R6)`, imgs: [b64(f.grey)], labels: ['greyscale, HUD hidden'], grey: true, k: 0.6 });
   }
   if (bl.length) await compose(path.join(OUT, `${set}-side-by-side.jpg`), { blocks: bl });
 }
