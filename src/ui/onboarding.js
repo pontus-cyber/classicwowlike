@@ -35,6 +35,8 @@
 // window; H05 needs a big hit (offBalance bigHit); H30 and G17 give way to a turn prompt that says the same ("Pass", "Tab");
 // the draft fight beats G14-G17 (a finisher on the bar, the resource bar, a Bloodlust tag, the nameplates; key_target Tab);
 // a bar key refused for lack of resource while G15 is open shows G15's line in place of the toast (refusedLine, app.js).
+// R5-2a (2026-12-02): no hint stays over or opens on the run's summary (hintGone, onStep): a map hint shown on the last map
+// step kept its moment and took the click of the summary's buttons.
 import { h, verbatim } from './util.js'; // verbatim: content lines as written (their own Legacy wording)
 import { settings } from './settings.js';
 import { stoppedNow } from './tracks.js';
@@ -625,9 +627,14 @@ export function createOnboarding(root, ctx) {
   }
   const ctxOf = (v, ev, a) => ({ v, ev: ev || [], a: a ? a.type : null, ui: ctx.ui, r, store: store(), nudgeHall });
 
-  /** The current hint's moment is over: the fight ended or moved two rounds on, the map step was taken, its screen left. */
+  /**
+   * The current hint's moment is over: the fight ended or moved two rounds on, the map step was taken, its screen left, or
+   * (R5-2a) the run ended: a map hint shown on the last map step kept its moment (the same place) and stayed over the
+   * summary's buttons (demo-campaign: H26 took the click of "Choose a hero").
+   */
   function hintGone(v, c) {
     const spec = HINTS[cur.id];
+    if (v.phase === 'SUMMARY' || v.phase === 'ENDED') return true;
     if (cur.moment !== momentOf(spec, v)) return true;
     if (spec.ctx === 'fight') return !inFight(v) || (v.combat.round - cur.round) >= 2 || (spec.gone && safe(() => spec.gone(c)));
     if (spec.gone) return !!safe(() => spec.gone(c));
@@ -674,8 +681,9 @@ export function createOnboarding(root, ctx) {
     }
     if (cur && cur.kind === 'nudge' && !(ctx.ui.metaOpen && v.phase === 'CREATE')) closeNudge();
     queue = queue.filter((x) => stepNo - x.step <= 1);
-    // new hints this step (one per step and ONB_HINTS_PER_FIGHT per fight; the rest wait one step, then drop)
-    if (!hints.off && T) {
+    // new hints this step (one per step and ONB_HINTS_PER_FIGHT per fight; the rest wait one step, then drop); none on the run's
+    // summary (R5-2a: the summary's own nudge is the only coach line there)
+    if (!hints.off && T && v.phase !== 'SUMMARY' && v.phase !== 'ENDED') {
       const found = [];
       for (const id of Object.keys(HINTS)) {
         const key = keyOf(id);
