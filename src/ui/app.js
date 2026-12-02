@@ -654,10 +654,10 @@ export class App {
     if (v.phase === 'NODE' && v.node) {
       const n = v.node; const props = [];
       const th = theme;
-      if (n.type === 'quest') props.push({ kind: 'sign', at: 0.41 }, { kind: 'npc', at: 0.52, look: npcLook(th, 'giver'), mark: n.step === 'reward' || n.step === 'story' ? '?' : '!' });
+      if (n.type === 'quest') props.push({ kind: 'sign', at: 0.41 }, { kind: 'npc', at: 0.52, look: npcLook(th, 'giver'), role: 'giver', mark: n.step === 'reward' || n.step === 'story' ? '?' : '!' });
       if (n.type === 'rest') props.push({ kind: 'tent', at: 0.55 }, { kind: 'campfire', at: 0.44 });
-      if (n.type === 'vendor') props.push({ kind: 'cart', at: 0.52 }, { kind: 'npc', at: 0.42, look: npcLook(th, 'merchant') });
-      if (n.type === 'trainer') props.push({ kind: 'banner', at: 0.42 }, { kind: 'npc', at: 0.5, look: npcLook(th, 'trainer') });
+      if (n.type === 'vendor') props.push({ kind: 'cart', at: 0.52 }, { kind: 'npc', at: 0.42, look: npcLook(th, 'merchant'), role: 'merchant' });
+      if (n.type === 'trainer') props.push({ kind: 'banner', at: 0.42 }, { kind: 'npc', at: 0.5, look: npcLook(th, 'trainer'), role: 'trainer' });
       if (n.type === 'shrine') props.push({ kind: 'stone', at: 0.49 });
       if (n.type === 'treasure') props.push({ kind: 'chest', at: 0.49, open: this.ui.chestOpen || n.step === 'opened' });
       if (n.type === 'dungeon') props.push({ kind: 'gate', at: 0.52 });

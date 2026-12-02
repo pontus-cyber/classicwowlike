@@ -6,7 +6,7 @@
 // art-actors.js gave before.
 import { artStyle } from './theme.js';
 import { HERO_LOOKS, PET_LOOKS, enemyLook, beastLook, drawPortrait as drawPortraitToday } from './art-actors.js';
-import { lanternHeroLook, lanternPetLook, lanternFoeLook, lanternBeastLook, drawFigurePortrait } from './art-figures.js';
+import { lanternHeroLook, lanternPetLook, lanternFoeLook, lanternBeastLook, lanternNpcLook, drawFigurePortrait } from './art-figures.js';
 
 /** True while the Lantern art style is on screen. */
 export const lanternOn = () => artStyle() === 'lantern';
@@ -18,6 +18,9 @@ export function petLook(petId) { return lanternOn() ? lanternPetLook(petId) : PE
 export function foeLook(arch, theme, rank, name = '') { return lanternOn() ? lanternFoeLook(arch, theme, rank, name) : enemyLook(arch, theme, rank, name); }
 /** A beast enemy's look. */
 export function foeBeastLook(theme, name = '', rank = 'normal') { return lanternOn() ? lanternBeastLook(theme, name, rank) : beastLook(theme, name, rank); }
+/** A node NPC's Lantern figure by role ('giver', 'merchant', 'trainer'), cached per theme and role. */
+const npcCache = new Map();
+export function npcLookFor(theme, role) { const k = `${theme}|${role}`; if (!npcCache.has(k)) npcCache.set(k, lanternNpcLook(theme, role)); return npcCache.get(k); }
 /** A figure look (art-figures.js) rather than a rig look (art-actors.js, today's or A0's). */
 export const isFigure = (look) => !!(look && look.rig);
 /** A head-and-shoulders portrait of a look into a square canvas (hud.js unit frames, screens.js companions). */

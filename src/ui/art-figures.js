@@ -24,6 +24,8 @@ const TAU = Math.PI * 2;
 // gouache grain, anchored to the actor. Smaller parts take the glaze mixed into their colour where they stand (glazed()).
 /** Band widths in actor units, the soft inner edge, the light's rise (style guide 13). */
 const LP = { edge: 2, edgeHeavy: 3, lit: 1.3, soft: 0.7, rise: -0.32 };
+/** Parts narrower than this along the light (units) are painted flat (R9; pShape). */
+const BAND_MIN = 6;
 /** The key light of a portrait, or of an actor drawn without one: from the right, farmland's colours (art-world.js key). */
 export const DEFAULT_KEY = Object.freeze({ dir: 1, lit: '#f6d48a', shade: '#3a2638' });
 const turn = ([x, y], a) => { const c = Math.cos(a); const s = Math.sin(a); return [x * c - y * s, x * s + y * c]; };
@@ -38,8 +40,9 @@ function paintKit(ctx, anim, kind, gw = 1, rot = 0) {
   const Lt = anim.light || DEFAULT_KEY;
   const lx = (Lt.dir < 0 ? -1 : 1) * (anim.flip ? -1 : 1);
   const n = Math.hypot(1, LP.rise);
+  const m = ctx.getTransform ? ctx.getTransform() : null; const px = m ? Math.hypot(m.a, m.b) : 2;
   const K = { ctx, kind, lx, bx: gw, Lt, heavy: !!Lt.heavy, d: Lt.heavy ? LP.edgeHeavy : LP.edge, e: LP.lit,
-    flat: !!anim.flatPaint, L: turn([lx / n, LP.rise / n], -rot), at: null, glaze: null };
+    flat: !!anim.flatPaint, L: turn([lx / n, LP.rise / n], -rot), at: null, glaze: null, px };
   if (!K.flat) K.glaze = glazeFill(ctx, K);
   return K;
 }
@@ -109,7 +112,7 @@ function glazed(K, col, x, y) {
   if (!qs && !ql) return col;
   const key = `${col}|${qs}|${ql}|${K.Lt.lit}|${K.Lt.shade}`;
   let v = glazedCache.get(key);
-  if (!v) { v = mix(mix(col, K.Lt.lit, ql / 32), K.Lt.shade, qs / 32); if (glazedCache.size > 6000) glazedCache.clear(); glazedCache.set(key, v); }
+  if (!v) { v = mix(mix(col, K.Lt.lit, ql / 32), K.Lt.shade, qs / 32); if (glazedCache.size > 40000) glazedCache.clear(); glazedCache.set(key, v); }
   return v;
 }
 /** A colour's values under the kit's light (style guide 2.2): the darker edge, the lit edge, the deep of a far part. */
@@ -122,7 +125,7 @@ function tones(K, col) {
       lit: mix(shade(col, 0.16), K.Lt.lit, 0.45),
       deep: mix(shade(col, -0.2), K.Lt.shade, 0.18),
     };
-    if (toneCache.size > 6000) toneCache.clear();
+    if (toneCache.size > 40000) toneCache.clear();
     toneCache.set(key, t);
   }
   return t;
@@ -146,34 +149,33 @@ function bands(K, base, x0, y0, x1, y1, len, mode) {
   return g;
 }
 
+class Shape {
+  constructor(K, F) { this.p = new Path2D(); this.lx = K.L[0]; this.ly = K.L[1]; this.F = F; this.a = Infinity; this.b = -Infinity; this.n = 0; this.sx = 0; this.sy = 0; this.px = 0; this.py = 0; }
+  add(x, y, h = 0) { const q = x * this.lx + y * this.ly; if (q - h < this.a) this.a = q - h; if (q + h > this.b) this.b = q + h; this.sx += x; this.sy += y; this.n++; }
+  m(x, y) { if (this.F) [x, y] = this.F.p(x, y); this.p.moveTo(x, y); this.add(x, y); this.px = x; this.py = y; return this; }
+  l(x, y) { if (this.F) [x, y] = this.F.p(x, y); this.p.lineTo(x, y); this.add(x, y); this.px = x; this.py = y; return this; }
+  q(qx, qy, x, y) {
+    if (this.F) { [qx, qy] = this.F.p(qx, qy); [x, y] = this.F.p(x, y); }
+    this.p.quadraticCurveTo(qx, qy, x, y); this.add((this.px + 2 * qx + x) / 4, (this.py + 2 * qy + y) / 4); this.add(x, y); this.px = x; this.py = y; return this;
+  }
+  rect(x, y, w, h) { this.m(x, y).l(x + w, y).l(x + w, y + h).l(x, y + h); return this.z(); }
+  ell(x, y, rx, ry, rot = 0) {
+    if (this.F) { [x, y] = this.F.p(x, y); rot += this.F.r; }
+    this.p.moveTo(x + rx * Math.cos(rot), y + rx * Math.sin(rot)); this.p.ellipse(x, y, rx, ry, rot, 0, TAU);
+    const c = Math.cos(rot); const s = Math.sin(rot);
+    this.add(x, y, Math.hypot(rx * (this.lx * c + this.ly * s), ry * (this.ly * c - this.lx * s))); return this;
+  }
+  z() { this.p.closePath(); return this; }
+  mid() { return this.n ? [this.sx / this.n, this.sy / this.n] : [0, 0]; }
+  get p0() { return this.a; }
+  get p1() { return this.b; }
+}
 /**
  * A Path2D with its middle and its extent along the kit's light (p0..p1), for pShape and pStroke. F (optional): a frame
  * (frame()) whose points are mapped into the actor's frame as the path is built, so a part of a turned frame is still one
  * path in the actor's frame (its bands and glaze stay true to the light).
  */
-function shape(K, F = null) {
-  const p = new Path2D(); const [lx, ly] = K.L; let p0 = Infinity; let p1 = -Infinity; let n = 0; let sx = 0; let sy = 0; let px = 0; let py = 0;
-  const add = (x, y, h = 0) => { const q = x * lx + y * ly; if (q - h < p0) p0 = q - h; if (q + h > p1) p1 = q + h; sx += x; sy += y; n++; };
-  const T = F ? (x, y) => F.p(x, y) : (x, y) => [x, y];
-  const S = {
-    p,
-    m(x, y) { [x, y] = T(x, y); p.moveTo(x, y); add(x, y); px = x; py = y; return S; },
-    l(x, y) { [x, y] = T(x, y); p.lineTo(x, y); add(x, y); px = x; py = y; return S; },
-    q(qx, qy, x, y) { [qx, qy] = T(qx, qy); [x, y] = T(x, y); p.quadraticCurveTo(qx, qy, x, y); add((px + 2 * qx + x) / 4, (py + 2 * qy + y) / 4); add(x, y); px = x; py = y; return S; },
-    rect(x, y, w, h) { S.m(x, y).l(x + w, y).l(x + w, y + h).l(x, y + h); return S.z(); },
-    ell(x, y, rx, ry, rot = 0) {
-      [x, y] = T(x, y); rot += F ? F.r : 0;
-      p.moveTo(x + rx * Math.cos(rot), y + rx * Math.sin(rot)); p.ellipse(x, y, rx, ry, rot, 0, TAU);
-      const c = Math.cos(rot); const s = Math.sin(rot);
-      add(x, y, Math.hypot(rx * (lx * c + ly * s), ry * (ly * c - lx * s))); return S;
-    },
-    z() { p.closePath(); return S; },
-    mid() { return n ? [sx / n, sy / n] : [0, 0]; },
-    get p0() { return p0; },
-    get p1() { return p1; },
-  };
-  return S;
-}
+function shape(K, F = null) { return new Shape(K, F); }
 
 /**
  * Paint a filled shape. mode: 'mass' (the bands, then the glaze pattern), 'part' (the bands on a base with the glaze of
@@ -183,8 +185,14 @@ function shape(K, F = null) {
 function pShape(K, S, col, mode = 'part', over = null) {
   const c = K.ctx; const [cx, cy] = S.mid();
   const base = mode === 'mass' && !K.flat ? col : glazed(K, col, ...(K.at || [cx, cy]));
-  if (K.flat || mode === 'flat' || !(S.p1 > S.p0)) c.fillStyle = base;
-  else { const [lx, ly] = K.L; c.fillStyle = bands(K, base, lx * S.p0, ly * S.p0, lx * S.p1, ly * S.p1, S.p1 - S.p0, mode); }
+  // R9 (frame time): a gradient fill costs about five flat fills, so a part on the far side takes its deep value flat and
+  // a part under BAND_MIN units across the light (a finger, a buckle, an ear) takes its base flat: their bands would be a
+  // pixel or two at fight size. The masses and the larger near parts keep the bands.
+  const ext = S.p1 - S.p0;
+  if (K.flat || mode === 'flat' || !(ext > 0)) c.fillStyle = base;
+  else if (mode === 'far') c.fillStyle = tones(K, base).deep;
+  else if (ext < BAND_MIN && mode !== 'mass') c.fillStyle = base;
+  else { const [lx, ly] = K.L; c.fillStyle = bands(K, base, lx * S.p0, ly * S.p0, lx * S.p1, ly * S.p1, ext, mode); }
   c.fill(S.p);
   if (over) over();
   if (mode === 'mass' && K.glaze && !K.flat) { c.fillStyle = K.glaze; c.fill(S.p); }
@@ -193,7 +201,8 @@ function pShape(K, S, col, mode = 'part', over = null) {
 function pStroke(K, S, w, col, mode = 'part') {
   const c = K.ctx; const [cx, cy] = S.mid(); const base = glazed(K, col, ...(K.at || [cx, cy]));
   c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = Math.max(0.3, w);
-  if (K.flat || mode === 'flat') c.strokeStyle = base;
+  if (K.flat || mode === 'flat' || (S.p1 - S.p0 + w) < BAND_MIN) c.strokeStyle = base;
+  else if (mode === 'far') c.strokeStyle = tones(K, base).deep;
   else {
     const [lx, ly] = K.L; const p0 = S.p0 - w / 2; const p1 = S.p1 + w / 2;
     c.strokeStyle = bands(K, base, lx * p0, ly * p0, lx * p1, ly * p1, Math.max(w, p1 - p0), mode);
@@ -202,9 +211,15 @@ function pStroke(K, S, w, col, mode = 'part') {
 }
 /** A flat mark (a seam, a stitch, an eye, a buckle's pin): one fill or stroke of the glazed colour, no bands. */
 function mark(K, S, col, w = 0) {
+  // level of detail (R9): a line under MARK_MIN_PX px wide, or a dot under twice that across, is not drawn at the size it is
+  // drawn at (a seam, a stitch, a lace dot at fight size); close-ups and portraits keep them
+  const px = K.px || 2;
+  if (w ? w * px < MARK_MIN_PX : (S.p1 - S.p0) * px < MARK_MIN_PX * 2) return;
   const c = K.ctx; const [cx, cy] = S.mid(); const v = glazed(K, col, ...(K.at || [cx, cy]));
-  if (w) { c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = w; c.strokeStyle = v; c.stroke(S.p); } else { c.fillStyle = v; c.fill(S.p); }
+  if (w) { c.lineCap = w * px < 2 ? 'butt' : 'round'; c.lineJoin = 'round'; c.lineWidth = w; c.strokeStyle = v; c.stroke(S.p); } else { c.fillStyle = v; c.fill(S.p); }
 }
+/** Marks (mark()) thinner than this many device px are left out (R9). */
+const MARK_MIN_PX = 1.0;
 
 // ================================================================== geometry
 /** A point len along the angle a from o (0: straight down, positive: forward, toward +x). */
@@ -929,6 +944,12 @@ function heldL(K, wr, ang, W, mode, t = 0) {
     if (W.rust) for (const k of [0.4, 0.7]) mark(Kw, S().ell(0.6, up * k, 1.0, 1.6), W.rust);
     return;
   }
+  if (kind === 'scroll') { // a rolled letter with a seal (the quest giver's)
+    pShape(Kw, S().m(-2.4, -6).l(2.4, -6).l(2.4, 8).l(-2.4, 8).z(), W.paper || '#e8dcc0', mode);
+    for (const y of [-6, 8]) pShape(Kw, S().ell(0, y, 2.6, 1.1), shade(W.paper || '#e8dcc0', -0.12), mode);
+    mark(Kw, S().ell(1.6, 2, 1.3, 1.3), W.seal || '#9a6a2e');
+    return;
+  }
   if (kind === 'box') { // a strongbox swung on a short chain
     const sw = Math.sin(t * 2) * 0.1; const end = F.p(0, up * 0.55);
     pShape(Kw, S().m(-1.1, -dn).l(1.1, -dn).l(1.1, 6).l(-1.1, 6).z(), W.wood, mode);
@@ -1545,7 +1566,7 @@ const FOES = {
     hat: { kind: 'crown', col: '#9a6a2e', band: '#d9a441', verdigris: '#4f8a8b' },
     torso: { col: '#7f8f70', strap: { col: '#3d3226', from: -6, to: 8, w: 3.2 }, belt: { col: '#3d3226', buckle: '#9a6a2e' }, skirt: { col: '#2f4a4c', len: 18, split: true } },
     arms: { sleeve: '#7f8f70', fore: '#7f8f70', bracer: '#3d3226', handZ: 1.35 }, legs: { col: '#2f4a4c', boot: '#2f261e', shaft: 0.7, thick: 1.15, foot: 1.2 },
-    cloak: { col: '#2f4a4c', len: 0.78, rest: 0.06, rag: 7, fold: true, flare: 6 }, gear: [{ kind: 'weed', col: '#5d7a5a' }, { kind: 'drip' }],
+    cloak: { col: '#2f4a4c', len: 0.78, rest: 0.2, rag: 7, fold: true, flare: 13 }, gear: [{ kind: 'weed', col: '#5d7a5a' }, { kind: 'drip' }],
     near: { kind: 'post', wood: '#4a3a2c', up: 50, down: 6, w: 4.8, rope: '#a8945c', band: '#56504a' }, build: 1.3 }, r),
   // ---- zone 2, witchkin
   'bog witch': (r) => foe(CASTER, { key: 'z2:bog-witch', face: 'crone', skin: '#9aa88a', hair: '#3d4a36', seed: 2.0,
@@ -1633,6 +1654,23 @@ const DEMO_FOES = [
   ['beast', 'wetlands', 'trash', 'Weir Crawler'], ['guardian', 'wetlands', 'trash', 'Drowned Sentry'], ['skulker', 'wetlands', 'trash', 'Sluice Cutthroat'], ['caster', 'wetlands', 'trash', 'Tidecaller Adept'], ['brute', 'wetlands', 'dboss', 'Mawgrim of the Locks'],
 ];
 
+/** The NPCs of the nodes: a farmer who gives the quest, a pedlar with his pack (the vendor), an old drillmaster (the trainer). */
+export function lanternNpcLook(theme, role) {
+  const wet = theme === 'wetlands';
+  if (role === 'merchant') return human({ key: 'npc:vendor', seed: 1.9, skin: '#c99a74', hair: '#6b5a48', stubble: true, build: 1.08, prop: { w: 1.08, stoop: 0.1, lean: 0.06 },
+    hat: { kind: 'cap', col: wet ? '#3f5a4c' : '#6b5236', feather: '#d9a441' }, torso: { col: '#8a6a44', vest: { col: '#4c6a4a' }, belt: { col: '#3d2c20', buckle: '#d9a441', pouch: '#d9a441' }, skirt: { col: '#d8cfba', len: 18 } },
+    arms: { sleeve: '#8a6a44', cuff: '#d8cfba' }, legs: { col: '#54432e', boot: '#3d2c20', shaft: 0.45 }, gear: [{ kind: 'pack', layer: 'back', col: '#6b4a2e', roll: '#4f8a8b', pot: '#56504a' }],
+    stance: { n: [8, -12], na: 1.2, f: [2, 2], fn: 5, ff: -5 } });
+  if (role === 'trainer') return human({ key: 'npc:trainer', seed: 3.4, skin: '#c4a084', hair: '#c9c4b4', brow: '#b8b2a2', beard: 'long', build: 1.0, top: 112,
+    prop: { h: 1.03, lean: 0.0 }, torso: { kind: 'robe', col: '#27313b', over: '#3d4a56', trim: '#d9a441', hem: '#d9a441', belt: { col: '#d9a441' }, book: { col: '#6b4a2e', clasp: '#d9a441' } },
+    arms: { sleeve: '#3d4a56', cuff: '#d9a441' }, legs: { kind: 'robe', boot: '#2b2118' }, mantle: { col: '#6b5236', len: 9, rim: '#d9a441' },
+    near: { kind: 'staff', plain: true, wood: '#5e4128', up: 50, down: 44, orb: null }, moves: 'staffM', gripN: 'fist', stance: { n: [11, -14], na: 1.0, nw: Math.PI * 0.98, f: [2, 2], fn: 5, ff: -4 } });
+  return human({ key: 'npc:giver', seed: 0.6, skin: '#c99a74', hair: '#8a6a44', stubble: true, build: 1.0, prop: { w: 1.02, lean: 0.02 },
+    hat: { kind: 'straw', col: '#d9b45a', band: wet ? '#3f5a4c' : '#6b4a2e' }, torso: { col: wet ? '#5d7a5a' : '#8a9a5b', vest: { col: '#6b5236' }, belt: { col: '#3d2c20', buckle: '#a9a596' }, skirt: { col: '#d8cfba', len: 12 } },
+    arms: { sleeve: '#d8cfba', cuff: wet ? '#5d7a5a' : '#8a9a5b' }, legs: { col: '#54432e', boot: '#3d2c20', shaft: 0.5 },
+    near: { kind: 'scroll', paper: '#e8dcc0', seal: '#9a6a2e' }, gripN: 'fist', stance: { n: [10, -14], na: 1.4, nw: Math.PI * 0.55, f: [3, 2], fn: 5, ff: -5 } });
+}
+
 // ================================================================== entry points
 /**
  * Draw one Lantern actor, feet at (x, y), s px per actor unit. anim: { t (s), walk (0/1), phase (gait), act: { kind:
@@ -1670,6 +1708,8 @@ export function drawFigurePortrait(ctx, size, look, extra = {}) {
     const hx = B.len / 2 + B.neck[0] + 4; const hy = -B.shY + B.neck[1];
     drawQuad(ctx, size * 0.5 - hx * s * (look.size || 1), size * 0.5 - hy * s * (look.size || 1), s, look, anim);
   } else if (look.rig === 'hawk') drawHawkF(ctx, size * 0.36, size * 0.62, size / 34, look, { ...anim, portrait: true });
+  else if (look.rig === 'eel') drawFigure(ctx, size * 0.2, size * 1.55, size / 62 / (look.size || 1), look, anim); // its head and neck
+  else drawFigure(ctx, size * 0.45, size * 0.82, size / 42 / (look.size || 1), look, anim); // the crab, the swarm: the whole beast
   ctx.restore();
   void extra;
 }
@@ -1686,6 +1726,7 @@ export function figureLooks() {
     const look = arch === 'beast' ? lanternBeastLook(theme, name, rank) : lanternFoeLook(arch, theme, rank, name);
     out.push({ group: theme === 'farmland' ? 'zone 1' : 'zone 2', name, rank, look, kind: arch === 'beast' ? 'beast' : 'humanoid' });
   }
+  for (const [role, name] of [['giver', 'Quest giver'], ['merchant', 'Vendor'], ['trainer', 'Trainer']]) out.push({ group: 'NPCs', name, look: lanternNpcLook('farmland', role), kind: 'humanoid' });
   return out;
 }
 

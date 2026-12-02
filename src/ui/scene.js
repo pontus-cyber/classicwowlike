@@ -26,7 +26,7 @@
 import { buildBackdrop, drawBackdrop, drawForeground, THEMES, GROUND_Y, oak, pine } from './art-world.js';
 import { drawHumanoid, drawBeast, drawBoss, drawShard, drawHumanoidL, drawBeastL, warmPaint, DEFAULT_KEY } from './art-actors.js';
 import { drawFigure, figureBox, warmPaint as warmFigures } from './art-figures.js';
-import { heroLook, petLook, foeLook, foeBeastLook, isFigure } from './looks.js';
+import { heroLook, petLook, foeLook, foeBeastLook, isFigure, npcLookFor } from './looks.js';
 import { drawProp as drawSetPiece, drawQuestMark } from './art-props.js';
 import {
   floatFont, drawShadow, drawTargetRing, drawRankAura, drawWard, drawStun, burnSpark, drawFrozen, drawHex, drawSleep, drawOffBalance,
@@ -771,7 +771,9 @@ export class Scene {
     const x = still && pr.dx != null ? pr.dx : this.moveProp(pr);
     const th = this.palette();
     if (pr.kind === 'npc') {
-      drawHumanoid(ctx, x, gy, 1.4 * u, pr.look, { t: t + 3, flip: true });
+      // art overhaul A2: under Lantern the NPC is a figure of its role (quest giver, vendor, trainer), lit by the scene's key
+      if (artStyle() === 'lantern' && pr.role) drawFigure(ctx, x, gy, 1.4 * u, npcLookFor(this.theme, pr.role), { t: t + 3, flip: true, light: this.keyLight(x), calm: settings.reduceMotion });
+      else drawHumanoid(ctx, x, gy, 1.4 * u, pr.look, { t: t + 3, flip: true });
       if (pr.mark) drawQuestMark(ctx, pr.mark, x, gy, u, t); // floating quest mark
     } else if (pr.kind === 'oak') oak(ctx, x, gy, u * 1.3, { near: shade(th.near, 0.1), leaf: shade(th.near, 0.12), light: th.light }, prng(7));
     else if (pr.kind === 'pine') pine(ctx, x, gy, u * 1.6, th.near, prng(8));
