@@ -112,11 +112,10 @@ export function boardTip(o, ctx, opts = {}) {
     opts.warn ? h('div.tt-warn', opts.warn) : null);
 }
 function optionTip(o, ctx, key, why) {
-  const r = ctx.data.rules.prep;
   const fl = prepFlavour(o.id, ctx.data.content);
   return h('div.tt-contract',
     h('div.tt-row', h('div.tt-name', o.name), h('span.ctag', { dataset: { kind: o.kind } }, o.kind === 'vision' ? 'Map' : 'Supply')),
-    h('div.tt-line', prepOptionEffect(o, r, consName(ctx), ctx.data.content)),
+    // R5-1 item 7: the effect line stands on the card itself, so the tooltip does not repeat it (one copy on screen)
     fl ? h('div.tt-line.flav', fl) : null,
     h('div.tt-sub', o.owned ? 'Owned already (Hall of Echoes or the run\'s options): nothing to buy.' : `${pts(o.price)}${o.kind === 'vision' ? ', for the whole run' : ', in effect when you set out'} · sold back for a full refund until you set out`),
     !o.owned && !o.bought && why ? h('div.tt-warn', why) : null,
@@ -271,7 +270,9 @@ export function createPrepScreen(v, ctx) {
       x.el.disabled = o.owned;
       x.el.setAttribute('aria-label', `${o.name}, ${o.owned ? 'owned' : o.bought ? 'bought' : pts(o.price)}`);
       clear(x.el).append(h('img', { src: optIcon(o.id), alt: '' }),
-        h('div.po-txt', h('div.po-nm', h('span.kbd', x.key), h('span.po-name', o.name)), h('div.po-kd', o.kind === 'vision' ? 'Map' : 'Supply')),
+        // R5-1 item 7 (draft; blind round 5 skipper: "the supplies have no description at all, only a name and price"): the card
+        // says in one line what the supply does (the tooltip's own line), not only "Supply" or "Map"
+        h('div.po-txt', h('div.po-nm', h('span.kbd', x.key), h('span.po-name', o.name)), h('div.po-kd.po-desc', { dataset: { kind: o.kind } }, prepOptionEffect(o, ctx.data.rules.prep, consName(ctx), ctx.data.content))),
         h('div.po-right', o.owned ? h('span.po-own', 'Owned') : [h('span.pc-price', String(o.price)), h('span.po-act', o.bought ? 'Sell' : 'Buy')]));
     }
   };

@@ -58,6 +58,17 @@ export const spareSoldName = (n) => `${n} spare ${n === 1 ? 'item' : 'items'}`;
  * (the money beside it); only junk, or only gear the class cannot use, says just that.
  */
 export const spareLabel = (sp) => `${sp.junk && sp.gear ? 'Sell junk and unusable gear' : sp.junk ? 'Sell all junk' : 'Sell unusable gear'}: ${sp.count} ${sp.count === 1 ? 'item' : 'items'}`;
+/** R5-1 item 12 (draft): the ask before a dangerous elite on the map, and its intro panel's buttons. */
+export const ELITE_ASK = { title: 'Fight this elite?', go: 'Fight it anyway', no: 'Not now', flee: 'Flee now', costs: 'Going in costs' };
+/** R5-1 item 12 (draft): the danger in one line: "Deadly for you: level 3, two levels above you. It can kill you in one fight." */
+export function perilLine(pr, level, hero) {
+  const gap = pr.gap > 0 ? `, ${numWord(pr.gap)} ${plural(pr.gap, 'level')} above you (level ${hero})` : '';
+  return pr.tier === 'deadly' ? `Deadly for you: level ${level}${gap}. It can kill you in one fight.` : `A hard fight for you: level ${level}${gap}. Go in with full health and potions.`;
+}
+/** R5-1 item 9 (draft): the class select's guide switch, its off state. */
+export const GUIDE_OFF_LINE = 'Off: no guide and no first-time hints. Settings can turn the hints on again.';
+/** R5-1 item 6 (draft): the map's line while Autoplay is on (it plays fights only, never the map). */
+export const AUTO_MAP_LINE = 'Autoplay is on: it plays the fights. You pick the next place: click a lit place next to you.';
 /** R5-1 item 5 (draft): the button's tooltip line: what "unusable" means. */
 export const SPARE_TIP = 'Sells every junk item and every piece of gear with another class\'s main stat and none of yours. Potions and your own gear stay.';
 /**
@@ -876,6 +887,12 @@ export const EXIT_WORDS = {
   roadFree: 'Uses no Bell charge.',
   fightNear: 'A fight comes first: the Dimming reaches you while the Bell rings.',
   fightIn: 'A fight comes first: you stand in the Dimming.',
+  // R5-1 item 8 (draft; blind round 5 newcomer and returning: three ways to leave a zone, no word on how they differ): one
+  // line each on how it differs; the Road button and a rim exit's sign are the same Road, said plainly
+  bellDiff: 'How it differs: the Bell works from any place on this map; a Road only from a rim exit.',
+  roadDiff: 'Same as clicking this rim exit\'s sign: you stand on it. Free, no Bell charge.',
+  signDiff: 'A rim exit is a Road: walk onto it, then Take the Road (or click this sign). Free; the Bell works from anywhere for a charge.',
+  sameDemo: 'Here the Bell and a Road do the same: both end this run. The Bell works from any place; a Road only from a rim exit.',
 };
 const fillW = (s, vars) => s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? String(vars[k]) : m));
 /** The Bell's button: "Ring the Bell: next zone (1 left)" ("...: end of the demo (1 left)", "...: Camp of ... (1 left)"). */

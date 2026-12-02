@@ -754,6 +754,16 @@ All rows are draft. Hand-off docs/handoffs/engine-2026-12-02-r5-1.md; feedback d
 | R5-1.4 | Loot window foot: You can carry only one {item}: this one stays behind. (several: You can carry only one of each: {items}. These stay behind.) | draft | new (item 2): was "Your bags are full" with free slots | ui/ui-text.js |
 | R5-1.5 | Log: Left behind (you carry one already): {items}. | draft | new (item 2) | ui/ui-text.js |
 | R5-1.6 | Vendor button: Sell junk and unusable gear: {n} items · {money} (Sell all junk / Sell unusable gear when only one kind); tooltip: Sells every junk item and every piece of gear with another class's main stat and none of yours. Potions and your own gear stay. · Total: {money}; log: You sell {n} spare items for {money}. | draft | new (item 5) | ui/ui-text.js, screens.js |
+| R5-1.7 | Map header while Autoplay is on: Autoplay is on: it plays the fights. You pick the next place: click a lit place next to you. | draft | new (item 6) | ui/ui-text.js |
+| R5-1.8 | Start camp supply cards: each card's one line is the supply's effect (e.g. One Ember of Return: you rise again once when you would die.), in place of "Supply" / "Map" | draft | changed (item 7): the existing tooltip lines, now on the card; the tooltip keeps flavour and price | ui/prep.js, ui-text.js |
+| R5-1.9 | Bell tooltip: How it differs: the Bell works from any place on this map; a Road only from a rim exit. | draft | new (item 8) | ui/ui-text.js |
+| R5-1.10 | Take the Road tooltip: Same as clicking this rim exit's sign: you stand on it. Free, no Bell charge. | draft | new (item 8); replaces "Uses no Bell charge." there | ui/ui-text.js |
+| R5-1.11 | Rim exit sign tooltip: A rim exit is a Road: walk onto it, then Take the Road (or click this sign). Free; the Bell works from anywhere for a charge. | draft | new (item 8) | ui/ui-text.js |
+| R5-1.12 | Demo's last zone, Bell, Road and sign tooltips: Here the Bell and a Road do the same: both end this run. The Bell works from any place; a Road only from a rim exit. | draft | new (item 8) | ui/ui-text.js |
+| R5-1.13 | Class select, Guided first run tooltip: Off: no guide and no first-time hints. Settings can turn the hints on again. | draft | new (item 9): switching the guide off also turns hints off | ui/ui-text.js |
+| R5-1.14 | Ask before an elite well above the hero: Fight this elite? · Deadly for you: level {L}, {n} levels above you (level {H}). It can kill you in one fight. (hard: A hard fight for you: level {L}, ... Go in with full health and potions.) · Going in costs {n} tolls. · Not now / Pass through · {n} tolls / Fight it anyway | draft | new (item 12) | ui/ui-text.js, screens.js |
+| R5-1.15 | Elite intro panel, the same fight: Threat: the line above; buttons Flee now ({n} % chance) and Fight it anyway (danger red, no Space) | draft | new (item 12) | ui/screens.js |
+| R5-1.16 | A far place clicked: tag at the place {n} steps away: walk next to it first; its tooltip: Not next to you ({n} steps away): walk next to it first. | draft | new (item 13) | ui/screens.js |
 
 ## Method and limits
 

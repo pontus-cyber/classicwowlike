@@ -26,7 +26,7 @@ import { spellIcon, itemIcon, nodeIcon, icon, consumableIcon, roleIcon, deathblo
 import { drawPortrait, petLook } from './looks.js';
 import { tip, itemTip, spellTip, hide as hideTip, STAT_NAMES, told } from './tooltip.js';
 import { conColor, heroPortrait, travelState } from './hud.js';
-import { numWord, plural, contractDoneLine, pct1, ROLE_INFO, humanize, tolls, HEAT_WORDS, trainerWaitingShort, econLine, BAGS_FULL, carryLine, reachCount, junkRowText, spareLabel, SPARE_TIP } from './ui-text.js';
+import { numWord, plural, contractDoneLine, pct1, ROLE_INFO, humanize, tolls, HEAT_WORDS, trainerWaitingShort, econLine, BAGS_FULL, carryLine, reachCount, junkRowText, spareLabel, SPARE_TIP, AUTO_MAP_LINE, GUIDE_OFF_LINE, ELITE_ASK, perilLine } from './ui-text.js';
 import { EXIT_WORDS, bellLabel, bellLine, bellCharges, roadLine, roadSignWord, leaveFightLine, bellFightInfo, BELL_FIGHT_PAUSE, hardLine } from './ui-text.js';
 import { createMeta, buildOaths, echoAmt } from './meta.js';
 import { heatKey, previewBlock, costText, heatBadge, buildHeatSummary, fmtTime, HEAT_NAME, dimsLine, arrivalLine, atArrival } from './heat.js';
@@ -58,6 +58,14 @@ function tollLabel(el, p) {
 
 // blind round 2 (skipper s0037, explorer s0299, casual s0235): a click that cannot move says why (draft wording)
 export const TOO_FAR = 'Too far: click a lit place';
+/** R5-1 item 13 (draft): the tag on a far place clicked: "2 steps away: walk next to it first". */
+export const farText = (hops) => (hops > 1 ? `${hops} steps away: walk next to it first` : 'Not next to you: walk next to it first');
+function farTag(nodeEl, hops) {
+  const old = nodeEl.querySelector(':scope > .xfar'); if (old) old.remove();
+  const t = h('div.xfar', { role: 'status' }, farText(hops));
+  nodeEl.appendChild(t);
+  setTimeout(() => t.remove(), 2200);
+}
 export const ROAD_FIRST = 'Walk to the Road first';
 const NODE_NAME = { quest: 'Quest', grind: 'Grind', elite: 'Elite', dungeon: 'Dungeon', rest: 'Rest', vendor: 'Vendor', trainer: 'Trainer', treasure: 'Treasure', shrine: 'Shrine' };
 /** The class resource's one name (R2-6: the Hunter's is Focus everywhere, never "Resource" or "mana"). */
@@ -181,7 +189,7 @@ export function createScreens(root, ctx) {
 
 const lootKey = (v) => `${v.loot.kind}|${v.loot.title}|${(v.loot.items || v.loot.choices || []).map((i) => i.uid).join(',')}|${v.player.bag.filter(Boolean).length}|${Object.values(v.player.equip || {}).map((e) => (e ? e.uid : '-')).join(',')}`;
 const svcKey = (v) => `${v.player.gold}|${v.player.bag.map((s) => (s ? s.uid + ':' + (s.count || 1) : '-')).join(',')}|${v.player.spells.map((s) => s.id + s.tl).join(',')}|${v.player.talentPoints}|${(v.node.stock || []).length}`;
-const mapKey = (v) => `${v.zone.idx}|${v.zone.pos.row}|${v.zone.pos.lane}|${v.zone.exp ? `${v.zone.exp.pos}|${v.zone.exp.spyglass}|${spy.armed}|${leave.armed}` : ''}|${v.player.level}|${v.legal.travelOn}|${v.time}`;
+const mapKey = (v) => `${v.zone.idx}|${v.zone.pos.row}|${v.zone.pos.lane}|${v.zone.exp ? `${v.zone.exp.pos}|${v.zone.exp.spyglass}|${spy.armed}|${leave.armed}` : ''}|${v.player.level}|${v.legal.travelOn}|${v.time}|${v.autoplay ? 'auto' : ''}`; // R5-1 item 6: the autoplay line
 /** The hub's contract state in the hub screen's key (prep): the offer, Reserve and the held contracts. */
 const hubContractKey = (v) => (v.contracts ? `|${v.contracts.reserve}|${v.contracts.held}|${v.contracts.hub ? `${v.contracts.hub.kind}${v.contracts.hub.reserve}${v.contracts.hub.swap.join(',')}` : '-'}` : '');
 /** The Spyglass (expedition.md 2.4; prep): armed from the map's button, the next node clicked is looked at (USE_SPYGLASS). */
@@ -198,11 +206,24 @@ const leave = { armed: null };
 const innAsk = { armed: null };
 /** R4-3 (draft): the rest place asked about on the map (its node id), or null. */
 const restAsk = { armed: null };
+/** R5-1 item 12 (draft): the dangerous elite asked about on the map (its node id), or null. */
+const eliteAsk = { armed: null };
+/**
+ * R5-1 item 12 (draft; blind round 5 skipper: a level 3 rare elite on the 4th move of run 1, the same red Engage as every
+ * fight, death): how dangerous an elite is for the hero, from its level against the hero's (the level colours' steps, hud.js
+ * conColor: more than 2 power levels above is a hard fight, more than 4 deadly) and the danger cue's estimate; null when
+ * it is not. { tier: 'hard' | 'deadly', gap (levels above the hero, the hero scale), hard (the cue's { lost, tries }) }.
+ */
+export function elitePeril(level, pLevel, hard = null) {
+  const d = level - pLevel;
+  const tier = d > 4 ? 'deadly' : d > 2 || (hard && hard.hard) ? 'hard' : null;
+  return tier ? { tier, gap: Math.max(0, lv(level) - lv(pLevel)), hard: hard && hard.hard ? hard : null } : null;
+}
 /** Health and mana (a mana class) at INN_ASK_SHARE or more of their maximum: a rest would give almost nothing back. */
 export const INN_ASK_SHARE = 0.9;
 export const nearlyFull = (p) => !!p && p.hp >= INN_ASK_SHARE * p.maxHp && (p.res.kind !== 'mana' || p.res.cur >= INN_ASK_SHARE * p.res.max);
 /** Esc or a new screen disarms the Spyglass and puts away the leave prompt and the Inn's ask; true when one was armed. */
-export function disarmSpyglass() { const was = spy.armed || !!leave.armed || innAsk.armed != null || restAsk.armed != null; spy.armed = false; leave.armed = null; innAsk.armed = null; restAsk.armed = null; return was; }
+export function disarmSpyglass() { const was = spy.armed || !!leave.armed || innAsk.armed != null || restAsk.armed != null || eliteAsk.armed != null; spy.armed = false; leave.armed = null; innAsk.armed = null; restAsk.armed = null; eliteAsk.armed = null; return was; }
 /** The held contracts of this zone that leaving it expires (contractView status 'active'). */
 export function expiringHere(v) { return v.contracts ? v.contracts.contracts.filter((c) => c.status === 'active' && !c.lost) : []; } // a contract the Dimming made impossible (R3-5, draft) has nothing left to lose
 /** "2 contracts here will expire: Cull reedfolk (1 / 3 sites); Delve: The Harrow Cellars (0 / 1 site)". */
@@ -265,8 +286,10 @@ function buildCreate(ctx) {
   // M3 (m3-onboarding.md 2.2): "Guided first run", on by default while the profile's guide is 'todo' (a new profile); off
   // starts a normal run and the guide counts as skipped (first-time hints stay on)
   const guide = h('button.toggle.guide.hidden', { type: 'button', role: 'switch', 'aria-checked': 'true', 'aria-label': 'Guided first run' }, h('span.sw'), h('span', 'Guided first run'));
-  guide.addEventListener('click', () => { const m = ctx.view.meta; if (m) ctx.act({ type: 'SET_GUIDE', on: !m.guided }); });
-  tip(guide, () => h('div', h('div.tt-name', 'Guided first run'), h('div.tt-line', 'Zone 1 teaches the game as you play: one short line at a time. Skip it at any point.'), h('div.tt-sub', 'Settings can play it again later.')));
+  // R5-1 item 9 (draft; blind round 5 returning: a hint came with the switch off): off is "no teaching lines": the guide and the
+  // first-time hints both go (Settings turns hints on again); switched back on, the hints come back with it
+  guide.addEventListener('click', () => { const m = ctx.view.meta; if (!m) return; const on = !m.guided; if (ctx.coach && ctx.coach.setOff) ctx.coach.setOff(!on); ctx.act({ type: 'SET_GUIDE', on }); });
+  tip(guide, () => h('div', h('div.tt-name', 'Guided first run'), h('div.tt-line', 'Zone 1 teaches the game as you play: one short line at a time. Skip it at any point.'), h('div.tt-line', GUIDE_OFF_LINE), h('div.tt-sub', 'Settings can play it again later.')));
   // the demo build (demo.md 2.3): no Seed field and no mode chip
   const demoBuild = !!(d.demo && d.demo.build);
   root.append(classes, details, h('div.bottom.panel', h('div.field', h('label', 'Name'), name), demoBuild ? null : h('div.field.seedf', h('label', 'Seed'), seed), demoBuild ? null : mode, echoes, guide, go));
@@ -655,7 +678,8 @@ function buildExpMap(v, ctx, readOnly) {
       const fl = bell ? leaveFightLine(p, !!(meNode && meNode.dimmed)) : '';
       return h('div', h('div.tt-name', bell ? EXIT_WORDS.bellTitle : EXIT_WORDS.roadTitle),
         demoExit && told(ctx, 'demoLeave', a.type) ? h('div.tt-line.demo-leave', demoLeaveLine(ctx, v)) : null, where ? h('div.tt-line.lw-where', where) : null,
-        bell && demoBell ? null : h('div.tt-sub.lw-charges', bell ? bellCharges(mv.bell.charges) : EXIT_WORDS.roadFree), // demo.md 1.2a: the zone 2 Bell's label has no number to explain
+        bell && !demoBell ? h('div.tt-sub.lw-charges', bellCharges(mv.bell.charges)) : null, // R5-1 item 8: the Road's "no charge" is in its diff line // demo.md 1.2a: the zone 2 Bell's label has no number to explain
+        h('div.tt-line.lw-diff', demoExit ? EXIT_WORDS.sameDemo : bell ? EXIT_WORDS.bellDiff : EXIT_WORDS.roadDiff), // R5-1 item 8 (draft)
         fl ? h('div.tt-warn.lw-fight', fl) : null,
         expiring.length ? h('div.tt-warn', `${expiryText(expiring, ctx.data.content)}. No reward.`) : null, previewBlock(p, ctx),
         asks(a.type) ? h('div.tt-hint', 'Click, then confirm') : null);
@@ -671,7 +695,10 @@ function buildExpMap(v, ctx, readOnly) {
     btns.unshift(sb);
   } else if (spy.armed) spy.armed = false;
   const dm = mv.dim || {}; const off = !!dm.off;
-  win.appendChild(h('div.mhead', h('div', h('div.title', z.name), h('div.subtitle', `Levels ${lv(z.band[0])}–${lv(z.band[1])}`), readOnly ? null : demoProgress(v, ctx)), h('div.row', readOnly ? closeBtn(ctx, 'map') : null, ...btns)));
+  // R5-1 item 6 (draft; blind round 5 skipper: sat on the map with Autoplay on, waiting): while Autoplay is on, the map says
+  // in one line that it plays the fights and the player picks the next place
+  const autoLine = !readOnly && v.autoplay ? h('div.mauto', { role: 'note' }, AUTO_MAP_LINE) : null;
+  win.appendChild(h('div.mhead', h('div', h('div.title', z.name), h('div.subtitle', `Levels ${lv(z.band[0])}–${lv(z.band[1])}`), readOnly ? null : demoProgress(v, ctx), autoLine), h('div.row', readOnly ? closeBtn(ctx, 'map') : null, ...btns)));
   if (leave.armed) {
     const a = { type: leave.armed }; const road = a.type === 'TAKE_ROAD';
     // demo blind round 1 C (skipper item 22, s0261, s0352): the action the player chose is the highlighted one, not Stay
@@ -713,6 +740,27 @@ function buildExpMap(v, ctx, readOnly) {
       win.appendChild(h('div.leavewarn.restask', { role: 'alertdialog', 'aria-label': 'Rest here?', dataset: { node: rn.id } }, h('div.lw-t', 'Rest here?'),
         h('div.lw-l', `Health ${pc(p.hp, p.maxHp)}${p.res.kind === 'mana' ? `, mana ${pc(p.res.cur, p.res.max)}` : ''}: you are nearly whole. Resting costs ${cost}.`),
         h('div.row.lw-b', yes, pass, stay, h('span.muted', 'Esc: stay'))));
+    }
+  }
+
+  // R5-1 item 12 (draft): the dangerous elite's ask, in the leave ask's place: Fight it (danger red, D120), Pass through, Not now
+  if (leave.armed || readOnly || restAsk.armed != null) eliteAsk.armed = null;
+  if (eliteAsk.armed != null) {
+    const en = mv.nodes[eliteAsk.armed]; const em = mv.moves.find((x) => x.nodeId === eliteAsk.armed);
+    const pr = en && em ? elitePeril(nodeLevel(en), p.level, ctx.bridge.hardFight ? ctx.bridge.hardFight(en.id) : null) : null;
+    if (!pr) eliteAsk.armed = null;
+    else {
+      const ea = { type: 'MOVE', nodeId: en.id }; const pa = { type: 'PASS_THROUGH', nodeId: en.id };
+      const ep = heatOf(v, ea); const pp = heatOf(v, pa);
+      const go = btn(ELITE_ASK.go, () => { eliteAsk.armed = null; ctx.act(ea); }, '.dangergo'); go.dataset.elite = 'fight';
+      const pass = em.passTime != null && !en.barred ? btn(`Pass through · ${tolls(pp ? pp.time : em.passTime)}`, () => { eliteAsk.armed = null; ctx.act(pa); }) : null;
+      if (pass) pass.dataset.elite = 'pass';
+      const no = btn(ELITE_ASK.no, () => { eliteAsk.armed = null; ctx.ui.refreshScreens(); }); // not .primary: red is danger's alone (D120) in today's theme no.dataset.elite = 'no';
+      win.appendChild(h('div.leavewarn.eliteask', { role: 'alertdialog', 'aria-label': ELITE_ASK.title, dataset: { node: en.id, tier: pr.tier } }, h('div.lw-t', ELITE_ASK.title),
+        h('div.lw-l.lw-peril', perilLine(pr, lv(nodeLevel(en)), lv(p.level))),
+        pr.hard ? h('div.lw-l', hardLine(pr.hard)) : null,
+        h('div.lw-l.muted', `${ELITE_ASK.costs} ${tolls(ep ? ep.time : em.time)}.`),
+        h('div.row.lw-b', no, pass, go, h('span.muted', 'Esc: not now'))));
     }
   }
 
@@ -840,7 +888,7 @@ function buildExpMap(v, ctx, readOnly) {
     const [ax, ay] = polar(side ? 484 : 476, n.angle); const [bx, by] = polar(XR[n.ring] + 26, n.angle);
     const lk = n.closed ? 'closed' : n.dimmed ? 'dimmed' : 'open';
     for (const [w, c] of [[9, '#2a1808'], [5, ROAD_LINE[lk]]]) svgEl('line', { x1: ax.toFixed(1), y1: ay.toFixed(1), x2: bx.toFixed(1), y2: by.toFixed(1), stroke: c, 'stroke-width': w, 'stroke-linecap': 'round', opacity: w > 5 ? 0.55 : 0.95, class: 'xroadln', 'data-road': rid, 'data-kind': lk }, svg);
-    tip(sign, () => h('div', h('div.tt-name', name), h('div.tt-line', `A Road out of the zone, to ${to}.`), n.closed ? h('div.tt-warn.rclosed', closedRoadLine(ctx.data) || 'Closed for now.') : h('div.tt-sub', `Standing on it: Take the Road · ${tolls(mv.travelTime)}`), n.dimmed ? h('div.tt-warn', dimFights(mv) ? 'Dimmed: first a fight with this zone\'s creatures, made stronger by the dark; then the Road can still be taken.' : DIMMED_ROAD) : null));
+    tip(sign, () => h('div', h('div.tt-name', name), h('div.tt-line', `A Road out of the zone, to ${to}.`), h('div.tt-line.lw-diff', atDemoExit(v, ctx) ? EXIT_WORDS.sameDemo : EXIT_WORDS.signDiff), n.closed ? h('div.tt-warn.rclosed', closedRoadLine(ctx.data) || 'Closed for now.') : h('div.tt-sub', `Standing on it: Take the Road · ${tolls(mv.travelTime)}`), n.dimmed ? h('div.tt-warn', dimFights(mv) ? 'Dimmed: first a fight with this zone\'s creatures, made stronger by the dark; then the Road can still be taken.' : DIMMED_ROAD) : null));
     disc.appendChild(sign);
   });
 
@@ -901,11 +949,17 @@ function buildExpMap(v, ctx, readOnly) {
         // R4-3 (draft): a rest place with health (and mana) above REST_ASK_SHARE asks first, on the map (restAsk)
         if (m && restAsks(n, m, p) && restAsk.armed !== n.id) { restAsk.armed = n.id; ctx.ui.refreshScreens(); return; }
         restAsk.armed = null;
+        // R5-1 item 12 (draft): an elite well above the hero asks first, on the map, so the fight can be declined for free
+        if (m && eliteAsks(n, m, p, ctx) && eliteAsk.armed !== n.id) { eliteAsk.armed = n.id; ctx.ui.refreshScreens(); return; }
+        eliteAsk.armed = null;
         if (m) { ctx.act(act); return; }
         if (here) return;
         // R4-3 (draft): a cleared place farther away, reached over cleared places, is one click: the same MOVEs, step by step
         const plan = ctx.bridge.travelPlan ? ctx.bridge.travelPlan(n.id) : null;
         if (plan) { walkPlan(ctx, plan); return; }
+        // R5-1 item 13 (draft; blind round 5 returning: a click on a far elite seemed to do nothing): the reason also shows at the
+        // place clicked, a short tag for two seconds, where the eyes are
+        farTag(el, n.hops);
         ctx.toast(n.hops > 1 ? `${TOO_FAR} (${n.hops} steps away)` : TOO_FAR, 'err'); // R3-6 (draft): a refusal takes a toast's place when two notes are up (returning s0295: the click looked dead)
       });
     }
@@ -1355,7 +1409,7 @@ function expNodeTip(n, mv, v, ctx, m, here, readOnly, act) {
   else if (!readOnly) {
     const plan = (n.done || n.hub) && ctx.bridge.travelPlan ? ctx.bridge.travelPlan(n.id) : null;
     if (plan) box.appendChild(h('div.tt-line.xwalk', travelLine(plan)));
-    else box.appendChild(h('div.tt-warn', 'Not next to you'));
+    else box.appendChild(h('div.tt-warn', n.hops > 1 ? `Not next to you (${n.hops} steps away): walk next to it first.` : 'Not next to you')); // R5-1 item 13
   }
   if (m && !readOnly && restAsks(n, m, ctx.view.player)) box.appendChild(h('div.tt-hint.xrestask', REST_ASK_HINT));
   if (roadBlock) box.appendChild(roadBlock);
@@ -1395,6 +1449,8 @@ function walkPlan(ctx, plan) {
  * first while health (and a mana class's mana) is above this share of its maximum.
  */
 export const REST_ASK_SHARE = 0.8;
+/** R5-1 item 12: entering this elite place asks first (elitePeril): the danger, the level, and a way not to fight. */
+const eliteAsks = (n, m, p, ctx) => !!(m && n && n.type === 'elite' && m.via === 'enter' && !n.done && p && elitePeril(nodeLevel(n), p.level, ctx.bridge.hardFight ? ctx.bridge.hardFight(n.id) : null));
 const restAsks = (n, m, p) => !!(m && n && n.type === 'rest' && m.via === 'enter' && p && p.hp > REST_ASK_SHARE * p.maxHp && (p.res.kind !== 'mana' || p.res.cur > REST_ASK_SHARE * p.res.max));
 const REST_ASK_HINT = 'You are nearly whole: the click asks before you rest.';
 /**
@@ -1491,6 +1547,8 @@ function dialog(title, sub, content, actions, opts = {}) {
     has ? h('div.dfoot', opts.note || null, actions && actions.length ? h('div.actions', actions) : null) : null);
   return el;
 }
+/** R5-1 item 12 (draft): the intro's way out of a dangerous elite: "Flee now (60 % chance)". */
+const fleeLabel = (v) => `${ELITE_ASK.flee}${v.legal && v.legal.fleeChance != null ? ` (${Math.round(v.legal.fleeChance * 100)} % chance)` : ''}`;
 function btn(label, onClick, cls = '') { const b = h('button.btn' + cls, label); b.addEventListener('click', onClick); return b; }
 /** The Space key hint on a dialog's primary button (demo blind round 2 R2-5, returning player item 15: Accept and Engage showed none while Continue did). */
 function keyed(b) { b.appendChild(h('span.k', 'Space')); return b; }
@@ -1536,13 +1594,18 @@ function buildNode(v, ctx) {
   }
   if (n.type === 'elite' && n.step === 'intro') {
     const e = n.elite || {};
+    const eL = n.mobs && n.mobs[0] && n.mobs[0].level ? n.mobs[0].level : n.cl; const eLv = lv(eL);
+    const peril = elitePeril(eL, p.level, n.id != null && ctx.bridge.hardFight ? ctx.bridge.hardFight(n.id) : null); // R5-1 item 12
     // section 7 (D150): the elite's own level (its fight's, as the map shows it), not the node's
     return dialog(n.eliteName, `${n.rare ? 'Rare elite' : 'Elite'} · level ${lv(n.mobs && n.mobs[0] && n.mobs[0].level ? n.mobs[0].level : n.cl)}`, [
       e.text ? h('div', { style: { font: 'italic 1.45rem var(--font-title)', color: 'var(--ink-dim)' } }, e.text) : null,
-      h('dl.kv', h('dt', 'Threat'), h('dd.bad', 'High: elites hit hard and have special abilities'), h('dt', 'Reward'), h('dd', 'Large experience, gold and a guaranteed good item'), n.add && !(n.mobs && n.mobs.length) ? h('dt', 'Escort') : null, n.add && !(n.mobs && n.mobs.length) ? h('dd', n.add.name) : null),
+      h('dl.kv', h('dt', 'Threat'), peril ? h('dd.bad.peril', { dataset: { tier: peril.tier } }, perilLine(peril, eLv, lv(p.level))) : h('dd.bad', 'High: elites hit hard and have special abilities'), h('dt', 'Reward'), h('dd', 'Large experience, gold and a guaranteed good item'), n.add && !(n.mobs && n.mobs.length) ? h('dt', 'Escort') : null, n.add && !(n.mobs && n.mobs.length) ? h('dd', n.add.name) : null),
       // blind demo round 1 (A): every enemy of the fight at its level, and the one it calls in later
       n.mobs && n.mobs.length ? h('div.subtitle', 'Enemies') : null, n.mobs && n.mobs.length ? foeList(v, n.mobs, ctx) : null, callsLine(n.calls),
-    ], [keyed(btn('Engage', () => ctx.act({ type: 'ACCEPT' }), '.primary'))], { left, badge: h('span.row', { style: { gap: '.5rem' } }, hb, h('span.rank-tag' + (n.rare ? '.rare' : ''), n.rare ? 'Rare' : 'Elite')) });
+    ], peril
+      // R5-1 item 12 (draft): a fight well above the hero: the button in danger's red (D120) and a way out, the flee, said with its odds
+      ? [btn(fleeLabel(v), () => ctx.act({ type: 'FLEE' })), btn(ELITE_ASK.go, () => ctx.act({ type: 'ACCEPT' }), '.dangergo')] // no Space: a reflex press does not start it
+      : [keyed(btn('Engage', () => ctx.act({ type: 'ACCEPT' }), '.primary'))], { left, badge: h('span.row', { style: { gap: '.5rem' } }, hb, h('span.rank-tag' + (n.rare ? '.rare' : ''), n.rare ? 'Rare' : 'Elite')) });
   }
   if (n.type === 'dungeon' && n.step === 'intro') {
     return dialog(n.dungeon, `Dungeon · level ${lv(n.cl)}`, [

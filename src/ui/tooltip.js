@@ -15,12 +15,14 @@ let hover = null; // { target, avoid }: the hovered element and the selector of 
 let spot = -1; // the spot the tip took last (kept while it stays free)
 let last = null; // the pointer's last position ({ x, y })
 let parked = null; // a tip a key put away: { target, avoid, build }, shown again when the pointer moves on its element
+let movedAt = -Infinity; // R5-1 item 11: when the pointer last really moved (pointermove)
 
 export function initTooltip(root) {
   el = h('div.tooltip', { role: 'tooltip' });
   root.appendChild(el);
   document.addEventListener('pointermove', (e) => {
     last = { x: e.clientX, y: e.clientY };
+    movedAt = performance.now();
     // blind round 2: a tip put away by a key comes back, built anew, when the pointer moves on its element again
     if (!current && parked) {
       const pk = parked; parked = null;
@@ -143,7 +145,15 @@ function place(x, y) {
  * clear of the hovered element itself (a panel whose tip explains what it shows: the map's Key, newcomer check 2026-11-15).
  */
 export function tip(target, build, opts = null) {
-  target.addEventListener('pointerenter', (e) => { hover = { target, avoid: opts && opts.avoid, self: !!(opts && opts.self) }; show(build, e.clientX, e.clientY, true); });
+  // R5-1 item 11 (blind round 5 skipper: after every fight the map's tooltip opened under the cursor and covered half the
+  // map until the mouse moved): an element drawn under a pointer that has not moved since gets no tip yet; it is parked and
+  // shows on the pointer's first real move over it (as a tip a key put away)
+  const born = performance.now();
+  target.addEventListener('pointerenter', (e) => {
+    const o = { target, avoid: opts && opts.avoid, self: !!(opts && opts.self) };
+    if (movedAt < born) { parked = { ...o, build }; return; }
+    hover = o; show(build, e.clientX, e.clientY, true);
+  });
   target.addEventListener('pointerleave', hide);
   target.addEventListener('pointerdown', hide);
   return target;

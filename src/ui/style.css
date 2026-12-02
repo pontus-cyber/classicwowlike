@@ -548,7 +548,10 @@ body:not(.in-fight) #actionbar .ctrl .btn { display: none; }
 /* windows */
 .win { position: absolute; z-index: var(--z-window); }
 #win-character { left: 2rem; top: 17rem; width: 52rem; }
-#win-bags { right: 2rem; bottom: 9.5rem; width: 22.4rem; }
+/* R5-1 item 10 (draft; blind round 5 newcomer and returning: the bags opened in different places and jumped when the loot window
+   closed, so the next click hit an Equip / Discard menu): one fixed place, left of the right-hand panels (loot, dialogs, the
+   hub) and right of the character window, whatever is open */
+#win-bags { right: min(56.8rem, calc(100vw - 24.4rem)); bottom: 9.5rem; width: 22.4rem; }
 #win-spellbook { left: 2rem; top: 17rem; width: 44rem; }
 #win-talents { left: 50%; top: calc(50% - 2rem); transform: translate(-50%, -50%); width: 88rem; max-width: calc(100vw - 2rem); }
 #win-questlog { left: 2rem; top: 17rem; width: 40rem; }
@@ -777,6 +780,13 @@ body.dying #target-frame, body.dying #boss-frame, body.dying #nameplates, body.d
 .expmap .mhead .demoprog { margin-top: var(--sp-20); font-size: var(--fs-body-3); color: var(--ink-dim); }
 .expmap .mhead .demoprog.done { color: var(--gold); }
 .expmap .mhead .demoprog .dp-open { color: var(--ink); }
+/* R5-1 item 13 (draft): the reason a far place's click does nothing, at that place */
+.expmap .mnode .xfar { position: absolute; left: 50%; bottom: calc(100% + .4rem); transform: translateX(-50%); white-space: nowrap; z-index: 5; pointer-events: none; padding: .2rem .7rem; border-radius: var(--radius-sm-3); background: rgba(20, 14, 8, .94); color: #ffcf6a; font: var(--fw-bold) var(--fs-small-5) var(--font-ui); box-shadow: 0 0 0 1px var(--edge-hi-25); }
+/* R5-1 item 6 (draft): Autoplay plays fights only; the map says so while it is on */
+.expmap .mhead .mauto { margin-top: var(--sp-20); font-size: var(--fs-body-3); color: var(--accent-cream); }
+.expmap .mhead .mauto::before { content: '▶ '; color: var(--gold); }
+/* R5-1 item 2 (draft): a carry limit's line in the loot window's foot */
+.loot .foot .bcarry { color: #ffcf6a; }
 .leavewarn.demoexit .lw-t { color: var(--gold); }
 .leavewarn.demoexit.early .lw-t { color: var(--danger-pale); }
 .summary .demoleft { display: flex; flex-direction: column; align-items: center; gap: var(--sp-20); margin-bottom: var(--sp-40); }
@@ -1338,6 +1348,8 @@ body.in-fight #heat .ht-calm, body.in-fight #heat .ht-core::before, body.in-figh
 .pp-opt .po-nm .kbd { flex: none; min-width: 1.7rem; font-size: var(--fs-micro-14); }
 .pp-opt .po-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pp-opt .po-kd { font-size: var(--fs-small-5); color: var(--ink-dim); }
+/* R5-1 item 7 (draft): the card's one line on what the supply does, at most two lines in a narrow card */
+.pp-opt .po-desc { line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .pp-opt .po-right { flex: none; display: flex; align-items: center; gap: var(--sp-50); }
 .pp-opt .po-act { font: var(--fw-bold) var(--fs-small-5) var(--font-ui); color: var(--gold); min-width: 2.6rem; }
 .pp-opt.bought { background: linear-gradient(180deg, rgba(38, 66, 36, .95), rgba(20, 36, 18, .95)); box-shadow: inset 0 0 0 1px rgba(140, 230, 130, .55), 0 0 .8rem rgba(120, 220, 110, .18); }
@@ -1434,6 +1446,10 @@ body.in-fight #heat .ht-calm, body.in-fight #heat .ht-core::before, body.in-figh
 .leavewarn .lw-foes[data-threat="deadly"] .lw-threat, .leavewarn .lw-foes[data-threat="high"] .lw-threat { color: #ff7a6a; }
 .leavewarn .lw-foes .lw-pause { color: var(--ink-dim); }
 .leavewarn .lw-l.lw-fight { margin-bottom: var(--sp-30); color: #ffb0a0; font-weight: var(--fw-bold); }
+/* R5-1 item 12 (draft): red is danger's alone (D120): the button that starts a fight well above the hero */
+.btn.dangergo { background: linear-gradient(180deg, #3a0f0a, #1e0705); color: #ffb4a0; box-shadow: inset 0 0 0 2px #e0442c, 0 0 .9rem rgba(224, 68, 44, .45); font-weight: var(--fw-bold); }
+.btn.dangergo::before { content: '⚠ '; color: #ff6a50; }
+.leavewarn.eliteask .lw-peril, .dd.peril, dd.peril { color: #ff8a70; font-weight: var(--fw-bold); }
 .btn.danger { background: linear-gradient(180deg, #4a2a20, #2a1410); color: #ffc0a8; box-shadow: inset 0 0 0 1px #c0563a, 0 .2rem .5rem var(--shade-50); }
 /* the chart: the Lantern paper chart for every theme (D129; tokens.css, the .expmap block): flat paper with an ink edge */
 .expmap .xbody { display: flex; align-items: stretch; justify-content: space-between; gap: var(--sp-80); margin: 0 var(--sp-100) var(--sp-100); padding: var(--sp-60); background: linear-gradient(175deg, var(--chart-paper-1), var(--chart-paper-2)); box-shadow: inset 0 0 0 1px var(--chart-ink-edge), .15rem .25rem 0 var(--shade-35); }
@@ -1663,7 +1679,8 @@ body.in-fight #heat .ht-calm, body.in-fight #heat .ht-core::before, body.in-figh
 #coach.hidden { display: none; }
 #coach.held { visibility: hidden; } /* D143: a walk, travel or fight entry plays: the line waits out of sight (onboarding.js update) */
 #coach.instant { animation: none; }
-#coach .co-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* R5-1 item 9 (blind round 5 returning: a hint's text was cut off): a long line wraps to a second line, never an ellipsis */
+#coach .co-t { white-space: normal; text-wrap: balance; min-width: 0; line-height: 1.3; }
 #coach .co-t .kbd { margin: 0 .25rem; font-size: var(--fs-small-6); }
 #coach .co-ok { font: var(--fw-bold) var(--fs-small-6) var(--font-ui); color: var(--ink-paper); background: var(--gold-50); border: 1px solid var(--coach-edge); border-radius: var(--radius-sm-1); padding: var(--sp-25) var(--sp-70); cursor: pointer; white-space: nowrap; }
 #coach .co-ok:hover { background: var(--gold-70); }
