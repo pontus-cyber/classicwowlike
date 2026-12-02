@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import { paintTones, LANTERN_HERO_LOOKS, DEFAULT_KEY } from '../../../../src/ui/art-actors.js';
+import { paintTones, LANTERN_HEROES as LANTERN_HERO_LOOKS, DEFAULT_KEY } from '../../../../src/ui/art-figures.js'; // A2 moved the paint kit there
 import { LANTERN_THEMES } from '../../../../src/ui/art-world.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));

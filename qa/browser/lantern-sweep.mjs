@@ -2,8 +2,8 @@
 /**
  * qa/browser/lantern-sweep.mjs - every Lantern look drawn: the figures of art overhaul A2 (art-figures.js drawFigure,
  * drawFigurePortrait; figureLooks(): every demo actor drawn as a figure so far) and the A0 painted rigs still in use
- * (art-actors.js drawHumanoidL, drawBeastL, drawHawkL: every enemy archetype in every zone's paint at normal, elite and
- * dungeon-boss rank, the named zone 1-2 features, every beast kind; docs/art/style-guide.md), in every pose (idle, walk,
+ * (the fallback figure of every enemy archetype in zones 3-6 at normal, elite and dungeon-boss rank, every beast kind in every
+ * zone; the A0 painted rigs were removed after A2, D189), in every pose (idle, walk,
  * melee, smash, cast, shoot, hit, cheer, item, falling, dead; a figure also at several points of each action and with
  * reduced motion), facing both ways, lit from both sides, painted flat (see-through) and as portraits. A page or console
  * error, or a draw that throws, fails the run. Writes a contact sheet of one row per group (default /tmp/lantern-sweep.png).
@@ -32,7 +32,6 @@ function loadPlaywright() {
 
 const PAGE = `<!DOCTYPE html><html data-art="lantern"><head><meta charset="utf-8"><link rel="stylesheet" href="/src/ui/tokens.css"></head>
 <body style="margin:0;background:#17120d"><canvas id="c"></canvas><script type="module">
-import * as A from '/src/ui/art-actors.js';
 import * as F from '/src/ui/art-figures.js';
 const ZONES = ['farmland', 'wetlands', 'highlands', 'ruins', 'haunted', 'scorched', 'observatory'];
 const ARCH = ['brute', 'skulker', 'caster', 'guardian', 'mender', 'other'];
@@ -43,12 +42,8 @@ const rows = [];
 // the A2 figures, a row per group
 const figs = F.figureLooks(); const groups = [...new Set(figs.map((f) => f.group))];
 for (const g of groups) rows.push(['fig ' + g, figs.filter((f) => f.group === g).map((f) => ['f', f.look, f.kind])]);
-rows.push(['A0 heroes', Object.keys(A.LANTERN_HERO_LOOKS).map((id) => ['h', A.LANTERN_HERO_LOOKS[id]])]);
-rows.push(['pets', Object.keys(A.LANTERN_PET_LOOKS).map((id) => ['b', A.LANTERN_PET_LOOKS[id]])]);
-for (const rank of ['normal', 'elite', 'dboss']) rows.push([\`enemies \${rank}\`, ZONES.flatMap((z) => ARCH.map((a) => ['h', A.lanternEnemyLook(a, z, rank, '')]))]);
-rows.push(['named', [['h', A.lanternEnemyLook('caster', 'farmland', 'normal', 'Scarecrow Hexer')], ['h', A.lanternEnemyLook('brute', 'wetlands', 'elite', 'Bargh the Drowned King')], ['h', A.lanternEnemyLook('brute', 'farmland', 'elite', 'Gorrak the Fieldbreaker')]]]);
-rows.push(['beasts', ZONES.slice(0, 2).flatMap((z) => KINDS.map(([, n]) => ['b', A.lanternBeastLook(z, n, 'normal')]))]);
-rows.push(['beasts elite', KINDS.map(([, n]) => ['b', A.lanternBeastLook('wetlands', n, 'elite')])]);
+for (const rank of ['normal', 'elite', 'dboss']) rows.push([\`other zones \${rank}\`, ZONES.slice(2).flatMap((z) => ARCH.map((a) => ['f', F.lanternFoeLook(a, z, rank, ''), 'humanoid']))]);
+rows.push(['beasts by kind', ZONES.flatMap((z) => KINDS.map(([, n]) => ['f', F.lanternBeastLook(z, n, 'normal'), 'beast']))]);
 const W = 92, H = 150, cols = Math.max(...rows.map((r) => r[1].length));
 const cv = document.getElementById('c'); cv.width = 150 + cols * W; cv.height = rows.length * H + 200;
 const c = cv.getContext('2d'); c.fillStyle = '#d8c9a4'; c.fillRect(0, 0, cv.width, cv.height);
@@ -59,7 +54,7 @@ rows.forEach(([name, looks], r) => {
   looks.forEach(([kind, look], i) => {
     const x = 150 + i * W + W / 2; const y = r * H + H - 18;
     c.fillStyle = 'rgba(43,33,24,.26)'; c.beginPath(); c.ellipse(x, y + 2, 26, 5, 0, 0, 7); c.fill();
-    const draw = kind === 'f' ? F.drawFigure : kind === 'h' ? A.drawHumanoidL : A.drawBeastL; const s = kind === 'b' ? 0.95 : 1;
+    const draw = F.drawFigure; const s = 1;
     run(name + ' ' + i, () => draw(c, x, y, s, look, { t: 1.3, light: LIGHTS[0], flip: r % 2 === 1 }));
   });
 });
@@ -67,7 +62,7 @@ rows.forEach(([name, looks], r) => {
 const off = document.createElement('canvas'); off.width = 300; off.height = 300; const o = off.getContext('2d');
 for (const [name, looks] of rows) for (const [kind, look] of looks) for (const pz of POSES) for (const L of LIGHTS) for (const flip of [false, true]) for (const flat of [false, true]) {
   const anim = { t: 2.7, flip, light: L, flatPaint: flat, walk: pz && pz[0] === 'walk' ? 1 : 0, phase: 1.1, act: pz && !['walk', 'dead'].includes(pz[0]) ? { kind: pz[0], p: pz[1] } : null, dead: pz && pz[0] === 'dead' ? pz[1] : 0 };
-  run(name + ' pose ' + (pz ? pz[0] : 'idle'), () => (kind === 'f' ? F.drawFigure : kind === 'h' ? A.drawHumanoidL : A.drawBeastL)(o, 150, 250, 1.2, look, anim));
+  run(name + ' pose ' + (pz ? pz[0] : 'idle'), () => F.drawFigure(o, 150, 250, 1.2, look, anim));
 }
 // a figure through every action at eleven points, walking at eight, falling at eleven, with and without reduced motion
 const ACTS = ['melee', 'smash', 'cast', 'shoot', 'hit', 'cheer', 'item'];
@@ -76,9 +71,8 @@ for (const f of figs) for (const calm of [false, true]) {
   for (let i = 0; i < 8; i++) run(f.name + ' walk ' + i, () => F.drawFigure(o, 150, 250, 1.2, f.look, { t: 1, light: LIGHTS[0], calm, walk: 1, phase: i * 0.785 }));
   for (let i = 0; i <= 10; i++) run(f.name + ' dead ' + i, () => F.drawFigure(o, 150, 250, 1.2, f.look, { t: 1, light: LIGHTS[1], calm, dead: i / 10, flip: true }));
 }
-for (const [name, looks] of rows) for (const [kind, look] of looks) run(name + ' portrait', () => (kind === 'f' ? F.drawFigurePortrait(o, 96, look, {}) : A.drawPortrait(o, 96, look, kind === 'h' ? 'humanoid' : 'beast', {})));
+for (const [name, looks] of rows) for (const [kind, look] of looks) run(name + ' portrait', () => F.drawFigurePortrait(o, 96, look, {}));
 run('warmPaint figures', () => F.warmPaint(LIGHTS[1]));
-run('warmPaint', () => A.warmPaint(LIGHTS[1]));
 window.__done = { draws, errors };
 </script></body></html>`;
 
