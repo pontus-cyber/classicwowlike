@@ -23,7 +23,7 @@ const TAU = Math.PI * 2;
 // pattern (glazeCanvas): the glaze toward the shadow side of the figure, contact shade at the feet, a faint lit tint and
 // gouache grain, anchored to the actor. Smaller parts take the glaze mixed into their colour where they stand (glazed()).
 /** Band widths in actor units, the soft inner edge, the light's rise (style guide 13). */
-const LP = { edge: 2, edgeHeavy: 3, lit: 1.3, soft: 0.7, rise: -0.32 };
+const LP = { edge: 2, edgeHeavy: 3, lit: 1.3, litBack: 2.4, soft: 0.7, rise: -0.32 };
 /** Parts narrower than this along the light (units) are painted flat (R9; pShape). */
 const BAND_MIN = 6;
 /** The key light of a portrait, or of an actor drawn without one: from the right, farmland's colours (art-world.js key). */
@@ -41,7 +41,9 @@ function paintKit(ctx, anim, kind, gw = 1, rot = 0) {
   const lx = (Lt.dir < 0 ? -1 : 1) * (anim.flip ? -1 : 1);
   const n = Math.hypot(1, LP.rise);
   const m = ctx.getTransform ? ctx.getTransform() : null; const px = m ? Math.hypot(m.a, m.b) : 2;
-  const K = { ctx, kind, lx, bx: gw, Lt, heavy: !!Lt.heavy, d: Lt.heavy ? LP.edgeHeavy : LP.edge, e: LP.lit,
+  // a key light behind the figure (lx < 0: it faces away from the light) gives a wider rim, so a figure lit from behind
+  // still separates from its backdrop (R6; the zone 2 heroes)
+  const K = { ctx, kind, lx, bx: gw, Lt, heavy: !!Lt.heavy, d: Lt.heavy ? LP.edgeHeavy : LP.edge, e: lx < 0 ? LP.litBack : LP.lit,
     flat: !!anim.flatPaint, L: turn([lx / n, LP.rise / n], -rot), at: null, glaze: null, px };
   if (!K.flat) K.glaze = glazeFill(ctx, K);
   return K;
@@ -370,7 +372,8 @@ function humanPose(L, anim) {
 // target, the recovery returns to the stance.
 const MOVES = {
   common: {
-    hit: (q) => [[0, q], [0.2, { ...q, x: q.x - 3.5, y: q.y + 2.2, lean: q.lean - 0.24, chest: q.chest - 0.08, head: q.head - 0.3, n: [q.n[0] - 3, q.n[1] - 5], f: [q.f[0] + 2, q.f[1] - 6], squint: 1, mouth: 0.6 }, ease.out], [1, q, ease.inOut]],
+    // a heavy figure (L.hitK > 1: brutes, stone) staggers: a bigger rock back, a step back with the far foot, a slower recovery
+    hit: (q, L) => { const k = L.hitK || 1; return [[0, q], [0.2, { ...q, x: q.x - 3.5 * k, y: q.y + 2.2 * k, lean: q.lean - 0.24 * k, chest: q.chest - 0.08 * k, head: q.head - 0.3, n: [q.n[0] - 3 * k, q.n[1] - 5], f: [q.f[0] + 2, q.f[1] - 6], ff: [q.ff[0] - 4 * (k - 1), 0], nw: q.nw + 0.25 * (k - 1), squint: 1, mouth: 0.6 }, ease.out], [k > 1 ? 0.45 : 0.2, { ...q, x: q.x - 3 * k, y: q.y + 2.5 * k, lean: q.lean - 0.16 * k, ff: [q.ff[0] - 4 * (k - 1), 0], squint: 1, mouth: 0.4 }, ease.inOut], [1, q, ease.inOut]]; },
     cheer: (q, L) => [[0, q], [0.35, { ...q, y: q.y - 2.5, head: q.head - 0.18, lean: q.lean - 0.06, n: [6, -60], nw: Math.PI * 0.92, f: [14, -56], fw: Math.PI * 0.85, mouth: 0.7 }, ease.out], [0.7, { ...q, y: q.y - 1, head: q.head - 0.12, n: [5, -58], nw: Math.PI * 0.95, f: [13, -55], fw: Math.PI * 0.9, mouth: 0.5 }], [1, q, ease.inOut]],
     item: (q) => [[0, q], [0.45, { ...q, head: q.head - 0.32, lean: q.lean - 0.05, n: [10, -36], na: Math.PI * 0.85, nw: q.nw - 0.4, potion: 1 }, ease.out], [0.7, { ...q, head: q.head - 0.38, n: [9, -38], na: Math.PI * 0.9, potion: 1 }], [1, q, ease.inOut]],
     cast: (q) => [[0, q], [0.45, { ...q, y: q.y + 1.5, lean: q.lean - 0.06, n: [7, -22], na: Math.PI * 0.7, f: [10, -24], fa: Math.PI * 0.75, lift: 0.8, open: 1 }, ease.out], [0.6, { ...q, lean: q.lean + 0.12, n: [16, -26], na: Math.PI * 0.55, f: [20, -30], fa: Math.PI * 0.6, lift: 1, open: 1, mouth: 0.3 }, ease.in], [1, q, ease.inOut]],
@@ -519,7 +522,7 @@ function legL(K, P, L, side) {
 
 // ------------------------------------------------------------------ torso
 /** The torso's outline in the actor's frame (the lower and upper torso frames of the pose), inset by `ins` units. */
-function torsoPath(K, P, ins = 0, top = 1) {
+function torsoPath(K, P, ins = 0, top = 1, belly = 0) {
   const w = P.w; const lo = P.lo; const hi = P.hi; const A = P.fLo; const B = P.fHi; const br = (P.q.br || 0) * 0.3;
   const S = shape(K);
   S.m(...A.p(-8.6 * w + ins, 3)).q(...A.p(-9.4 * w + ins, -lo * 0.5), ...A.p(-7.6 * w + ins, -lo));
@@ -528,7 +531,7 @@ function torsoPath(K, P, ins = 0, top = 1) {
   S.l(...B.p(3.2 * w, -hi * top - 0.2));
   S.q(...B.p(6.4 * w - ins, -hi * 0.98 * top), ...B.p(7.4 * w - ins, -hi * 0.8 * top));
   S.q(...B.p(10.2 * w - ins + br, -hi * 0.42), ...B.p(7.0 * w - ins, 0));
-  S.q(...A.p(8.6 * w - ins, -lo * 0.5), ...A.p(7.8 * w - ins, 3.2));
+  S.q(...A.p((8.6 + belly * 7) * w - ins, -lo * 0.4 + belly * 2), ...A.p((7.8 + belly * 2) * w - ins, 3.2));
   S.q(...A.p(0, 4.4), ...A.p(-8.6 * w + ins, 3));
   return S.z();
 }
@@ -552,8 +555,9 @@ function skirtL(K, P, C) {
   const hemF = [Math.max(kN[0], kF[0]) + 4.5 * w, P.pel[1] + len * 0.82];
   const mid = [(hemB[0] + hemF[0]) / 2, Math.max(hemB[1], hemF[1]) + 2];
   const S = shape(K).m(...b0).q(b0[0] - 2.2 * w, (b0[1] + hemB[1]) / 2, ...hemB).q(mid[0] - 4, mid[1] + 1, ...mid).q(mid[0] + 4, mid[1], ...hemF).q(f0[0] + 2.0 * w, (f0[1] + hemF[1]) / 2, ...f0).z();
-  pShape(K, S, C.col, 'mass');
+  pShape(K, S, C.col, 'part'); // R9 (D189): the glaze mixed into the colour, no second pattern fill
   if (C.split) mark(K, shape(K).m(mid[0] + 0.5, mid[1] - 0.5).l(mid[0] + 1.2, mid[1] - len * 0.45), shade(C.col, -0.35), 0.9);
+  if (C.mail) for (let r = 1; r <= 3; r++) mark(K, shape(K).m(hemB[0] + 2, b0[1] + (hemB[1] - b0[1]) * r / 4).l(hemF[0] - 2, f0[1] + (hemF[1] - f0[1]) * r / 4), shade(C.col, -0.3), 1.1);
   if (C.trim) pStroke(K, shape(K).m(...hemB).q(mid[0] - 4, mid[1] + 1, ...mid).q(mid[0] + 4, mid[1], ...hemF), 1.6, C.trim);
 }
 
@@ -653,9 +657,9 @@ function faceL(K, S, L, P, anim) {
 }
 /** The back of a hood: it wraps the skull, stands off it a little and, on a long hood, trails a peak down the back. */
 function hoodBack(K, S, H, P) {
-  const peak = H.peak === 'long' ? 1 : H.peak === 'point' ? 0.4 : 0;
+  const peak = H.peak === 'long' ? 1 : H.peak === 'point' ? 0.4 : 0; const tall = H.peak === 'tall' ? 1 : 0;
   const sw = P.sway * 4;
-  const s = S().m(6.9, -6.4).q(5.8, -13.2, -1.2, -13.6).q(-9.6, -13.6 - peak * 2.5, -12.4 - peak * 2 - sw * 0.3, -6.0)
+  const s = S().m(6.9, -6.4).q(5.8 - tall * 2, -13.2 - tall * 9, -3.2 - tall * 3, -13.6 - tall * 12).q(-9.6, -13.6 - peak * 2.5, -12.4 - peak * 2 - sw * 0.3, -6.0)
     .q(-14.0 - peak * 3 - sw, 0.8, -12.8 - peak * 5.2 - sw * 1.4, 6.6 + peak * 1.6).q(-11.0 - peak * 1.2, 11.4, -6.0, 13.6)
     .q(-1.0, 15.2, 3.2, 12.6).q(1.8, 9.0, 1.4, 4.0).q(0.6, -2.6, 6.9, -6.4).z();
   pShape(K, s, H.col, 'part');
@@ -719,7 +723,7 @@ function cloakL(K, P, C) {
   const n = C.rag || 4;
   for (let i = 1; i <= n; i++) { const k = i / n; const m = lerp2(hemB, hemF, k); S.l(m[0] - (i % 2 ? 1.2 : 0), m[1] + (i % 2 ? -2.4 : 0.8) + fl * 0.3); }
   S.q(hemF[0] + 6 * w, (top[1] + hemF[1]) / 2, top[0] + 3 * w, top[1] - 1).z();
-  pShape(K, S, C.col, 'mass');
+  pShape(K, S, C.col, 'part'); // R9 (D189): the glaze mixed into the colour, no second pattern fill
   if (C.fold) { const m = lerp2(top, hemB, 0.55); pStroke(K, shape(K).m(top[0] - 2, top[1] + 8).q(m[0] + 4, m[1], hemB[0] + 8, hemB[1] - 3), 1.3, shade(C.col, -0.2)); }
 }
 /** The Hunter's quiver on the back: a leather tube at a slant, a band, the fletchings of five arrows over the shoulder. */
@@ -1033,6 +1037,7 @@ function gearL(K, P, L, layer) {
     else if (G.kind === 'mortar') { pShape(K, shape(K).m(...torsoAt(P, -9.6, -P.lo - P.hi + 3)).l(...torsoAt(P, -1, -P.lo - P.hi - 3)).l(...torsoAt(P, 3, -P.lo - P.hi + 4)).l(...torsoAt(P, -10, -P.lo + 2)).z(), G.col, 'part'); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const a = torsoAt(P, -8 + j * 4 + (i % 2) * 2, -P.lo - P.hi + 4 + i * 3.4); mark(K, shape(K).rect(a[0], a[1], 3.4, 2.6), G.brick || '#8a5f3c'); } }
     else if (G.kind === 'chain') { const a = torsoAt(P, -4, -P.lo - P.hi + 2); const b = torsoAt(P, 6, -P.lo - P.hi + 3); const m = [(a[0] + b[0]) / 2, Math.max(a[1], b[1]) + 7]; for (let i = 0; i <= 6; i++) { const k = i / 6; const pnt = [(1 - k) * (1 - k) * a[0] + 2 * k * (1 - k) * m[0] + k * k * b[0], (1 - k) * (1 - k) * a[1] + 2 * k * (1 - k) * m[1] + k * k * b[1]]; mark(K, shape(K).ell(pnt[0], pnt[1], 1.1, 0.8), G.col || '#d9a441'); } if (G.medal) pShape(K, shape(K).ell(m[0], m[1] + 1.4, 2.2, 2.2), G.medal, 'part'); }
     else if (G.kind === 'drip') for (let i = 0; i < 3; i++) { const k = ((P.t * 0.7 + i * 0.37) % 1); const a = torsoAt(P, -6 + i * 6, 6 + k * 14); mark(K, shape(K).ell(a[0], a[1], 0.8, 1.4), rgba('#4f8a8b', 0.8 * (1 - k))); }
+    else if (G.kind === 'pauldron') { for (const [sh, el, far] of [[P.shF, P.elF, true], [P.shN, P.elN, false]]) { if (far && layer === 'top') continue; const a = angTo(sh, el); const F = limbFrame(sh, a); pShape(K, shape(K, F).m(-5.6, -3).q(0, -6.4, 5.8, -2.6).q(6.6, 4, 4.6, 7).q(0, 8.4, -4.6, 6.6).q(-6.8, 3, -5.6, -3).z(), G.col, far ? 'far' : 'part'); if (!far) mark(K, shape(K, F).m(-4.6, 3).q(0, 5, 5, 3), shade(G.col, -0.3), 0.9); } }
     else if (G.kind === 'spores') for (let i = 0; i < 5; i++) { const k = ((P.t * 0.25 + i * 0.21) % 1); const a = torsoAt(P, -10 + i * 5 + Math.sin(P.t + i) * 2, -P.lo - P.hi - k * 16); mark(K, shape(K).ell(a[0], a[1], 0.9, 0.9), rgba(G.col || '#c9c4b4', 0.7 * (1 - k))); }
   }
 }
@@ -1072,6 +1077,7 @@ function drawHuman(ctx, x, y, s, L, anim) {
   if (nearW && nearW.kind === 'staff' && !nearW.plain) staffL(K, P, nearW, anim, 'part');
   else if (nearW && nearW.kind !== 'dagger') heldL(K, P.wrN, P.q.nw, nearW, 'part', P.t);
   armL(K, P, L, 'n');
+  gearL(K, P, L, 'top');
   if (nearW && nearW.kind === 'dagger') daggerL(K, P.wrN, P.q.nw, nearW, 'part', nearW.z || 1);
   if (P.q.potion > 0.5) potionL(K, P);
   if (anim.flash > 0) { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = rgba('#ffffff', anim.flash * 0.75); ctx.fillRect(-80, -190, 180, 210); }
@@ -1082,7 +1088,7 @@ function torsoL(K, P, L) {
   const T = L.torso;
   if (T.kind === 'robe') { robeL(K, P, L, T); return; }
   if (T.skirt) skirtL(K, P, T.skirt);
-  pShape(K, torsoPath(K, P), T.col, 'mass', () => {
+  pShape(K, torsoPath(K, P, 0, 1, T.belly || 0), T.col, 'mass', () => {
     if (T.vest) vestL(K, P, T.vest);
     if (T.strap) strapL(K, P, T.strap);
     if (T.straps) for (const s of T.straps) strapL(K, P, s);
@@ -1114,7 +1120,8 @@ function robeL(K, P, L, T) {
   const w = P.w; const y0 = -P.lo - P.hi; const fN = P.ankN; const fF = P.ankF;
   const sw = P.sway * 5; const lift = (P.q.lift || 0) * 3;
   const hemY = Math.max(fN[1], fF[1]) + 2.4 - lift * 0.4;
-  const back = Math.min(fN[0], fF[0]) - 9.0 * w - sw - lift; const front = Math.max(fN[0], fF[0]) + 8.5 * w + lift * 0.6;
+  const fl = T.flare || 1;
+  const back = Math.min(fN[0], fF[0]) - 9.0 * w * fl - sw - lift; const front = Math.max(fN[0], fF[0]) + 8.5 * w * fl + lift * 0.6;
   const S = shape(K).m(...torsoAt(P, -2.4, y0 + 0.2)).q(...torsoAt(P, -9.2, y0 + 1.5), ...torsoAt(P, -9.4, -P.lo - 4))
     .q(...torsoAt(P, -9.6, -1), back + 2, hemY - 12).q(back - 1.5, hemY - 4, back - 0.5, hemY)
     .q((back + front) / 2, hemY + 2.6, front, hemY - 0.6).q(front + 0.6, hemY - 8, ...torsoAt(P, 9.0, -2))
@@ -1218,7 +1225,7 @@ const QUAD = {
   wolf: { len: 34, hipY: 30, shY: 31, chest: 15, loin: 10, neck: [8, -10], head: 1.3, leg: 1, tail: 'brush', tailLen: 24 },
   boar: { len: 32, hipY: 25, shY: 27, chest: 18, loin: 15, neck: [6, -3], head: 1.45, leg: 0.8, tail: 'thin', tailLen: 10 },
   rat: { len: 20, hipY: 10, shY: 9, chest: 9, loin: 8, neck: [5, -2], head: 0.85, leg: 0.42, tail: 'thin', tailLen: 22 },
-  toad: { len: 30, hipY: 17, shY: 20, chest: 13, loin: 11, neck: [8, -4], head: 1.5, leg: 0.75, tail: 'none', tailLen: 0 },
+  toad: { len: 30, hipY: 15, shY: 24, chest: 12, loin: 12, neck: [9, -6], head: 1.6, leg: 0.95, tail: 'none', tailLen: 0 },
   cat: { len: 36, hipY: 25, shY: 24, chest: 13, loin: 10, neck: [7, -9], head: 1.2, leg: 0.9, tail: 'long', tailLen: 34 },
 };
 function quadPose(L, anim) {
@@ -1468,11 +1475,11 @@ export function lanternPetLook(petId) { return LANTERN_PETS[petId]; }
 // one oversized feature and the heavier edge; a dungeon boss 1.45x. Every name and shape is original.
 const Z1 = { cloth: '#6b5236', cloth2: '#8a6a44', skin: '#b8916a', wood: '#5a3f28', fur: '#8a7258', straw: '#d9b45a', sack: '#cdb98e', stone: '#8e8a7c', moss: '#6f8a4e' };
 const Z2 = { cloth: '#3f5a4c', cloth2: '#5d7a5a', skin: '#8a9a7a', wood: '#3d3226', fur: '#4f5a46', reed: '#b8a46a', water: '#4f8a8b', dusk: '#2f4a52' };
-const BRUTE = { prop: { w: 1.32, h: 1.08, head: 0.92, arm: 1.18, leg: 0.92, crouch: 0.06, lean: 0.14, stoop: 0.22, neck: 0.3, neckOut: 1.5 }, face: 'brute', moves: 'heavy', gripN: 'fist', gripF: 'fist', elbowF: 1,
+const BRUTE = { hitK: 1.7, prop: { w: 1.32, h: 1.08, head: 0.92, arm: 1.18, leg: 0.92, crouch: 0.06, lean: 0.14, stoop: 0.22, neck: 0.3, neckOut: 1.5 }, face: 'brute', moves: 'heavy', gripN: 'fist', gripF: 'fist', elbowF: 1,
   stance: { n: [12, -2], na: 0.6, nw: Math.PI * 0.62, f: [6, 1], fa: 0.3, fn: 7, ff: -7 }, half: 50 };
 const SKULK = { prop: { w: 0.94, crouch: 0.14, lean: 0.2, stoop: 0.06 }, moves: 'blades', gripN: 'fist', gripF: 'fist', stance: { n: [13, -12], na: 1.1, nw: 2.1, f: [5, -5], fa: 0.6, fw: 0.4, fn: 8, ff: -8 } };
 const CASTER = { prop: { w: 0.96, crouch: 0.03, lean: 0.06, stoop: 0.1 }, moves: 'claws', gripN: 'claw', gripF: 'claw', stance: { n: [10, -8], na: 0.9, f: [6, -6], fa: 0.8, fn: 5, ff: -4 } };
-const GUARD = { prop: { w: 1.1, h: 1.02, crouch: 0.05, lean: 0.06 }, moves: 'onehand', gripN: 'fist', gripF: 'fist', stance: { n: [6, -6], na: 0.4, nw: Math.PI * 0.82, f: [12, -12], fa: 1.2, fn: 6, ff: -6 } };
+const GUARD = { hitK: 1.3, prop: { w: 1.1, h: 1.02, crouch: 0.05, lean: 0.06 }, moves: 'onehand', gripN: 'fist', gripF: 'fist', stance: { n: [6, -6], na: 0.4, nw: Math.PI * 0.82, f: [12, -12], fa: 1.2, fn: 6, ff: -6 } };
 const MENDER = { prop: { w: 0.96, crouch: 0.03, lean: 0.06, stoop: 0.12 }, moves: 'staffM', gripN: 'fist', gripF: 'relaxed', stance: { n: [11, -14], na: 1.0, nw: Math.PI * 0.97, f: [2, 2], fa: 0.1, fn: 5, ff: -4 } };
 const robeLegs = (boot) => ({ kind: 'robe', boot, shoe: 'boot' });
 const RANK = { elite: 1.3, rare: 1.3, dboss: 1.45 };
@@ -1484,8 +1491,9 @@ function foe(tpl, o, rank = 'normal') {
 /** The named zone 1-2 humanoids, by a word of their name. */
 const FOES = {
   // ---- zone 1, outlaws
-  'hedge ogre': (r) => foe(BRUTE, { key: 'z1:hedge-ogre', skin: '#b8916a', hair: '#4a3626', tusk: '#ece2c8', seed: 1.3, top: 120,
-    torso: { col: '#b8916a', strap: { col: '#5a3f28', from: -6, to: 8, w: 3 }, belt: { col: '#3d2c20' }, skirt: { col: '#6b5236', len: 16 } },
+  'hedge ogre': (r) => foe(BRUTE, { key: 'z1:hedge-ogre', skin: '#b8916a', hair: '#4a3626', tusk: '#ece2c8', seed: 1.3, top: 124,
+    prop: { w: 1.5, h: 1.14, arm: 1.32, stoop: 0.34, lean: 0.18, head: 0.86, crouch: 0.1 },
+    torso: { col: '#b8916a', belly: 1, strap: { col: '#5a3f28', from: -6, to: 8, w: 3 }, belt: { col: '#3d2c20' }, skirt: { col: '#6b5236', len: 16 } },
     arms: { sleeve: '#b8916a', fore: '#b8916a', bracer: '#5a3f28', handZ: 1.3 }, legs: { col: '#6b5236', boot: '#3d2c20', shaft: 0.7, thick: 1.15, foot: 1.2 },
     near: { kind: 'post', wood: '#6b4a2e', up: 40, down: 6, w: 4.2, stub: true }, build: 1.25 }, r),
   'gorrak': (r) => foe(BRUTE, { key: 'z1:gorrak', skin: '#a88460', hair: '#3d2c20', tusk: '#ece2c8', seed: 2.4, top: 120, moves: 'heavy',
@@ -1493,7 +1501,8 @@ const FOES = {
     torso: { col: '#a88460', strap: { col: '#3d2c20', from: -6, to: 8, w: 3.4, buckle: '#d9a441' }, belt: { col: '#3d2c20', buckle: '#9a6a2e' }, skirt: { col: '#8a6a44', len: 17 } },
     arms: { sleeve: '#a88460', fore: '#a88460', bracer: '#56504a', handZ: 1.9 }, legs: { col: '#6b5236', boot: '#3d2c20', shaft: 0.7, thick: 1.2, foot: 1.25 },
     gear: [{ kind: 'chain', col: '#d9b45a', medal: '#9a6a2e' }], near: null, stance: { n: [14, -6], f: [8, -2] }, build: 1.35 }, r),
-  'cutpurse': (r) => foe(SKULK, { key: 'z1:cutpurse', skin: '#c99a74', hair: '#3d2c20', stubble: true, seed: 3.1,
+  'cutpurse': (r) => foe(SKULK, { key: 'z1:cutpurse', skin: '#c99a74', hair: '#3d2c20', stubble: true, seed: 3.1, top: 100,
+    prop: { crouch: 0.24, lean: 0.36, stoop: 0.14, w: 0.9, neck: 0.15 }, stance: { n: [16, -4], f: [10, 0], fn: 10, ff: -10 },
     hat: { kind: 'hood', col: '#5d6a3a', rim: '#6f7a46', peak: 'point' },
     torso: { col: '#6b5236', vest: { col: '#8a6a44' }, belt: { col: '#3d2c20', buckle: '#a9a596', pouch: '#8a6a44' }, skirt: { col: '#6b5236', len: 12, split: true } },
     arms: { sleeve: '#6b5236', glove: '#3d2c20' }, legs: { col: '#54432e', boot: '#3d2c20', wrap: '#8a7258', shaft: 0.6 },
@@ -1505,8 +1514,10 @@ const FOES = {
     gear: [{ kind: 'chain', col: '#a9a596' }], near: { kind: 'hook', wood: '#5a3f28', up: 62, down: 26, r: 1.3 }, far: null, gripF: 'fist',
     stance: { n: [8, -10], nw: Math.PI * 0.9, f: [14, -18], fa: 1.2, fn: 6, ff: -5 } }, r),
   'deserter': (r) => foe(SKULK, { key: 'z1:deserter', skin: '#c49670', hair: '#4a3626', stubble: true, seed: 4.6,
+    prop: { crouch: 0.06, lean: 0.06, stoop: 0, w: 1.16, h: 1.04 }, stance: { n: [10, -10], f: [8, -6], fn: 6, ff: -7 },
     hat: { kind: 'helm', col: '#7a7468', rust: '#8a5f3c' },
-    torso: { col: '#8a7a5a', vest: { col: '#d9b45a' }, belt: { col: '#3d2c20', buckle: '#a9a596' }, skirt: { col: '#6b5a40', len: 14, split: true } },
+    torso: { col: '#7a7468', vest: { col: '#d9b45a' }, belt: { col: '#3d2c20', buckle: '#a9a596' }, skirt: { col: '#8a8478', len: 16, mail: true } },
+    gear: [{ kind: 'pauldron', layer: 'top', col: '#8a8478' }],
     arms: { sleeve: '#8a7a5a', glove: '#3d2c20' }, legs: { col: '#54432e', boot: '#3d2c20', shaft: 0.5 },
     near: { kind: 'dagger', steel: '#a9a596', guard: '#56504a', grip: '#3d2c20', len: 15 }, far: { kind: 'dagger', steel: '#a9a596', guard: '#56504a', grip: '#3d2c20', len: 13 } }, r),
   // ---- zone 1, blight
@@ -1527,29 +1538,32 @@ const FOES = {
     arms: { sleeve: '#76766c', glove: '#8a8a80', handZ: 2.0 }, legs: { col: '#76766c', boot: '#66665c', shaft: 0.8, thick: 1.35, foot: 1.3 },
     gear: [{ kind: 'spores', col: '#c9c4b4' }, { kind: 'mortar', col: '#9a9a8a', brick: '#8e8a7c' }], near: null, stance: { n: [14, -6], f: [8, -2] } }, r),
   'rust-shackled': (r) => foe(GUARD, { key: 'z1:rust-guard', face: 'gaunt', skin: '#9a9a86', hair: '#56504a', seed: 0.4,
+    prop: { w: 0.84, h: 1.06, lean: -0.06, stoop: 0.12, neck: 0.3, headTilt: 0.2, crouch: 0.02 },
     hat: { kind: 'helm', col: '#7a6a56', rust: '#8a5f3c' }, torso: { col: '#5a5246', vest: { col: '#7a6a56' }, belt: { col: '#3d2c20', buckle: '#8a5f3c' }, skirt: { col: '#4a4238', len: 14 } },
     arms: { sleeve: '#5a5246', glove: '#9a9a86' }, legs: { col: '#4a4238', boot: '#3d2c20', shaft: 0.5 },
     gear: [{ kind: 'keys', col: '#9a6a2e' }, { kind: 'shackle', col: '#7a5a3c' }], near: { kind: 'mace', wood: '#5a3f28', steel: '#7a6a56', up: 24 }, far: { kind: 'shield', col: '#6b5236', rim: '#7a5a3c', boss: '#8a5f3c', boards: true, spots: '#8a5f3c' } }, r),
-  'candle': (r) => foe(CASTER, { key: 'z1:candle', skin: '#c9a888', hair: '#3d2c20', seed: 1.6, moves: 'claws',
-    hat: { kind: 'hood', col: '#8a7a5a', rim: '#a8946a', peak: null }, torso: { kind: 'robe', col: '#7a6a4c', over: '#9a8a64', belt: { col: '#3d2c20' } },
+  'candle': (r) => foe(CASTER, { key: 'z1:candle', skin: '#c9a888', hair: '#3d2c20', seed: 1.6, moves: 'claws', top: 126,
+    prop: { h: 1.04, stoop: 0.18, lean: 0.1, w: 0.9 }, stance: { n: [12, -20], na: 1.3, f: [10, -16], fa: 1.2 },
+    hat: { kind: 'hood', col: '#8a7a5a', rim: '#a8946a', peak: 'tall' }, torso: { kind: 'robe', flare: 1.7, col: '#7a6a4c', over: '#9a8a64', belt: { col: '#3d2c20' } },
     arms: { sleeve: '#7a6a4c', bell: '#7a6a4c' }, legs: robeLegs('#2b2118'), near: { kind: 'candle', wood: '#5a3f28', up: 6, down: 2, r: 1.0, wax: '#e8dcc0' }, gripN: 'fist' }, r),
   'belk': (r) => foe(BRUTE, { key: 'z1:belk', face: 'gaunt', skin: '#a8a08a', hair: '#56504a', beard: null, seed: 5.5, top: 128,
     prop: { w: 1.4, h: 1.1, head: 0.98, stoop: 0.18, lean: 0.1, neck: 0.2 }, hat: { kind: 'tall', col: '#2f2a26', band: '#6b5236', buckle: '#d9a441' },
-    torso: { col: '#4a3a30', vest: { col: '#6b4a2e', lace: '#d9a441' }, belt: { col: '#2b2118', buckle: '#d9a441', pouch: '#5a3f28' }, skirt: { col: '#4a3a30', len: 24, split: true, trim: '#9a6a2e' } },
+    torso: { col: '#4a3a30', belly: 0.8, vest: { col: '#6b4a2e', lace: '#d9a441' }, belt: { col: '#2b2118', buckle: '#d9a441', pouch: '#5a3f28' }, skirt: { col: '#4a3a30', len: 24, split: true, trim: '#9a6a2e' } },
     arms: { sleeve: '#4a3a30', cuff: '#9a6a2e', glove: '#a8a08a', handZ: 1.3 }, legs: { col: '#3d3226', boot: '#2b2118', shaft: 0.55, thick: 1.15, foot: 1.2 },
     gear: [{ kind: 'chain', col: '#d9a441', medal: '#d9a441' }, { kind: 'mortar', col: '#a8a090', brick: '#8a5f3c', layer: 'front' }],
     near: { kind: 'box', wood: '#5a3f28', col: '#5a3f28', iron: '#56504a', lock: '#d9a441', up: 40, down: 4 } }, r),
   // ---- zone 1, wild
-  'herbalist': (r) => foe(MENDER, { key: 'z1:herbalist', skin: '#c99a74', hair: '#6b5a48', seed: 2.9, face: 'man',
+  'herbalist': (r) => foe(MENDER, { key: 'z1:herbalist', skin: '#c99a74', hair: '#6b5a48', seed: 2.9, face: 'crone',
+    prop: { stoop: 0.26, lean: 0.1, h: 0.94, w: 1.02 },
     hat: { kind: 'hood', col: '#5d6a3a', rim: '#8a9a5b', peak: null }, torso: { kind: 'robe', col: '#6b5236', over: '#8a9a5b', belt: { col: '#3d2c20', pouch: '#8a6a44' } },
-    arms: { sleeve: '#6b5236', bell: '#6b5236' }, legs: robeLegs('#3d2c20'), mantle: { col: '#5d6a3a', len: 10 },
+    arms: { sleeve: '#6b5236', bell: '#6b5236' }, legs: robeLegs('#3d2c20'), mantle: { col: '#5d6a3a', len: 20 },
     near: { kind: 'staff', plain: true, wood: '#5a3f28', up: 52, down: 42, orb: '#c9c46a' } }, r),
   'thistlewick': (r) => foe(MENDER, { key: 'z1:thistlewick', face: 'crone', skin: '#c4a284', hair: '#c9c4b4', seed: 4.1, top: 124,
     prop: { stoop: 0.3, lean: 0.12, neck: 0.25, h: 0.96 }, hat: { kind: 'bonnet', col: '#4a5a36', bulb: '#6f8a4e', flower: '#c9c4d8' },
     torso: { kind: 'robe', col: '#3f4a30', over: '#5d6a3a', trim: '#c9c4d8', belt: { col: '#6b5236' } }, arms: { sleeve: '#3f4a30', bell: '#3f4a30' }, legs: robeLegs('#2b2118'),
     near: { kind: 'thistle', wood: '#4a5a36', up: 58, down: 36, r: 1.8, flower: '#c9c4d8', leaf: '#5d7a5a' } }, r),
   // ---- zone 2, reedfolk
-  'reed stalker': (r) => foe(SKULK, { key: 'z2:reed-stalker', skin: '#8a9a7a', hair: '#3d4a36', seed: 1.4, prop: { h: 1.06, w: 0.86 },
+  'reed stalker': (r) => foe(SKULK, { key: 'z2:reed-stalker', skin: '#8a9a7a', hair: '#3d4a36', seed: 1.4, prop: { h: 1.12, w: 0.8, leg: 1.12, crouch: 0.26, lean: 0.4, stoop: 0.1 },
     hat: { kind: 'hood', col: '#b8a46a', rim: '#d0bc80', peak: 'long' }, torso: { col: '#3f5a4c', straps: [{ col: '#b8a46a', from: -5, to: 8, w: 1.6 }], belt: { col: '#3d3226' }, skirt: { col: '#b8a46a', len: 16, split: true } },
     arms: { sleeve: '#3f5a4c', wrap: '#b8a46a', glove: '#8a9a7a' }, legs: { col: '#3f5a4c', boot: '#3d3226', wrap: '#b8a46a', shaft: 0.6 }, cloak: { col: '#a8945a', len: 0.5, rag: 9 },
     near: { kind: 'dagger', steel: '#d8cfba', guard: '#3d3226', grip: '#3d3226', len: 16 }, far: null, gripF: 'claw' }, r),
@@ -1573,8 +1587,8 @@ const FOES = {
     prop: { stoop: 0.28, lean: 0.12, neck: 0.25 }, hat: { kind: 'hood', col: '#2f4a52', rim: '#4f6a7a', peak: 'point' },
     torso: { kind: 'robe', col: '#2f4a52', over: '#4f6a7a', belt: { col: '#3d3226', pouch: '#5a4a32' } }, arms: { sleeve: '#2f4a52', bell: '#2f4a52' }, legs: robeLegs('#2b2118'),
     gear: [{ kind: 'cauldron', layer: 'back', col: '#3d3a36', mist: '#9fc7b4' }] }, r),
-  'fenmother': (r) => foe(MENDER, { key: 'z2:acolyte', skin: '#c4b49a', hair: '#3d4a36', seed: 3.5, prop: { stoop: 0.04, lean: 0.02 },
-    hat: { kind: 'veil', col: '#4f8a8b', shells: '#e8dcc0', circlet: '#d9a441' }, torso: { kind: 'robe', col: '#2f4a52', over: '#4f8a8b', trim: '#e8dcc0', belt: { col: '#b8a46a' } },
+  'fenmother': (r) => foe(MENDER, { key: 'z2:acolyte', skin: '#c4b49a', hair: '#3d4a36', seed: 3.5, top: 130, prop: { stoop: 0, lean: -0.02, h: 1.18, w: 0.86, leg: 1.08 },
+    hat: { kind: 'veil', col: '#4f8a8b', shells: '#e8dcc0', circlet: '#d9a441' }, torso: { kind: 'robe', flare: 1.45, col: '#2f4a52', over: '#4f8a8b', trim: '#e8dcc0', belt: { col: '#b8a46a' } },
     arms: { sleeve: '#4f8a8b', bell: '#4f8a8b', cuff: '#e8dcc0' }, legs: robeLegs('#2b2118'),
     near: { kind: 'lamp', wood: '#3d3226', up: 54, down: 40, r: 1.5, glow: '#9fc7b4', glass: '#9fc7b4' } }, r),
   'sisel': (r) => foe(CASTER, { key: 'z2:sisel', skin: '#c8c0ae', hair: '#d8d4c4', hairBack: true, seed: 4.2, top: 122, moves: 'claws',
@@ -1587,25 +1601,29 @@ const FOES = {
     torso: { kind: 'robe', col: '#2f3a36', over: '#3f5a4c', belt: { col: '#5a4a32' } }, arms: { sleeve: '#2f3a36', bell: '#2f3a36' }, legs: robeLegs('#2b2118'),
     gear: [{ kind: 'bottles', cols: ['#9fc7b4', '#d9b45a', '#c9c46a', '#4f8a8b'] }],
     near: { kind: 'bottle', wood: '#3d3226', up: 62, down: 36, r: 1.7, glow: '#d9b45a', glass: '#d9b45a' } }, r),
-  'tidecaller': (r) => foe(CASTER, { key: 'z2:tidecaller', skin: '#a8b49a', hair: '#2f3a36', seed: 2.3,
-    hat: { kind: 'veil', col: '#2f4a52', shells: '#d8cfba' }, torso: { kind: 'robe', col: '#27313b', over: '#2f4a52', trim: '#4f8a8b', belt: { col: '#4f8a8b' } },
+  'tidecaller': (r) => foe(CASTER, { key: 'z2:tidecaller', skin: '#a8b49a', hair: '#2f3a36', seed: 2.3, top: 120,
+    prop: { h: 1.04, lean: -0.04, stoop: 0 }, stance: { n: [8, -40], na: Math.PI * 0.85, f: [14, -38], fa: Math.PI * 0.8 },
+    hat: { kind: 'veil', col: '#2f4a52', shells: '#d8cfba' }, torso: { kind: 'robe', flare: 1.3, col: '#27313b', over: '#2f4a52', trim: '#4f8a8b', belt: { col: '#4f8a8b' } },
     arms: { sleeve: '#2f4a52', bell: '#2f4a52' }, legs: robeLegs('#27313b'), gear: [{ kind: 'drip' }] }, r),
   // ---- zone 2, fenbeast brute; the locks
-  'mire brute': (r) => foe(BRUTE, { key: 'z2:mire-brute', skin: '#5d6a4a', hair: '#3d4a36', tusk: '#c8c0a0', seed: 3.0,
-    torso: { col: '#5d6a4a', strap: { col: '#3d3226', from: -6, to: 8, w: 3 }, belt: { col: '#3d3226' }, skirt: { col: '#4a3a2c', len: 14 } },
+  'mire brute': (r) => foe(BRUTE, { key: 'z2:mire-brute', skin: '#5d6a4a', hair: '#3d4a36', tusk: '#c8c0a0', seed: 3.0, top: 118,
+    prop: { w: 1.6, h: 1.05, arm: 1.42, stoop: 0.4, lean: 0.22, head: 0.82, neck: 0.5, neckOut: 3, leg: 0.86 },
+    torso: { col: '#5d6a4a', belly: 0.6, strap: { col: '#3d3226', from: -6, to: 8, w: 3 }, belt: { col: '#3d3226' }, skirt: { col: '#4a3a2c', len: 14 } },
     arms: { sleeve: '#5d6a4a', fore: '#4a3a2c', handZ: 1.8 }, legs: { col: '#4a3a2c', boot: '#3d3226', shaft: 0.75, thick: 1.2, foot: 1.3 },
     gear: [{ kind: 'weed', col: '#5d7a5a', layer: 'back' }, { kind: 'drip' }], near: null, stance: { n: [14, -6], f: [8, -2] }, build: 1.3 }, r),
   'drowned sentry': (r) => foe(GUARD, { key: 'z2:sentry', face: 'gaunt', skin: '#8a9a8a', hair: '#3d4a36', seed: 4.4,
+    prop: { stoop: 0.3, lean: 0.12, neck: 0.35, headTilt: 0.35, w: 1.12, arm: 1.08 }, gear: [{ kind: 'pauldron', layer: 'top', col: '#56605a' }, { kind: 'weed', col: '#5d7a5a' }, { kind: 'drip' }],
     hat: { kind: 'helm', col: '#56605a', rust: '#4f8a8b', crest: '#5d7a5a' }, torso: { col: '#3f5a4c', vest: { col: '#56605a' }, belt: { col: '#3d3226' }, skirt: { col: '#3f5a4c', len: 14 } },
-    arms: { sleeve: '#3f5a4c', glove: '#8a9a8a' }, legs: { col: '#3d3226', boot: '#2f261e', shaft: 0.5 }, gear: [{ kind: 'weed', col: '#5d7a5a' }, { kind: 'drip' }],
+    arms: { sleeve: '#3f5a4c', glove: '#8a9a8a' }, legs: { col: '#3d3226', boot: '#2f261e', shaft: 0.5 },
     near: { kind: 'sword', steel: '#8a9a94', guard: '#56504a', up: 28, rust: '#4f8a8b' }, far: { kind: 'shield', col: '#56605a', rim: '#3d4a44', boss: '#4f8a8b', spots: '#d8cfba' } }, r),
   'sluice': (r) => foe(SKULK, { key: 'z2:sluice', skin: '#a8a088', hair: '#2f3a36', stubble: true, seed: 0.9,
-    hat: { kind: 'cap', col: '#3d4a44' }, torso: { col: '#56605a', vest: { col: '#4a3a2c' }, belt: { col: '#2f261e', buckle: '#a9a596' }, skirt: { col: '#3d4a44', len: 16, split: true } },
+    prop: { crouch: 0.2, lean: 0.22, w: 1.06 }, stance: { n: [15, -8], f: [9, -2], fn: 12, ff: -11 },
+    hat: { kind: 'cap', col: '#3d4a44' }, torso: { col: '#56605a', vest: { col: '#4a3a2c' }, belt: { col: '#2f261e', buckle: '#a9a596' }, skirt: { col: '#3d4a44', len: 26, split: true } },
     arms: { sleeve: '#56605a', glove: '#2f261e' }, legs: { col: '#3d4a44', boot: '#2f261e', shaft: 0.7 }, gear: [{ kind: 'drip' }],
     near: { kind: 'hook', wood: '#3d3226', up: 10, down: 3, r: 1.1, steel: '#a9a596' }, far: { kind: 'dagger', steel: '#a9a596', guard: '#3d3226', grip: '#2f261e', len: 12 } }, r),
   'mawgrim': (r) => foe(BRUTE, { key: 'z2:mawgrim', skin: '#7a8670', hair: '#2f3a36', tusk: '#d8cfba', seed: 2.2, top: 124,
     prop: { w: 1.6, h: 1.05, head: 0.95, stoop: 0.2 }, hat: { kind: 'cap', col: '#3d4a44', badge: '#4f8a8b' },
-    torso: { col: '#7a8670', strap: { col: '#56504a', from: -7, to: 9, w: 3.6, buckle: '#4f8a8b' }, belt: { col: '#3d3226', buckle: '#56504a' }, skirt: { col: '#3d4a44', len: 18, split: true } },
+    torso: { col: '#7a8670', belly: 1.3, strap: { col: '#56504a', from: -7, to: 9, w: 3.6, buckle: '#4f8a8b' }, belt: { col: '#3d3226', buckle: '#56504a' }, skirt: { col: '#3d4a44', len: 18, split: true } },
     arms: { sleeve: '#7a8670', fore: '#7a8670', bracer: '#56504a', handZ: 1.4 }, legs: { col: '#3d4a44', boot: '#2f261e', shaft: 0.7, thick: 1.25, foot: 1.3 },
     gear: [{ kind: 'keys', col: '#56504a' }, { kind: 'chain', col: '#56504a' }, { kind: 'drip' }],
     near: { kind: 'crank', wood: '#56504a', iron: '#56504a', up: 30, down: 6, r: 1.8, verdigris: '#4f8a8b' }, build: 1.45 }, r),
