@@ -477,4 +477,26 @@
 :root[data-art="lantern"] .expmap .xedge { stroke: #2b2118; }
 :root[data-art="lantern"] .expmap .xedge.near { stroke: #b8782a; }
 :root[data-art="lantern"] .expmap .xrname { fill: #2b2118; stroke: rgba(241, 227, 192, .85); }
+/* art overhaul A1 (docs/art/style-guide.md 7, draft): the icons drawn in CSS take the Lantern set's pictures, data URLs
+   that icons.js puts on <html> as --lgi-* (the coins of a price, the Legacy point, the control row's Autoplay, Speed, Pass
+   and Flee); a status cell leaves its colours to its icon, which carries the buff's lantern ring or the debuff's dusk ring
+   and corner notch (red is danger's alone, D120); the cell keeps its shape (round: a buff, square: a debuff) */
+:root[data-art="lantern"] .coin::after { border-radius: 0; box-shadow: none; }
+:root[data-art="lantern"] .coin.g::after { background: var(--lgi-coin-g, radial-gradient(circle at 35% 35%, #fff2a8, #d9a82a 60%, #8a6210)) center / contain no-repeat; }
+:root[data-art="lantern"] .coin.s::after { background: var(--lgi-coin-s, radial-gradient(circle at 35% 35%, #ffffff, #b8c0c8 60%, #6a7078)) center / contain no-repeat; }
+:root[data-art="lantern"] .coin.c::after { background: var(--lgi-coin-c, radial-gradient(circle at 35% 35%, #ffd0a0, #c0703a 60%, #6a3410)) center / contain no-repeat; }
+:root[data-art="lantern"] .eg { background: var(--lgi-legacy, linear-gradient(135deg, #f1e3c0, #d9a441 60%, #5a3e12)) center / contain no-repeat; clip-path: none; }
+:root[data-art="lantern"] .st, :root[data-art="lantern"] .st.bad { border-color: #120d09; box-shadow: 0 0 0 1px rgba(241, 227, 192, .18), 0 .2rem .5rem var(--shade-65); }
+:root[data-art="lantern"] .st.bad::after { display: none; }
+:root[data-art="lantern"] #actionbar .ctrl .toggle[aria-label="Autoplay"]::before, :root[data-art="lantern"] #actionbar .ctrl .speedbtn::before,
+:root[data-art="lantern"] #actionbar .ctrl > .btn:nth-child(3)::before, :root[data-art="lantern"] #actionbar .ctrl > .btn:nth-child(4)::before {
+  content: ''; display: inline-block; vertical-align: -.4rem; flex: none; width: 1.5rem; height: 1.5rem; margin-right: var(--sp-35); background: center / contain no-repeat; }
+/* the row keeps today's width (the turn prompt sits beside it): Autoplay and Speed give back their icons' room */
+:root[data-art="lantern"] #actionbar .ctrl .toggle[aria-label="Autoplay"] { gap: var(--sp-30); padding-left: var(--sp-35); padding-right: var(--sp-35); }
+:root[data-art="lantern"] #actionbar .ctrl .speedbtn { gap: var(--sp-25); padding-left: var(--sp-25); padding-right: var(--sp-25); letter-spacing: .035em; }
+:root[data-art="lantern"] #actionbar .ctrl .toggle[aria-label="Autoplay"]::before, :root[data-art="lantern"] #actionbar .ctrl .speedbtn::before { margin-right: 0; }
+:root[data-art="lantern"] #actionbar .ctrl .toggle[aria-label="Autoplay"]::before { background-image: var(--lgi-autoplay); }
+:root[data-art="lantern"] #actionbar .ctrl .speedbtn::before { background-image: var(--lgi-speed); }
+:root[data-art="lantern"] #actionbar .ctrl > .btn:nth-child(3)::before { background-image: var(--lgi-pass); }
+:root[data-art="lantern"] #actionbar .ctrl > .btn:nth-child(4)::before { background-image: var(--lgi-flee); }
 /* ==== end of the Lantern proof slice rules ==== */

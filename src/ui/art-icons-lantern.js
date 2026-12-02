@@ -20,7 +20,6 @@
 //   lanternSpec(key)                  { g, ground, ring, shape } of a key, or null
 //   LANTERN_ICONS                     every key the set draws, with its spec (frozen)
 //   LANTERN_GLYPHS                    every glyph name
-//   GROUPS                            the contact sheet's groups: [title, [keys]]
 //   gearKindOf(item)                  the Lantern gear kind of an item from its slot and name words
 //   LI                                the constants of style guide 7 and 13
 import { mix, shade, rgba, prng } from './util.js';
@@ -51,7 +50,7 @@ const M = {
   wood: '#8a6a44', woodD: '#5a3f28', woodL: '#b28c5c', leather: '#7a5434', leatherD: '#4e3420', strap: '#5e4128',
   cloth: '#cdb98e', linen: '#e6d8b4', paper: '#f1e3c0', parch: '#e2cc98', ink: '#2b2118', bone: '#e3d6b8', horn: '#c9b48a',
   glass: '#c6ddd8', cork: '#b08a5a', wax: '#9a6a2e', lantern: '#f2c56b', ochre: '#d9a441', umber: '#3d2c20', dusk: '#27313b',
-  ember: '#e0782e', emberD: '#a8481c', flame: '#f2a64a', frost: '#9fd0cf', ice: '#d4ecea', water: '#4f8a8b', waterL: '#7fb4b2',
+  ember: '#e0782e', emberD: '#9a5424', blood: '#6e4426', flame: '#f2a64a', frost: '#9fd0cf', ice: '#d4ecea', water: '#4f8a8b', waterL: '#7fb4b2',
   arcane: '#8f98d8', arcaneL: '#c2c8f2', smoke: '#7a7884', smokeL: '#a5a2ab', leaf: '#8fb46a', leafD: '#5d7a5a', moss: '#8a9a5b',
   heal: '#cfe3a0', healD: '#93b46a', poison: '#aab84a', poisonD: '#6e7a2a', clay: '#b8905a', fur: '#8a7258', furL: '#b9a486',
   feather: '#e8dcc0', rust: '#b07a4a', slate: '#59636b', stone: '#9a968a', stoneD: '#6e6a60', rope: '#c2a46e', bread: '#c99a5a',
@@ -520,7 +519,7 @@ G.open_vein = (K) => { // Open Vein: a hooked knife and three dark drops (rust, 
     K.seg(M.brass, -6, 3.4, 6, 3.4, wd(K, 3.4), wd(K, 3.4), { round: true });
     K.seg(M.leather, 0, 4.6, 0, 14, wd(K, 4.4), wd(K, 4));
   });
-  for (const [x, y, r] of [[15, 44, 4.2], [24, 53, 3.4], [12, 56, 2.6]]) drop(K, x, y, wd(K, r), '#7a3c22');
+  for (const [x, y, r] of [[15, 44, 4.2], [24, 53, 3.4], [12, 56, 2.6]]) drop(K, x, y, wd(K, r), M.blood);
 };
 G.temple_blow = (K) => { // Temple Blow: a knife turned pommel first, struck, with three twinkles of a stun
   K.at(38, 38, D45 + Math.PI, 0.92, () => knife(K, 22, 9, { grip0: 10, guard: M.iron }));
@@ -591,7 +590,7 @@ G.bloodprice = (K) => { // Bloodprice Gambit: a struck coin, a dark drop paid on
   K.fill(M.brass, K.path().e(27, 39, 11.5, 12.5, 0), { mode: 'far' });
   K.fill(M.gold, K.path().e(27.6, 38.4, 10.4, 11.4, 0), { k: 0.8 });
   K.glint(34, 30, 2.8, 0.9);
-  drop(K, 44, 30, wd(K, 7.4), '#7a3c22');
+  drop(K, 44, 30, wd(K, 7.4), M.blood);
 };
 
 // ---- Mage (style guide 6: hat, beard, staff with a lantern orb; pyromancy, rimecraft, arcanism; arcane is periwinkle)
@@ -741,7 +740,7 @@ G.keen_shot = (K) => { // Keen Shot: an arrow in flight, sight marks ahead of it
 };
 G.barbed_arrow = (K) => { // Barbed Arrow: a barbed head and dark drops below it
   K.at(32, 32, D45, 1.08, () => arrow(K, 32, { barbed: true, hw: 5.4 }));
-  for (const [x, y, r] of [[44, 34, 3.6], [52, 42, 2.8]]) drop(K, x, y, wd(K, r), '#7a3c22');
+  for (const [x, y, r] of [[44, 34, 3.6], [52, 42, 2.8]]) drop(K, x, y, wd(K, r), M.blood);
 };
 G.mark_prey = (K) => { // Mark Prey: a hunter's mark painted on, a ring with four notches and a dot
   K.rod(M.paper, wd(K, 5), K.path().a(32, 32, 16, 0, TAU));
@@ -851,7 +850,7 @@ G.hush = (K) => { // Silenced, an interrupt: a voice's arcs cut through
   K.fill(M.paper, K.path().a(15, 32, wd(K, 4.4), 0, TAU));
 };
 G.bleed = (K) => { // Bleeding: three dark drops
-  for (const [x, y, r] of [[24, 30, 8], [42, 38, 6.4], [28, 52, 4.6]]) drop(K, x, y, wd(K, r), '#7a3c22');
+  for (const [x, y, r] of [[24, 30, 8], [42, 38, 6.4], [28, 52, 4.6]]) drop(K, x, y, wd(K, r), M.blood);
 };
 G.poison = (K) => { // Poisoned: a venom drop with bubbles
   drop(K, 30, 40, wd(K, 12), M.poison);
@@ -972,7 +971,7 @@ G.i_heavy = (K) => { // a heavy blow: a great iron-bound club coming down, the g
 };
 G.i_rend = (K) => { // a rending claw: three torn lines and a drop
   for (let i = 0; i < 3; i++) K.flat(rgba(M.paper, 0.92), K.path().m(12 + i * 9, 50).q(18 + i * 9, 30, 30 + i * 9, 12).q(22 + i * 9, 31, 16 + i * 9, 51).z());
-  drop(K, 48, 46, wd(K, 5.6), '#7a3c22');
+  drop(K, 48, 46, wd(K, 5.6), M.blood);
 };
 G.i_cleave = (K) => { // a cleave: one wide sweep across everything in front
   K.flat(rgba(M.paper, 0.9), K.path().m(8, 40).q(30, 6, 58, 26).q(31, 18, 10, 46).z());
@@ -1274,13 +1273,15 @@ G.spyglass = (K) => { // the Spyglass: a brass spyglass drawn out, on the diagon
 };
 // ---- currencies and points
 G.coin = (K, spec) => { // a coin, a little turned, a lantern struck on its face (gold, silver, copper)
-  const col = spec && spec.metal === 'silver' ? '#c8ccd0' : spec && spec.metal === 'copper' ? '#c0703a' : M.gold;
+  const col = spec && spec.metal === 'silver' ? '#c8ccd0' : spec && spec.metal === 'copper' ? '#b87a44' : M.gold;
   K.fill(col, K.path().e(32, 33, 20, 21, 0));
   K.fill(tones(col).edge, K.path().e(32, 33, 14.5, 15.5, 0), { mode: 'far' });
   K.fill(col, K.path().e(32.6, 32.4, 13, 14, 0), { k: 0.8 });
   K.fill(tones(col).edge, K.path().m(28, 27).l(36, 27).l(37, 39).l(27, 39).z().m(29.5, 26).q(32, 20, 34.5, 26).z(), { mode: 'flat', alpha: 0.7 });
   K.glint(40, 23, 3.2, 0.9);
 };
+G.coin_big = (K, spec) => { K.inset(32, 32, 1.42, (k) => G.coin(k, spec)); }; // a coin filling its box (a price's coins, 10 px)
+G.legacy_big = (K) => { K.inset(32, 33, 1.22, G.legacy); }; // the Legacy point filling its box
 G.legacy = (K) => { // a Legacy point: an amber keepstone with a light held inside
   K.glow(32, 34, 22, M.lantern, 0.45);
   const p = K.path().m(32, 8).l(48, 24).l(42, 50).l(32, 57).l(22, 50).l(16, 24).z();
@@ -1728,7 +1729,7 @@ G.t_bond = (K) => { // Unbreakable Bond: a braided cord tied in an endless knot
 };
 G.t_pack = (K) => { wolfHead(K, 22, 30, 0.78, M.furL, { ruff: false }); wolfHead(K, 32, 42, 0.92, M.fur); }; // Pack Leader: two heads together
 G.t_shared = (K) => { // Shared Wounds: two drops tied by one cord
-  drop(K, 20, 42, wd(K, 9), '#7a3c22'); drop(K, 44, 42, wd(K, 9), M.fur);
+  drop(K, 20, 42, wd(K, 9), M.blood); drop(K, 44, 42, wd(K, 9), M.fur);
   K.rod(M.rope, wd(K, 2.6), K.path().m(20, 26).q(32, 16, 44, 26));
 };
 G.t_lethal_shots = (K) => { K.at(30, 38, D45, 1.3, () => K.part(M.iron, K.path().m(0, -14).l(7, 2).l(2, 0).l(0, 12).l(-2, 0).l(-7, 2).z(), 0, 1)); twinkle(K, 46, 18, wd(K, 9), M.lantern); }; // Lethal Shots
@@ -1822,8 +1823,8 @@ const SPEC = {
   // currencies and points (loot rows, the purse, the Hall; CSS icons through icons.js)
   'cur:gold': S('coin', 'gold'), 'cur:silver': S('coin', 'phys', { metal: 'silver' }), 'cur:copper': S('coin', 'earth', { metal: 'copper' }),
   'cur:legacy': S('legacy', 'gold'), 'cur:camp': S('camp_pt', 'earth'), 'cur:talent': S('sapling', 'nature'), 'cur:toll': S('toll', 'dusk'), 'cur:xp': S('xp', 'gold'),
-  'coin:gold': S('coin', 'gold', { bare: true }), 'coin:silver': S('coin', 'phys', { metal: 'silver', bare: true }), 'coin:copper': S('coin', 'earth', { metal: 'copper', bare: true }),
-  'coin:legacy': S('legacy', 'gold', { bare: true }),
+  'coin:gold': S('coin_big', 'gold', { bare: true }), 'coin:silver': S('coin_big', 'phys', { metal: 'silver', bare: true }), 'coin:copper': S('coin_big', 'earth', { metal: 'copper', bare: true }),
+  'coin:legacy': S('legacy_big', 'gold', { bare: true }),
   'loot:trap': S('trap_shut', 'rust'), 'loot:junk': S('junk', 'earth'),
   // places on the map (round, on paper; A4 draws their states), contracts and quests (paper, an ink glyph)
   'node:quest': S('n_notice', 'paper', { shape: 'round' }), 'node:grind': S('n_crossed', 'paper', { shape: 'round' }), 'node:camp_grind': S('n_crossed', 'paper', { shape: 'round' }),
@@ -2036,6 +2037,13 @@ function paintFrame(c, rarity, small) {
   c.restore();
 }
 
+const scratchBy = new Map();
+/** Two scratch canvases of a size (the glyph's layer and its shadow): made once, reused (each new canvas costs a frame time). */
+function scratch(px) {
+  let sc = scratchBy.get(px);
+  if (!sc) { const mk = () => { const cv = document.createElement('canvas'); cv.width = px; cv.height = px; return cv; }; sc = { L: mk(), Sh: mk(), out: mk() }; scratchBy.set(px, sc); }
+  return sc;
+}
 /**
  * Paint the icon `key` into ctx at (0, 0), px across. opts: small (the simple form; default px < LI.simpleBelow),
  * frame (an item's rarity: its quality frame). Returns false for an unknown key.
@@ -2046,15 +2054,14 @@ export function drawLanternIcon(ctx, key, px, opts = {}) {
   const s = px / 64;
   ctx.save(); ctx.scale(s, s);
   if (!spec.bare) paintGround(ctx, spec, small);
-  // the glyph on its own layer, so its cast shadow is its own silhouette
-  const L = document.createElement('canvas'); L.width = Math.ceil(px); L.height = Math.ceil(px);
-  const lc = L.getContext('2d'); lc.scale(s, s);
+  // the glyph on its own layer, so its cast shadow is its own silhouette (scratch canvases, reused per size)
+  const { L, Sh } = scratch(Math.ceil(px));
+  const lc = L.getContext('2d'); lc.setTransform(1, 0, 0, 1, 0, 0); lc.clearRect(0, 0, L.width, L.height); lc.scale(s, s);
   const K = new Kit(lc, small);
   lc.save(); if (!spec.bare) { tilePath(lc, 1, spec.shape === 'round'); lc.clip(); }
   (G[spec.g] || G.spark)(K, spec);
   lc.restore();
-  const Sh = document.createElement('canvas'); Sh.width = L.width; Sh.height = L.height;
-  const sc = Sh.getContext('2d'); sc.drawImage(L, 0, 0); sc.globalCompositeOperation = 'source-in'; sc.fillStyle = 'rgb(14,9,6)'; sc.fillRect(0, 0, Sh.width, Sh.height);
+  const sc = Sh.getContext('2d'); sc.globalCompositeOperation = 'copy'; sc.drawImage(L, 0, 0); sc.globalCompositeOperation = 'source-in'; sc.fillStyle = 'rgb(14,9,6)'; sc.fillRect(0, 0, Sh.width, Sh.height); sc.globalCompositeOperation = 'source-over';
   ctx.save(); if (!spec.bare) { tilePath(ctx, 0, spec.shape === 'round'); ctx.clip(); }
   const [ox, oy] = LI.shadow; const k = small ? 0.85 : 1;
   ctx.globalAlpha = LI.shadowAlpha * 0.6; ctx.drawImage(Sh, ox * k * 1.6, oy * k * 1.6, 64, 64);
@@ -2071,17 +2078,21 @@ export function drawLanternIcon(ctx, key, px, opts = {}) {
 const cache = new Map();
 onTheme(() => cache.clear());
 let quality = 0;
-/** Device pixels per CSS px times the HUD scale (1rem = 10 px at 1366x768), in steps of 0.5, 1 to 3. */
+let qualityFor = null;
+/**
+ * Device pixels per CSS px times the HUD scale (1rem = 10 px at 1366x768; app.js applyScale writes the root's font size),
+ * in steps of 0.5 from 1 to 3: an icon's bitmap is about as many device pixels as it is shown at. Read again when the
+ * scale or the device ratio changes (a window resized from 1366x768 to 1920x1080 gets sharper bitmaps from then on).
+ */
 function qualityNow() {
-  if (quality) return quality;
-  let q = 1;
-  try {
-    const dpr = globalThis.devicePixelRatio || 1;
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 10;
-    q = Math.min(3, Math.max(1, Math.ceil(dpr * (rem / 10) * 2 - 0.15) / 2));
-  } catch { q = 1; }
-  quality = q;
-  return q;
+  let fs = '10px'; let dpr = 1;
+  try { fs = document.documentElement.style.fontSize || '10px'; dpr = globalThis.devicePixelRatio || 1; } catch { /* no page */ }
+  const at = `${fs}|${dpr}`;
+  if (quality && qualityFor === at) return quality;
+  const rem = parseFloat(fs) || 10;
+  quality = Math.min(3, Math.max(1, Math.ceil(dpr * (rem / 10) * 2 - 0.15) / 2));
+  qualityFor = at;
+  return quality;
 }
 /**
  * The data URL of a Lantern icon. opts: px (the size it is shown at on a 1366x768 screen, in CSS px; below
@@ -2096,8 +2107,9 @@ export function lanternIcon(key, opts = {}) {
   let url = cache.get(k);
   if (url === undefined) {
     try {
-      const cv = document.createElement('canvas'); cv.width = px; cv.height = px;
-      drawLanternIcon(cv.getContext('2d'), key, px, { small, frame: opts.frame || null });
+      const cv = scratch(px).out; const c = cv.getContext('2d');
+      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, px, px);
+      drawLanternIcon(c, key, px, { small, frame: opts.frame || null });
       url = cv.toDataURL('image/png');
     } catch { url = ''; }
     cache.set(k, url);

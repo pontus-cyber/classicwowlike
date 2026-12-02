@@ -11,7 +11,8 @@
 //   - `named(key, glyph, bg)` is today's icon(glyph, bg) with the Lantern key named, for a glyph that means more than one
 //     thing today (the Bags button and junk share one);
 //   - the icons drawn in CSS take data URLs through custom properties on <html> (--lgi-coin-g, -s, -c: the coins of a price;
-//     --lgi-legacy: the Legacy point), read only by :root[data-art="lantern"] rules in tokens.css;
+//     --lgi-legacy: the Legacy point; --lgi-autoplay, -speed, -pass, -flee: the control row), read only by
+//     :root[data-art="lantern"] rules in tokens.css;
 //   - the icons a fight is likely to show are painted ahead in idle time (warm), so a fight does not pay for them (R9);
 //   - a change of the art style (the Dev menu's switch) repaints the icons already on screen.
 import * as A from './art-icons.js';
@@ -98,8 +99,9 @@ export const weaponKindOf = A.weaponKindOf;
 export const offhandKindOf = A.offhandKindOf;
 
 // ------------------------------------------------------------------ CSS icons, warm-up, the art switch
-/** Icons drawn in CSS under Lantern: custom property, key, size (style.css draws the coins at .95rem, the gem at 1.3rem). */
-export const CSS_ICONS = Object.freeze([['coin-g', 'coin:gold', 14], ['coin-s', 'coin:silver', 14], ['coin-c', 'coin:copper', 14], ['legacy', 'coin:legacy', 16]]);
+/** Icons drawn in CSS under Lantern: custom property, key, size (style.css draws the coins at .95rem, the gem at 1.3rem; tokens.css the control row's at 1.5rem). */
+export const CSS_ICONS = Object.freeze([['coin-g', 'coin:gold', 14], ['coin-s', 'coin:silver', 14], ['coin-c', 'coin:copper', 14], ['legacy', 'coin:legacy', 16],
+  ['autoplay', 'hud:autoplay', 16], ['speed', 'hud:speed', 16], ['pass', 'hud:pass', 16], ['flee', 'hud:flee', 16]]);
 let cssFor = -1;
 let warmFor = -1;
 /** Under Lantern, once per theme: the CSS icons on <html>, and the warm-up queued. */
