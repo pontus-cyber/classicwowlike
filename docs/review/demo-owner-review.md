@@ -7,53 +7,53 @@ Status: **draft for the owner**. Task MD D.5. Author: Content Designer, 2026-12-
 2. Lines (Table 2): write **yes**, or **change** with the new words.
 3. Skip a row and the draft stays in the build (D115). Rows marked "clash" name a word that already means something else in the game.
 
-**Count: 108 rows to answer.** Table 1 (names): 39, of which 26 are from the earlier page and 13 are new (N29-N41). Table 2 (lines): 69, of which 30 are the old most-visible lines (L), 17 are new from R5-1 (R) and 22 are new from the R5-2 design (S). Section 3 lists 7 items now hidden in the demo; they need no answer.
+**Count: 108 rows to answer.** Table 1 (names): 39, of which 26 are from the earlier page and 13 are new (N29-N41, clash-free). Table 2 (lines): 69, of which 30 are the old most-visible lines (L), 17 are new from R5-1 (R) and 22 are new from the R5-2 design (S). Section 3 lists 7 items now hidden in the demo; they need no answer.
 
 ## 1. Names
 
-N-numbers are kept from the earlier page; N9 and N10 are gone (hidden, section 3). "Clash" means the same word is used for another thing in the game.
+N-numbers are kept from the earlier page; N9 and N10 are gone (hidden, section 3). "Clash" means the same word is used for another thing in the game. N29-N41 are not built yet: they already show clash-free names. For the earlier names the current name stays and the Lead pick column holds the recommended choice.
 
-| # | What | Current name | One alternative | Clash check | yes / alt / change |
-|---|---|---|---|---|---|
-| N1 | Zone 1 | Amberfold Downs | Goldenfurrow Downs | none | |
-| N2 | Zone 2 | Greywater Fens | Stillmere Fens | none | |
-| N3 | Zone 1 hub | Millbrook Rest | Millbrook Green | none | |
-| N4 | Zone 2 hub | Stilt Haven | Lanternstilts | alt: "Lantern" is also Lanternless Causeway and Gulmoor's lamps | |
-| N5 | Zone 1 regions | Barleyreach Verge, Carter's Furrow Road, Boundary Stone Hollow, Millbrook Steadings | Barley Verge, Carters' Road, Stonering Hollow, Millbrook Farms | "Boundary Stone" and the Bearing Stone (N34), Boundary Charm (N18) | |
-| N6 | Zone 2 regions | Sedge Flats, Rotplank Causeway, Gloamwater Hollow, Stiltrow Hamlets | Reed Flats, Old Causeway, Darkwater Hollow, Stilt Hamlets | "Causeway" is also the finale's place (N36) | |
-| N7 | Roads out of zones 1 and 2 | Millbrook Gate, Harrow Lane, Stonecutters' Way; Stilt Haven Boardwalk, Lanternless Causeway, Heron's Ford | Mill Gate, Burnt Lane, Quarry Way; Haven Boardwalk, Dark Causeway, Heron Ford | "Harrow" also in N8 and N17 (one place, one boss) | |
-| N8 | Dungeons | The Harrow Cellars; The Sunken Weir | The Burnt Manor Cellars; The Drowned Weir | none | |
-| N11 | The bell-ringers who hold back the dark | the Bellwrights | the Bellkeepers | clash: three "bell" things with the Homeward Bell (N28) and the Hushbell (N29) | |
-| N12 | The first-run gift on the summary | First-run welcome | Welcome gift | none | |
-| N13 | The gear every new run starts with | not named on screen ("Your next run starts with new gear for your level.") | Starting kit | none | |
-| N14 | The revive | Ember of Return | keep | clash: "Ember" is also Ember Bolt (Mage) | |
-| N15 | The shrine blessing that gives the revive | Boon of Return | Boon of the Ember | alt worsens the Ember clash (N14) | |
-| N16 | Zone 1 rare elite and his two moves | Hobb Tollwright: Toll Hook, Final Receipt | Hobb Ledgerhand: Snag Hook, Final Receipt | clash: "Toll" is the move-cost word | |
-| N17 | Zone 1 dungeon boss and his chain move | Warden Belk of Harrow: Ledger-Breaker, Distraint Chain | Steward Belk of Harrow: Ledger-Breaker, Debtor's Chain | clash: a third "Warden" in zone 1; "distraint" is a rare word | |
-| N18 | Zone 1 neck item | Boundary Charm | Hedgestone Charm | one word from the unique Boundarystone Charm | |
-| N19 | Zone 2 quiver and dirk | Stiltwalker's Quiver, Stiltwalker's Dirk (and the rare Skerrow Stiltwalker) | Fowler's Quiver, Poleman's Dirk | clash: same stem as Stilt Haven and Stiltrow (N4, N6) | |
-| N20 | Armour prefix | Warded | Ironbound | clash: Arcane Ward and the Ward status | |
-| N21 | Two quest givers renamed in part 2 | Jory Larrow, Hayward Tobin | Wat Larrow, Hayward Brisk | none | |
-| N22 | Contract kinds | Cull, Wanted, Delve | Clear-out, Wanted, Dungeon | none | |
-| N23 | The fire damage status | Ablaze | Scorched | none in the demo (the Furnace state "Burning" is hidden, D186) | |
-| N24 | The points that carry over and the hall | Legacy points, Legacy hall | Renown, Hall of Renown | none | |
-| N25 | The points spent at the start camp | camp points | supply points | mild: "the Camp" is a full-game place | |
-| N26 | The demo hall entries that stay | Packed Satchel, Quick Study, Cartographer, Quartermaster | Full Satchel, Quick Learner, Mapmaker, Quartermaster | "Pack" clash with Bearing of the Pack (N35) | |
-| N27 | One word for a point on the map | "node" on the map and in boons; "places" in the Dimming lines | "place" everywhere | none | |
-| N28 | The Bell that leaves the zone (Lead, 2026-11-26) | Homeward Bell | Onward Bell | both blind testers read "Homeward" as going back; lore style fixes the name, so a change needs the lore chat | |
-| N29 | New starting item: stops one wind-up a zone | Hushbell | Stillchime | clash: third "bell" word (N11, N28); "Hushwick Charms" is a full-game hall entry | |
-| N30 | New hall entry: a rank II effect on one spell per class | Second Lesson | Finer Training | clash: "Second Breath" (full-game revive); sits beside "Quick Study" | |
-| N31 | Rogue's Second Lesson effect on Throat Jab | Cut the Breath | Cut Short | clash: "Breath" is also Second Breath and Inferno Breath | |
-| N32 | Mage's Second Lesson effect on Ember Bolt | Thawfire | Meltstrike | none | |
-| N33 | Hunter's Second Lesson effect (after Muzzle Shot or Lay Trap) | Pounce | Snap Back | none | |
-| N34 | New hall entry: a choice of two opener styles at each camp | Bearing Stone | Stance Token | clash: "stone" is Boundary Stone and many items | |
-| N35 | The six Bearings (Rogue, Mage, Hunter) | Knife, Veil; Pyre, Rime; Pack, Snare ("Bearing of the ...") | Quick Hand, Shade; Surge, Hoarfrost; Companion, Net | clash, every one: Knife = Rogue weapons; Veil = Smoke Veil; Pyre = Pyre Magus, Pyromancy; Rime = Rime Burst, Rimecraft; Pack = Pack Mule, Packed Satchel; Snare = Snare Trap, Fire Snare | |
-| N36 | Zone 2 finale boss | Gulmoor the Lamp-Swallower | Gulmar the Lampdrinker | "Lamp", "Lantern" fit Lanternless Causeway; "swallowed its own light" is lore for the Unlit Star (echo, on purpose?); "moor" is a different landform from fens | |
-| N37 | His three abilities (a Deathblow, a heavy hit, a summon) and the summoned | Swallow the Light, Black Undertow, Call the Wicklings (Wicklings) | Drink the Lamps, Drowning Pull, Call the Mudlings (Mudlings) | clash: "Wickling" and Mother Thistlewick share "wick"; "Light" is the Dimming's word | |
-| N38 | Old Marrow the Hexer's new Deathblow | Knell of Straw | Dirge of Chaff | clash: "Knell" is a fourth bell word | |
-| N39 | The badge for a damaging wind-up that is not a Deathblow | Heavy hit | Big hit | clash: "heavy" is already an enemy flag and "heavy blow" an ability type; alt is clear | |
-| N40 | Badges for wind-ups that do no damage | Hex, Heal, Shield | Curse, Mend, Shield | Hex is also Old Marrow's curse; Shield also a spell | |
-| N41 | The two Autoplay modes | Autoplay: fights / Autoplay: fights and map | Autoplay: fights only / Autoplay: fights and walking | "map" vs "place" (N27) | |
+| # | What | Current name | One alternative | Lead pick | Clash check | yes / alt / change |
+|---|---|---|---|---|---|---|
+| N1 | Zone 1 | Amberfold Downs | Goldenfurrow Downs |  | none |  |
+| N2 | Zone 2 | Greywater Fens | Stillmere Fens |  | none |  |
+| N3 | Zone 1 hub | Millbrook Rest | Millbrook Green |  | none |  |
+| N4 | Zone 2 hub | Stilt Haven | Lanternstilts | keep Stilt Haven | alt: "Lantern" is also Lanternless Causeway and Gulmar's lamps |  |
+| N5 | Zone 1 regions | Barleyreach Verge, Carter's Furrow Road, Boundary Stone Hollow, Millbrook Steadings | Barley Verge, Carters' Road, Stonering Hollow, Millbrook Farms |  | no clash left (Bearing Stone renamed); one word from Boundary Charm (N18) |  |
+| N6 | Zone 2 regions | Sedge Flats, Rotplank Causeway, Gloamwater Hollow, Stiltrow Hamlets | Reed Flats, Old Causeway, Darkwater Hollow, Stilt Hamlets | keep | "Causeway" is also the finale's place (N36) |  |
+| N7 | Roads out of zones 1 and 2 | Millbrook Gate, Harrow Lane, Stonecutters' Way; Stilt Haven Boardwalk, Lanternless Causeway, Heron's Ford | Mill Gate, Burnt Lane, Quarry Way; Haven Boardwalk, Dark Causeway, Heron Ford | Burnt Lane for Harrow Lane only; rest keep | "Harrow" also in N8 and N17 (one place, one boss) |  |
+| N8 | Dungeons | The Harrow Cellars; The Sunken Weir | The Burnt Manor Cellars; The Drowned Weir | keep | none |  |
+| N11 | The bell-ringers who hold back the dark | the Bellwrights | the Bellkeepers | keep | clash: three "bell" things with the Homeward Bell (N28) and the Hushbell (N29) |  |
+| N12 | The first-run gift on the summary | First-run welcome | Welcome gift |  | none |  |
+| N13 | The gear every new run starts with | not named on screen ("Your next run starts with new gear for your level.") | Starting kit |  | none |  |
+| N14 | The revive | Ember of Return | keep | Token of Return | clash: "Ember" is also Ember Bolt (Mage) |  |
+| N15 | The shrine blessing that gives the revive | Boon of Return | Boon of the Ember | keep Boon of Return | alt worsens the Ember clash (N14) |  |
+| N16 | Zone 1 rare elite and his two moves | Hobb Tollwright: Toll Hook, Final Receipt | Hobb Ledgerhand: Snag Hook, Final Receipt | Hobb Ledgerhand: Snag Hook, Final Receipt | clash: "Toll" is the move-cost word |  |
+| N17 | Zone 1 dungeon boss and his chain move | Warden Belk of Harrow: Ledger-Breaker, Distraint Chain | Steward Belk of Harrow: Ledger-Breaker, Debtor's Chain | Steward Belk of Harrow: Ledger-Breaker, Debtor's Chain | clash: a third "Warden" in zone 1; "distraint" is a rare word |  |
+| N18 | Zone 1 neck item | Boundary Charm | Hedgestone Charm | Hedgestone Charm | one word from the unique Boundarystone Charm |  |
+| N19 | Zone 2 quiver and dirk | Stiltwalker's Quiver, Stiltwalker's Dirk (and the rare Skerrow Stiltwalker) | Fowler's Quiver, Poleman's Dirk | Fowler's Quiver, Poleman's Dirk | clash: same stem as Stilt Haven and Stiltrow (N4, N6) |  |
+| N20 | Armour prefix | Warded | Ironbound | Ironbound | clash: Arcane Ward and the Ward status |  |
+| N21 | Two quest givers renamed in part 2 | Jory Larrow, Hayward Tobin | Wat Larrow, Hayward Brisk |  | none |  |
+| N22 | Contract kinds | Cull, Wanted, Delve | Clear-out, Wanted, Dungeon |  | none |  |
+| N23 | The fire damage status | Ablaze | Scorched |  | none in the demo (the Furnace state "Burning" is hidden, D186) |  |
+| N24 | The points that carry over and the hall | Legacy points, Legacy hall | Renown, Hall of Renown |  | none |  |
+| N25 | The points spent at the start camp | camp points | supply points | keep | mild: "the Camp" is a full-game place |  |
+| N26 | The demo hall entries that stay | Packed Satchel, Quick Study, Cartographer, Quartermaster | Full Satchel, Quick Learner, Mapmaker, Quartermaster |  | none (Bearing of the Pack renamed) |  |
+| N27 | One word for a point on the map | "node" on the map and in boons; "places" in the Dimming lines | "place" everywhere |  | none |  |
+| N28 | The Bell that leaves the zone (Lead, 2026-11-26) | Homeward Bell | Onward Bell | keep | both blind testers read "Homeward" as going back; lore style fixes the name, so a change needs the lore chat |  |
+| N29 | New starting item: stops one wind-up a zone | Stillchime | Muffle Cord |  | clean |  |
+| N30 | New hall entry: a rank II effect on one spell per class | Finer Training | Further Drill |  | clean |  |
+| N31 | Rogue's Finer Training effect on Throat Jab | Cut Short | Stifle |  | clean |  |
+| N32 | Mage's Finer Training effect on Ember Bolt | Thawfire | Meltstrike |  | clean |  |
+| N33 | Hunter's Finer Training effect (after Muzzle Shot or Lay Trap) | Pounce | Snap Back |  | clean |  |
+| N34 | New hall entry: a choice of two opener styles at each camp | Style Token | Fork Token |  | clean |  |
+| N35 | The six Bearings (Rogue, Mage, Hunter), "Bearing of the ..." | Fleet Hand, Wile; Flare, Glaze; Leash, Pitfall | Sly Step, Feint; Kindle, Lull; Tether, Gin |  | clean |  |
+| N36 | Zone 2 finale boss | Gulmar the Lampdrinker | Orrel the Lamp-Eater |  | clean (fits Lanternless Causeway) |  |
+| N37 | His three abilities (a Deathblow, a big wind-up, a summon) and the summoned | Drink the Lamps, Black Undertow, Call the Mudlings (Mudlings) | Put Out the Lamps, Drowning Pull, Call the Reedlings (Reedlings) |  | clean |  |
+| N38 | Old Marrow the Hexer's new Deathblow | Lament of Straw | Wail of Chaff |  | clean |  |
+| N39 | The badge for a damaging wind-up that is not a Deathblow | Crushing hit | Smashing hit |  | clean ("Heavy hit" and "Big hit" both clashed) |  |
+| N40 | Badges for wind-ups that do no damage | Curse, Restore, Barrier | Doom, Renew, Aegis |  | clean ("Hex", "Mend", "Heal" clashed) |  |
+| N41 | The two Autoplay modes | Autoplay: fights only / Autoplay: fights and walking | Auto: fights / Auto: fights and route |  | clean |  |
 
 ## 2. Lines
 
@@ -108,27 +108,27 @@ N-numbers are kept from the earlier page; N9 and N10 are gone (hidden, section 3
 | R15 | A far place clicked (R5-1.16) | {n} steps away: walk next to it first. | | |
 | R16 | Flee hint H32 (GR59) | You can flee ({key_flee}). The place is then done: no reward, and no second try. | | |
 | R17 | Flee tooltip (FT9) | Try to escape. On success you leave the place with no further rewards, and it counts as done: no second try. | | |
-| S1 | Map header, finale open | Gulmoor the Lamp-Swallower holds the causeway out. Beat him to finish the demo. | | |
-| S2 | Finale, Weir cleared | The Weir's sluices are open: the water under the causeway runs low. Gulmoor is weakened. | | |
+| S1 | Map header, finale open | Gulmar the Lampdrinker holds the causeway out. Beat him to finish the demo. | | |
+| S2 | Finale, Weir cleared | The Weir's sluices are open: the water under the causeway runs low. Gulmar is weakened. | | |
 | S3 | Sunken Weir map tooltip | Clearing it weakens the causeway's keeper. | | |
-| S4 | Gulmoor summons at half health | Gulmoor calls the Wicklings out of the reeds. | new, drafted here | |
+| S4 | Gulmar summons at half health | Gulmar calls the Mudlings out of the reeds. | new, drafted here | |
 | S5 | Demo end after the finale | The causeway lamps burn again. Past them the road climbs to Highcairn Reach. | "Highcairn" sounds like Tavrik Cairnfist's cairns | |
 | S6 | Demo end, next step | Level 7 brings Smoke Veil and your first talent points. (at the cap: Vex has reached level 7, the highest level in the demo.) | | |
 | S7 | Summary line | Finale won · +10 Legacy points | | |
 | S8 | Deathblow line over the enemy | Deathblow {R} · halves your healing if it lands (pet: halves your healing if it hits your pet) | replaces "MAIMS if it lands" | |
 | S9 | First Deathblow a profile meets | A Deathblow that lands also halves your healing for the rest of the fight. Stop it, or drink before it lands. | shown once | |
 | S10 | Maimed status tooltip | Maimed: your healing is halved for the rest of this fight. | | |
-| S11 | Heavy hit badge tooltip | Heavy hit: a big wind-up. Stop it and the enemy is staggered; if it lands it hits harder for the rest of the fight. | new, drafted here | |
+| S11 | Crushing hit badge tooltip | Crushing hit: a big wind-up. Stop it and the enemy is staggered; if it lands it hits harder for the rest of the fight. | new, drafted here | |
 | S12 | Autoplay recap after a fast fight | Won in 6 rounds · took 34 damage · Ember Bolt x5, Frost Lance x1 · 1 wind-up stopped | | |
-| S13 | Hall card, Hushbell | Hushbell · 60 Legacy points · Once a zone, ring it to stop an enemy's next wind-up. Works on any enemy. | new, drafted here | |
-| S14 | Hushbell in a fight | Hushbell rung: {ability} stopped. | | |
-| S15 | Hall card, Second Lesson | Second Lesson · 70 Legacy points · Your key spell gains a second effect (shown on its tooltip). | new, drafted here | |
-| S16 | Second Lesson tooltips, one per class | Cut the Breath: a stopped wind-up gives +2 combo points and shortens the cooldown by 2. · Thawfire: Ember Bolt on a Chilled or Frozen target deals +50 % and ends it. · Pounce: after you stop a wind-up, your companion's next attack deals +100 %. | | |
-| S17 | Hall card, Bearing Stone, and a new entry on return | Bearing Stone · 80 Legacy points · Pick one of two opening styles at every camp. · New: Second Lesson. Ember Bolt thaws chilled targets for +50 %. | | |
+| S13 | Hall card, Stillchime | Stillchime · 60 Legacy points · Once a zone, ring it to stop an enemy's next wind-up. Works on any enemy. | new, drafted here | |
+| S14 | Stillchime in a fight | Stillchime rung: {ability} stopped. | | |
+| S15 | Hall card, Finer Training | Finer Training · 70 Legacy points · Your key spell gains a second effect (shown on its tooltip). | new, drafted here | |
+| S16 | Finer Training tooltips, one per class | Cut Short: a stopped wind-up gives +2 combo points and shortens the cooldown by 2. · Thawfire: Ember Bolt on a Chilled or Frozen target deals +50 % and ends it. · Pounce: after you stop a wind-up, your companion's next attack deals +100 %. | | |
+| S17 | Hall card, Style Token, and a new entry on return | Style Token · 80 Legacy points · Pick one of two opening styles at every camp. · New: Finer Training. Ember Bolt thaws chilled targets for +50 %. | | |
 | S18 | Autoplay map mode banner | Autoplay stopped: {reason}. Your move. | new, drafted here (reasons: elite, dungeon, finale, low health, Deathblow, demo end) | |
-| S19 | Bearing cards, Rogue | Knife: Ambush deals 50 % more. · Veil: Sap holds 1 round longer and Premeditate gives 1 more combo point. | effects from the design | |
-| S20 | Bearing cards, Mage | Pyre: Gathered Power lasts for 1 more spell. · Rime: Binding Glyph also chills every enemy for 2 rounds. | | |
-| S21 | Bearing cards, Hunter | Pack: Send the Pet leads 1 round longer and the companion deals 10 % more. · Snare: Lay Trap stuns 1 round longer. | | |
+| S19 | Bearing cards, Rogue | Fleet Hand: Ambush deals 50 % more. · Wile: Sap holds 1 round longer and Premeditate gives 1 more combo point. | effects from the design | |
+| S20 | Bearing cards, Mage | Flare: Gathered Power lasts for 1 more spell. · Glaze: Binding Glyph also chills every enemy for 2 rounds. | | |
+| S21 | Bearing cards, Hunter | Leash: Send the Pet leads 1 round longer and the companion deals 10 % more. · Pitfall: Lay Trap stuns 1 round longer. | | |
 | S22 | Muzzle Shot learned at hero 3 | New spell: Muzzle Shot. Learn it at a trainer. | the existing banner, new level | |
 
 ## 3. Hidden in the demo (D186): no answer needed
@@ -145,4 +145,4 @@ These rows are invisible in the demo build and stay in the full game. They are r
 | N26 (part) | Vigor of the Line, Edge of the Line, Deeper Pockets: left out of the demo hall (D188) |
 | N16, N23 notes | The "Burning is a Furnace state" clash is gone in the demo |
 
-Names N16-N20 are not changed in the code yet: enemy, ability and item names are in the engine's golden run hashes, so an approved rename goes in one commit with the hashes re-recorded. The same holds for N36-N38 and N35 once built.
+Names N16-N20 are not changed in the code yet: enemy, ability and item names are in the engine's golden run hashes, so an approved rename goes in one commit with the hashes re-recorded. N29-N41 are not built yet and will be built under the clash-free names.
