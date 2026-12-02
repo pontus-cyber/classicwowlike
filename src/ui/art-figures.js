@@ -398,6 +398,40 @@ const MOVES = {
   },
 };
 
+// enemy movesets: a two-handed weapon (a post, a strongbox, a crank), a one-handed weapon with a shield, bare hands that claw
+// and cast, a long pole; every enemy also has the common hit, cast and the rest
+Object.assign(MOVES, {
+  heavy: {
+    melee: (q) => [[0, q], [0.33, { ...q, x: q.x - 3, y: q.y + 1.5, lean: q.lean - 0.18, chest: q.chest - 0.1, n: [-12, -34], nw: Math.PI * 0.78, f: [-6, -32], mouth: 0.3 }, ease.out],
+      [0.5, { ...q, x: q.x + 6, y: q.y + 4, lean: q.lean + 0.42, chest: q.chest + 0.12, head: q.head + 0.1, n: [28, -14], nw: Math.PI * 0.42, f: [22, -12], fn: [q.fn[0] + 8, 0], mouth: 0.8 }, ease.in],
+      [0.7, { ...q, x: q.x + 5, y: q.y + 4.5, lean: q.lean + 0.48, chest: q.chest + 0.1, n: [24, -2], nw: Math.PI * 0.2, f: [18, -1], fn: [q.fn[0] + 8, 0], mouth: 0.4 }, ease.out], [1, q, ease.inOut]],
+    smash: (q) => [[0, q], [0.3, { ...q, y: q.y - 1.5, lean: q.lean - 0.22, chest: q.chest - 0.18, head: q.head - 0.15, n: [-4, -60], nw: Math.PI * 1.05, f: [2, -58], mouth: 0.6 }, ease.out],
+      [0.5, { ...q, x: q.x + 5, y: q.y + 6, lean: q.lean + 0.55, chest: q.chest + 0.2, head: q.head + 0.2, n: [26, -6], nw: Math.PI * 0.32, f: [20, -5], fn: [q.fn[0] + 7, 0], mouth: 0.9 }, ease.in],
+      [0.75, { ...q, x: q.x + 4, y: q.y + 6.5, lean: q.lean + 0.52, chest: q.chest + 0.18, n: [27, -2], nw: Math.PI * 0.28, f: [21, -1], fn: [q.fn[0] + 7, 0] }, ease.out], [1, q, ease.inOut]],
+  },
+  onehand: {
+    melee: (q) => [[0, q], [0.33, { ...q, x: q.x - 2, lean: q.lean - 0.14, n: [-6, -36], nw: Math.PI * 0.95, f: [q.f[0] + 4, q.f[1] - 4] }, ease.out],
+      [0.5, { ...q, x: q.x + 5, y: q.y + 3, lean: q.lean + 0.34, n: [27, -14], nw: Math.PI * 0.42, f: [q.f[0] + 6, q.f[1]], fn: [q.fn[0] + 7, 0], mouth: 0.5 }, ease.in],
+      [0.7, { ...q, x: q.x + 4, y: q.y + 3, lean: q.lean + 0.3, n: [20, -4], nw: Math.PI * 0.25, fn: [q.fn[0] + 7, 0] }, ease.out], [1, q, ease.inOut]],
+    smash: (q) => MOVES.heavy.smash(q),
+  },
+  claws: {
+    melee: (q) => [[0, q], [0.33, { ...q, x: q.x - 2, lean: q.lean - 0.12, n: [-2, -38], na: Math.PI * 0.85, open: 1 }, ease.out],
+      [0.5, { ...q, x: q.x + 5, y: q.y + 2, lean: q.lean + 0.36, n: [26, -14], na: Math.PI * 0.4, f: [16, -20], open: 1, mouth: 0.7 }, ease.in], [1, q, ease.inOut]],
+    cast: (q) => [[0, q], [0.42, { ...q, y: q.y + 2, lean: q.lean - 0.1, head: q.head - 0.08, n: [4, -28], na: Math.PI * 0.75, f: [9, -27], fa: Math.PI * 0.7, open: 1, lift: 0.9 }, ease.out],
+      [0.6, { ...q, x: q.x + 3, lean: q.lean + 0.2, n: [24, -26], na: Math.PI * 0.52, f: [27, -29], fa: Math.PI * 0.55, open: 1, lift: 1, mouth: 0.6 }, ease.in],
+      [0.78, { ...q, x: q.x + 2, lean: q.lean + 0.14, n: [21, -24], na: Math.PI * 0.55, f: [23, -26], fa: Math.PI * 0.58, open: 1, lift: 0.5 }, ease.out], [1, q, ease.inOut]],
+    smash: (q) => MOVES.claws.melee(q),
+  },
+  pole: {
+    melee: (q) => [[0, q], [0.33, { ...q, x: q.x - 4, lean: q.lean - 0.12, n: [-8, -24], nw: Math.PI * 0.62, f: [4, -28], fw: Math.PI * 0.62 }, ease.out],
+      [0.5, { ...q, x: q.x + 7, y: q.y + 3, lean: q.lean + 0.32, n: [20, -22], nw: Math.PI * 0.52, f: [32, -26], fw: Math.PI * 0.52, fn: [q.fn[0] + 8, 0], mouth: 0.5 }, ease.in],
+      [0.7, { ...q, x: q.x + 5, y: q.y + 3, lean: q.lean + 0.26, n: [16, -18], nw: Math.PI * 0.5, f: [28, -22], fw: Math.PI * 0.5, fn: [q.fn[0] + 8, 0] }, ease.out], [1, q, ease.inOut]],
+    smash: (q) => MOVES.heavy.smash(q),
+  },
+});
+MOVES.staffM = { melee: MOVES.staff.melee, smash: MOVES.staff.smash, cast: MOVES.staff.cast };
+
 // ================================================================== the humanoid puppet: parts
 /**
  * A limb part from joint a to joint b: a tapered capsule (radius r0 at a, r1 at b) with a bulge on its front (+x of the
@@ -553,9 +587,12 @@ function headL(K, P, L, anim) {
   const S = (k = 1, cx = 0, cy = 0) => shape(Kh, { p: (x, y) => sp(cx + (x - cx) * k, cy + (y - cy) * k), r: P.headRot });
   if (H.kind === 'hood') hoodBack(Kh, S, H, P);
   if (L.hairBack) hairBack(Kh, S, L, P);
-  if (H.kind === 'wizard' || H.kind === 'straw') hatBrimBack(Kh, S, H);
-  faceL(Kh, S, L, P, anim);
+  if (H.kind === 'wizard') hatBrimBack(Kh, S, H);
+  if (L.face === 'sack') sackHead(Kh, S, L, P);
+  else if (L.face === 'stone') stoneHead(Kh, S, L);
+  else { faceL(Kh, S, L, P, anim); faceExtra(Kh, S, L, P); }
   if (H.kind === 'hood') hoodFront(Kh, S, H, P, L);
+  if (H.kind && !['hood', 'wizard'].includes(H.kind)) hatL(Kh, S, H, P, L);
   if (L.mask) maskL(Kh, S, L.mask, P);
   if (L.beard === 'long') beardL(Kh, S, L, P);
   if (H.kind === 'wizard') wizardHat(Kh, S, H, P);
@@ -799,6 +836,186 @@ function staffL(K, P, W, anim, mode) {
   mark(Ks, shape(Ks, Fc).m(0, -r * 1.35).l(0, -r * 1.35 - 2.2), W.iron || '#3d2c20', 1.0);
 }
 
+// ================================================================== enemy parts: faces, headwear, weapons, gear
+/** Extra features of a face kind, drawn over the skull: a brute's jaw and tusks, a crone's hooked nose and chin. */
+function faceExtra(K, S, L, P) {
+  const skin = L.skin; const kind = L.face;
+  if (kind === 'brute') {
+    pShape(K, S().m(1.0, 3.0).q(6.0, 3.6, 10.6, 5.2).q(11.6, 8.4, 9.4, 11.0).q(4.0, 13.4, -1.4, 10.6).q(-2.0, 6.0, 1.0, 3.0).z(), skin, 'part');
+    mark(K, S().m(3.4, 7.6).q(7.0, 8.0, 10.2, 7.0), mix(skin, '#2b2118', 0.5), 0.7);
+    for (const [x0, hh] of [[5.2, 3.6], [8.6, 3.0]]) pShape(K, S().m(x0 - 0.8, 7.8).l(x0, 7.8 - hh).l(x0 + 0.8, 7.6).z(), L.tusk || '#ece2c8', 'part');
+    pShape(K, S().m(0.4, -4.6).q(5.0, -6.6, 9.0, -3.2).l(8.6, -1.8).q(4.6, -3.8, 0.6, -2.8).z(), shade(skin, -0.12), 'part');
+  } else if (kind === 'crone') {
+    pShape(K, S().m(8.2, -0.6).q(10.4, 0.6, 12.6, 4.6).q(11.6, 5.4, 9.2, 4.2).z(), skin, 'part');
+    pShape(K, S().m(5.8, 7.4).q(9.4, 7.6, 9.6, 10.6).q(7.0, 11.0, 5.6, 9.6).z(), skin, 'part');
+    for (const y of [-6.4, -5.2]) mark(K, S().m(2.2, y).q(4.6, y - 0.6, 6.8, y), shade(skin, -0.22), 0.45);
+  } else if (kind === 'gaunt') {
+    mark(K, S().m(2.4, 2.4).q(4.0, 5.6, 6.6, 4.6), rgba(shade(skin, -0.5), 0.5), 1.4);
+  }
+}
+/** A sack for a head (the scarecrows): stitched mouth, two dark buttons, a drawstring at the neck, straw out from under it. */
+function sackHead(K, S, L, P) {
+  const c = L.sack;
+  for (let i = 0; i < 6; i++) { const a = -0.4 + i * 0.25; pStroke(K, S().m(-1 + i * 1.6, 8.5).l(-2 + i * 2.2 + Math.sin(a) * 3, 13.5 + (i % 2) * 2), 1.1, L.straw); }
+  pShape(K, S().m(-8.4, 0).q(-9.0, -10.6, 0, -10.8).q(8.4, -10.6, 9.0, -1.0).q(9.6, 6.6, 5.6, 8.8).q(0, 10.4, -6.0, 8.4).q(-9.4, 6.0, -8.4, 0).z(), c, 'part');
+  mark(K, S().m(-4.4, 8.6).q(0, 10.6, 5.6, 8.6), shade(c, -0.4), 1.1);
+  mark(K, S().m(1.6, 4.6).q(5.0, 5.6, 8.2, 3.8), '#2b2118', 0.8);
+  for (let i = 0; i < 5; i++) { const x = 2.2 + i * 1.5; mark(K, S().m(x, 3.8 + i * 0.1).l(x + 0.3, 5.8), '#2b2118', 0.55); }
+  mark(K, S().ell(2.6, -1.6, 1.4, 1.4), '#1e1812'); mark(K, S().ell(6.8, -1.8, 1.1, 1.2), '#1e1812');
+  mark(K, S().m(-6.0, -6.0).q(-3.0, -2.0, -6.6, 3.0), shade(c, -0.25), 0.7);
+  void P;
+}
+/** A stone face (a warding stone given legs): a slab with a carved brow slit and a groove for a mouth; moss on top. */
+function stoneHead(K, S, L) {
+  pShape(K, S().m(-8.6, -8.0).l(-6.0, -11.0).l(6.8, -10.6).l(9.4, -6.6).l(9.0, 7.4).l(6.4, 9.6).l(-6.8, 9.4).l(-9.0, 6.8).z(), L.skin, 'part');
+  mark(K, S().m(1.4, -2.4).l(8.6, -2.8).l(8.4, -1.2).l(1.6, -0.8).z(), '#2b2118');
+  mark(K, S().m(3.0, 4.0).l(8.4, 3.6), shade(L.skin, -0.4), 1.0);
+  if (L.moss) pShape(K, S().m(-8.0, -7.6).q(-4.0, -12.4, 4.0, -11.4).q(8.6, -10.6, 9.4, -6.6).q(4.0, -8.4, 1.0, -6.8).q(-4.0, -8.8, -8.0, -7.6).z(), L.moss, 'part');
+  if (L.rot) for (const [x, y, r] of [[-4, 2, 2.4], [5, 6, 1.8], [-6, -4, 1.5]]) pShape(K, S().ell(x, y, r, r * 0.8), L.rot, 'part');
+}
+/** Headwear of the enemies and NPCs: a straw hat, an iron helm, a rusted crown, a cap, a reeve's tall hat, a bonnet, a veil. */
+function hatL(K, S, H, P, L) {
+  const c = H.col;
+  if (H.kind === 'straw') {
+    pShape(K, S().m(-15.4, -6.6).q(-1.4, -3.2, 13.6, -8.0).q(14.8, -9.6, 12.4, -10.0).q(-1.0, -7.6, -14.6, -8.8).q(-17.0, -8.0, -15.4, -6.6).z(), c, 'part');
+    pShape(K, S().m(-8.4, -8.2).q(-8.0, -16.0, -1.0, -16.8).q(6.0, -16.6, 7.4, -9.4).q(-1.0, -7.4, -8.4, -8.2).z(), shade(c, 0.05), 'part');
+    if (H.band) pShape(K, S().m(-8.4, -8.6).q(-0.6, -6.8, 7.4, -9.6).l(7.2, -11.2).q(-0.6, -8.8, -8.2, -10.6).z(), H.band, 'part');
+    for (let i = 0; i < 6; i++) mark(K, S().m(-14 + i * 5.2, -7.6 + Math.abs(i - 2.5) * 0.3).l(-15 + i * 5.2, -5.4), shade(c, -0.35), 0.6);
+  } else if (H.kind === 'helm') {
+    pShape(K, S().m(-9.2, 0.4).q(-10.4, -11.4, -0.4, -11.8).q(9.0, -11.6, 9.4, -2.8).l(9.6, -1.0).l(1.6, -1.0).l(0.6, 3.4).l(-6.0, 4.2).z(), c, 'part');
+    pShape(K, S().m(7.6, -3.0).l(9.4, -3.0).l(9.0, 4.6).l(7.8, 4.6).z(), shade(c, -0.1), 'part');
+    mark(K, S().m(-9.0, -3.0).q(0, -5.2, 9.2, -3.4), shade(c, -0.35), 1.1);
+    if (H.crest) pShape(K, S().m(-4, -11.2).q(-1, -16.4, 4.6, -15.6).q(1.6, -14, 1.4, -11.6).z(), H.crest, 'part');
+    if (H.rust) for (const [x, y] of [[-5, -6], [3, -8], [-7, -1]]) mark(K, S().ell(x, y, 1.6, 1.0), H.rust);
+  } else if (H.kind === 'crown') {
+    const S0 = S().m(-8.6, -6.6).l(-8.8, -11.6);
+    for (let i = 0; i <= 5; i++) { const x = -8.8 + i * 3.5; S0.l(x, -11.6 - (i % 2 ? 2 : 6) - (i === 3 ? 2.5 : 0)); if (i < 5) S0.l(x + 1.75, -11.4); }
+    S0.l(8.6, -6.4).q(0, -8.2, -8.6, -6.6).z();
+    pShape(K, S0, c, 'part');
+    mark(K, S().m(-8.4, -8.4).q(0, -10.0, 8.4, -8.2), H.band || '#d9a441', 1.2);
+    if (H.verdigris) for (const [x, y] of [[-5.6, -9.4], [0.8, -10.2], [5.4, -9.0], [2.8, -13.4]]) mark(K, S().ell(x, y, 1.4, 0.9), H.verdigris);
+  } else if (H.kind === 'cap') {
+    pShape(K, S().m(-8.8, -3.6).q(-9.6, -11.4, -0.6, -11.6).q(7.6, -11.4, 8.4, -5.0).q(12.4, -4.6, 13.0, -3.0).q(4.0, -3.2, -8.8, -3.6).z(), c, 'part');
+    if (H.badge) mark(K, S().ell(3.4, -7.0, 1.4, 1.4), H.badge);
+    if (H.feather) pStroke(K, S().m(-5, -9).q(-11, -15, -15, -12), 1.6, H.feather);
+  } else if (H.kind === 'tall') {
+    pShape(K, S().m(-12.6, -6.4).q(0, -3.6, 12.0, -6.6).q(0, -9.0, -12.6, -6.4).z(), c, 'part');
+    pShape(K, S().m(-7.2, -7.0).l(-6.2, -21.0).q(0, -22.2, 6.2, -21.2).l(6.8, -7.0).q(0, -8.6, -7.2, -7.0).z(), c, 'part');
+    pShape(K, S().m(-7.0, -8.6).q(0, -10.2, 6.8, -8.6).l(6.7, -10.8).q(0, -12.4, -6.9, -10.8).z(), H.band || '#6b5236', 'part');
+    if (H.buckle) pShape(K, S().rect(-1.6, -11.0, 3.2, 2.6), H.buckle, 'part');
+  } else if (H.kind === 'bonnet') { // a hood of leaves and a great thistle head on it
+    pShape(K, S().m(7.4, -6.0).q(5.0, -13.4, -2.0, -13.4).q(-11.4, -12.6, -12.0, -2.4).q(-12.0, 6.4, -6.0, 11.4).q(-1, 13, 2.4, 11.0).q(1.4, 4, 1.6, -1.6).q(2.6, -5.0, 7.4, -6.0).z(), c, 'part');
+    const tx = -3; const ty = -17;
+    pShape(K, S().m(tx - 4, ty + 5).q(tx, ty + 9, tx + 4, ty + 5).l(tx + 3, ty + 2).l(tx - 3, ty + 2).z(), H.bulb || '#6f8a4e', 'part');
+    for (let i = 0; i < 9; i++) { const a = Math.PI * (1.05 + i * 0.11); pStroke(K, S().m(tx, ty + 2).l(tx + Math.cos(a) * 7, ty + 2 + Math.sin(a) * 7), 1.1, H.flower || '#c9c4d8'); }
+  } else if (H.kind === 'veil') {
+    pShape(K, S().m(7.0, -6.6).q(5.0, -13.6, -2.6, -13.2).q(-11.0, -12.0, -11.6, -1.0).q(-12.6, 10.0, -9.6, 18.0).l(-2.0, 17.0).q(1.4, 8.0, 1.6, 1.0).q(2.0, -4.6, 7.0, -6.6).z(), c, 'part');
+    if (H.shells) for (let i = 0; i < 5; i++) { const x = 6 - i * 3.6; pShape(K, S().ell(x, -9.6 + Math.abs(i - 1.5) * 0.9, 1.5, 1.1), H.shells, 'part'); }
+    if (H.circlet) mark(K, S().m(6.8, -7.6).q(-2, -10.6, -10.6, -5.6), H.circlet, 1.1);
+  }
+  void P; void L;
+}
+/** A held weapon or tool through the hand at wr along ang (0 down, pi up): a shaft (up above the hand, butt below) and a head
+ * by kind: post (a squared fence post with nails), club, mace, sword, hook (a toll hook), barb (a barbed pole), needle,
+ * effigy (a straw doll on a stick), thistle, bottle (a lantern bottle on a pole), box (a strongbox on a chain), crank, candle, torch-staff. */
+function heldL(K, wr, ang, W, mode, t = 0) {
+  const F = limbFrame(wr, ang); const Kw = { ...K, at: wr }; const up = W.up ?? 30; const dn = W.down ?? 4; const r = W.r ?? 1.6;
+  const S = () => shape(Kw, F);
+  const kind = W.kind;
+  if (kind === 'sword') {
+    pShape(Kw, S().m(-1, -dn).l(1, -dn).l(1, 3).l(-1, 3).z(), W.grip || '#3d2c20', mode);
+    pShape(Kw, S().m(-4.4, 3).l(4.4, 3).l(4.0, 4.8).l(-4.0, 4.8).z(), W.guard || '#8a6a44', mode);
+    pShape(Kw, S().m(-1.8, 4.8).l(-1.6, up - 4).l(0, up).l(1.6, up - 4).l(1.8, 4.8).z(), W.steel || '#a9a596', mode);
+    if (W.rust) for (const k of [0.4, 0.7]) mark(Kw, S().ell(0.6, up * k, 1.0, 1.6), W.rust);
+    return;
+  }
+  if (kind === 'box') { // a strongbox swung on a short chain
+    const sw = Math.sin(t * 2) * 0.1; const end = F.p(0, up * 0.55);
+    pShape(Kw, S().m(-1.1, -dn).l(1.1, -dn).l(1.1, 6).l(-1.1, 6).z(), W.wood, mode);
+    const C = limbFrame(F.p(0, 6), ang + sw); for (let i = 0; i < 4; i++) mark(Kw, shape(Kw, C).ell(0, 2 + i * 2.8, 1.0, 1.5), W.iron || '#56504a', 0.8);
+    const B = frame(limbFrame(F.p(0, 6), ang + sw).p(0, 16), -(ang + sw) + Math.PI); void end;
+    pShape(Kw, shape(Kw, B).rect(-8, -6, 16, 12), W.col, mode);
+    pShape(Kw, shape(Kw, B).rect(-8, -2, 16, 3), W.iron || '#56504a', mode);
+    pShape(Kw, shape(Kw, B).rect(-2, -4, 4, 5), W.lock || '#d9a441', mode);
+    for (const [x, y] of [[-6, 4], [6, 4], [-6, -4.5], [6, -4.5]]) mark(Kw, shape(Kw, B).ell(x, y, 0.8, 0.8), W.lock || '#d9a441');
+    return;
+  }
+  // the shaft
+  pShape(Kw, S().m(-r, -dn).q(-r * 1.2, up * 0.5, -r * 0.9, up).l(r * 0.9, up).q(r * 1.2, up * 0.5, r, -dn).z(), W.wood || '#5a3f28', mode);
+  if (kind === 'post') {
+    const w = W.w || 4.2; const y0 = up * 0.35;
+    pShape(Kw, S().m(-w, y0).l(-w * 1.1, up + 2).l(w * 0.9, up + 3.2).l(w, y0).z(), W.wood, mode);
+    mark(Kw, S().m(-w * 0.3, y0 + 2).l(-w * 0.2, up), shade(W.wood, -0.25), 0.8);
+    for (const k of [0.6, 0.85]) mark(Kw, S().m(w, y0 + (up - y0) * k).l(w + 3, y0 + (up - y0) * k - 1), '#8a8478', 0.8);
+    if (W.stub) pShape(Kw, S().m(w, up * 0.75).l(w + 8, up * 0.72).l(w + 8, up * 0.82).l(w, up * 0.86).z(), shade(W.wood, 0.08), mode);
+    if (W.rope) for (let i = 0; i < 3; i++) mark(Kw, S().m(-w, up * (0.55 + i * 0.06)).l(w, up * (0.58 + i * 0.06)), W.rope, 1.3);
+    if (W.band) pShape(Kw, S().m(-w * 1.05, up * 0.8).l(w * 0.95, up * 0.8).l(w * 0.95, up * 0.86).l(-w * 1.05, up * 0.86).z(), W.band, mode);
+  } else if (kind === 'club' || kind === 'mace') {
+    pShape(Kw, S().m(-2.2, up * 0.5).q(-5.5, up * 0.9, -2, up + 3).q(2, up + 4.4, 5.2, up * 0.9).q(4.6, up * 0.6, 2.2, up * 0.5).z(), kind === 'mace' ? (W.steel || '#7a7468') : W.wood, mode);
+    if (kind === 'mace' || W.studs) for (const [x, y] of [[-4, 0.82], [4.2, 0.86], [0, 1.0]]) mark(Kw, S().m(x, up * y).l(x * 1.5, up * y + 1.5).l(x, up * y + 2.6).z(), W.studs || '#c8c0b0');
+  } else if (kind === 'hook') {
+    pStroke(Kw, S().m(0, up - 2).q(7, up + 6, 3, up + 10).q(-1, up + 11, -1.4, up + 7.4), 1.8, W.steel || '#8a8478', mode);
+    pShape(Kw, S().m(-1.2, up - 3).l(1.2, up - 3).l(0.4, up + 4).z(), W.steel || '#8a8478', mode);
+  } else if (kind === 'barb') {
+    pShape(Kw, S().m(-1.4, up - 1).l(0, up + 9).l(1.4, up - 1).z(), W.steel || '#b8b29e', mode);
+    for (const k of [0.5, 0.72]) pShape(Kw, S().m(1.0, up * k).l(4.6, up * k - 3.4).l(1.0, up * k + 1.6).z(), W.bone || '#d8cfba', mode);
+  } else if (kind === 'needle') {
+    pShape(Kw, S().m(-0.9, 0).l(0, up + 10).l(0.9, 0).z(), W.steel || '#c9c4b4', mode);
+    mark(Kw, S().ell(0, 3, 0.6, 1.6), '#2b2118');
+    pStroke(Kw, S().m(0, 2).q(-6, -8, -2, -16).q(2, -22, -4, -26), 0.7, W.thread || '#d8d4c4', mode);
+  } else if (kind === 'effigy') {
+    const y = up; pShape(Kw, S().m(-4, y - 8).q(-6, y - 1, -3, y + 2).l(3, y + 2).q(6, y - 1, 4, y - 8).z(), W.straw || '#d9b45a', mode);
+    pShape(Kw, S().ell(0, y + 6, 3.6, 3.8), W.sack || '#cdb98e', mode); mark(Kw, S().ell(-1, y + 6, 0.7, 0.7), '#1e1812'); mark(Kw, S().ell(1.4, y + 6.2, 0.7, 0.7), '#1e1812');
+    pShape(Kw, S().m(-7, y - 4).l(7, y - 5).l(7, y - 3.4).l(-7, y - 2.4).z(), W.straw || '#d9b45a', mode);
+    for (let i = 0; i < 5; i++) mark(Kw, S().m(-3 + i * 1.5, y - 8).l(-4 + i * 2, y - 12), W.straw || '#d9b45a', 0.8);
+  } else if (kind === 'thistle') {
+    pShape(Kw, S().ell(0, up + 2, 4.2, 4.6), W.bulb || '#6f8a4e', mode);
+    for (let i = 0; i < 11; i++) { const a = Math.PI * (-0.95 + i * 0.09) - Math.PI / 2; pStroke(Kw, S().m(0, up + 5).l(Math.cos(a) * 9, up + 5 - Math.sin(a) * 9 * -1), 1.2, W.flower || '#c9c4d8', mode); }
+    for (const k of [0.4, 0.65]) pShape(Kw, S().m(r, up * k).q(6, up * k - 2, 9, up * k + 2).q(5, up * k + 2, r, up * k + 1).z(), W.leaf || '#5d7a5a', mode);
+  } else if (kind === 'bottle' || kind === 'lamp') {
+    pStroke(Kw, S().m(0, up).q(6, up + 4, 8, up - 2), 1.6, W.wood, mode);
+    const at = F.p(8, up - 6); glowBall(K.ctx, at[0], at[1], 3.2, W.glow || '#c9c46a');
+    pShape(Kw, S().m(5.4, up - 3).q(4.6, up - 9, 8, up - 10.4).q(11.4, up - 9, 10.6, up - 3).z(), rgba(W.glass || '#9fc7b4', 0.55), 'flat');
+  } else if (kind === 'crank') { // the sluice key: an iron windlass handle with a square socket
+    pShape(Kw, S().m(-5.5, up - 2).l(5.5, up - 2).l(5.5, up + 4).l(-5.5, up + 4).z(), W.iron || '#56504a', mode);
+    pShape(Kw, S().m(3.5, up + 4).l(5.5, up + 4).l(5.5, up + 16).l(3.5, up + 16).z(), W.iron || '#56504a', mode);
+    pShape(Kw, S().m(-9, up + 14).l(9, up + 14).l(9, up + 18).l(-9, up + 18).z(), W.iron || '#56504a', mode);
+    for (const x of [-7, 7]) mark(Kw, S().ell(x, up + 16, 1.2, 1.2), W.verdigris || '#4f8a8b');
+  } else if (kind === 'candle') {
+    pShape(Kw, S().m(-2.2, up - 2).l(2.2, up - 2).l(2.0, up + 6).l(-2.0, up + 6).z(), W.wax || '#e8dcc0', mode);
+    const at = F.p(0, up + 8.5); glowBall(K.ctx, at[0], at[1], 1.8 + Math.sin(t * 9) * 0.25, '#f2c56b');
+    mark(Kw, S().m(-2.2, up).q(-3, up + 3, -2.4, up + 4), shade(W.wax || '#e8dcc0', -0.15), 0.8);
+  } else if (kind === 'staff' && W.orb) {
+    const at = F.p(0, up + 3.4); glowBall(K.ctx, at[0], at[1], 2.6 * (1 + Math.sin(t * 3) * 0.08), W.orb);
+    mark(Kw, S().m(-2.6, up + 5.2).q(-4.2, up, 0, up - 1).q(4.2, up, 2.6, up + 5.2), W.wood, 1.0);
+  }
+}
+/** A round shield on the far arm: boards, a rim and a boss (rusted, barnacled or stone by the look). */
+function shieldL(K, P, W) {
+  const c = lerp2(P.elF, P.wrF, 0.7); const R = W.r || 10;
+  pShape(K, shape(K).ell(c[0] + 2, c[1] - 1, R * 0.74, R, 0.05), W.col, 'part');
+  if (W.boards) for (const k of [-0.35, 0.05, 0.42]) mark(K, shape(K).m(c[0] + 2 + R * 0.7 * k, c[1] - 1 - R * 0.95).l(c[0] + 2 + R * 0.7 * k, c[1] - 1 + R * 0.95), shade(W.col, -0.25), 0.7);
+  pStroke(K, shape(K).ell(c[0] + 2, c[1] - 1, R * 0.74, R, 0.05), 1.6, W.rim || '#56504a');
+  pShape(K, shape(K).ell(c[0] + 3, c[1] - 1, 2.4, 2.8), W.boss || '#8a8478', 'part');
+  if (W.spots) for (const [dx, dy] of [[-3, -5], [2, 5], [-4, 3]]) mark(K, shape(K).ell(c[0] + 2 + dx, c[1] + dy, 1.3, 1.0), W.spots);
+}
+/** Gear on the body by the look: a cauldron on the back, a pedlar's pack, bottles on a bandolier, a key ring, shackles, chains, weeds. */
+function gearL(K, P, L, layer) {
+  for (const G of L.gear || []) {
+    if ((G.layer || 'front') !== layer) continue;
+    if (G.kind === 'cauldron') { const c = torsoAt(P, -11, -P.lo - 6); pShape(K, shape(K).m(c[0] - 8, c[1] - 6).l(c[0] + 6, c[1] - 6).q(c[0] + 8, c[1] + 8, c[0] - 1, c[1] + 9).q(c[0] - 10, c[1] + 8, c[0] - 8, c[1] - 6).z(), G.col || '#3d3a36', 'part'); mark(K, shape(K).m(c[0] - 8.4, c[1] - 6).l(c[0] + 6.4, c[1] - 6), '#56504a', 1.6); const m = [c[0] - 1, c[1] - 9]; mark(K, shape(K).ell(m[0], m[1], 3.4, 2.0), rgba(G.mist || '#9fc7b4', 0.45)); }
+    else if (G.kind === 'pack') { const c = torsoAt(P, -11, -P.lo - 4); pShape(K, shape(K).m(c[0] - 9, c[1] - 14).q(c[0] + 2, c[1] - 18, c[0] + 4, c[1] - 12).l(c[0] + 5, c[1] + 12).q(c[0] - 3, c[1] + 15, c[0] - 10, c[1] + 11).z(), G.col, 'part'); pShape(K, shape(K).m(c[0] - 8, c[1] - 16).l(c[0] + 1, c[1] - 26).l(c[0] + 5, c[1] - 23).l(c[0] - 4, c[1] - 13).z(), G.roll || '#8a6a44', 'part'); mark(K, shape(K).m(c[0] - 10, c[1]).l(c[0] + 5, c[1] - 1), G.strap || '#3d2c20', 1.3); pShape(K, shape(K).ell(c[0] - 9, c[1] + 6, 3.5, 4), G.pot || '#56504a', 'part'); }
+    else if (G.kind === 'bottles') for (let i = 0; i < 4; i++) { const c = torsoAt(P, -5 + i * 3.4, -P.lo - P.hi + 10 + i * 2.6); pShape(K, shape(K).m(c[0] - 1.4, c[1] - 1.5).l(c[0] + 1.4, c[1] - 1.5).l(c[0] + 1.8, c[1] + 3).l(c[0] - 1.8, c[1] + 3).z(), G.cols[i % G.cols.length], 'part'); }
+    else if (G.kind === 'keys') { const c = torsoAt(P, 1.0, 2.4); pStroke(K, shape(K).ell(c[0], c[1] + 3, 2.6, 2.6), 0.9, G.col || '#8a6a44'); for (let i = 0; i < 3; i++) mark(K, shape(K).m(c[0] - 1 + i, c[1] + 5).l(c[0] - 2 + i * 1.6, c[1] + 10), G.col || '#8a6a44', 0.9); }
+    else if (G.kind === 'shackle') for (const wr of [P.wrN, P.wrF]) { const c = lerp2(wr === P.wrN ? P.elN : P.elF, wr, 0.88); pShape(K, shape(K).ell(c[0], c[1], 3.3, 3.3), G.col || '#7a5a3c', 'part'); for (let i = 1; i <= 3; i++) mark(K, shape(K).ell(c[0] - i * 0.6, c[1] + i * 2.6, 0.9, 1.3), G.col || '#7a5a3c'); }
+    else if (G.kind === 'weed') for (let i = 0; i < 4; i++) { const a = torsoAt(P, -8 + i * 5, -P.lo - P.hi + 2 + (i % 2) * 2); pStroke(K, shape(K).m(a[0], a[1]).q(a[0] - 2 + P.sway * 3, a[1] + 8, a[0] - 1 + P.sway * 5, a[1] + 14 + (i % 2) * 5), 1.4, G.col); }
+    else if (G.kind === 'mortar') { pShape(K, shape(K).m(...torsoAt(P, -9.6, -P.lo - P.hi + 3)).l(...torsoAt(P, -1, -P.lo - P.hi - 3)).l(...torsoAt(P, 3, -P.lo - P.hi + 4)).l(...torsoAt(P, -10, -P.lo + 2)).z(), G.col, 'part'); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const a = torsoAt(P, -8 + j * 4 + (i % 2) * 2, -P.lo - P.hi + 4 + i * 3.4); mark(K, shape(K).rect(a[0], a[1], 3.4, 2.6), G.brick || '#8a5f3c'); } }
+    else if (G.kind === 'chain') { const a = torsoAt(P, -4, -P.lo - P.hi + 2); const b = torsoAt(P, 6, -P.lo - P.hi + 3); const m = [(a[0] + b[0]) / 2, Math.max(a[1], b[1]) + 7]; for (let i = 0; i <= 6; i++) { const k = i / 6; const pnt = [(1 - k) * (1 - k) * a[0] + 2 * k * (1 - k) * m[0] + k * k * b[0], (1 - k) * (1 - k) * a[1] + 2 * k * (1 - k) * m[1] + k * k * b[1]]; mark(K, shape(K).ell(pnt[0], pnt[1], 1.1, 0.8), G.col || '#d9a441'); } if (G.medal) pShape(K, shape(K).ell(m[0], m[1] + 1.4, 2.2, 2.2), G.medal, 'part'); }
+    else if (G.kind === 'drip') for (let i = 0; i < 3; i++) { const k = ((P.t * 0.7 + i * 0.37) % 1); const a = torsoAt(P, -6 + i * 6, 6 + k * 14); mark(K, shape(K).ell(a[0], a[1], 0.8, 1.4), rgba('#4f8a8b', 0.8 * (1 - k))); }
+    else if (G.kind === 'spores') for (let i = 0; i < 5; i++) { const k = ((P.t * 0.25 + i * 0.21) % 1); const a = torsoAt(P, -10 + i * 5 + Math.sin(P.t + i) * 2, -P.lo - P.hi - k * 16); mark(K, shape(K).ell(a[0], a[1], 0.9, 0.9), rgba(G.col || '#c9c4b4', 0.7 * (1 - k))); }
+  }
+}
+
 // ================================================================== the humanoid: drawing order
 /**
  * A humanoid in Lantern Gouache: the puppet posed (humanPose) and drawn back to front: cloak and back gear, the far arm
@@ -814,11 +1031,14 @@ function drawHuman(ctx, x, y, s, L, anim) {
   if (L.cloak) cloakL(K, P, L.cloak);
   if (L.scarf) scarfTail(K, P, L.scarf);
   if (L.quiver) quiverL(K, P, L.quiver);
+  gearL(K, P, L, 'back');
   // the far arm and its hand's weapon
   const farW = L.far; const nearW = L.near;
   if (farW && farW.kind === 'bow') { armL(K, P, L, 'f'); bowL(K, P, farW, 'part'); } else {
+    if (farW && farW.kind !== 'dagger' && farW.kind !== 'shield') heldL(K, P.wrF, P.q.fw, farW, 'far', P.t);
     armL(K, P, L, 'f');
     if (farW && farW.kind === 'dagger') daggerL(K, P.wrF, P.q.fw, farW, 'far', farW.z || 0.92);
+    if (farW && farW.kind === 'shield') shieldL(K, P, farW);
   }
   // legs (a robe covers them: only the feet), torso, garment
   legL(K, P, L, 'f'); legL(K, P, L, 'n');
@@ -827,7 +1047,9 @@ function drawHuman(ctx, x, y, s, L, anim) {
   headL(K, P, L, anim);
   if (L.mantle) mantleL(K, P, L.mantle);
   // the near arm and its weapon (a staff is gripped: drawn before the hand closes over it)
-  if (nearW && nearW.kind === 'staff') staffL(K, P, nearW, anim, 'part');
+  gearL(K, P, L, 'front');
+  if (nearW && nearW.kind === 'staff' && !nearW.plain) staffL(K, P, nearW, anim, 'part');
+  else if (nearW && nearW.kind !== 'dagger') heldL(K, P.wrN, P.q.nw, nearW, 'part', P.t);
   armL(K, P, L, 'n');
   if (nearW && nearW.kind === 'dagger') daggerL(K, P.wrN, P.q.nw, nearW, 'part', nearW.z || 1);
   if (P.q.potion > 0.5) potionL(K, P);
@@ -974,6 +1196,8 @@ export function lanternHeroLook(classId) { return LANTERN_HEROES[classId] || LAN
 const QUAD = {
   wolf: { len: 34, hipY: 30, shY: 31, chest: 15, loin: 10, neck: [8, -10], head: 1.3, leg: 1, tail: 'brush', tailLen: 24 },
   boar: { len: 32, hipY: 25, shY: 27, chest: 18, loin: 15, neck: [6, -3], head: 1.45, leg: 0.8, tail: 'thin', tailLen: 10 },
+  rat: { len: 20, hipY: 10, shY: 9, chest: 9, loin: 8, neck: [5, -2], head: 0.85, leg: 0.42, tail: 'thin', tailLen: 22 },
+  toad: { len: 30, hipY: 17, shY: 20, chest: 13, loin: 11, neck: [8, -4], head: 1.5, leg: 0.75, tail: 'none', tailLen: 0 },
   cat: { len: 36, hipY: 25, shY: 24, chest: 13, loin: 10, neck: [7, -9], head: 1.2, leg: 0.9, tail: 'long', tailLen: 34 },
 };
 function quadPose(L, anim) {
@@ -1028,7 +1252,7 @@ function drawQuad(ctx, x, y, s, L, anim) {
   for (let i = 1; i <= 4; i++) { ta += (cat ? -0.32 : 0.12) + Math.sin(P.t * 2.6 + i) * 0.05 * (1 - P.dead); const pv = pts[i - 1]; pts.push([pv[0] - Math.cos(ta) * tl / 4, pv[1] + Math.sin(ta) * tl / 4]); }
   if (B.tail === 'brush') pShape(K, ribbon(K, pts, 6.5, 4.5), fur, 'part');
   else if (B.tail === 'long') pShape(K, ribbon(K, pts, 3.6, 2.6), fur, 'part');
-  else pStroke(K, shape(K).m(...pts[0]).q(...pts[1], ...pts[2]), 1.6, fur);
+  else if (B.tail === 'thin') pStroke(K, shape(K).m(...pts[0]).q(...pts[2], ...pts[4]), L.kind === 'rat' ? 1.4 : 1.6, L.tailCol || fur);
   // far legs
   quadLeg(K, [hip[0] + 2, hip[1] + 4], [q.pb2[0] + q.x * 0.3, q.pb2[1]], lg * 0.55, lg * 0.6, 4.6, 2.2, fur, 'far', true);
   quadLeg(K, [sh[0] - 1, sh[1] + 5], [q.pf2[0] + q.x * 0.3, q.pf2[1]], lg * 0.5, lg * 0.62, 4.2, 2.0, fur, 'far', false);
@@ -1067,7 +1291,14 @@ function quadHead(K, hd, a, L, q) {
     mark(Kh, S().ell(4.5, -2.5, 1.0, 0.9), '#1e1812'); mark(Kh, S().ell(4.8, -2.8, 0.3, 0.3), L.eye);
     return;
   }
-  const cat = L.kind === 'cat'; const mz = cat ? 6 : 13; // muzzle length
+  if (L.kind === 'toad') { // a flat wide head, a gaping jaw, eyes on top
+    pShape(Kh, S().m(-6, 1).q(2, 6 + jw * 10, 16, 5 + jw * 13).l(15, 8 + jw * 13).q(2, 12 + jw * 6, -7, 7).z(), L.belly, 'part');
+    pShape(Kh, S().m(-8, -2).q(-4, -8, 6, -7).q(15, -5, 17, 1).q(16, 4, 12, 4).q(2, 3, -7, 4).z(), fur, 'part');
+    mark(Kh, S().m(-2, 3.6).q(6, 4.6, 15, 3.2), shade(fur, -0.35), 0.9);
+    pShape(Kh, S().ell(3, -7.4, 3.0, 2.6), fur, 'part'); mark(Kh, S().ell(3.8, -7.8, 1.4, 1.2), L.eye); mark(Kh, S().ell(4.2, -7.8, 0.4, 1.0), '#1e1812');
+    return;
+  }
+  const cat = L.kind === 'cat'; const mz = cat ? 6 : L.kind === 'rat' ? 9 : 13; // muzzle length
   // far ear
   pShape(Kh, S().m(-5, -5).l(-4 + ear * 2, cat ? -13 : -15).l(0, -6).z(), fur, 'far');
   // lower jaw (behind the skull), then the skull and upper muzzle
@@ -1123,6 +1354,82 @@ function drawHawkF(ctx, x, y, s, L, anim) {
   ctx.restore();
 }
 
+/** A swarm of rats: four small rats heaped and jostling, each a quadruped of its own (Cellar Rat Swarm). */
+function drawSwarm(ctx, x, y, s, L, anim) {
+  const R = { ...L, rig: 'quad', kind: 'rat', size: (L.size || 1) * 0.85 };
+  const spots = [[-26, 0, 0.9], [20, -2, 0.85], [-4, 1, 1.0], [8, 3, 0.95], [-16, 4, 0.8]];
+  spots.forEach(([dx, dy, k], i) => {
+    const a = { ...anim, t: (anim.t || 0) + i * 1.7, phase: (anim.phase || 0) + i * 1.3, walk: anim.walk || (anim.act ? 0 : Math.sin((anim.t || 0) * 1.3 + i) > 0.6 && !anim.dead ? 1 : 0) };
+    if (anim.act) a.act = { ...anim.act, p: clamp(anim.act.p - i * 0.06, 0, 1) };
+    const jit = anim.dead ? 0 : Math.sin((anim.t || 0) * 3 + i * 2) * 1.5;
+    drawQuad(ctx, x + (dx + jit) * s * (L.size || 1), y + dy * s, s, { ...R, size: R.size * k, seed: i }, a);
+  });
+}
+/** The Gloam Eel: a long body rising from a pool in an S, fins along its back, a gaping head with teeth. */
+function drawEel(ctx, x, y, s, L, anim) {
+  const t = anim.t || 0; const z = L.size || 1; const dead = clamp(anim.dead || 0, 0, 1); const act = anim.act; const p = act ? clamp(act.p, 0, 1) : 0;
+  ctx.save(); ctx.translate(x, y); ctx.scale((anim.flip ? -1 : 1) * s * z, s * z);
+  const K = paintKit(ctx, anim, 'beast', 1, 0);
+  // the pool it rises from
+  ctx.fillStyle = rgba('#3d5a5a', 0.55); ctx.beginPath(); ctx.ellipse(-4, 1, 40, 6, 0, 0, TAU); ctx.fill();
+  let strike = 0; let rec = 0;
+  if (act && act.kind !== 'hit') strike = p < 0.5 ? -ease.out(p / 0.5) * 0.4 + (p > 0.32 ? ease.in((p - 0.32) / 0.18) * 1.4 : 0) : 1 - ease.inOut((p - 0.5) / 0.5);
+  if (act && act.kind === 'hit') rec = Math.sin(p * Math.PI);
+  const sink = ease.inOut(dead) * 60;
+  const pts = []; const n = 7;
+  for (let i = 0; i < n; i++) {
+    const k = i / (n - 1);
+    const sway = Math.sin(t * 1.8 - k * 3) * 6 * (1 - dead) * (0.3 + k);
+    pts.push([-30 + k * 38 + strike * k * k * 22 - rec * k * 10 + sway, -k * 78 * (1 - 0.15 * strike) + sink * k + Math.sin(k * 5 + t) * 2 + rec * k * 6]);
+  }
+  pts[0] = [-34, 4];
+  // fins along the back, then the body
+  for (let i = 2; i < n - 1; i++) { const a = pts[i]; pShape(K, shape(K).m(a[0] - 3, a[1]).l(a[0] - 9, a[1] - 5 + Math.sin(t * 4 + i) * 1.5).l(a[0] - 2, a[1] - 7).z(), L.fin, 'far'); }
+  pShape(K, ribbon(K, pts, 18, 12), L.fur, 'mass', () => {
+    const b = pts.map(([px, py]) => [px + 4, py + 2]); mark(K, ribbon(K, b, 6, 4), rgba(L.belly, 0.7));
+    for (let i = 1; i < n; i++) { const a = pts[i]; mark(K, shape(K).ell(a[0] - 2, a[1], 1.6, 1.2), L.spot); }
+  });
+  // head: a heavy skull with a jaw that gapes on the strike
+  const h = pts[n - 1];
+  const F = frame(h, 0.3 + strike * 0.35 - rec * 0.3); // the head looks forward and a little down, lower as it strikes
+  const jw = act && act.kind !== 'hit' ? Math.sin(p * Math.PI) : 0.15;
+  const Kh = { ...K, at: h }; const S = () => shape(Kh, F);
+  pShape(Kh, S().m(-6, 2).q(4, 5 + jw * 9, 16, 4 + jw * 12).l(15, 7 + jw * 12).q(2, 11 + jw * 6, -7, 7).z(), shade(L.fur, -0.1), 'part');
+  if (jw > 0.25) for (let i = 0; i < 4; i++) mark(Kh, S().m(4 + i * 3, 4 + jw * 5 + i * jw * 1.6).l(5 + i * 3, 1.5 + jw * 5 + i * jw * 1.6).l(6 + i * 3, 4 + jw * 5 + i * jw * 1.6).z(), '#ece2c8');
+  pShape(Kh, S().m(-8, -2).q(-4, -9, 6, -8).q(15, -6, 18, 0).q(18, 3, 15, 3.4).q(5, 3.4, -7, 5).z(), L.fur, 'part');
+  mark(Kh, S().m(3.2, -4.2).q(5, -6, 7, -4.4).q(5, -2.8, 3.2, -4.2).z(), L.eye); mark(Kh, S().ell(5.4, -4.3, 0.6, 0.8), '#1e1812');
+  for (const dx of [-4, -1]) mark(Kh, S().m(dx, -2).q(dx + 0.6, 1, dx, 3), shade(L.fur, -0.3), 0.8);
+  ctx.restore();
+}
+/** The Weir Crawler: a pale crab with a broad shell, walking legs and two claws that rise and snap. */
+function drawCrab(ctx, x, y, s, L, anim) {
+  const t = anim.t || 0; const z = L.size || 1; const dead = clamp(anim.dead || 0, 0, 1); const act = anim.act; const p = act ? clamp(act.p, 0, 1) : 0;
+  ctx.save(); ctx.translate(x, y); ctx.scale((anim.flip ? -1 : 1) * s * z, s * z);
+  const flat = ease.out(dead) * 8; const K = paintKit(ctx, anim, 'beast', 1, 0);
+  const lunge = act && act.kind !== 'hit' ? Math.sin(p * Math.PI) * 8 : act ? -Math.sin(p * Math.PI) * 5 : 0;
+  const by = -18 + flat + Math.sin(t * 2) * 0.6 * (1 - dead); const bx = lunge;
+  for (let side = 0; side < 2; side++) for (let i = 0; i < 4; i++) { // legs: far then near
+    const far = side === 0; const lx = bx - 14 + i * 9 + (far ? 3 : 0); const ph = (anim.walk ? (anim.phase || 0) * 1.4 : 0) + i * 1.6 + side * Math.PI;
+    const knee = [lx + (far ? 4 : -2) + Math.sin(ph) * 2, by - 6 - (dead ? 0 : Math.abs(Math.sin(ph)) * 2)]; const foot = [lx + (far ? 6 : -4) + Math.sin(ph) * 3, -dead * 2];
+    limb(K, [lx, by + 2], knee, 2.2, 1.6, L.fur, far ? 'far' : 'part'); limb(K, knee, foot, 1.6, 0.8, L.fur, far ? 'far' : 'part');
+  }
+  pShape(K, shape(K).m(bx - 22, by + 4).q(bx - 22, by - 14, bx, by - 15).q(bx + 22, by - 14, bx + 22, by + 4).q(bx, by + 9, bx - 22, by + 4).z(), L.fur, 'mass', () => {
+    for (const [dx, dy] of [[-10, -6], [2, -9], [12, -4], [-2, -1]]) mark(K, shape(K).ell(bx + dx, by + dy, 2.4, 1.4), rgba(L.spot, 0.6));
+  });
+  // eyes on stalks, claws
+  for (const dx of [12, 16]) { mark(K, shape(K).m(bx + dx, by - 12).l(bx + dx + 1, by - 18), shade(L.fur, -0.2), 1.2); mark(K, shape(K).ell(bx + dx + 1, by - 19, 1.4, 1.4), '#1e1812'); }
+  const raise = act && act.kind !== 'hit' ? (p < 0.5 ? ease.out(p / 0.5) : 1 - ease.inOut((p - 0.5) / 0.5)) : 0; const snap = act && act.kind !== 'hit' && p > 0.4 && p < 0.6 ? 1 : 0;
+  for (const near of [false, true]) {
+    const root = [bx + (near ? 18 : 22), by - 2]; const tip = [root[0] + 14 + raise * 6, root[1] - 8 - raise * 14 + flat];
+    const el = [root[0] + 6, root[1] - 10 - raise * 6];
+    limb(K, root, el, 3, 2.6, L.fur, near ? 'part' : 'far'); limb(K, el, tip, 2.8, 4.2, L.fur, near ? 'part' : 'far');
+    const F = limbFrame(tip, angTo(el, tip)); const o = snap ? 0.1 : 0.45;
+    pShape(K, shape(K, F).m(-4.6, 0).q(-6, 8, -1, 12).q(-1, 6, 0, 2).z(), L.claw || L.fur, near ? 'part' : 'far');
+    pShape(K, shape(K, F).m(3.6, 0).q(6 + o * 8, 6, 2 + o * 6, 10).q(1.4, 5, 0.5, 1).z(), L.claw || L.fur, near ? 'part' : 'far');
+  }
+  ctx.restore();
+}
+
 // ------------------------------------------------------------------ pet looks
 /** The pets (style guide 2.4): a wolf with a lit ruff, a boar with a spiked ridge, a dark lean cat, a hawk in flight. */
 export const LANTERN_PETS = {
@@ -1132,6 +1439,199 @@ export const LANTERN_PETS = {
   stormhawk: { lantern: true, rig: 'hawk', key: 'pet:stormhawk', fur: '#5b6f7c', belly: '#d8d4c4', eye: '#f2c56b', size: 0.95, build: 0.9, seed: 4.4, top: 105, half: 36 },
 };
 export function lanternPetLook(petId) { return LANTERN_PETS[petId]; }
+
+// ------------------------------------------------------------------ enemy looks (zones 1-2; style guide 2.4, 6)
+// Families are drawn apart: zone 1 outlaws (umber leather, patched cloth, posts and knives), blight (straw, sackcloth,
+// warding stone and grey rot), wild (hermits and beasts in warm fur); zone 2 reedfolk (fen green, reed straw, drowned
+// timber), witchkin (water and dusk, veils and bottles), fenbeasts (murk, peat, pale hounds). An elite or rare is 1.3x with
+// one oversized feature and the heavier edge; a dungeon boss 1.45x. Every name and shape is original.
+const Z1 = { cloth: '#6b5236', cloth2: '#8a6a44', skin: '#b8916a', wood: '#5a3f28', fur: '#8a7258', straw: '#d9b45a', sack: '#cdb98e', stone: '#8e8a7c', moss: '#6f8a4e' };
+const Z2 = { cloth: '#3f5a4c', cloth2: '#5d7a5a', skin: '#8a9a7a', wood: '#3d3226', fur: '#4f5a46', reed: '#b8a46a', water: '#4f8a8b', dusk: '#2f4a52' };
+const BRUTE = { prop: { w: 1.32, h: 1.08, head: 0.92, arm: 1.18, leg: 0.92, crouch: 0.06, lean: 0.14, stoop: 0.22, neck: 0.3, neckOut: 1.5 }, face: 'brute', moves: 'heavy', gripN: 'fist', gripF: 'fist', elbowF: 1,
+  stance: { n: [12, -2], na: 0.6, nw: Math.PI * 0.62, f: [6, 1], fa: 0.3, fn: 7, ff: -7 }, half: 50 };
+const SKULK = { prop: { w: 0.94, crouch: 0.14, lean: 0.2, stoop: 0.06 }, moves: 'blades', gripN: 'fist', gripF: 'fist', stance: { n: [13, -12], na: 1.1, nw: 2.1, f: [5, -5], fa: 0.6, fw: 0.4, fn: 8, ff: -8 } };
+const CASTER = { prop: { w: 0.96, crouch: 0.03, lean: 0.06, stoop: 0.1 }, moves: 'claws', gripN: 'claw', gripF: 'claw', stance: { n: [10, -8], na: 0.9, f: [6, -6], fa: 0.8, fn: 5, ff: -4 } };
+const GUARD = { prop: { w: 1.1, h: 1.02, crouch: 0.05, lean: 0.06 }, moves: 'onehand', gripN: 'fist', gripF: 'fist', stance: { n: [6, -6], na: 0.4, nw: Math.PI * 0.82, f: [12, -12], fa: 1.2, fn: 6, ff: -6 } };
+const MENDER = { prop: { w: 0.96, crouch: 0.03, lean: 0.06, stoop: 0.12 }, moves: 'staffM', gripN: 'fist', gripF: 'relaxed', stance: { n: [11, -14], na: 1.0, nw: Math.PI * 0.97, f: [2, 2], fa: 0.1, fn: 5, ff: -4 } };
+const robeLegs = (boot) => ({ kind: 'robe', boot, shoe: 'boot' });
+const RANK = { elite: 1.3, rare: 1.3, dboss: 1.45 };
+/** A foe's look from an archetype template and its own parts, scaled by its rank. */
+function foe(tpl, o, rank = 'normal') {
+  const k = o.big || RANK[rank] || 1;
+  return human({ ...tpl, ...o, prop: { ...(tpl.prop || {}), ...(o.prop || {}) }, stance: { ...(tpl.stance || {}), ...(o.stance || {}) }, size: k, build: (o.build || tpl.build || 1), top: o.top || tpl.top || 112 });
+}
+/** The named zone 1-2 humanoids, by a word of their name. */
+const FOES = {
+  // ---- zone 1, outlaws
+  'hedge ogre': (r) => foe(BRUTE, { key: 'z1:hedge-ogre', skin: '#b8916a', hair: '#4a3626', tusk: '#ece2c8', seed: 1.3, top: 120,
+    torso: { col: '#b8916a', strap: { col: '#5a3f28', from: -6, to: 8, w: 3 }, belt: { col: '#3d2c20' }, skirt: { col: '#6b5236', len: 16 } },
+    arms: { sleeve: '#b8916a', fore: '#b8916a', bracer: '#5a3f28', handZ: 1.3 }, legs: { col: '#6b5236', boot: '#3d2c20', shaft: 0.7, thick: 1.15, foot: 1.2 },
+    near: { kind: 'post', wood: '#6b4a2e', up: 40, down: 6, w: 4.2, stub: true }, build: 1.25 }, r),
+  'gorrak': (r) => foe(BRUTE, { key: 'z1:gorrak', skin: '#a88460', hair: '#3d2c20', tusk: '#ece2c8', seed: 2.4, top: 120, moves: 'heavy',
+    prop: { w: 1.45, arm: 1.28 }, hat: { kind: 'cap', col: '#8a6a44' },
+    torso: { col: '#a88460', strap: { col: '#3d2c20', from: -6, to: 8, w: 3.4, buckle: '#d9a441' }, belt: { col: '#3d2c20', buckle: '#9a6a2e' }, skirt: { col: '#8a6a44', len: 17 } },
+    arms: { sleeve: '#a88460', fore: '#a88460', bracer: '#56504a', handZ: 1.9 }, legs: { col: '#6b5236', boot: '#3d2c20', shaft: 0.7, thick: 1.2, foot: 1.25 },
+    gear: [{ kind: 'chain', col: '#d9b45a', medal: '#9a6a2e' }], near: null, stance: { n: [14, -6], f: [8, -2] }, build: 1.35 }, r),
+  'cutpurse': (r) => foe(SKULK, { key: 'z1:cutpurse', skin: '#c99a74', hair: '#3d2c20', stubble: true, seed: 3.1,
+    hat: { kind: 'hood', col: '#5d6a3a', rim: '#6f7a46', peak: 'point' },
+    torso: { col: '#6b5236', vest: { col: '#8a6a44' }, belt: { col: '#3d2c20', buckle: '#a9a596', pouch: '#8a6a44' }, skirt: { col: '#6b5236', len: 12, split: true } },
+    arms: { sleeve: '#6b5236', glove: '#3d2c20' }, legs: { col: '#54432e', boot: '#3d2c20', wrap: '#8a7258', shaft: 0.6 },
+    cloak: { col: '#5d6a3a', len: 0.44, rag: 6 }, near: { kind: 'dagger', steel: '#b8b29e', guard: '#5a3f28', grip: '#3d2c20', len: 14 }, far: null, gripF: 'relaxed' }, r),
+  'hobb': (r) => foe(SKULK, { key: 'z1:hobb', skin: '#c99a74', hair: '#8a8478', beard: null, stubble: true, seed: 0.8, moves: 'pole',
+    prop: { crouch: 0.08, lean: 0.1 }, hat: { kind: 'cap', col: '#3d4a3a', badge: '#d9a441', feather: '#d8d4c4' },
+    torso: { col: '#4c5a3c', vest: { col: '#6b5236', lace: '#d9a441' }, belt: { col: '#3d2c20', buckle: '#d9a441', pouch: '#e8dcc0' }, skirt: { col: '#4c5a3c', len: 16, split: true, trim: '#d9a441' } },
+    arms: { sleeve: '#4c5a3c', cuff: '#d9a441', glove: '#5a3f28' }, legs: { col: '#54432e', boot: '#3d2c20', cuff: '#6b5236', shaft: 0.45 },
+    gear: [{ kind: 'chain', col: '#a9a596' }], near: { kind: 'hook', wood: '#5a3f28', up: 62, down: 26, r: 1.3 }, far: null, gripF: 'fist',
+    stance: { n: [8, -10], nw: Math.PI * 0.9, f: [14, -18], fa: 1.2, fn: 6, ff: -5 } }, r),
+  'deserter': (r) => foe(SKULK, { key: 'z1:deserter', skin: '#c49670', hair: '#4a3626', stubble: true, seed: 4.6,
+    hat: { kind: 'helm', col: '#7a7468', rust: '#8a5f3c' },
+    torso: { col: '#8a7a5a', vest: { col: '#d9b45a' }, belt: { col: '#3d2c20', buckle: '#a9a596' }, skirt: { col: '#6b5a40', len: 14, split: true } },
+    arms: { sleeve: '#8a7a5a', glove: '#3d2c20' }, legs: { col: '#54432e', boot: '#3d2c20', shaft: 0.5 },
+    near: { kind: 'dagger', steel: '#a9a596', guard: '#56504a', grip: '#3d2c20', len: 15 }, far: { kind: 'dagger', steel: '#a9a596', guard: '#56504a', grip: '#3d2c20', len: 13 } }, r),
+  // ---- zone 1, blight
+  'scarecrow': (r) => foe(CASTER, { key: 'z1:scarecrow', face: 'sack', sack: '#cdb98e', straw: '#d9b45a', skin: '#cdb98e', seed: 2.2, top: 116,
+    prop: { w: 0.9, lean: 0.04, stoop: 0.05, h: 1.04 }, hat: { kind: 'straw', col: '#c9a85a', band: '#6b4a2e' },
+    torso: { kind: 'robe', col: '#5e4a34', over: '#7a6446', belt: { col: '#d9b45a' } }, arms: { sleeve: '#5e4a34', glove: '#d9b45a' }, legs: robeLegs('#5a3f28'),
+    gear: [{ kind: 'spores', col: '#c9c46a' }], glow: '#c9c46a' }, r),
+  'marrow': (r) => foe(CASTER, { key: 'z1:marrow', face: 'gaunt', skin: '#b89c80', hair: '#c9c4b4', brow: '#8a8478', beard: null, seed: 3.8, top: 126, moves: 'staffM',
+    prop: { h: 1.08, w: 0.86, stoop: 0.24, lean: 0.08, neck: 0.25, head: 0.95 }, hat: { kind: 'straw', col: '#b89a52', band: '#3d2c20' },
+    torso: { kind: 'robe', col: '#4a3c2c', over: '#8a7a5a', trim: '#cdb98e', belt: { col: '#d9b45a' } }, arms: { sleeve: '#4a3c2c', glove: '#b89c80' }, legs: robeLegs('#2b2118'),
+    near: { kind: 'effigy', wood: '#5a3f28', up: 64, down: 30, straw: '#d9b45a', sack: '#cdb98e' }, gripF: 'claw', stance: { n: [10, -16], nw: Math.PI * 0.97, f: [10, -8], fa: 0.9 } }, r),
+  'stonewall': (r) => foe(GUARD, { key: 'z1:sentinel', face: 'stone', skin: '#8e8a7c', moss: '#6f8a4e', seed: 1.9, moves: 'onehand',
+    prop: { w: 1.3, head: 1.05, crouch: 0.04, lean: 0.02, arm: 1.05 }, torso: { col: '#8e8a7c', belt: { col: '#6f8a4e' } },
+    arms: { sleeve: '#7f7b6e', glove: '#8e8a7c', handZ: 1.4 }, legs: { col: '#7f7b6e', boot: '#6e6a5e', shaft: 0.8, thick: 1.3, foot: 1.2 },
+    near: { kind: 'club', wood: '#7f7b6e', up: 22, down: 2 }, far: { kind: 'shield', col: '#8e8a7c', rim: '#6e6a5e', boss: '#6f8a4e', r: 11 } }, r),
+  'mildew': (r) => foe(GUARD, { key: 'z1:mildew', face: 'stone', skin: '#8a8a80', moss: '#9a9a8a', rot: '#b8b8a8', seed: 2.7, moves: 'heavy',
+    prop: { w: 1.45, head: 1.0, crouch: 0.05, lean: 0.08, arm: 1.12 }, torso: { col: '#7f7f74', belt: { col: '#9a9a8a' } },
+    arms: { sleeve: '#76766c', glove: '#8a8a80', handZ: 2.0 }, legs: { col: '#76766c', boot: '#66665c', shaft: 0.8, thick: 1.35, foot: 1.3 },
+    gear: [{ kind: 'spores', col: '#c9c4b4' }, { kind: 'mortar', col: '#9a9a8a', brick: '#8e8a7c' }], near: null, stance: { n: [14, -6], f: [8, -2] } }, r),
+  'rust-shackled': (r) => foe(GUARD, { key: 'z1:rust-guard', face: 'gaunt', skin: '#9a9a86', hair: '#56504a', seed: 0.4,
+    hat: { kind: 'helm', col: '#7a6a56', rust: '#8a5f3c' }, torso: { col: '#5a5246', vest: { col: '#7a6a56' }, belt: { col: '#3d2c20', buckle: '#8a5f3c' }, skirt: { col: '#4a4238', len: 14 } },
+    arms: { sleeve: '#5a5246', glove: '#9a9a86' }, legs: { col: '#4a4238', boot: '#3d2c20', shaft: 0.5 },
+    gear: [{ kind: 'keys', col: '#9a6a2e' }, { kind: 'shackle', col: '#7a5a3c' }], near: { kind: 'mace', wood: '#5a3f28', steel: '#7a6a56', up: 24 }, far: { kind: 'shield', col: '#6b5236', rim: '#7a5a3c', boss: '#8a5f3c', boards: true, spots: '#8a5f3c' } }, r),
+  'candle': (r) => foe(CASTER, { key: 'z1:candle', skin: '#c9a888', hair: '#3d2c20', seed: 1.6, moves: 'claws',
+    hat: { kind: 'hood', col: '#8a7a5a', rim: '#a8946a', peak: null }, torso: { kind: 'robe', col: '#7a6a4c', over: '#9a8a64', belt: { col: '#3d2c20' } },
+    arms: { sleeve: '#7a6a4c', bell: '#7a6a4c' }, legs: robeLegs('#2b2118'), near: { kind: 'candle', wood: '#5a3f28', up: 6, down: 2, r: 1.0, wax: '#e8dcc0' }, gripN: 'fist' }, r),
+  'belk': (r) => foe(BRUTE, { key: 'z1:belk', face: 'gaunt', skin: '#a8a08a', hair: '#56504a', beard: null, seed: 5.5, top: 128,
+    prop: { w: 1.4, h: 1.1, head: 0.98, stoop: 0.18, lean: 0.1, neck: 0.2 }, hat: { kind: 'tall', col: '#2f2a26', band: '#6b5236', buckle: '#d9a441' },
+    torso: { col: '#4a3a30', vest: { col: '#6b4a2e', lace: '#d9a441' }, belt: { col: '#2b2118', buckle: '#d9a441', pouch: '#5a3f28' }, skirt: { col: '#4a3a30', len: 24, split: true, trim: '#9a6a2e' } },
+    arms: { sleeve: '#4a3a30', cuff: '#9a6a2e', glove: '#a8a08a', handZ: 1.3 }, legs: { col: '#3d3226', boot: '#2b2118', shaft: 0.55, thick: 1.15, foot: 1.2 },
+    gear: [{ kind: 'chain', col: '#d9a441', medal: '#d9a441' }, { kind: 'mortar', col: '#a8a090', brick: '#8a5f3c', layer: 'front' }],
+    near: { kind: 'box', wood: '#5a3f28', col: '#5a3f28', iron: '#56504a', lock: '#d9a441', up: 40, down: 4 } }, r),
+  // ---- zone 1, wild
+  'herbalist': (r) => foe(MENDER, { key: 'z1:herbalist', skin: '#c99a74', hair: '#6b5a48', seed: 2.9, face: 'man',
+    hat: { kind: 'hood', col: '#5d6a3a', rim: '#8a9a5b', peak: null }, torso: { kind: 'robe', col: '#6b5236', over: '#8a9a5b', belt: { col: '#3d2c20', pouch: '#8a6a44' } },
+    arms: { sleeve: '#6b5236', bell: '#6b5236' }, legs: robeLegs('#3d2c20'), mantle: { col: '#5d6a3a', len: 10 },
+    near: { kind: 'staff', plain: true, wood: '#5a3f28', up: 52, down: 42, orb: '#c9c46a' } }, r),
+  'thistlewick': (r) => foe(MENDER, { key: 'z1:thistlewick', face: 'crone', skin: '#c4a284', hair: '#c9c4b4', seed: 4.1, top: 124,
+    prop: { stoop: 0.3, lean: 0.12, neck: 0.25, h: 0.96 }, hat: { kind: 'bonnet', col: '#4a5a36', bulb: '#6f8a4e', flower: '#c9c4d8' },
+    torso: { kind: 'robe', col: '#3f4a30', over: '#5d6a3a', trim: '#c9c4d8', belt: { col: '#6b5236' } }, arms: { sleeve: '#3f4a30', bell: '#3f4a30' }, legs: robeLegs('#2b2118'),
+    near: { kind: 'thistle', wood: '#4a5a36', up: 58, down: 36, r: 1.8, flower: '#c9c4d8', leaf: '#5d7a5a' } }, r),
+  // ---- zone 2, reedfolk
+  'reed stalker': (r) => foe(SKULK, { key: 'z2:reed-stalker', skin: '#8a9a7a', hair: '#3d4a36', seed: 1.4, prop: { h: 1.06, w: 0.86 },
+    hat: { kind: 'hood', col: '#b8a46a', rim: '#d0bc80', peak: 'long' }, torso: { col: '#3f5a4c', straps: [{ col: '#b8a46a', from: -5, to: 8, w: 1.6 }], belt: { col: '#3d3226' }, skirt: { col: '#b8a46a', len: 16, split: true } },
+    arms: { sleeve: '#3f5a4c', wrap: '#b8a46a', glove: '#8a9a7a' }, legs: { col: '#3f5a4c', boot: '#3d3226', wrap: '#b8a46a', shaft: 0.6 }, cloak: { col: '#a8945a', len: 0.5, rag: 9 },
+    near: { kind: 'dagger', steel: '#d8cfba', guard: '#3d3226', grip: '#3d3226', len: 16 }, far: null, gripF: 'claw' }, r),
+  'skerrow': (r) => foe(SKULK, { key: 'z2:skerrow', skin: '#8a9a7a', hair: '#3d4a36', seed: 2.6, top: 150, moves: 'pole',
+    prop: { h: 1.0, w: 0.82, leg: 1.5, crouch: 0.04, lean: 0.06 }, hat: { kind: 'hood', col: '#b8a46a', rim: '#d0bc80', peak: 'point' }, mask: { col: '#5d7a5a' },
+    torso: { col: '#3f5a4c', belt: { col: '#3d3226' }, skirt: { col: '#b8a46a', len: 14, split: true } }, arms: { sleeve: '#3f5a4c', wrap: '#b8a46a', glove: '#8a9a7a' },
+    legs: { col: '#5a4a32', boot: '#3d3226', wrap: '#b8a46a', shaft: 0.85, thick: 0.75, shoe: 'hoof' }, cloak: { col: '#a8945a', len: 0.45, rag: 9 },
+    near: { kind: 'barb', wood: '#5a4a32', up: 66, down: 30, r: 1.3 }, gripF: 'fist', stance: { n: [6, -14], nw: Math.PI * 0.88, f: [14, -20], fa: 1.2, fn: 7, ff: -7 } }, r),
+  'peat sentinel': (r) => foe(GUARD, { key: 'z2:peat', face: 'stone', skin: '#4a3a2c', moss: '#5d7a5a', seed: 3.3,
+    prop: { w: 1.35, head: 1.05, arm: 1.05 }, torso: { col: '#4a3a2c', belt: { col: '#5d7a5a' } }, arms: { sleeve: '#3d3226', glove: '#4a3a2c', handZ: 1.4 },
+    legs: { col: '#3d3226', boot: '#2f261e', shaft: 0.8, thick: 1.3, foot: 1.2 }, gear: [{ kind: 'weed', col: '#5d7a5a' }, { kind: 'drip' }],
+    near: { kind: 'post', wood: '#3d3226', up: 34, down: 4, w: 3.4 }, far: { kind: 'shield', col: '#5a4a32', rim: '#3d3226', boss: '#56504a', boards: true, r: 12 } }, r),
+  'bargh': (r) => foe(BRUTE, { key: 'z2:bargh', skin: '#7f8f70', hair: '#3d4a36', tusk: '#d8cfba', seed: 1.0, top: 126,
+    hat: { kind: 'crown', col: '#9a6a2e', band: '#d9a441', verdigris: '#4f8a8b' },
+    torso: { col: '#7f8f70', strap: { col: '#3d3226', from: -6, to: 8, w: 3.2 }, belt: { col: '#3d3226', buckle: '#9a6a2e' }, skirt: { col: '#2f4a4c', len: 18, split: true } },
+    arms: { sleeve: '#7f8f70', fore: '#7f8f70', bracer: '#3d3226', handZ: 1.35 }, legs: { col: '#2f4a4c', boot: '#2f261e', shaft: 0.7, thick: 1.15, foot: 1.2 },
+    cloak: { col: '#2f4a4c', len: 0.78, rest: 0.06, rag: 7, fold: true, flare: 6 }, gear: [{ kind: 'weed', col: '#5d7a5a' }, { kind: 'drip' }],
+    near: { kind: 'post', wood: '#4a3a2c', up: 50, down: 6, w: 4.8, rope: '#a8945c', band: '#56504a' }, build: 1.3 }, r),
+  // ---- zone 2, witchkin
+  'bog witch': (r) => foe(CASTER, { key: 'z2:bog-witch', face: 'crone', skin: '#9aa88a', hair: '#3d4a36', seed: 2.0,
+    prop: { stoop: 0.28, lean: 0.12, neck: 0.25 }, hat: { kind: 'hood', col: '#2f4a52', rim: '#4f6a7a', peak: 'point' },
+    torso: { kind: 'robe', col: '#2f4a52', over: '#4f6a7a', belt: { col: '#3d3226', pouch: '#5a4a32' } }, arms: { sleeve: '#2f4a52', bell: '#2f4a52' }, legs: robeLegs('#2b2118'),
+    gear: [{ kind: 'cauldron', layer: 'back', col: '#3d3a36', mist: '#9fc7b4' }] }, r),
+  'fenmother': (r) => foe(MENDER, { key: 'z2:acolyte', skin: '#c4b49a', hair: '#3d4a36', seed: 3.5, prop: { stoop: 0.04, lean: 0.02 },
+    hat: { kind: 'veil', col: '#4f8a8b', shells: '#e8dcc0', circlet: '#d9a441' }, torso: { kind: 'robe', col: '#2f4a52', over: '#4f8a8b', trim: '#e8dcc0', belt: { col: '#b8a46a' } },
+    arms: { sleeve: '#4f8a8b', bell: '#4f8a8b', cuff: '#e8dcc0' }, legs: robeLegs('#2b2118'),
+    near: { kind: 'lamp', wood: '#3d3226', up: 54, down: 40, r: 1.5, glow: '#9fc7b4', glass: '#9fc7b4' } }, r),
+  'sisel': (r) => foe(CASTER, { key: 'z2:sisel', skin: '#c8c0ae', hair: '#d8d4c4', hairBack: true, seed: 4.2, top: 122, moves: 'claws',
+    prop: { h: 1.06, w: 0.88, stoop: 0.04 }, hat: { kind: 'veil', col: '#8a9a94', circlet: '#4f8a8b' },
+    torso: { kind: 'robe', col: '#27313b', over: '#8a9a94', trim: '#d8d4c4', belt: { col: '#4f8a8b' } }, arms: { sleeve: '#8a9a94', bell: '#8a9a94' }, legs: robeLegs('#27313b'),
+    cloak: { col: '#a8b4ae', len: 0.92, rest: 0.18, rag: 11, flare: 16, fold: true },
+    near: { kind: 'needle', wood: '#c9c4b4', up: 16, down: 1, r: 0.6, thread: '#d8d4c4' }, gripN: 'fist' }, r),
+  'wrenna': (r) => foe(MENDER, { key: 'z2:wrenna', face: 'crone', skin: '#b8a88e', hair: '#d8d4c4', seed: 1.7, top: 124,
+    prop: { stoop: 0.32, lean: 0.12, neck: 0.25, h: 0.96 }, hat: { kind: 'hood', col: '#3f5a4c', rim: '#5d7a5a', peak: 'long' },
+    torso: { kind: 'robe', col: '#2f3a36', over: '#3f5a4c', belt: { col: '#5a4a32' } }, arms: { sleeve: '#2f3a36', bell: '#2f3a36' }, legs: robeLegs('#2b2118'),
+    gear: [{ kind: 'bottles', cols: ['#9fc7b4', '#d9b45a', '#c9c46a', '#4f8a8b'] }],
+    near: { kind: 'bottle', wood: '#3d3226', up: 62, down: 36, r: 1.7, glow: '#d9b45a', glass: '#d9b45a' } }, r),
+  'tidecaller': (r) => foe(CASTER, { key: 'z2:tidecaller', skin: '#a8b49a', hair: '#2f3a36', seed: 2.3,
+    hat: { kind: 'veil', col: '#2f4a52', shells: '#d8cfba' }, torso: { kind: 'robe', col: '#27313b', over: '#2f4a52', trim: '#4f8a8b', belt: { col: '#4f8a8b' } },
+    arms: { sleeve: '#2f4a52', bell: '#2f4a52' }, legs: robeLegs('#27313b'), gear: [{ kind: 'drip' }] }, r),
+  // ---- zone 2, fenbeast brute; the locks
+  'mire brute': (r) => foe(BRUTE, { key: 'z2:mire-brute', skin: '#5d6a4a', hair: '#3d4a36', tusk: '#c8c0a0', seed: 3.0,
+    torso: { col: '#5d6a4a', strap: { col: '#3d3226', from: -6, to: 8, w: 3 }, belt: { col: '#3d3226' }, skirt: { col: '#4a3a2c', len: 14 } },
+    arms: { sleeve: '#5d6a4a', fore: '#4a3a2c', handZ: 1.8 }, legs: { col: '#4a3a2c', boot: '#3d3226', shaft: 0.75, thick: 1.2, foot: 1.3 },
+    gear: [{ kind: 'weed', col: '#5d7a5a', layer: 'back' }, { kind: 'drip' }], near: null, stance: { n: [14, -6], f: [8, -2] }, build: 1.3 }, r),
+  'drowned sentry': (r) => foe(GUARD, { key: 'z2:sentry', face: 'gaunt', skin: '#8a9a8a', hair: '#3d4a36', seed: 4.4,
+    hat: { kind: 'helm', col: '#56605a', rust: '#4f8a8b', crest: '#5d7a5a' }, torso: { col: '#3f5a4c', vest: { col: '#56605a' }, belt: { col: '#3d3226' }, skirt: { col: '#3f5a4c', len: 14 } },
+    arms: { sleeve: '#3f5a4c', glove: '#8a9a8a' }, legs: { col: '#3d3226', boot: '#2f261e', shaft: 0.5 }, gear: [{ kind: 'weed', col: '#5d7a5a' }, { kind: 'drip' }],
+    near: { kind: 'sword', steel: '#8a9a94', guard: '#56504a', up: 28, rust: '#4f8a8b' }, far: { kind: 'shield', col: '#56605a', rim: '#3d4a44', boss: '#4f8a8b', spots: '#d8cfba' } }, r),
+  'sluice': (r) => foe(SKULK, { key: 'z2:sluice', skin: '#a8a088', hair: '#2f3a36', stubble: true, seed: 0.9,
+    hat: { kind: 'cap', col: '#3d4a44' }, torso: { col: '#56605a', vest: { col: '#4a3a2c' }, belt: { col: '#2f261e', buckle: '#a9a596' }, skirt: { col: '#3d4a44', len: 16, split: true } },
+    arms: { sleeve: '#56605a', glove: '#2f261e' }, legs: { col: '#3d4a44', boot: '#2f261e', shaft: 0.7 }, gear: [{ kind: 'drip' }],
+    near: { kind: 'hook', wood: '#3d3226', up: 10, down: 3, r: 1.1, steel: '#a9a596' }, far: { kind: 'dagger', steel: '#a9a596', guard: '#3d3226', grip: '#2f261e', len: 12 } }, r),
+  'mawgrim': (r) => foe(BRUTE, { key: 'z2:mawgrim', skin: '#7a8670', hair: '#2f3a36', tusk: '#d8cfba', seed: 2.2, top: 124,
+    prop: { w: 1.6, h: 1.05, head: 0.95, stoop: 0.2 }, hat: { kind: 'cap', col: '#3d4a44', badge: '#4f8a8b' },
+    torso: { col: '#7a8670', strap: { col: '#56504a', from: -7, to: 9, w: 3.6, buckle: '#4f8a8b' }, belt: { col: '#3d3226', buckle: '#56504a' }, skirt: { col: '#3d4a44', len: 18, split: true } },
+    arms: { sleeve: '#7a8670', fore: '#7a8670', bracer: '#56504a', handZ: 1.4 }, legs: { col: '#3d4a44', boot: '#2f261e', shaft: 0.7, thick: 1.25, foot: 1.3 },
+    gear: [{ kind: 'keys', col: '#56504a' }, { kind: 'chain', col: '#56504a' }, { kind: 'drip' }],
+    near: { kind: 'crank', wood: '#56504a', iron: '#56504a', up: 30, down: 6, r: 1.8, verdigris: '#4f8a8b' }, build: 1.45 }, r),
+};
+/** A foe's look under Lantern: a named zone 1-2 figure, else its archetype in its zone's paint (zones 3-6 are stage A8). */
+export function lanternFoeLook(arch, theme, rank = 'normal', name = '') {
+  const n = name.toLowerCase(); const r = rank === 'boss' ? 'dboss' : rank;
+  for (const [k, fn] of Object.entries(FOES)) if (n.includes(k)) return fn(r);
+  const P = { farmland: Z1, wetlands: Z2 }[theme] || { cloth: '#5a6a7a', cloth2: '#7a8a96', skin: '#a58a78', wood: '#4a3a2c' };
+  const tpl = { brute: BRUTE, skulker: SKULK, caster: CASTER, guardian: GUARD, mender: MENDER }[arch] || GUARD;
+  return foe(tpl, { key: `arch:${arch}:${theme}`, skin: P.skin, hair: '#3d2c20',
+    hat: arch === 'guardian' ? { kind: 'helm', col: '#7a7468' } : arch === 'brute' ? null : { kind: 'hood', col: P.cloth, rim: P.cloth2, peak: 'point' },
+    torso: arch === 'caster' || arch === 'mender' ? { kind: 'robe', col: P.cloth, over: P.cloth2, belt: { col: '#3d2c20' } } : { col: arch === 'brute' ? P.skin : P.cloth, vest: arch === 'brute' ? null : { col: P.cloth2 }, belt: { col: '#3d2c20' }, skirt: { col: P.cloth, len: 14 } },
+    arms: arch === 'caster' || arch === 'mender' ? { sleeve: P.cloth, bell: P.cloth } : { sleeve: arch === 'brute' ? P.skin : P.cloth, glove: '#3d2c20', handZ: arch === 'brute' ? 1.3 : 1 },
+    legs: arch === 'caster' || arch === 'mender' ? robeLegs('#2b2118') : { col: '#4a3a2c', boot: '#2b2118', shaft: 0.5 },
+    near: arch === 'brute' ? { kind: 'club', wood: P.wood || '#4a3a2c', up: 30 } : arch === 'skulker' ? { kind: 'dagger', steel: '#a9a596', guard: '#56504a', grip: '#3d2c20', len: 14 } : arch === 'guardian' ? { kind: 'sword', up: 28 } : arch === 'mender' ? { kind: 'staff', plain: true, wood: '#5a3f28', up: 50, down: 40, orb: '#f2c56b' } : null,
+    far: arch === 'guardian' ? { kind: 'shield', col: P.cloth2, boards: true } : null }, r);
+}
+/** The beasts of zones 1-2 under Lantern, by a word of their name; others by kind in their zone's fur. */
+export function lanternBeastLook(theme, name = '', rank = 'normal') {
+  const n = name.toLowerCase(); const k = RANK[rank] || 1;
+  const q = (o) => ({ lantern: true, rig: 'quad', eye: '#f2c56b', seed: n.length * 0.37, ...o, size: (o.size || 1) * k, build: (o.build || 1) * k, top: (o.top || 64) * k * (o.size || 1), half: 44 });
+  if (/rat|swarm/.test(n)) return { lantern: true, rig: 'swarm', key: 'z1:rats', kind: 'rat', fur: '#3a3430', belly: '#5a5048', tailCol: '#8a6a5a', eye: '#d9a441', size: k, build: 1.4 * k, top: 40 * k, half: 50 };
+  if (/eel/.test(n)) return { lantern: true, rig: 'eel', key: 'z2:eel', fur: '#3d4a3e', belly: '#8a9a7a', fin: '#2f3a32', spot: '#5d7a5a', eye: '#d9c48a', size: 1.0 * k, build: 1.2 * k, top: 108 * k, half: 60 };
+  if (/crab|crawler/.test(n)) return { lantern: true, rig: 'crab', key: 'z2:crab', fur: '#c9c0a8', claw: '#d8cfba', spot: '#8a8478', size: 1.0 * k, build: 1.2 * k, top: 52 * k, half: 50 };
+  if (/lurker|toad|frog/.test(n)) return q({ kind: 'toad', key: 'z2:lurker', fur: '#4f5a46', belly: '#a8a888', stripes: '#3d4a36', eye: '#d9c48a', size: 1.05, top: 46 });
+  if (/hound|mist/.test(n)) return q({ kind: 'wolf', key: 'z2:hound', fur: '#b8b8ae', belly: '#d8d4c4', muzzle: '#d8d4c4', ruff: '#c9c4b4', legZ: 1.15, size: 0.95, top: 70 });
+  if (/boar|hog/.test(n)) return q({ kind: 'boar', key: 'z1:boar', fur: '#6b4a2e', belly: '#9a7a56', mane: '#3d2c20', size: 1.0, top: 58 });
+  if (/wolf/.test(n)) return q({ kind: 'wolf', key: 'z1:wolf', fur: '#8a857a', belly: '#d8cfba', ruff: '#b9b2a2', muzzle: '#c9c0aa', size: 0.92 });
+  const fur = { farmland: Z1.fur, wetlands: Z2.fur }[theme] || '#6a6a6a';
+  if (/cat|lynx|stalker|panther|prowler|mane/.test(n)) return q({ kind: 'cat', fur, belly: mix(fur, '#f1e3c0', 0.3), size: 0.95 });
+  if (/bear|ursine/.test(n)) return q({ kind: 'boar', fur, belly: mix(fur, '#f1e3c0', 0.3), size: 1.3, top: 70 });
+  return q({ kind: 'wolf', fur, belly: mix(fur, '#f1e3c0', 0.3), ruff: mix(fur, '#f1e3c0', 0.25), size: 0.92 });
+}
+/** The demo's enemies by name and archetype (for the sweep and the line-up). */
+const DEMO_FOES = [
+  ['brute', 'farmland', 'normal', 'Hedge Ogre'], ['skulker', 'farmland', 'normal', 'Hedgerow Cutpurse'], ['caster', 'farmland', 'normal', 'Scarecrow Hexer'],
+  ['guardian', 'farmland', 'normal', 'Stonewall Sentinel'], ['mender', 'farmland', 'normal', 'Bramble Herbalist'], ['beast', 'farmland', 'normal', 'Furrow Boar'], ['beast', 'farmland', 'normal', 'Barn Wolf'],
+  ['brute', 'farmland', 'elite', 'Gorrak the Fieldbreaker'], ['caster', 'farmland', 'elite', 'Old Marrow the Hexer'], ['mender', 'farmland', 'rare', 'Mother Thistlewick'],
+  ['skulker', 'farmland', 'rare', 'Hobb Tollwright'], ['guardian', 'farmland', 'rare', 'The Mildew Warden'],
+  ['beast', 'farmland', 'trash', 'Cellar Rat Swarm'], ['skulker', 'farmland', 'trash', 'Harrow Deserter'], ['guardian', 'farmland', 'trash', 'Rust-Shackled Guard'], ['caster', 'farmland', 'trash', 'Candle Cultist'], ['brute', 'farmland', 'dboss', 'Warden Belk of Harrow'],
+  ['brute', 'wetlands', 'normal', 'Mire Brute'], ['skulker', 'wetlands', 'normal', 'Reed Stalker'], ['caster', 'wetlands', 'normal', 'Bog Witch'], ['beast', 'wetlands', 'normal', 'Marsh Lurker'],
+  ['guardian', 'wetlands', 'normal', 'Peat Sentinel'], ['mender', 'wetlands', 'normal', 'Fenmother Acolyte'], ['beast', 'wetlands', 'normal', 'Mistfang Hound'],
+  ['brute', 'wetlands', 'elite', 'Bargh the Drowned King'], ['caster', 'wetlands', 'elite', 'Sisel Mistweaver'], ['beast', 'wetlands', 'rare', 'The Gloam Eel'],
+  ['skulker', 'wetlands', 'rare', 'Skerrow Stiltwalker'], ['mender', 'wetlands', 'rare', 'Old Wrenna Marshlight'],
+  ['beast', 'wetlands', 'trash', 'Weir Crawler'], ['guardian', 'wetlands', 'trash', 'Drowned Sentry'], ['skulker', 'wetlands', 'trash', 'Sluice Cutthroat'], ['caster', 'wetlands', 'trash', 'Tidecaller Adept'], ['brute', 'wetlands', 'dboss', 'Mawgrim of the Locks'],
+];
 
 // ================================================================== entry points
 /**
@@ -1144,6 +1644,9 @@ export function drawFigure(ctx, x, y, s, look, anim) {
   if (look.rig === 'human') drawHuman(ctx, x, y, s, look, anim);
   else if (look.rig === 'quad') drawQuad(ctx, x, y, s, look, anim);
   else if (look.rig === 'hawk') drawHawkF(ctx, x, y, s, look, anim);
+  else if (look.rig === 'swarm') drawSwarm(ctx, x, y, s, look, anim);
+  else if (look.rig === 'eel') drawEel(ctx, x, y, s, look, anim);
+  else if (look.rig === 'crab') drawCrab(ctx, x, y, s, look, anim);
 }
 
 /**
@@ -1179,6 +1682,10 @@ export function figureLooks() {
   const out = [];
   for (const [id, look] of Object.entries(LANTERN_HEROES)) out.push({ group: 'heroes', name: id, look, kind: 'humanoid' });
   for (const [id, look] of Object.entries(LANTERN_PETS)) out.push({ group: 'pets', name: id, look, kind: look.rig === 'hawk' ? 'hawk' : 'beast' });
+  for (const [arch, theme, rank, name] of DEMO_FOES) {
+    const look = arch === 'beast' ? lanternBeastLook(theme, name, rank) : lanternFoeLook(arch, theme, rank, name);
+    out.push({ group: theme === 'farmland' ? 'zone 1' : 'zone 2', name, rank, look, kind: arch === 'beast' ? 'beast' : 'humanoid' });
+  }
   return out;
 }
 

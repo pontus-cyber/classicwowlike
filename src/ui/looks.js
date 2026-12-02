@@ -5,11 +5,8 @@
 // screens.js take their looks and portraits from this file. With the art switch off every function gives exactly what
 // art-actors.js gave before.
 import { artStyle } from './theme.js';
-import {
-  HERO_LOOKS, PET_LOOKS, enemyLook, beastLook, drawPortrait as drawPortraitToday,
-  foeLook as foeLookA0, foeBeastLook as foeBeastLookA0,
-} from './art-actors.js';
-import { lanternHeroLook, lanternPetLook, drawFigurePortrait } from './art-figures.js';
+import { HERO_LOOKS, PET_LOOKS, enemyLook, beastLook, drawPortrait as drawPortraitToday } from './art-actors.js';
+import { lanternHeroLook, lanternPetLook, lanternFoeLook, lanternBeastLook, drawFigurePortrait } from './art-figures.js';
 
 /** True while the Lantern art style is on screen. */
 export const lanternOn = () => artStyle() === 'lantern';
@@ -18,9 +15,9 @@ export function heroLook(classId) { return lanternOn() ? lanternHeroLook(classId
 /** The pet's look (undefined for an unknown pet). */
 export function petLook(petId) { return lanternOn() ? lanternPetLook(petId) : PET_LOOKS[petId]; }
 /** A humanoid enemy's look. */
-export function foeLook(arch, theme, rank, name = '') { return lanternOn() ? foeLookA0(arch, theme, rank, name) : enemyLook(arch, theme, rank, name); }
+export function foeLook(arch, theme, rank, name = '') { return lanternOn() ? lanternFoeLook(arch, theme, rank, name) : enemyLook(arch, theme, rank, name); }
 /** A beast enemy's look. */
-export function foeBeastLook(theme, name = '', rank = 'normal') { return lanternOn() ? foeBeastLookA0(theme, name, rank) : beastLook(theme, name, rank); }
+export function foeBeastLook(theme, name = '', rank = 'normal') { return lanternOn() ? lanternBeastLook(theme, name, rank) : beastLook(theme, name, rank); }
 /** A figure look (art-figures.js) rather than a rig look (art-actors.js, today's or A0's). */
 export const isFigure = (look) => !!(look && look.rig);
 /** A head-and-shoulders portrait of a look into a square canvas (hud.js unit frames, screens.js companions). */
