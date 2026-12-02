@@ -186,7 +186,7 @@ Durations at 1x speed. "In code" names the source; the rest is proposed for A2 (
 | Cast and shoot | Draw to 60 % (ease-out), release, settle | Ease-out | In code, art-actors.js `pose()` |
 | Beats | Rogue 80-130 ms to contact; Hunter draw 180-380 ms, flight 210-320 ms; Mage cast 70-520 ms, flight 110-400 ms; enemy melee 380, heavy 700, cast 340 ms | | In code, combat-feel.js `BEAT` |
 | Hit | Hit-stop 40-115 ms by weight; recoil 8 + 24 x power px, out in 18 % of its time, back in 82 %; white flash 0.2 s at 85 % | Out ease-out, back ease-in-out | In code, combat-feel.js, scene.js `knock`, `hitFlash` |
-| Death | Fall over 0.7 s (a humanoid tips 1.45 rad back; a beast tips 0.2 rad and flattens 45 %); an enemy fades to 25 % from 60 % to 90 % of the fall and stays there | Ease-out | In code, scene.js, art-actors.js |
+| Death | Fall over 0.7 s (A2 figures: divided by the speed). A figure crumples (knees, then the body folds, weapons go slack) and falls back flat; a beast's legs give, it slumps and rolls; the hawk drops. An enemy fades to 25 % from 60 % to 90 % of the fall as one picture (scratch canvas) and the still body is kept as that picture | Ease-out | scene.js, art-figures.js (A2) |
 
 ### 8.2 Text and effects
 | Motion | Timing | Source |
@@ -299,3 +299,7 @@ Telegraphs keep their roles (proposal 1's values as the starting point): a wind-
 | Death | 0.7 s; an enemy fades to 25 % from 60 % to 90 % of it | scene.js |
 | Backdrop cross-fade | 1.4 s | scene.js |
 | Flash limit | at most 3 a second | section 8.4 (A5) |
+| Figure proportions (hero) | thigh 23.5, shin 21.5, ankle 3.2, lower torso 13, upper torso 17.5, neck 4.4, upper arm 16.2, forearm 14.4, head radius 9.2 units | art-figures.js `HUM` (A2) |
+| Flat below | parts under 6 units across the light, and every far-side part, painted in one value (R9) | art-figures.js `BAND_MIN` (A2) |
+| Marks left out below | 1 device px wide (a seam, a stitch, a lace dot at fight size) | art-figures.js `MARK_MIN_PX` (A2) |
+| Fall | crumple to 34 % of the fall, then back about the heel by 1.47 rad, legs straightening; a small bounce (none under reduced motion); divided by the speed | art-figures.js `humanPose` (A2) |

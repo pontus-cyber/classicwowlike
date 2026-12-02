@@ -95,7 +95,7 @@ await page.route(`${ORIGIN}/**`, async (route) => {
   if (!file.startsWith(SRC) || !fs.existsSync(file)) return route.fulfill({ status: 404, body: 'not found' });
   return route.fulfill({ contentType: file.endsWith('.css') ? 'text/css' : 'text/javascript', body: fs.readFileSync(file) });
 });
-await page.goto(`${ORIGIN}/`);
+await page.goto(`${ORIGIN}/`, { timeout: 180000 });
 const done = await page.waitForFunction(() => window.__done, null, { timeout: 120000 }).then((h) => h.jsonValue()).catch((e) => ({ draws: 0, errors: [`timeout: ${e.message}`] }));
 await page.locator('#c').screenshot({ path: OUT });
 await browser.close();
