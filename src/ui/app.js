@@ -35,7 +35,7 @@ import { h, clear, lv } from './util.js'; // lv: Legacy's hero scale (identity o
 import { enemyLook } from './art-actors.js';
 // telegraph colours (tokens.css --fx-tele-*): a heavy blow in orange (the target ring is red), a cast in its school's colour
 // (an unknown school: magic's), a wind-up in ember red
-import { TELE, TELE_CAST } from './theme.js';
+import { TELE, TELE_CAST, artStyle } from './theme.js';
 import { HEAT_WORDS, tolls, BAGS_FULL, AUTO_DIM_LINE, BELL_FIGHT_LOG, AUTO_HOLD, autoHoldLine } from './ui-text.js';
 
 export class App {
@@ -618,15 +618,24 @@ export class App {
     if (!v) return;
     if (v.phase === 'CREATE' || v.phase === 'PREP') {
       // class select and the start camp (expedition.md 9.1): the hero by the fire at dusk
-      s.setTheme('dusk', false, true);
+      const place = this.lanternPlace(v);
+      s.setTheme('dusk', false, true, place);
       if (v.phase === 'PREP') {
         s.setHero(v.player.classId, v.player.petId); s.clearEnemies();
-        if (s.mode !== 'create' || opts.instant) s.setMode('create', { props: [{ kind: 'campfire', at: 0.635 }, { kind: 'tent', at: 0.77 }, { kind: 'banner', at: 0.37, color: this.data.classes[v.player.classId].color }], instant: opts.instant });
+        // A3 (Lantern): the start camp's fire stands left of the panels, by the hero (the yard is painted in the backdrop)
+        const props = place === 'camp' ? [{ kind: 'campfire', at: 0.245 }] : [{ kind: 'campfire', at: 0.635 }, { kind: 'tent', at: 0.77 }, { kind: 'banner', at: 0.37, color: this.data.classes[v.player.classId].color }];
+        if (s.mode !== 'create' || opts.instant || (s.propsFor || null) !== place) { s.propsFor = place; s.setMode('create', { props, instant: opts.instant }); }
         return;
       }
       s.setHero(v.create.classId, v.create.classId === 'hunter' ? v.create.petId : null);
       s.clearEnemies();
-      if (s.mode !== 'create' || opts.instant) s.setMode('create', { props: [{ kind: 'campfire', at: 0.635 }, { kind: 'tent', at: 0.77 }, { kind: 'banner', at: 0.37, color: this.data.classes[v.create.classId].color }], instant: opts.instant });
+      if (place === 'select') { // A3 (Lantern): the other two heroes wait back by the fire; the class banner flies at the yard's edge
+        const others = ['rogue', 'mage', 'hunter'].filter((id) => id !== v.create.classId);
+        const props = [{ kind: 'banner', at: 0.31, color: this.data.classes[v.create.classId].color }, { kind: 'hero', classId: others[0], at: 0.548, dy: 22, s: 0.8, ph: 1.7 }, { kind: 'hero', classId: others[1], at: 0.668, dy: 26, s: 0.78, flip: true, ph: 4.1 }, { kind: 'campfire', at: 0.6 }];
+        s.propsFor = place; s.setMode('create', { props, instant: opts.instant });
+        return;
+      }
+      if (s.mode !== 'create' || opts.instant || s.propsFor) { s.propsFor = null; s.setMode('create', { props: [{ kind: 'campfire', at: 0.635 }, { kind: 'tent', at: 0.77 }, { kind: 'banner', at: 0.37, color: this.data.classes[v.create.classId].color }], instant: opts.instant }); }
       else { const b = s.props.find((p) => p.kind === 'banner'); if (b) b.color = this.data.classes[v.create.classId].color; }
       return;
     }
@@ -634,7 +643,7 @@ export class App {
     s.setHero(v.player.classId, v.player.petId);
     if (v.player.pet && !v.player.pet.alive) { const a = s.actors.get('pet'); if (a && !a.deadT0) a.dead = 1; } else { const a = s.actors.get('pet'); if (a && v.player.pet && v.player.pet.alive) { a.dead = 0; a.deadT0 = 0; } }
     const theme = v.phase === 'CAMP' || v.phase === 'BOSS' ? 'observatory' : (v.zone && v.zone.theme) || 'farmland';
-    s.setTheme(theme, v.phase === 'ZONE_HUB', opts.instant);
+    s.setTheme(theme, v.phase === 'ZONE_HUB', opts.instant, this.lanternPlace(v));
     const c = v.combat;
     const W = s.W;
     const arrive = (props) => props.map((p) => (opts.arrive ? { ...p, x: W * (p.at || 0.6) + W * 0.75, tx: W * (p.at || 0.6) } : { ...p, x: W * (p.at || 0.6) }));
@@ -664,6 +673,25 @@ export class App {
       if (n.type === 'elite' || n.type === 'grind' || n.type === 'camp_grind') props.push({ kind: th === 'highlands' ? 'pine' : 'oak', at: 0.5 });
       s.setMode('node', { props: arrive(props) });
     }
+  }
+
+  /**
+   * Art overhaul A3 (Lantern only, draft): the art-scenes.js place of what is on screen where it is more than its zone: the
+   * muster yard of class select and of the start camp, a zone 1-2 dungeon's interior (its fights and the rests between
+   * them; not its intro, which stands at the gate) or its boss room, and the road's end behind the demo-end screen. Null
+   * with the art switch off, so today's scene is untouched.
+   */
+  lanternPlace(v) {
+    if (artStyle() !== 'lantern' || !v) return null;
+    if (v.phase === 'CREATE') return 'select';
+    if (v.phase === 'PREP') return 'camp';
+    if (v.phase === 'SUMMARY') return v.summary && v.summary.demo && this.data.demo ? 'roadsend' : null;
+    const dun = { farmland: 'cellars', wetlands: 'weir' }[v.zone && v.zone.theme];
+    const c = v.combat; const n = v.node;
+    if (!dun || (n && n.step === 'intro')) return null;
+    if (c && (c.kind === 'dungeon' || c.kind === 'dboss')) return c.kind === 'dboss' ? `${dun}-boss` : dun;
+    if (v.phase === 'NODE' && n && n.type === 'dungeon' && n.step === 'between') return dun;
+    return null;
   }
 
   applyStatusFx(v) {

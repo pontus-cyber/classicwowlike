@@ -499,4 +499,22 @@
 :root[data-art="lantern"] #actionbar .ctrl .speedbtn::before { background-image: var(--lgi-speed); }
 :root[data-art="lantern"] #actionbar .ctrl > .btn:nth-child(3)::before { background-image: var(--lgi-pass); }
 :root[data-art="lantern"] #actionbar .ctrl > .btn:nth-child(4)::before { background-image: var(--lgi-flee); }
+/* art overhaul A3 (docs/art/style-guide.md 14, draft): scenes. The start camp is re-laid: the hero stands by its fire left
+   of the panels (scene.js), so the contract board and the supplies keep to the right of it and no longer cover it */
+:root[data-art="lantern"] #prep .pp-main { width: auto; margin: 0 0 0 max(24vw, 30rem); }
+/* the title beat (screens.js startTitle): the class select's own title large in the dusk sky, the panels hidden until the
+   camera has tilted down to the fire; they come in, and the title takes its place at the top */
+:root[data-art="lantern"] #create > :not(.ctitle) { transition: opacity .7s ease-out; }
+:root[data-art="lantern"] #create.intro > :not(.ctitle) { opacity: 0; visibility: hidden; transition: none; }
+:root[data-art="lantern"] #create.intro { background: none; }
+:root[data-art="lantern"] #create .ctitle { transition: top .9s cubic-bezier(.4, 0, .2, 1), transform .9s cubic-bezier(.4, 0, .2, 1); }
+:root[data-art="lantern"] #create.intro .ctitle { top: 33%; transform: translateX(-50%) scale(1.25); }
+:root[data-art="lantern"] #create .ctitle .t1 { white-space: nowrap; transition: font-size .9s cubic-bezier(.4, 0, .2, 1), letter-spacing .9s cubic-bezier(.4, 0, .2, 1), color .9s; }
+:root[data-art="lantern"] #create.intro .ctitle .t1 { white-space: nowrap; font: var(--fw-semibold) 2.8rem var(--font-title); letter-spacing: .32em; color: var(--lg-paper); text-shadow: 0 .2rem 0 var(--shade), 0 0 2.6rem rgba(242, 197, 107, .45); }
+:root[data-art="lantern"] #create.intro .ctitle .t1::after { content: ''; display: block; height: .2rem; margin: 1.4rem auto 0; width: 60%; background: linear-gradient(90deg, transparent, var(--lg-ochre), transparent); }
+:root[data-art="lantern"] #create .ctitle > :not(.t1) { transition: opacity .6s .25s; }
+:root[data-art="lantern"] #create.intro .ctitle > :not(.t1) { opacity: 0; transition: none; }
+:root[data-art="lantern"] #create .ctitle::before { transition: opacity .6s .5s; }
+:root[data-art="lantern"] #create.intro .ctitle::before { opacity: 0; transition: none; }
+@media (prefers-reduced-motion: reduce) { :root[data-art="lantern"] #create .ctitle, :root[data-art="lantern"] #create .ctitle .t1 { transition: none; } }
 /* ==== end of the Lantern proof slice rules ==== */

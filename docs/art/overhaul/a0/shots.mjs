@@ -11,7 +11,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { paintTones, LANTERN_HEROES as LANTERN_HERO_LOOKS, DEFAULT_KEY } from '../../../../src/ui/art-figures.js'; // A2 moved the paint kit there
-import { LANTERN_THEMES } from '../../../../src/ui/art-world.js';
+import { SCENES } from '../../../../src/ui/art-scenes.js'; // A3 moved the Lantern places there (the camp's fire: the class select's)
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../../../..');
@@ -128,12 +128,12 @@ if (!args.includes('--no-sheet')) {
   const RESERVED = [['--lg-madder', 'madder red', 'danger only'], ['--lg-violet', 'Dimming violet', 'the Dimming only']];
   const SCHOOLS = [['phys', 'Physical'], ['fire', 'Fire'], ['frost', 'Frost'], ['arcane', 'Arcane'], ['shadow', 'Shadow'], ['nature', 'Nature'],
     ['heal', 'Healing'], ['poison', 'Poison'], ['earth', 'Earth'], ['gold', 'Gold, loot'], ['danger', 'Danger'], ['dimming', 'The Dimming']];
-  const zone1 = LANTERN_THEMES.farmland.key;
+  const zone1 = SCENES.farmland.key;
   const data = {
     paints: PAINTS.map(([t, n]) => ({ t, n, hex: tok[t], v: paintTones(tok[t], zone1) })),
     reserved: RESERVED.map(([t, n, r]) => ({ t, n, r, hex: tok[t] })),
     schools: SCHOOLS.map(([k, n]) => ({ k, n, body: tok[`--lg-school-${k}`], deep: tok[`--lg-school-${k}-deep`] })),
-    keys: [['Zone 1, farmland', LANTERN_THEMES.farmland.key], ['Zone 2, wetlands', LANTERN_THEMES.wetlands.key], ['Camp at dusk (the fire)', LANTERN_THEMES.dusk.key]].map(([n, k]) => ({ n, ...k })),
+    keys: [['Zone 1, farmland', SCENES.farmland.key], ['Zone 2, wetlands', SCENES.wetlands.key], ['Camp at dusk (the fire)', SCENES.select.key]].map(([n, k]) => ({ n, ...k })),
     hunter: LANTERN_HERO_LOOKS.hunter, def: DEFAULT_KEY,
   };
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>

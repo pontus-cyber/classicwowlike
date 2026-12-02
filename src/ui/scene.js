@@ -20,10 +20,16 @@
 // heroLook, foeLook via looks.js) and are drawn every frame as figures (art-figures.js drawFigure, A2) lit by the key light of
 // the backdrop on screen (keyLight()); art overhaul A0: no sprites, so every pose moves smoothly. A switch of the attribute
 // rebuilds the backdrops and the looks at once (restyle()).
+// Art overhaul A3 (scenes, draft): under Lantern every place is an art-scenes.js scene (the zones, their dungeon interiors
+// and boss rooms, the hubs, the muster yard of the title, class select and start camp, the road's end of the demo end):
+// setTheme names the place, the backdrop is built by buildScene, painted by drawSceneBack (the still layers from one
+// cached picture while the scroll does not move: R9), its ambient motion by drawSceneAmbient and its foreground by
+// drawSceneFront; the place's key light lights the actors. Today's look never reaches that code.
 // Paint on demand (D175, docs/specs/demo.md 5.4 frame time): frame() moves the scene's state on every frame as before, but
 // on the map and in fights (IDLE_MODES) it paints the canvas only while something is moving or has changed (busy(), sig());
 // a still map or idle fight keeps its last paint. paintNow() paints a stale canvas at once (canvas-shot.mjs).
 import { buildBackdrop, drawBackdrop, drawForeground, THEMES, GROUND_Y, oak, pine } from './art-world.js';
+import { buildScene, drawSceneBack, drawSceneFront, drawSceneAmbient, releaseScene } from './art-scenes.js';
 import { drawHumanoid, drawBeast, drawBoss, drawShard } from './art-actors.js';
 import { drawFigure, figureBox, warmPaint, DEFAULT_KEY } from './art-figures.js';
 import { heroLook, petLook, foeLook, foeBeastLook, isFigure, npcLookFor } from './looks.js';
@@ -32,7 +38,7 @@ import {
   floatFont, drawShadow, drawTargetRing, drawRankAura, drawWard, drawStun, burnSpark, drawFrozen, drawHex, drawSleep, drawOffBalance,
   drawTelegraph, drawCharge, drawBolt, drawCore, drawRays, drawRing, drawSlash, drawPillar, drawParticle, drawFloat, drawMote, drawGrade,
 } from './art-fx.js';
-import { clamp, lerp, ease, rgba, shade, prng } from './util.js';
+import { clamp, lerp, ease, rgba, shade, mix, prng } from './util.js';
 import { settings } from './settings.js';
 import { IMPACT, token, artStyle, onTheme } from './theme.js';
 
@@ -52,6 +58,8 @@ const SCHOOL_COL = IMPACT; // theme.js: the --fx-impact-* tokens (frost: --schoo
 const IDLE_MODES = new Set(['map', 'combat', 'boss']);
 /** Paints per second of an idle Lantern fight (D189): enough for breathing and blinks, a fraction of a busy fight's cost. */
 const IDLE_FPS = 12;
+/** A3: how far the title beat's camera looks up, in viewport heights (the class select's sky is built taller, art-scenes.js). */
+const TITLE_TILT = 0.56;
 const SETTLE_PX = 0.25; const SETTLE_SPEED = 0.5; const SETTLE_DIM = 0.001;
 /** A small number per object (sig(): the same look or backdrop object, the same number). */
 const objIds = new WeakMap(); let objNext = 0;
@@ -63,7 +71,7 @@ export class Scene {
     this.ctx = canvas.getContext('2d');
     this.W = 1; this.H = 1; this.dpr = 1;
     this.backdrops = new Map();
-    this.theme = 'farmland'; this.hub = false;
+    this.theme = 'farmland'; this.hub = false; this.place = null;
     this.bd = null; this.prevBd = null; this.fade = 1;
     this.scroll = 0; this.speed = 0; this.targetSpeed = 0;
     this.time = 0; this.last = 0;
@@ -93,7 +101,8 @@ export class Scene {
   restyle() {
     const art = artStyle(); if (art === this.art) return;
     this.art = art;
-    this.backdrops.clear(); this.bd = this.getBackdrop(this.theme, this.hub); this.prevBd = null; this.fade = 1;
+    this.backdrops.clear(); this.bd = this.getBackdrop(this.theme, this.hub, this.place); this.prevBd = null; this.fade = 1;
+    this.seedAmbient();
     const hero = this.actors.get('player');
     if (hero && hero.classId) this.setHero(hero.classId, this.petId);
     for (const a of this.actors.values()) {
@@ -111,18 +120,22 @@ export class Scene {
     this.cv.width = Math.round(W * dpr); this.cv.height = Math.round(H * dpr);
     this.cv.style.width = W + 'px'; this.cv.style.height = H + 'px';
     this.backdrops.clear();
-    this.bd = this.getBackdrop(this.theme, this.hub); this.prevBd = null;
+    this.bd = this.getBackdrop(this.theme, this.hub, this.place); this.prevBd = null;
     this.dirty = true;
     this.u = H / 768;
     this.layout(true);
     this.seedAmbient();
   }
 
-  getBackdrop(theme, hub) {
+  getBackdrop(theme, hub, place = null) {
     const lantern = artStyle() === 'lantern';
-    const key = `${theme}|${hub ? 1 : 0}${lantern ? '|lantern' : ''}`;
+    const key = `${theme}|${hub ? 1 : 0}${lantern ? `|lantern|${place || ''}` : ''}`;
     if (!this.backdrops.has(key)) {
-      const bd = buildBackdrop(theme, this.W, this.H, { hub, seed: hub ? 991 : 1234 + theme.length * 7, ...(lantern ? { lantern } : {}) });
+      // A3: under Lantern the place's scene (art-scenes.js), else the zone's hub or the zone; a theme it does not paint
+      // (zones 3-6, the Camp: stage A8) keeps today's backdrop
+      let bd = null;
+      if (lantern) for (const p of [place, hub ? `hub-${theme}` : null, theme === 'dusk' ? 'select' : theme]) if (p && !bd) bd = buildScene(p, this.W, this.H, { seed: 1234 + p.length * 7, groundY: GROUND_Y });
+      if (!bd) bd = buildBackdrop(theme, this.W, this.H, { hub, seed: hub ? 991 : 1234 + theme.length * 7 });
       this.backdrops.set(key, bd);
       // Lantern: the actors' glaze textures for this light are built with the backdrop, so no fight's first frame pays for them
       if (lantern) { const key = (bd.lantern && bd.theme && bd.theme.key) || DEFAULT_KEY; warmPaint(key); }
@@ -130,15 +143,30 @@ export class Scene {
     return this.backdrops.get(key);
   }
 
-  setTheme(theme, hub = false, instant = false) {
-    if (theme === this.theme && hub === this.hub && this.bd) return;
-    const next = this.getBackdrop(theme, hub);
-    if (instant || settings.instant || !this.bd) { this.bd = next; this.prevBd = null; this.fade = 1; }
-    else { this.prevBd = this.bd; this.bd = next; this.fade = 0; }
-    const changed = theme !== this.theme;
-    this.theme = theme; this.hub = hub;
+  /** The backdrop of a theme (a zone's), at its hub or not; place (A3, Lantern only): a scene of art-scenes.js SCENES. */
+  setTheme(theme, hub = false, instant = false, place = null) {
+    if (theme === this.theme && hub === this.hub && place === this.place && this.bd) return;
+    const next = this.getBackdrop(theme, hub, place);
+    if (next === this.bd) { this.theme = theme; this.hub = hub; this.place = place; return; }
+    if (instant || settings.instant || !this.bd) { this.release(this.bd); this.release(this.prevBd); this.bd = next; this.prevBd = null; this.fade = 1; }
+    else { this.release(this.prevBd); this.prevBd = this.bd; this.bd = next; this.fade = 0; }
+    const changed = theme !== this.theme || (place !== this.place && !!this.bd.place);
+    this.theme = theme; this.hub = hub; this.place = place;
     if (changed) this.seedAmbient();
   }
+  /** A3: a Lantern scene that left the screen drops its cached picture (art-scenes.js releaseScene). */
+  release(bd) { if (bd && bd.place && bd !== this.bd) releaseScene(bd); }
+  /** The back of a backdrop: a Lantern scene (art-scenes.js) or today's (art-world.js). */
+  drawBack(ctx, bd, alpha) { if (bd.place) drawSceneBack(ctx, bd, this.scroll, this.time, alpha, this.camTilt ? 1 : 0); else drawBackdrop(ctx, bd, this.scroll, this.time, alpha, true); }
+  /**
+   * A3 (Lantern, draft): the title beat over class select. hold s looking up into the dusk sky (the camera raised by
+   * TITLE_TILT of the height), then tilt s down to the fire; settle() ends it at once (any input, a new screen).
+   */
+  titleBeat(hold, tilt) { this.camTilt = { from: this.H * TITLE_TILT, t0: this.time + hold, dur: tilt }; this.invalidate(); }
+  titleTilt(tilt) { if (this.camTilt) { const k = clamp((this.time - this.camTilt.t0) / this.camTilt.dur, 0, 1); const now = this.camTilt.from * (1 - ease.inOut(k)); this.camTilt = { from: now, t0: this.time, dur: tilt }; } }
+  settle() { this.camTilt = null; this.invalidate(); }
+  /** The foreground of a backdrop; a Lantern scene's clumps sway in the wind (still under reduced motion). */
+  drawFront(ctx, bd, alpha) { if (bd.place) drawSceneFront(ctx, bd, this.scroll, this.time, alpha, settings.reduceMotion); else drawForeground(ctx, bd, this.scroll, alpha); }
 
   get groundY() { return this.H * GROUND_Y; }
   /** The paint of the backdrop on screen: art-world.js THEMES[theme], or its Lantern palette while that is built. */
@@ -148,6 +176,7 @@ export class Scene {
   setHero(classId, petId) {
     const s = 1.5 * this.u;
     const a = this.actors.get('player') || { id: 'player', x: this.W * 0.5, act: null, flashT: 0, alpha: 1 };
+    if (a.classId !== classId) a.poseT0 = this.atime; // A3: a new class at class select plays its flourish into its pose
     Object.assign(a, { kind: 'humanoid', look: heroLook(classId), scale: s, flip: false, classId, visible: true, dead: 0, deadT0: 0 });
     this.actors.set('player', a);
     this.petId = petId;
@@ -208,7 +237,11 @@ export class Scene {
     else if (m === 'combat') { hx = 0.27; px = 0.37; }
     else if (m === 'boss') { hx = 0.2; px = 0.3; }
     else if (m === 'summary') { hx = 0.5; px = 0.42; }
-    const big = m === 'create' ? 1.45 : 1;
+    // A3 (Lantern): class select stands the hero right of its party by the fire; the start camp stands it left of the
+    // panels by its fire, smaller, so the board and the supplies no longer cover it
+    const place = m === 'create' && this.bd && this.bd.place;
+    if (place === 'select') { hx = 0.42; px = 0.345; } else if (place === 'camp') { hx = 0.155; px = 0.07; }
+    const big = m === 'create' ? (place === 'camp' ? 1.28 : 1.45) : 1;
     if (hero) { hero.tx = W * hx; hero.scale = 1.5 * this.u * big; if (instant || hero.x == null) hero.x = hero.tx; }
     if (pet) { pet.tx = W * px; pet.scale = 1.42 * this.u * big; if (instant || pet.x == null) pet.x = pet.tx; }
     const enemies = [...this.actors.values()].filter((a) => a.id.startsWith('enemy:'));
@@ -496,6 +529,7 @@ export class Scene {
   clearFx() { this.finishAll(); this.texts = []; this.wrows.clear(); this.hrows.clear(); this.flog = []; this.rings = []; this.beams = []; this.particles = []; this.cores = []; this.rays = []; this.pillar = null; }
 
   seedAmbient() {
+    if (this.bd && this.bd.place) { this.ambient = []; return; } // A3: a Lantern scene draws its own motes (art-scenes.js)
     const kind = (THEMES[this.theme] || {}).particles;
     this.ambient = [];
     const n = { pollen: 40, motes: 50, wind: 26, dust: 50, wisps: 18, embers: 70, stars: 50 }[kind] || 30;
@@ -584,7 +618,7 @@ export class Scene {
     this.freeze = Math.max(0, this.freeze - dt); this.atime += adt;
     this.speed = lerp(this.speed, this.targetSpeed, Math.min(1, dt * 3.2));
     this.scroll += this.speed * dt;
-    if (this.prevBd) { this.fade = Math.min(1, this.fade + dt / 1.4); if (this.fade >= 1) this.prevBd = null; }
+    if (this.prevBd) { this.fade = Math.min(1, this.fade + dt / 1.4); if (this.fade >= 1) { const old = this.prevBd; this.prevBd = null; this.release(old); } }
     this.dim = lerp(this.dim, this.targetDim, Math.min(1, dt * 5));
     this.shakeAmt = 0;
     for (let i = 0; i < this.ambient.length; i++) this.moveMote(this.ambient[i], (i % 3 === 0), dt);
@@ -610,18 +644,25 @@ export class Scene {
     // scrolling
     this.speed = lerp(this.speed, this.targetSpeed, Math.min(1, dt * 3.2));
     this.scroll += this.speed * dt;
-    if (this.prevBd) { this.fade = Math.min(1, this.fade + dt / 1.4); if (this.fade >= 1) this.prevBd = null; }
+    if (this.prevBd) { this.fade = Math.min(1, this.fade + dt / 1.4); if (this.fade >= 1) { const old = this.prevBd; this.prevBd = null; this.release(old); } }
     this.dim = lerp(this.dim, this.targetDim, Math.min(1, dt * 5));
 
     // shake
     let sx = 0, sy = 0;
     if (this.shakeAmt > 0.2) { sx = (Math.random() - 0.5) * this.shakeAmt; sy = (Math.random() - 0.5) * this.shakeAmt; this.shakeAmt *= Math.pow(0.02, dt); } else this.shakeAmt = 0;
-    ctx.save(); ctx.translate(sx, sy);
+    // A3: the title beat's camera, looking up into the sky and tilting down to the fire (titleBeat())
+    let cam = 0;
+    if (this.camTilt) { const k = clamp((this.time - this.camTilt.t0) / this.camTilt.dur, 0, 1); cam = this.camTilt.from * (1 - ease.inOut(k)); if (k >= 1) this.camTilt = null; }
+    ctx.save(); ctx.translate(sx, sy + cam);
 
-    if (this.prevBd) drawBackdrop(ctx, this.prevBd, this.scroll, this.time, 1, true);
-    drawBackdrop(ctx, this.bd, this.scroll, this.time, this.prevBd ? ease.inOut(this.fade) : 1, true);
+    const fadeIn = this.prevBd ? ease.inOut(this.fade) : 1;
+    if (this.prevBd) this.drawBack(ctx, this.prevBd, 1);
+    this.drawBack(ctx, this.bd, fadeIn);
 
     this.drawAmbient(ctx, dt, false, still);
+    // A3: a Lantern scene's ambient motion (haze, glints, sway, smoke, birds), behind the props and the actors
+    if (this.prevBd && this.prevBd.place) drawSceneAmbient(ctx, this.prevBd, this.scroll, this.time, false, settings.reduceMotion, 1 - fadeIn);
+    if (this.bd.place) drawSceneAmbient(ctx, this.bd, this.scroll, this.time, false, settings.reduceMotion, fadeIn);
     // props (set pieces) scroll with the ground
     for (const pr of this.props) this.drawProp(ctx, pr, still);
 
@@ -634,11 +675,12 @@ export class Scene {
       a.phase = (a.phase || 0) + dt * (moving ? (a.kind === 'beast' ? 9 : 7.5) : 0);
       this.drawActor(ctx, a, moving);
     }
-    if (this.prevBd) drawForeground(ctx, this.prevBd, this.scroll, 1 - ease.inOut(this.fade));
-    drawForeground(ctx, this.bd, this.scroll, this.prevBd ? ease.inOut(this.fade) : 1);
+    if (this.prevBd) this.drawFront(ctx, this.prevBd, 1 - fadeIn);
+    this.drawFront(ctx, this.bd, fadeIn);
 
     this.drawFx(ctx, dt);
     this.drawAmbient(ctx, dt, true, still);
+    if (this.bd.place) drawSceneAmbient(ctx, this.bd, this.scroll, this.time, true, settings.reduceMotion, fadeIn);
     ctx.restore();
 
     // grade + vignette, desaturation, dim and the screen flash (art-fx.js drawGrade); the flash ends here
@@ -665,6 +707,11 @@ export class Scene {
       if (!settings.reduceMotion) tremble = Math.sin(t * 38) * (tele.kind === 'heavy' ? 1.6 : 0.7) * u;
     }
     if (windup && !settings.reduceMotion) tremble = Math.sin(t * 44) * 2 * u;
+    // A3 (Lantern): at class select the hero holds its class's pose in the firelight, reached by a short flourish
+    if (!act && a.id === 'player' && this.mode === 'create' && this.bd && this.bd.place === 'select' && SELECT_POSE[a.classId]) {
+      const P = SELECT_POSE[a.classId]; const k = settings.reduceMotion ? 1 : clamp((at - (a.poseT0 || 0)) / POSE_IN, 0, 1);
+      act = { kind: P.kind, p: P.p * ease.out(k) };
+    }
     if (tele) { // art-fx.js; drawn at the anchor of the last frame (before this frame's lunge), as before R5
       const an = this.anchor(a.id);
       const spark = an ? drawTelegraph(ctx, an, gy, a.kind, a.scale, tele, u, t) : null; if (spark) this.particles.push(spark);
@@ -774,6 +821,12 @@ export class Scene {
     const u = this.u; const gy = this.groundY; const t = this.time;
     const x = still && pr.dx != null ? pr.dx : this.moveProp(pr);
     const th = this.palette();
+    if (pr.kind === 'hero' && artStyle() === 'lantern') { // A3: one of the party at class select, back by the fire
+      const L = heroLook(pr.classId); const k = this.keyLight(x); const sc = 1.5 * u * (pr.s || 1); const y = gy - (pr.dy || 0) * u;
+      drawShadow(ctx, 'humanoid', x, y, sc, L, u);
+      drawFigure(ctx, x, y, sc, L, { t: t * 0.9 + (pr.ph || 0), flip: !!pr.flip, light: { ...k, lit: mix(k.lit, k.shade, 0.3) }, calm: settings.reduceMotion });
+      return;
+    }
     if (pr.kind === 'npc') {
       // art overhaul A2: under Lantern the NPC is a figure of its role (quest giver, vendor, trainer), lit by the scene's key
       if (artStyle() === 'lantern' && pr.role) drawFigure(ctx, x, gy, 1.4 * u, npcLookFor(this.theme, pr.role), { t: t + 3, flip: true, light: this.keyLight(x), calm: settings.reduceMotion });
@@ -864,6 +917,9 @@ export class Scene {
   }
 }
 
+/** A3: each class's pose at class select (Lantern): an action held part way (pose progress), reached in POSE_IN s. */
+const SELECT_POSE = { rogue: { kind: 'melee', p: 0.27 }, hunter: { kind: 'shoot', p: 0.5 }, mage: { kind: 'cast', p: 0.45 } };
+const POSE_IN = 0.75;
 /** Held pose of a telegraph wind-up (pose progress): the weapon raised, or the hands up for a cast. */
 const TELE_POSE = { melee: 0.26, smash: 0.26, cast: 0.42 };
 /** Pose keys (pose progress) at contact: the melee strike lands, a cast or a bow is released. */

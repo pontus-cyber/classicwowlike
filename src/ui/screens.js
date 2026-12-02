@@ -161,6 +161,7 @@ export function createScreens(root, ctx) {
 
   function update(v) {
     meta.sync(v);
+    if (v.phase !== 'CREATE') endTitle(true); // A3: a jump away from class select (a dev op, a loaded run) ends the title beat at once
     if (ctx.ui.overlay) { mount('overlay', () => null); return; }
     const p = v.player;
     if (v.phase === 'CREATE') { mount('create', () => (createEl = buildCreate(ctx))); updateCreate(createEl, v, ctx); return; }
@@ -293,8 +294,40 @@ function buildCreate(ctx) {
   // the demo build (demo.md 2.3): no Seed field and no mode chip
   const demoBuild = !!(d.demo && d.demo.build);
   root.append(classes, details, h('div.bottom.panel', h('div.field', h('label', 'Name'), name), demoBuild ? null : h('div.field.seedf', h('label', 'Seed'), seed), demoBuild ? null : mode, echoes, guide, go));
+  if (artStyle() === 'lantern' && !title.shown && !ctx.settings.instant) startTitle(root, ctx);
   return root;
 }
+
+/**
+ * Art overhaul A3 (Lantern only, draft): the title beat. Once a page load, class select opens looking up into the dusk sky
+ * over the muster yard with the game's line large in it (no new words: the class select's own title), holds TITLE_HOLD s,
+ * tilts down to the fire where the three heroes wait (TITLE_TILT_S s; scene.js titleBeat) while the panels come in. Any key
+ * or click ends it at once (the tilt finishes in TITLE_SKIP_S s; the input is not passed on), and so does Instant speed or
+ * any screen but class select. Reduced motion: no tilt, a shorter hold. The panels are hidden while it shows, so nothing
+ * under the title can be clicked by mistake.
+ */
+const TITLE_HOLD = 1.2; const TITLE_TILT_S = 1.8; const TITLE_PANELS_AT = 2.4; const TITLE_SKIP_S = 0.5; const TITLE_CALM_HOLD = 1.4;
+const title = { shown: false, end: null };
+function startTitle(root, ctx) {
+  title.shown = true;
+  const calm = ctx.settings.reduceMotion; const scene = ctx.scene;
+  root.classList.add('intro');
+  if (!calm && scene && scene.titleBeat) scene.titleBeat(TITLE_HOLD, TITLE_TILT_S);
+  let timer = 0;
+  const panels = () => { window.removeEventListener('pointerdown', skip, true); window.removeEventListener('keydown', skip, true); root.classList.remove('intro'); };
+  const end = (now) => {
+    if (title.end !== end) return;
+    title.end = null; clearTimeout(timer); panels();
+    if (scene) { if (now || calm) scene.settle(); else scene.titleTilt(TITLE_SKIP_S); }
+  };
+  const skip = (e) => { if (e.type === 'keydown' && (e.repeat || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key))) return; e.preventDefault(); e.stopPropagation(); end(false); };
+  window.addEventListener('pointerdown', skip, true); window.addEventListener('keydown', skip, true);
+  // the panels come in while the camera finishes its tilt; from then on a click is the player's own (it reaches the cards)
+  timer = setTimeout(() => { panels(); timer = setTimeout(() => { if (title.end === end) title.end = null; }, Math.max(0, TITLE_HOLD + TITLE_TILT_S - TITLE_PANELS_AT) * 1000 + 50); }, (calm ? TITLE_CALM_HOLD : TITLE_PANELS_AT) * 1000);
+  title.end = end;
+}
+/** End the title beat if it is on (now: the camera settles at once). */
+function endTitle(now) { if (title.end) title.end(now); }
 
 function updateCreate(root, v, ctx) {
   const d = ctx.data; const c = v.create; const cls = d.classes[c.classId];
