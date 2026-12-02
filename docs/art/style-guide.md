@@ -1,6 +1,6 @@
 # Lantern Gouache style guide
 
-Status: **draft** (UI/UX & Visual Engineer, 2026-12-02; art overhaul stage A0, docs/specs/art-overhaul.md). The direction is the owner's (D120, D184). The rules and numbers here are for the Lead to approve at the end of A0 and for the owner to steer at any time (D121). Every later stage (A1-A8) draws by this file; a stage that needs a rule changed changes it here in the same commit.
+Status: **draft** (UI/UX & Visual Engineer, 2026-12-02; art overhaul stage A0, docs/specs/art-overhaul.md; section 7 rewritten for what stage A1 built). The direction is the owner's (D120, D184). The rules and numbers here are for the Lead to approve at the end of A0 and for the owner to steer at any time (D121). Every later stage (A1-A8) draws by this file; a stage that needs a rule changed changes it here in the same commit.
 
 Claims are tagged as in docs/README.md: [stated], [source], [inference], [assumption]. "In code" marks a number the game already uses (the file is named); "proposed" marks a number that the named stage sets when it builds it. Every number is also in the table in section 12.
 
@@ -104,7 +104,7 @@ In code: art-actors.js `LANTERN_HERO_LOOKS`, `LANTERN_PET_LOOKS`, `LANTERN_ZONE`
 1. **Actors**: the masses carry grain inside their glaze pattern: short strokes 2.6 to 7.2 units long and 0.7 to 1.75 wide, within 0.25 rad of horizontal, paper (`rgba(255,240,210,.06)`) and ink (`rgba(30,20,14,.065)`) in turn, 300 to a humanoid's texture (120 x 180 units) [in code: art-actors.js `GLAZE`, `glazeCanvas`]. The grain is anchored to the actor: it moves with it, never swims and never animates.
 2. **Backdrops**: dry-brush strokes along the lit side of ridges and brush strokes in fields, built once [in code: art-world.js `strokes`, `dryRidge`].
 3. **Paper**: a faint fibre of crossing lines at 3 to 3.5 % (the chart) [in code: tokens.css `.expmap .xbody`].
-4. **None on text, numbers or bars.** An icon may carry grain in its ground only, at most 6 % [proposed, A1].
+4. **None on text, numbers or bars.** An icon carries grain in its ground only, at 6 %, and none in its simple form [in code: art-icons-lantern.js `LI.grain`, A1].
 
 ## 6. Actors: proportions by class and family
 
@@ -125,9 +125,11 @@ The rig is about 100 units tall with the feet at 0 [in code: art-actors.js `pose
 
 Faces are simple and readable (art overhaul A2, D187): a three-quarter face looking right with brow, a small eye with a warm white and a dark iris, nose, mouth and ear, framed by its hood, hat or helm, with the hood's shade on the forehead; no black face opening. Eyes are small and never glow. Figures are cut-out puppets of shaped parts (art-figures.js), not segment rigs. Each actor must separate from its backdrop in greyscale, and an elite must read as an elite with the HUD hidden (R6). Stage A2 gives every zone 1-2 actor idle, move, attack, cast, hit and death, and draws portraits as portraits.
 
-## 7. Icons: the grid (stage A1)
+## 7. Icons (stage A1)
 
-Today's icons are drawn in code on a 64-unit box and cached [in code: art-icons.js]. On screen they run from 20 px (the smallest list rows) through 23-29 px (tracker, statuses) and 46 px (bags) to 54 px (action bar) at 1366x768 [source: style.css]. A1 keeps the 64-unit master and redraws every glyph to these rules [proposed]:
+Built in A1 [in code: art-icons-lantern.js, the set; icons.js, which picks today's set or Lantern's for the art style on screen; tokens.css, the icons drawn in CSS]. About 350 keys from about 250 glyphs: every class spell and basic attack (each its own design), every talent, pet abilities, statuses, enemy actions, roles, engage options, the wind-up and the Deathblow, gear by kind, empty slots, quality frames, consumables, camp supplies, currencies and points, quest objectives, contracts, map places, hub services, the HUD's buttons, Hall entries and boons. Contact sheets: `docs/art/overhaul/a1/icons.png` (48 px), `icons-24.png` (24 px). `qa/ui/icons-lantern.test.mjs` walks every icon key of the content and the UI and fails on one without a design.
+
+On screen at 1366x768 the icons run from 15 px (the map key) through 17-34 px (role badges, tracks, the micro menu, map places, statuses) and 40-46 px (rows, bags, talents) to 52 px (action bar) [source: measured in the game, 2026-12-02; icons.js `PX`].
 
 ### 7.1 Grid
 | Measure | Units (of 64) |
@@ -138,20 +140,18 @@ Today's icons are drawn in code on a 64-unit box and cached [in code: art-icons.
 | Glyph keylines | square mass 40 x 40 (12 to 52); round 44 across; tall 32 x 48; wide 48 x 32 |
 | Clear margin | nothing that matters outside 6 to 58 |
 
-### 7.2 Line weight and detail
+### 7.2 Line weight, detail and the simple form
 - Glyph strokes 4 units (1.5 px at 24 px). Smallest detail 3 units; smallest gap 3 units.
-- Below 32 px a glyph draws its simple form: details under 4 units are left out (the draw function takes the size).
+- Below 32 px (the size the call site names, icons.js `PX`; a status in a 16 px chip, a track entry, a map place, the micro menu) a glyph draws its **simple form**: marks (seams, grain lines, rivets) are left out, thin masses are 1.22 times as wide and the value bands 1.2 times; glints stay. The A1 sheet shows every icon at 24 px.
 
 ### 7.3 Silhouette and light
-- One object per icon, readable as a black shape at 24 px (the A1 contact sheet shows every icon at 24 and 48 px, R1 and R3).
-- Weapons on the 45-degree diagonal, point to the upper right; objects face right, as the actors do.
-- The icon's key light is fixed at the upper right. Three values per paint as on the actors (section 2.2): darker band away from the light, lit band toward it, no outline.
-- The glyph is painted in paper, metal or its own material, never in its ground's hue.
+- One object per icon, readable as a black shape at 24 px. Weapons on the 45-degree diagonal, point to the upper right; objects face right, as the actors do.
+- **The icon's key light is at the upper right, 60 degrees up**: direction (0.5, -0.866). A blade on the diagonal then has one lit edge (its upper side) and one shadowed edge, which a light exactly at 45 degrees would not give.
+- Three values per paint as on the actors (section 2.2), with the icon key (lit `#f6d48a`, shade `#2e2234`): a mass takes its bands along the light (edge band 5 units on the far side, lit band 3.2 units on the near side, soft edges 2.4 units); an elongated part (a blade, a shaft, a limb) takes them across its width, lit on the side toward the light. No outline: the glyph separates from its ground by value and by its **cast shadow**, its own silhouette in umber-black offset (-1.6, 2.7) units at 50 % and again at 1.6 times the offset at 30 %.
+- The glyph is painted in paper, metal or its own material, never in its ground's hue. Glow only on spells, embers, lanterns and the Mage's orb (section 10).
 
 ### 7.4 Quality frames (items)
-Rarity is carried by line and corner marks as well as colour, so it survives greyscale (the logic of R7):
-
-The frame colours are the rarity tokens `--r-*`, today's values on the dark HUD (the proof slice kept them).
+Rarity is carried by line and corner marks as well as colour, so it survives greyscale (the logic of R7). The frame colours are the rarity tokens `--r-*`, today's values on the dark HUD (the proof slice kept them). Every item draws its frame: gear, consumables in the bags, junk. Notches are triangles 11 units on a side in the frame colour with a thin dark edge.
 
 | Quality | Frame | Mark |
 |---|---|---|
@@ -161,16 +161,39 @@ The frame colours are the rarity tokens `--r-*`, today's values on the dark HUD 
 | Rare | 2 units, `--r-rare` | two notches, upper right and lower left |
 | Epic | 2.5 units, `--r-epic` | four notches |
 
-### 7.5 Grounds: how a school or type is coloured
-- The ground is its school or type colour in two values, lit at the upper right to deep at the lower left, with a soft dark vignette. Light ends are the school tokens of section 9; deep ends the `-deep` tokens.
-- Materials and types: physical, steel and item slots `--lg-school-phys`; currency and loot `--lg-school-gold`; quests and contracts paper with an ink glyph; map nodes by node type on the paper chart (A4).
-- Buffs take their school ground with a lantern ring; debuffs and statuses their school ground with a dusk ring.
-- `--lg-school-danger` (madder) only for the Deathblow, LETHAL and MAIMED; `--lg-school-dimming` (violet) only for the Dimming, Shardfall and Shardspawn.
+### 7.5 Grounds, rings and edges
+- The ground is its school or type colour in two values, light at the upper right to deep at the lower left, a dark vignette (50 %; paper 28 %) and grain at 6 % (none in the simple form). The light end is taken part of the way toward the deep end so a light glyph reads on it: phys 30 %, frost 20 %, heal 22 %, gold 14 %, paper 2 %, the rest 12 %.
+- Schools (section 9 tokens): spells and statuses by school; physical, steel and gear `--lg-school-phys`; currency and loot `--lg-school-gold`. Types: **rust** (`--icon-blood`, the Lantern value `#b07a4a` to `#3d2416`) for bleeds, finishers that cut and the potion grounds (section 2.5); **water** (`--lg-water` to `--lg-dusk`) for Mana Siphon and Staggered; **dusk** (`--lg-dusk` to `--lg-ink`) for the unaware eye, the unknown role and the Guide; **umber** (`--lg-umber` to `--lg-ink`) for the HUD's buttons (a traveller's kit on the dark panels, D129) and junk; **paper** (`--lg-paper`) for quests, contracts and the map places, which are round medallions on the chart (A4 draws their states); **slot** (umber) for the character sheet's empty slots, the slot's object at 42 %.
+- Buffs take their school ground with a **lantern ring** (2.6 units, `--lg-lantern`, a thin ink line inside); debuffs and statuses a **dusk ring** (2.6 units between two paper lines) and a dusk **corner notch** at the upper right (13 units), the shape the HUD's debuff cells had. Under Lantern a status cell's CSS frame leaves its colour to the icon (no red debuff frame, D120) and keeps its shape (round: buff, square: debuff).
+- Every tile has a dark edge (1.6 units; 2 in the simple form) and a thin lit line on its upper and right sides. Bare icons (no ground, no ring, no edge) are drawn where the HUD gives the frame: the price coins, the Legacy point, the control row's buttons, the lethal mark on a health bar, the contract seal.
+- `--lg-school-danger` (madder) only for the Deathblow, LETHAL and MAIMED; `--lg-school-dimming` (violet) only for the Dimming (A1: LINKED, a Shard's ward). The A1 sheet measures it on the pictures: the three danger keys are 31-60 % madder, every other key at most 0.13 % red pixels.
+- The Deathblow's mark is new in A1 (original, replaces today's skull): a heavy wedge falling on a struck line, flat paper on madder with an ink edge, no glow (section 4.6). MAIMED is a mending cross cut through; the lethal mark on a health bar is the wedge alone, madder with a paper edge.
 
 ### 7.6 States on the action bar
-- Cooldown: an ink sweep at 55 % from 12 o'clock, clockwise, with the seconds in bold paper.
-- Not usable (no resource): the icon at 30 % colour, darker.
-- An answer to a Deathblow (R3): a lantern ring and the key, never a red tile.
+Not changed in A1: the cooldown sweep, the disabled and no-resource dimming and the answer marks are today's (hud.js, style.css) on the Lantern icons; R3 holds with them (`docs/art/overhaul/a1/fight-side-by-side.jpg`). Proposed for A4: cooldown an ink sweep at 55 % from 12 o'clock, clockwise, with the seconds in bold paper; not usable the icon at 30 % colour, darker; an answer to a Deathblow a lantern ring and the key, never a red tile.
+
+### 7.7 Materials
+Glyph paints that are not palette roles (as the actor paints of section 2.4) [in code: art-icons-lantern.js `M`]:
+
+| Material | Hex | Material | Hex |
+|---|---|---|---|
+| steel | `#c9c4b4` | leather | `#7a5434` |
+| iron | `#7c7f85` | cloth | `#cdb98e` |
+| brass | `#d9a441` | linen | `#e6d8b4` |
+| gold (coin) | `#e2b04a` | parchment | `#e2cc98` |
+| bronze (bells) | `#a8783c` | glass | `#c6ddd8` |
+| wood | `#8a6a44` | bone, horn | `#e3d6b8`, `#c9b48a` |
+| light wood | `#b28c5c` | fur | `#8a7258` |
+| ember, flame | `#e0782e`, `#f2a64a` | ice, frost | `#d4ecea`, `#9fd0cf` |
+| arcane light | `#c2c8f2` | smoke | `#7a7884` |
+| leaf | `#8fb46a` | venom | `#aab84a` |
+| old blood (bleeds, never red) | `#6e4426` | stone | `#9a968a` |
+
+### 7.8 Sizes, caching and the CSS icons
+- Bitmaps: 64 px (shown at 32 px and more) or 32 px (the simple form), times a quality factor: device pixels per CSS px times the HUD scale (1rem = 10 px at 1366x768), 1 to 3 in steps of 0.5 (1920x1080: 1.5). Cached per key, size class, bitmap size and frame as PNG data URLs, painted on reused scratch canvases (a small icon about 0.6 ms, as today's; a large one about 1.6 ms [source: measured, 2026-12-02]).
+- The icons a fight is likely to show (statuses, intents, roles, marks, map places, the HUD, every spell, consumables, engage options) are painted ahead after the first Lantern icon, in slices of 4 ms every 16 ms (about a second in all, at boot), so a fight does not pay for them (R9). Idle callbacks were tried first: they rarely come while the scene loop runs.
+- Icons drawn in CSS take data URLs through custom properties on `<html>`, set by icons.js under Lantern and read only by `:root[data-art="lantern"]` rules: `--lgi-coin-g`, `-s`, `-c` (the coins of a price), `--lgi-legacy` (the Legacy point), `--lgi-autoplay`, `-speed`, `-pass`, `-flee` (the control row; the row keeps today's width, the turn prompt sits beside it).
+- With the switch off icons.js returns today's icons (art-icons.js) unchanged; the Dev menu's switch repaints the icons on screen.
 
 ## 8. Motion: timings and easing
 
@@ -259,6 +282,7 @@ Telegraphs keep their roles (proposal 1's values as the starting point): a wind-
 | R1, R4, R6, R7 | Greyscale screenshots (HUD hidden for R6) | The stage's screenshot script |
 | Palette | This guide's tables equal tokens.css | `qa/docs/style-guide.test.mjs` |
 | D185 | 1366x768 side-by-sides, today vs Lantern, in docs/art/overhaul/<stage>/ | `docs/art/overhaul/a0/shots.mjs` (A0); later stages extend it |
+| Icons (A1) | Every icon key of the content and the UI has a Lantern design; every key draws at five sizes with no error; madder only on the danger keys, measured on the pictures | `qa/ui/icons-lantern.test.mjs`, `docs/art/overhaul/a1/sheet.mjs` |
 
 ## 12. Open questions (defaults apply until answered)
 
@@ -266,6 +290,10 @@ Telegraphs keep their roles (proposal 1's values as the starting point): a wind-
 2. **Arcane leaves violet** under Lantern (periwinkle, section 9), so the Mage's spells no longer share the Dimming's colour. Default: yes, from A1 (icons) and A5 (effects).
 3. **The icon key light** is fixed at the upper right for every icon, whatever the zone. Default: yes.
 4. **The Furnace warms the key light** (section 3.9). Default: built in A5 behind the switch and shown to the owner before it ships.
+
+5. **The Deathblow's mark** (A1): an original falling wedge on a struck line replaces today's skull, in every place the skull showed (track, nameplate banner, tooltips, LETHAL). Default: yes.
+6. **Icons on the control row** (A1): Autoplay, Speed, Pass and Flee carry small icons before their words, Lantern only; the words and keys stay. Default: yes.
+7. **A talent that teaches or changes a spell shows that spell's icon** on its tree's ground (A1); the other talents have their own. Default: yes.
 
 ## 13. Constants
 
@@ -289,12 +317,21 @@ Telegraphs keep their roles (proposal 1's values as the starting point): a wind-
 | Key lights | section 2.3 | art-world.js `LANTERN_THEMES` |
 | Actor scales | hero 1.5u, pet 1.42u, enemy 1.42u, beast 1.45u | scene.js |
 | Elite, dungeon boss size | 1.3x, 1.45x | `lanternEnemyLook` |
-| Icon master, frame band, live area, radius | 64, 4, 56, 6 units | section 7.1 (A1) |
-| Icon stroke, smallest detail, smallest gap | 4, 3, 3 units | section 7.2 (A1) |
-| Icon simple form below | 32 px | section 7.2 (A1) |
-| Quality frames | 1, 1.5, 2, 2, 2.5 units; 0, 0, 1, 2, 4 notches | section 7.4 (A1) |
-| Cooldown sweep | ink at 55 % | section 7.6 (A1) |
-| Disabled icon | 30 % colour | section 7.6 (A1) |
+| Icon master, frame band, live area, radius | 64, 4, 56, 6 units | art-icons-lantern.js `LI` (A1) |
+| Icon stroke, smallest detail, smallest gap | 4, 3, 3 units | `LI` (A1) |
+| Icon simple form below; its widening | 32 px; masses x 1.22, bands x 1.2 | `LI.simpleBelow`, `wd()`, `Kit.bandK` (A1) |
+| Icon key light | upper right, 60 degrees up: (0.5, -0.866); lit `#f6d48a`, shade `#2e2234` | `LI.light`, `KEY` (A1) |
+| Icon value bands | edge 5, lit 3.2, soft 2.4 units | `LI.edgeBand`, `litBand`, `soft` (A1) |
+| Icon cast shadow | (-1.6, 2.7) units at 50 %, and at 1.6 x the offset at 30 % | `LI.shadow`, `shadowAlpha` (A1) |
+| Icon grain | 6 % on the ground only, none below 32 px | `LI.grain` (A1) |
+| Buff and debuff rings | 2.6 units; the debuff's corner notch 13 units | `LI.ring`, `paintRing` (A1) |
+| Quality frames | 1, 1.5, 2, 2, 2.5 units; 0, 0, 1, 2, 4 notches 11 units on a side | `LI.frame`, `LI.notch` (A1) |
+| Icon bitmaps | 64 and 32 px x the quality factor (1 to 3 in steps of 0.5) | `LI.bitmap`, `qualityNow` (A1) |
+| Empty slot object | 42 % | `drawLanternIcon` (A1) |
+| CSS icons | coins 14 px bitmaps shown at .95rem; Legacy point 16 px; the control row 16 px shown at 1.5rem | icons.js `CSS_ICONS`, tokens.css (A1) |
+| Icon warm-up | 4 ms of painting every 16 ms after the first Lantern icon | icons.js `WARM_SLICE_MS`, `WARM_EVERY_MS` (A1) |
+| Cooldown sweep | ink at 55 % | section 7.6 (proposed, A4) |
+| Disabled icon | 30 % colour | section 7.6 (proposed, A4) |
 | Hit flash | 0.2 s, 85 % | scene.js |
 | Death | 0.7 s; an enemy fades to 25 % from 60 % to 90 % of it | scene.js |
 | Backdrop cross-fade | 1.4 s | scene.js |

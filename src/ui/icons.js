@@ -13,7 +13,8 @@
 //   - the icons drawn in CSS take data URLs through custom properties on <html> (--lgi-coin-g, -s, -c: the coins of a price;
 //     --lgi-legacy: the Legacy point; --lgi-autoplay, -speed, -pass, -flee: the control row), read only by
 //     :root[data-art="lantern"] rules in tokens.css;
-//   - the icons a fight is likely to show are painted ahead in idle time (warm), so a fight does not pay for them (R9);
+//   - the icons a fight is likely to show are painted ahead after the first Lantern icon, in slices of 4 ms every 16 ms
+//     (about a second in all, before a fight starts), so a fight does not pay for them (R9);
 //   - a change of the art style (the Dev menu's switch) repaints the icons already on screen.
 import * as A from './art-icons.js';
 import * as L from './art-icons-lantern.js';
@@ -115,23 +116,27 @@ function setup() {
   } catch { /* no page (Node) */ }
   warmSoon(v);
 }
-/** The icons a fight is likely to show, by size class: painted in idle time after the first Lantern icon. */
+/** The icons a fight is likely to show, by size class: painted ahead after the first Lantern icon. */
 function warmList() {
   const keys = Object.keys(L.LANTERN_ICONS);
   const sm = keys.filter((k) => /^(intent|role|mark|control|node|hud|status):/.test(k));
   const lg = keys.filter((k) => /^(status|spell|cons|engage):/.test(k));
   return [...sm.map((k) => [k, PX.track]), ...lg.map((k) => [k, k.startsWith('status:') ? PX.status : PX.bar])];
 }
+/** Painting slices of the warm-up: at most WARM_SLICE_MS of painting every WARM_EVERY_MS (idle callbacks rarely come while the scene loop runs). */
+export const WARM_SLICE_MS = 4;
+export const WARM_EVERY_MS = 16;
 function warmSoon(v) {
-  if (warmFor === v || typeof requestIdleCallback !== 'function') return;
+  if (warmFor === v || typeof setTimeout !== 'function' || typeof performance === 'undefined') return;
   warmFor = v;
   const list = warmList(); let i = 0;
-  const step = (deadline) => {
+  const step = () => {
     if (themeVersion() !== v || !lanternOn()) return;
-    while (i < list.length && deadline.timeRemaining() > 3) { const [k, px] = list[i++]; L.lanternIcon(k, { px }); }
-    if (i < list.length) requestIdleCallback(step, { timeout: 4000 });
+    const t0 = performance.now();
+    while (i < list.length && performance.now() - t0 < WARM_SLICE_MS) { const [k, px] = list[i++]; L.lanternIcon(k, { px }); }
+    if (i < list.length) setTimeout(step, WARM_EVERY_MS);
   };
-  requestIdleCallback(step, { timeout: 4000 });
+  setTimeout(step, 50);
 }
 // the art switch: repaint every icon on screen that this module made (the HUD's fixed images keep their first src otherwise)
 onTheme(() => {

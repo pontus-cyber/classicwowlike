@@ -977,10 +977,11 @@ G.i_cleave = (K) => { // a cleave: one wide sweep across everything in front
   K.flat(rgba(M.paper, 0.9), K.path().m(8, 40).q(30, 6, 58, 26).q(31, 18, 10, 46).z());
   K.at(48, 26, 1.3, 0.9, () => { K.part(M.steel, K.path().m(-10, -8).q(6, -10, 10, 4).l(-4, 4).q(-4, -2, -10, -8).z(), 1, 0); K.seg(M.wood, -4, 4, -6, 18, wd(K, 4), wd(K, 4)); });
 };
-G.i_cast = (K) => { // a cast: a hand raised, a sign of power over it
-  K.glow(36, 22, 16, M.paper, 0.4);
-  runeRing(K, 36, 22, 11, M.paper, 2.8);
-  K.fill(M.clay, K.path().m(14, 56).l(18, 40).q(14, 34, 18, 30).l(24, 34).l(24, 22).q(26, 19, 29, 22).l(29, 31).l(31, 20).q(34, 17, 36, 21).l(35, 32).l(38, 24).q(41, 22, 42, 26).l(40, 40).q(36, 52, 30, 56).z());
+G.i_cast = (K) => { // a cast: an open palm held up, a sign of power burning above it
+  K.glow(32, 17, 15, M.paper, 0.45);
+  runeRing(K, 32, 17, 10, M.paper, 2.8);
+  K.fill(M.white, starPath(K, 32, 17, wd(K, 5), 4, 0.35), { mode: 'flat', alpha: 0.9 });
+  K.fill(M.clay, K.path().m(20, 60).l(19, 46).q(15, 41, 18, 38).l(22, 41).l(22, 33).q(24, 30, 27, 33).l(27.5, 40).l(29, 31).q(32, 28, 35, 31).l(34.5, 40).l(37, 33).q(40, 31, 42, 34).l(41, 44).l(45, 39).q(48, 39, 48, 42).l(42, 54).q(38, 60, 32, 60).z());
 };
 G.i_bolt = (K) => { // a bolt flying at you: a ball of light with its trail
   K.flat(rgba(M.paper, 0.5), K.path().m(10, 54).q(20, 34, 32, 24).l(46, 36).q(28, 40, 10, 54).z());
