@@ -33,8 +33,9 @@ import {
   DIM_LEVEL_PER_DEPTH, BELL_START_CHARGES, BELL_MAX_CHARGES, BELL_CHANNEL_TIME, TRACKER_RADIUS, ROAD_SWIFT_TOLLS,
   ONB_RESCUE_TOLLS, GATES, DIM_FRONT_HOPS, DIM_RESCUE_MAX_SHARE, START_GOLD_V, KIT_RARITY, KIT_MAIN_SHARE, META_HERO, KEEN_RICOCHET,
   DEMO_LAST_ZONE, DEMO_END_WINS, DEMO_FINALE_OPEN_WINS, FINALE_HP_MULT, FINALE_HP_FIRST, FINALE_HP_ROGUE, FINALE_XP_AS, MAWGRIM_HP_MAGE, MAWGRIM_MAGE_HEROES, FINALE_WEIR_STAGGER, META_DEMO, HUSHBELL_CHARGES,
-  HUSHBELL_SLOT, BEARING, BEARINGS,
+  HUSHBELL_SLOT, BEARING, BEARINGS, ENGINE_ASSUMPTION,
 } from '../constants.js';
+const EA_BAR = ENGINE_ASSUMPTION.AUTO_BAR_ORDER; // R6-1 item 5: a demo hero's first bar order
 import { STREAM, nextFloat, nextInt } from '../rng.js';
 import { rnd, frac6, deepClone } from './util.js';
 import { refreshDerived, hasEffect } from './stats.js';
@@ -243,6 +244,13 @@ function startHero(s, txt) {
   teach.filter((id) => SPELL[id].lvl <= p.level).sort((a, b) => SPELL[a].lvl - SPELL[b].lvl || (a < b ? -1 : 1)).forEach(know);
   for (const id of Object.keys(p.spells)) if (SPELL[id].source !== 'talent') p.spells[id] = { tl: p.level, rank: hero.level };
   if (own) p.bar = hero.bar.slice(0, SPELL_BAR_SLOTS).map((id) => (id && p.spells[id] ? id : null)).concat(new Array(SPELL_BAR_SLOTS).fill(null)).slice(0, SPELL_BAR_SLOTS);
+  // R6-1 item 5 (blind round 6: the hub's 1 and 2 were the fight's 2 and 1): a demo hero without a bar of its own starts
+  // with its spells in autoplay's bar order (ENGINE_ASSUMPTION.AUTO_BAR_ORDER), so Autoplay never swaps them at the hub
+  else if (isDemo(s)) {
+    const order = (EA_BAR[p.classId] || []).filter((id) => p.bar.includes(id));
+    const rest = p.bar.filter((id) => id && !order.includes(id));
+    p.bar = [...order, ...rest, ...new Array(SPELL_BAR_SLOTS).fill(null)].slice(0, SPELL_BAR_SLOTS);
+  }
   // the Wayfarer's kit (legacy.md 1.6): weapon and chest first (their uids as before), then the other slots in SLOT_IDS order
   const P = p.level;
   // R4-3 (draft): the kit's main stat is KIT_MAIN_SHARE of its points (the rest Stamina), below found gear of its level
