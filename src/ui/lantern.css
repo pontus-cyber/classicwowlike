@@ -468,14 +468,14 @@
 :root[data-art="lantern"] .expmap .xk-fly .xk-note { color: #5a4630; }
 :root[data-art="lantern"] .expmap .xk-fly .tt-name { color: var(--lg-ink); }
 :root[data-art="lantern"] .expmap .xk-fly .xk-mark { color: #4a3a26; }
-:root[data-art="lantern"] .expmap .mnode .xfalls { border-color: var(--lg-violet); box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .expmap :is(.mnode, .xk-sample) .xfalls { border-color: var(--lg-violet); box-shadow: 0 0 0 1px var(--lg-ink); }
 :root[data-art="lantern"] .expmap .xpathtag { background: rgba(43, 33, 24, .96); box-shadow: 0 0 0 1px var(--lg-ink), 0 .3rem .9rem rgba(43, 33, 24, .5); }
 :root[data-art="lantern"] .expmap .xpathtag .xp-warn { color: #e07a62; }
 :root[data-art="lantern"] .expmap .xk-badges i { background: rgba(43, 33, 24, .92); box-shadow: 0 0 0 1px rgba(241, 227, 192, .35); }
 /* the danger cue (danger): flat madder, ink edge, no glow */
-:root[data-art="lantern"] .expmap .mnode .xhard, :root[data-art="lantern"] .expmap .xk-badges .xk-hard { background: #b8432f; box-shadow: 0 0 0 1px var(--lg-ink), inset 0 0 0 1px rgba(255, 226, 210, .5); }
+:root[data-art="lantern"] .expmap :is(.mnode, .xk-sample) .xhard, :root[data-art="lantern"] .expmap .xk-badges .xk-hard { background: #b8432f; box-shadow: 0 0 0 1px var(--lg-ink), inset 0 0 0 1px rgba(255, 226, 210, .5); }
 /* nodes: the medallion (A1's paper place icons) and its ring by state */
-:root[data-art="lantern"] .expmap .mnode .ring { background: #efe2c0; box-shadow: 0 0 0 .14rem var(--lg-ink), 0 .2rem .45rem rgba(43, 33, 24, .45); }
+:root[data-art="lantern"] .expmap :is(.mnode, .xk-sample) .ring { background: #efe2c0; box-shadow: 0 0 0 .14rem var(--lg-ink), 0 .2rem .45rem rgba(43, 33, 24, .45); }
 :root[data-art="lantern"] .expmap .mnode.x-seen .ring { box-shadow: 0 0 0 .14rem var(--lg-ink), 0 0 0 .32rem var(--lg-lantern), 0 0 0 .4rem var(--lg-ink), 0 .25rem .5rem rgba(43, 33, 24, .45); }
 :root[data-art="lantern"] .expmap .mnode.x-remembered .ring { box-shadow: 0 0 0 .1rem #6f5a3a, 0 .15rem .35rem rgba(43, 33, 24, .35); }
 :root[data-art="lantern"] .expmap .mnode.x-remembered img { filter: saturate(.35) sepia(.35) brightness(.9) contrast(.9); opacity: .9; }
@@ -498,21 +498,21 @@
 :root[data-art="lantern"] .expmap .mnode.reach:hover .ring, :root[data-art="lantern"] .expmap .mnode.lit .ring { box-shadow: 0 0 0 .14rem var(--lg-ink), 0 0 0 .42rem #fbe6b0, 0 0 0 .5rem var(--lg-ink), 0 .3rem .6rem rgba(43, 33, 24, .5); }
 /* the hero's place: a lantern-white double ring and the lantern pin (screens.js flagSvg) */
 :root[data-art="lantern"] .expmap .mnode.here .ring { box-shadow: 0 0 0 .14rem var(--lg-ink), 0 0 0 .3rem #fff6dc, 0 0 0 .44rem var(--lg-ochre), 0 0 0 .52rem var(--lg-ink), 0 .3rem .7rem rgba(43, 33, 24, .55); }
-:root[data-art="lantern"] .expmap .mnode .flagm.xpin { top: -2.75rem; width: 1.9rem; height: 2.55rem; filter: none; }
+:root[data-art="lantern"] .expmap :is(.mnode, .xk-sample) .flagm.xpin { top: -2.75rem; width: 1.9rem; height: 2.55rem; filter: none; }
 :root[data-art="lantern"] .expmap .mnode.xrd .ring { outline-color: #9a6420; }
 /* A6 (ui-regress X-roads): a Dimmed place that is a Road keeps the Road's ring outside its violet one (the Dimmed rule above drops outlines) */
 :root[data-art="lantern"] .expmap .mnode.xrd.dimmed .ring { outline: .26rem solid #9b7cf0; outline-offset: .3rem; }
 :root[data-art="lantern"] .expmap .mnode.onroute .ring { box-shadow: 0 0 0 .14rem var(--lg-ink), 0 0 0 .36rem #e8b84a, 0 0 0 .44rem var(--lg-ink); }
 /* labels on the chart: ink tags with paper text (the level keeps its colour against the hero's) */
-:root[data-art="lantern"] .expmap .mnode .cl, :root[data-art="lantern"] .expmap .mnode .mhrs, :root[data-art="lantern"] .expmap .mnode .xfoes { background: rgba(43, 33, 24, .92); box-shadow: 0 0 0 1px rgba(241, 227, 192, .3); text-shadow: none; }
-:root[data-art="lantern"] .expmap .mnode .cl.band { background: rgba(43, 33, 24, .82); color: #e6d8bc !important; }
+:root[data-art="lantern"] .expmap :is(.mnode, .xk-sample) .cl, :root[data-art="lantern"] .expmap :is(.mnode, .xk-sample) .mhrs, :root[data-art="lantern"] .expmap :is(.mnode, .xk-sample) .xfoes { background: rgba(43, 33, 24, .92); box-shadow: 0 0 0 1px rgba(241, 227, 192, .3); text-shadow: none; }
+:root[data-art="lantern"] .expmap :is(.mnode, .xk-sample) .cl.band { background: rgba(43, 33, 24, .82); color: #e6d8bc !important; }
 :root[data-art="lantern"] .expmap .mnode.quiet .cl.lvl { box-shadow: 0 0 0 1px var(--lg-ink); }
-:root[data-art="lantern"] .expmap .mnode .xclock { background: #3e2d66; color: #f1eaff; box-shadow: 0 0 0 1px var(--lg-ink); }
-:root[data-art="lantern"] .expmap .mnode .xclock.soon { background: #4e3a7e; color: #fff; box-shadow: 0 0 0 1px var(--lg-ink), 0 0 0 2px #9f88d8; }
-:root[data-art="lantern"] .expmap .mnode .xclock.urgent { background: #2a1d48; color: #fff; box-shadow: 0 0 0 2px #9f88d8, 0 0 0 3px var(--lg-ink); animation: none; }
-:root[data-art="lantern"] .expmap .mnode .xsite { background: rgba(43, 33, 24, .9); box-shadow: 0 0 0 1px var(--lg-ink); }
-:root[data-art="lantern"] .expmap .mnode .xsite i { box-shadow: 0 0 0 1px var(--lg-ink); }
-:root[data-art="lantern"] .expmap .mnode .xheld { filter: drop-shadow(0 .1rem .1rem rgba(43, 33, 24, .5)); }
+:root[data-art="lantern"] .expmap :is(.mnode, .xk-sample) .xclock { background: #3e2d66; color: #f1eaff; box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .expmap :is(.mnode, .xk-sample) .xclock.soon { background: #4e3a7e; color: #fff; box-shadow: 0 0 0 1px var(--lg-ink), 0 0 0 2px #9f88d8; }
+:root[data-art="lantern"] .expmap :is(.mnode, .xk-sample) .xclock.urgent { background: #2a1d48; color: #fff; box-shadow: 0 0 0 2px #9f88d8, 0 0 0 3px var(--lg-ink); animation: none; }
+:root[data-art="lantern"] .expmap :is(.mnode, .xk-sample) .xsite { background: rgba(43, 33, 24, .9); box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .expmap :is(.mnode, .xk-sample) .xsite i { box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .expmap :is(.mnode, .xk-sample) .xheld { filter: drop-shadow(0 .1rem .1rem rgba(43, 33, 24, .5)); }
 /* the paths: the hero's trail dotted in deep ochre on a paper case, known roads ink dashes, unknown roads faint ink dots */
 :root[data-art="lantern"] .expmap .xedge.near { stroke: #c08a2c; stroke-width: 6; stroke-dasharray: .1 11; opacity: 1; } /* R6-5 (draft): the hero's own paths in gold */
 :root[data-art="lantern"] .expmap .xedge.known { stroke: #2b2118; stroke-width: 3.2; stroke-dasharray: 12 8; opacity: .8; } /* R6-5: one step brighter (blind round 6: "connections are faint") */

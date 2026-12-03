@@ -677,9 +677,9 @@ body:not(.in-fight) #actionbar .ctrl .letgo:not(.hidden) { display: inline-flex;
 .mapwin .mfoot { display: flex; justify-content: space-between; align-items: center; padding: var(--sp-80) var(--sp-160) var(--sp-120); gap: var(--sp-100); }
 .mapwin svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mnode { position: absolute; transform: translate(-50%, -50%); width: 4.8rem; height: 4.8rem; border-radius: var(--radius-round); border: 0; padding: 0; cursor: default; background: none; }
-.mnode .ring { position: absolute; inset: 0; border-radius: var(--radius-round); box-shadow: 0 0 0 .25rem var(--ink-paper), 0 0 0 .35rem var(--map-ring-edge), 0 .3rem .8rem var(--shade-55); overflow: hidden; background: var(--map-ring); }
+:is(.mnode, .xk-sample) .ring { position: absolute; inset: 0; border-radius: var(--radius-round); box-shadow: 0 0 0 .25rem var(--ink-paper), 0 0 0 .35rem var(--map-ring-edge), 0 .3rem .8rem var(--shade-55); overflow: hidden; background: var(--map-ring); }
 .mnode img { width: 100%; height: 100%; display: block; }
-.mnode .cl { position: absolute; left: 50%; top: 100%; transform: translate(-50%, .4rem); font: var(--fw-heavy) var(--fs-small-6) var(--font-num); padding: 0 var(--sp-45); border-radius: var(--radius-sm-1); background: rgba(40, 28, 12, .85); white-space: nowrap; text-shadow: 0 1px 1px var(--shade); }
+:is(.mnode, .xk-sample) .cl { position: absolute; left: 50%; top: 100%; transform: translate(-50%, .4rem); font: var(--fw-heavy) var(--fs-small-6) var(--font-num); padding: 0 var(--sp-45); border-radius: var(--radius-sm-1); background: rgba(40, 28, 12, .85); white-space: nowrap; text-shadow: 0 1px 1px var(--shade); }
 .mnode.reach { cursor: pointer; }
 .mnode.reach .ring { box-shadow: 0 0 0 .25rem var(--ink-paper), 0 0 0 .4rem var(--accent-hi), 0 0 1.6rem rgba(255, 210, 100, .85); }
 .mnode.reach::after { content: ''; position: absolute; inset: -.5rem; border-radius: var(--radius-round); box-shadow: 0 0 0 .2rem rgba(255, 233, 168, .9), 0 0 2.2rem rgba(255, 220, 120, .9); animation: pulseop var(--dur-long-3) ease-in-out infinite; will-change: opacity; pointer-events: none; }
@@ -688,7 +688,7 @@ body:not(.in-fight) #actionbar .ctrl .letgo:not(.hidden) { display: inline-flex;
 .mnode.visited img { filter: grayscale(.7) brightness(.55) sepia(.4); }
 .mnode.closed img { filter: grayscale(.85) brightness(.7) sepia(.6); opacity: .6; }
 .mnode.here .ring { box-shadow: 0 0 0 .25rem var(--ink-paper), 0 0 0 .45rem var(--map-here), 0 0 1.4rem rgba(255, 90, 60, .8); }
-.mnode .flagm { position: absolute; left: 50%; top: -2.6rem; transform: translateX(-50%); width: 2.4rem; height: 3rem; pointer-events: none; }
+:is(.mnode, .xk-sample) .flagm { position: absolute; left: 50%; top: -2.6rem; transform: translateX(-50%); width: 2.4rem; height: 3rem; pointer-events: none; }
 @keyframes pulseop { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
 /* low health (owner 2026-11-11 08:03): a healing potion that can be drunk pulses green; no auto-drink */
 .ab.pulse { box-shadow: inset 0 0 0 2px #8fffa0, 0 0 0 2px rgba(90, 230, 120, .8), 0 0 1.4rem rgba(80, 230, 110, .8); animation: potpulse var(--dur-slow-6) ease-in-out infinite; }
@@ -1075,9 +1075,9 @@ body.dying #target-frame, body.dying #boss-frame, body.dying #nameplates, body.d
 .tt-line.heatup { color: var(--hc-tx); font-weight: var(--fw-bold); }
 /* toll labels that move the player into a new state, nodes entered Hot or Scorched, items heat raised */
 .heat-chg[data-hs] { padding: 0 var(--sp-40); border-radius: var(--radius-sm-1); background: var(--hc) !important; color: var(--hc-ink) !important; text-shadow: none !important; box-shadow: 0 0 0 1px var(--shade), 0 0 .7rem color-mix(in srgb, var(--hc) 65%, transparent); }
-.mnode .mhrs { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -.35rem); padding: 0 var(--sp-40); border-radius: var(--radius-sm-1); background: rgba(40, 28, 12, .88); font: var(--fw-heavy) var(--fs-small-1)/var(--lh-box-9) var(--font-num); color: #f0e0c0; white-space: nowrap; pointer-events: none; box-shadow: 0 0 0 1px var(--shade-60); }
+:is(.mnode, .xk-sample) .mhrs { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -.35rem); padding: 0 var(--sp-40); border-radius: var(--radius-sm-1); background: rgba(40, 28, 12, .88); font: var(--fw-heavy) var(--fs-small-1)/var(--lh-box-9) var(--font-num); color: #f0e0c0; white-space: nowrap; pointer-events: none; box-shadow: 0 0 0 1px var(--shade-60); }
 
-.mnode .mheat { position: absolute; right: -.2rem; top: -.2rem; width: 1.5rem; height: 1.5rem; border-radius: var(--radius-round); background: radial-gradient(circle at 40% 35%, #fff2c8, var(--hc) 45%, color-mix(in srgb, var(--hc) 60%, var(--shade))); box-shadow: 0 0 0 2px #1a120a, 0 0 .6rem var(--hc); pointer-events: none; }
+:is(.mnode, .xk-sample) .mheat { position: absolute; right: -.2rem; top: -.2rem; width: 1.5rem; height: 1.5rem; border-radius: var(--radius-round); background: radial-gradient(circle at 40% 35%, #fff2c8, var(--hc) 45%, color-mix(in srgb, var(--hc) 60%, var(--shade))); box-shadow: 0 0 0 2px #1a120a, 0 0 .6rem var(--hc); pointer-events: none; }
 .heat-badge { display: inline-block; margin-left: var(--sp-50); padding: 0 var(--sp-50); border-radius: var(--radius-sm-1); background: var(--hc); color: var(--hc-ink); font: var(--fw-heavy) var(--fs-micro-14)/var(--lh-box-10) var(--font-ui); letter-spacing: .05em; text-transform: uppercase; vertical-align: .15rem; white-space: nowrap; box-shadow: 0 0 0 1px var(--shade), 0 0 .7rem color-mix(in srgb, var(--hc) 60%, transparent); }
 .dialog .wtitle .heat-badge, .loot .wtitle .heat-badge { margin-left: 0; }
 .btn .bh { font-weight: inherit; }
@@ -1455,8 +1455,8 @@ body.in-fight #heat .ht-calm, body.in-fight #heat .ht-core::before, body.in-figh
 .clog .cl-st { flex: none; display: flex; flex-direction: column; align-items: flex-end; font-size: var(--fs-small-5); color: var(--ink-dim); } .clog .cl-st b { font: var(--fw-heavy) var(--fs-body-1) var(--font-num); color: var(--ink); }
 .clog .cl-row[data-status="complete"] .cl-st b { color: var(--ink-good); } .clog .cl-row[data-status="expired"], .clog .cl-row[data-status="abandoned"], .clog .cl-row.lost { opacity: .6; } .clog .cl-row.lost .cl-st b { color: var(--danger-pale); }
 /* the map: contract site marks, the Spyglass */
-.expmap .mnode .xsite { position: absolute; left: -.65rem; top: -.65rem; display: flex; gap: var(--sp-15); padding: var(--sp-20); border-radius: var(--radius-xl-1); background: rgba(20, 14, 8, .9); box-shadow: 0 0 0 1px var(--shade), 0 0 .8rem rgba(255, 220, 140, .35); pointer-events: none; }
-.expmap .mnode .xsite i { width: 1rem; height: 1rem; border-radius: var(--radius-round) var(--radius-round) var(--radius-round) 0; transform: rotate(-45deg); box-shadow: 0 0 0 1px rgba(0, 0, 0, .75), 0 0 .7rem rgba(255, 230, 160, .55); animation: sitepulse var(--dur-long-6) ease-in-out infinite; }
+.expmap :is(.mnode, .xk-sample) .xsite { position: absolute; left: -.65rem; top: -.65rem; display: flex; gap: var(--sp-15); padding: var(--sp-20); border-radius: var(--radius-xl-1); background: rgba(20, 14, 8, .9); box-shadow: 0 0 0 1px var(--shade), 0 0 .8rem rgba(255, 220, 140, .35); pointer-events: none; }
+.expmap :is(.mnode, .xk-sample) .xsite i { width: 1rem; height: 1rem; border-radius: var(--radius-round) var(--radius-round) var(--radius-round) 0; transform: rotate(-45deg); box-shadow: 0 0 0 1px rgba(0, 0, 0, .75), 0 0 .7rem rgba(255, 230, 160, .55); animation: sitepulse var(--dur-long-6) ease-in-out infinite; }
 @keyframes sitepulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.45) drop-shadow(0 0 .35rem rgba(255, 236, 170, .9)); } }
 .tt-line.site { color: var(--ink); }
 .expmap.spying .mbody { cursor: crosshair; box-shadow: inset 0 0 0 .25rem var(--map-spy), inset 0 0 3rem var(--map-spy-soft); }
@@ -1533,14 +1533,14 @@ body.in-fight #heat .ht-calm, body.in-fight #heat .ht-core::before, body.in-figh
 .expmap .expmoves .em.dimmed .btn { box-shadow: inset 0 0 0 1px var(--map-dimmed); }
 /* nodes on the disc: smaller markers; fog states read at a glance */
 .expmap .mnode { width: 2.6rem; height: 2.6rem; z-index: var(--z-local-2); } /* D128: about 70 % of 3.7rem */
-.expmap .mnode .cl { font-size: var(--fs-micro-12); padding: 0 var(--sp-30); transform: translate(-50%, .2rem); }
-.expmap .mnode .mhrs { font-size: var(--fs-micro-9); padding: 0 var(--sp-30); }
+.expmap :is(.mnode, .xk-sample) .cl { font-size: var(--fs-micro-12); padding: 0 var(--sp-30); transform: translate(-50%, .2rem); }
+.expmap :is(.mnode, .xk-sample) .mhrs { font-size: var(--fs-micro-9); padding: 0 var(--sp-30); }
 .expmap .mnode.reach::after { inset: -.35rem; }
 /* D128: a quiet node (not the player's, not reachable, no contract site) shows no text: a fight's level is a pip in its
    colour, the band, "Hub" and the enemy count are on hover */
 .expmap .mnode.quiet .cl:not(.lvl), .expmap .mnode.quiet .xfoes { display: none; }
 /* R6-5 (draft): a quiet place draws no level dot any more (screens.js leaves the level out; its level is on hover) */
-.expmap .mnode .cl.band { font-style: italic; color: #cfc6b4 !important; background: rgba(40, 34, 28, .8); }
+.expmap :is(.mnode, .xk-sample) .cl.band { font-style: italic; color: #cfc6b4 !important; background: rgba(40, 34, 28, .8); }
 .expmap .mnode.x-remembered .ring { box-shadow: 0 0 0 .22rem var(--ink-paper), 0 0 0 .32rem var(--map-remembered), 0 .3rem .7rem var(--shade-50); }
 .expmap .mnode.x-remembered img { filter: saturate(.55) brightness(.85); }
 .expmap .mnode.x-typed .ring { box-shadow: 0 0 0 .22rem #2e2820, 0 .2rem .6rem rgba(0, 0, 0, .4); outline: .15rem dashed rgba(230, 220, 200, .75); outline-offset: .15rem; }
@@ -1557,43 +1557,43 @@ body.in-fight #heat .ht-calm, body.in-fight #heat .ht-core::before, body.in-figh
 .expmap .mnode.lit .ring { box-shadow: 0 0 0 .25rem var(--ink-paper), 0 0 0 .5rem var(--map-lit), 0 0 2.4rem rgba(255, 230, 150, 1); }
 .expmap .mnode.lit { transform: translate(-50%, -50%) scale(1.12); z-index: var(--z-local-3); }
 .expmap .mnode.here { z-index: var(--z-local-4); }
-.expmap .mnode .flagm { top: -1.7rem; width: 1.5rem; height: 1.9rem; }
-.expmap .mnode .xfoes { position: absolute; right: -.7rem; bottom: -.35rem; padding: 0 var(--sp-30); border-radius: var(--radius-md-4); background: #5a1a12; color: #ffd6c8; font: var(--fw-heavy) var(--fs-micro-3)/var(--lh-box-5) var(--font-num); box-shadow: 0 0 0 1px #1a0804; pointer-events: none; }
+.expmap :is(.mnode, .xk-sample) .flagm { top: -1.7rem; width: 1.5rem; height: 1.9rem; }
+.expmap :is(.mnode, .xk-sample) .xfoes { position: absolute; right: -.7rem; bottom: -.35rem; padding: 0 var(--sp-30); border-radius: var(--radius-md-4); background: #5a1a12; color: #ffd6c8; font: var(--fw-heavy) var(--fs-micro-3)/var(--lh-box-5) var(--font-num); box-shadow: 0 0 0 1px #1a0804; pointer-events: none; }
 /* blind demo round 1 (A): the enemy count in words ("3 foes") on a neutral ink chip: red is danger's alone (D120), and the
    level's own colour says the danger */
-.expmap .mnode .xfoes { right: auto; left: 50%; bottom: auto; top: 100%; transform: translate(.9rem, .2rem); white-space: nowrap; background: rgba(40, 28, 12, .88); color: var(--accent-cream); box-shadow: 0 0 0 1px var(--shade); font-family: var(--font-ui); }
+.expmap :is(.mnode, .xk-sample) .xfoes { right: auto; left: 50%; bottom: auto; top: 100%; transform: translate(.9rem, .2rem); white-space: nowrap; background: rgba(40, 28, 12, .88); color: var(--accent-cream); box-shadow: 0 0 0 1px var(--shade); font-family: var(--font-ui); }
 .expmap .xk-badges i { width: auto; height: auto; min-width: 1.2rem; border-radius: var(--radius-sm-1); padding: 0 var(--sp-30); font: var(--fw-heavy) var(--fs-micro-3)/var(--lh-box-5) var(--font-num); font-style: normal; text-align: center; background: rgba(40, 28, 12, .88); box-shadow: 0 0 0 1px var(--shade); }
 /* ui-2026-11-28 (draft): the danger cue, a madder-red mark top right of a fight node autoplay is likely to lose at the hero's
    level; red is danger's alone (D120), so it stands only for clear danger (3 of up to 5 tries lost) and carries no words */
-.expmap .mnode .xhard { position: absolute; right: -.55rem; top: -.55rem; width: 1.4rem; height: 1.4rem; border-radius: var(--radius-round); background: var(--danger-deep); box-shadow: 0 0 0 1px var(--danger-ink), 0 0 .6rem var(--danger); pointer-events: none; }
-.expmap .mnode .xhard::after { content: '!'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: var(--fw-heavy) var(--fs-micro-12)/1 var(--font-num); color: var(--danger-pale); }
+.expmap :is(.mnode, .xk-sample) .xhard { position: absolute; right: -.55rem; top: -.55rem; width: 1.4rem; height: 1.4rem; border-radius: var(--radius-round); background: var(--danger-deep); box-shadow: 0 0 0 1px var(--danger-ink), 0 0 .6rem var(--danger); pointer-events: none; }
+.expmap :is(.mnode, .xk-sample) .xhard::after { content: '!'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: var(--fw-heavy) var(--fs-micro-12)/1 var(--font-num); color: var(--danger-pale); }
 .expmap .xk-badges .xk-hard { position: relative; width: 1.2rem; height: 1.2rem; min-width: 1.2rem; padding: 0; border-radius: var(--radius-round); background: var(--danger-deep); box-shadow: 0 0 0 1px var(--danger-ink), 0 0 .5rem var(--danger); }
 .expmap .xk-badges .xk-hard::after { content: '!'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: var(--fw-heavy) var(--fs-micro-12)/1 var(--font-num); color: var(--danger-pale); }
 .expmap .xk-badges .xk-foes { color: var(--accent-cream); font-family: var(--font-ui); white-space: nowrap; }
 .foes-calls, .tt-calls { color: #ffd9a0; font-weight: var(--fw-semibold); }
 .foes-calls { margin-top: var(--sp-40); }
 .dfights { flex-direction: column; margin-top: var(--sp-50); }
-.expmap .mnode .xclock { position: absolute; left: 50%; top: calc(100% + 1.45rem); transform: translateX(-50%); padding: 0 var(--sp-35); border-radius: var(--radius-sm-1); background: rgba(26, 14, 52, .92); color: #d8ccff; font: var(--fw-bold) var(--fs-micro-12)/var(--lh-box-6) var(--font-ui); white-space: nowrap; box-shadow: 0 0 0 1px rgba(140, 110, 230, .7); pointer-events: none; }
+.expmap :is(.mnode, .xk-sample) .xclock { position: absolute; left: 50%; top: calc(100% + 1.45rem); transform: translateX(-50%); padding: 0 var(--sp-35); border-radius: var(--radius-sm-1); background: rgba(26, 14, 52, .92); color: #d8ccff; font: var(--fw-bold) var(--fs-micro-12)/var(--lh-box-6) var(--font-ui); white-space: nowrap; box-shadow: 0 0 0 1px rgba(140, 110, 230, .7); pointer-events: none; }
 /* D152: the held corridor's lamp (no "dims in" chip while the guide holds the dark off the node) */
-.expmap .mnode .xheld { position: absolute; left: 50%; top: calc(100% + 1.35rem); transform: translateX(-50%); width: 1.3rem; height: 1.6rem; filter: drop-shadow(0 0 .45rem rgba(255, 210, 122, .85)); pointer-events: none; }
-.expmap .mnode .xclock.soon { color: #ffd0c8; box-shadow: 0 0 0 1px rgba(255, 120, 110, .9), 0 0 .6rem rgba(160, 80, 255, .7); }
-.expmap .mnode .xclock.urgent { top: auto; bottom: calc(100% + 2rem); font-size: var(--fs-body-1); line-height: var(--lh-box-12); padding: 0 var(--sp-60); background: var(--map-dimmed-deep); color: var(--ink-bright); box-shadow: 0 0 0 2px var(--map-dimmed), 0 0 1.2rem var(--map-dimmed-glow); animation: xurgent var(--dur-slow-7) ease-in-out infinite; }
+.expmap :is(.mnode, .xk-sample) .xheld { position: absolute; left: 50%; top: calc(100% + 1.35rem); transform: translateX(-50%); width: 1.3rem; height: 1.6rem; filter: drop-shadow(0 0 .45rem rgba(255, 210, 122, .85)); pointer-events: none; }
+.expmap :is(.mnode, .xk-sample) .xclock.soon { color: #ffd0c8; box-shadow: 0 0 0 1px rgba(255, 120, 110, .9), 0 0 .6rem rgba(160, 80, 255, .7); }
+.expmap :is(.mnode, .xk-sample) .xclock.urgent { top: auto; bottom: calc(100% + 2rem); font-size: var(--fs-body-1); line-height: var(--lh-box-12); padding: 0 var(--sp-60); background: var(--map-dimmed-deep); color: var(--ink-bright); box-shadow: 0 0 0 2px var(--map-dimmed), 0 0 1.2rem var(--map-dimmed-glow); animation: xurgent var(--dur-slow-7) ease-in-out infinite; }
 .expmap .mnode.here .mhrs { display: none; }
 /* D128: away from the player and his moves a Dimming clock is its number alone, at the node's lower right */
-.expmap .mnode .xclock.mini { top: calc(100% - .5rem); left: calc(100% - .3rem); transform: none; min-width: 1.3rem; padding: 0 var(--sp-20); text-align: center; border-radius: var(--radius-lg-4); font-size: var(--fs-micro-3); }
+.expmap :is(.mnode, .xk-sample) .xclock.mini { top: calc(100% - .5rem); left: calc(100% - .3rem); transform: none; min-width: 1.3rem; padding: 0 var(--sp-20); text-align: center; border-radius: var(--radius-lg-4); font-size: var(--fs-micro-3); }
 /* R6-5 (design-2026-12-03-r6.md 5, draft): the map's marks, each named by a Key row drawn with the same code (screens.js MARKS) */
-.expmap .mnode .xfalls { position: absolute; inset: -.42rem; border-radius: var(--radius-round); border: .22rem dashed #8a6cd8; box-shadow: 0 0 0 1px rgba(20, 10, 40, .55); pointer-events: none; }
-.expmap .mnode .xclock.tag { top: 50%; left: auto; right: calc(100% + .45rem); transform: translateY(-50%); padding: 0 var(--sp-35); }
-.expmap .mnode .mhrs .hg { position: relative; display: inline-block; width: .8rem; height: 1.1rem; margin-right: .2rem; vertical-align: -.15rem; opacity: .9; }
-.expmap .mnode .mhrs .hg svg { position: static; display: block; }
+.expmap :is(.mnode, .xk-sample) .xfalls { position: absolute; inset: -.42rem; border-radius: var(--radius-round); border: .22rem dashed #8a6cd8; box-shadow: 0 0 0 1px rgba(20, 10, 40, .55); pointer-events: none; }
+.expmap :is(.mnode, .xk-sample) .xclock.tag { top: 50%; left: auto; right: calc(100% + .45rem); transform: translateY(-50%); padding: 0 var(--sp-35); }
+.expmap :is(.mnode, .xk-sample) .mhrs .hg { position: relative; display: inline-block; width: .8rem; height: 1.1rem; margin-right: .2rem; vertical-align: -.15rem; opacity: .9; }
+.expmap :is(.mnode, .xk-sample) .mhrs .hg svg { position: static; display: block; }
 .expmap .mnode .xstep { position: absolute; left: -.7rem; top: -.7rem; min-width: 1.6rem; height: 1.6rem; padding: 0 .3rem; border-radius: var(--radius-round); background: #e8b040; color: #2a1808; font: var(--fw-heavy) var(--fs-micro-12)/1.6rem var(--font-num); text-align: center; box-shadow: 0 0 0 1px #2a1808; pointer-events: none; z-index: 4; }
 .expmap .mnode .xstep.dimfirst { background: #6b4fa0; color: #f1eaff; }
 .expmap .mnode.onpath .ring { box-shadow: 0 0 0 .25rem var(--ink-paper), 0 0 0 .42rem #e8b040; }
 .expmap .xpath { pointer-events: none; }
-.expmap .xpathtag { position: absolute; z-index: 6; transform: translate(-50%, calc(-100% - 2.6rem)); width: max-content; max-width: 30rem; padding: var(--sp-40) var(--sp-70); border-radius: var(--radius-sm-3); background: rgba(20, 14, 8, .95); color: var(--accent-cream); font: var(--fw-semibold) var(--fs-small-5) var(--font-ui); box-shadow: 0 0 0 1px var(--edge-hi-25), 0 .3rem .9rem var(--shade-60); display: flex; flex-direction: column; gap: var(--sp-30); align-items: flex-start; }
+.expmap .xpathtag { position: absolute; z-index: 6; pointer-events: none; transform: translate(-50%, calc(-100% - 2.6rem)); width: max-content; max-width: 30rem; padding: var(--sp-40) var(--sp-70); border-radius: var(--radius-sm-3); background: rgba(20, 14, 8, .95); color: var(--accent-cream); font: var(--fw-semibold) var(--fs-small-5) var(--font-ui); box-shadow: 0 0 0 1px var(--edge-hi-25), 0 .3rem .9rem var(--shade-60); display: flex; flex-direction: column; gap: var(--sp-30); align-items: flex-start; }
 .expmap .xpathtag.below { transform: translate(-50%, 2.4rem); }
 .expmap .xpathtag .xp-warn { color: var(--danger); font-weight: 800; }
-.expmap .xpathtag .xwalkthere { align-self: flex-end; }
+.expmap .xpathtag .xwalkthere { align-self: flex-end; pointer-events: auto; } /* the tag lets clicks through to the places under it, but its button */
 .expmap .xk-fly { display: none; position: absolute; z-index: 30; width: 50rem; grid-template-columns: 1fr 1.15fr; column-gap: var(--sp-120); padding: var(--sp-80) var(--sp-100); border-radius: var(--radius-sm-3); background: rgba(24, 18, 12, .97); box-shadow: 0 0 0 1px var(--edge-hi-25), 0 .5rem 1.6rem var(--shade-60); }
 .expmap .xk-fly.on { display: grid; }
 .expmap .xkey.open { box-shadow: 0 0 0 2px var(--gold); }
@@ -1602,13 +1602,13 @@ body.in-fight #heat .ht-calm, body.in-fight #heat .ht-core::before, body.in-figh
 .expmap .xk-fly .xk-col .tt-name { margin-bottom: var(--sp-20); }
 .expmap .xk-fly .xk-note { font: var(--fw-medium, 500) var(--fs-small-5) var(--font-ui); color: var(--ink-dim); line-height: 1.35; }
 .expmap .xk-fly .xk-mark { min-height: 2.2rem; color: var(--ink); }
-.expmap .xk-fly .mnode.xk-sample { position: relative; display: inline-flex; align-items: center; justify-content: center; transform: none; left: auto; top: auto; width: 1.7rem; height: 1.7rem; flex: none; margin-right: var(--sp-30); z-index: auto; }
-.expmap .xk-fly .mnode.xk-sample > :not(.ring):not(.xfalls) { position: static; transform: none; translate: none; margin: 0; }
-.expmap .xk-fly .mnode.xk-sample > .ring { inset: .34rem; box-shadow: 0 0 0 1px var(--map-ring-edge); background: #e9dbb8; }
-.expmap .xk-fly .mnode.xk-sample > .xfalls { inset: -.05rem; border-width: .18rem; }
-.expmap .xk-fly .mnode.xk-sample > .flagm { width: 1.3rem; height: 1.6rem; }
-.expmap .xk-fly .mnode.xk-sample > .xsite, .expmap .xk-fly .mnode.xk-sample > .xheld { position: static; }
-.expmap .xk-fly .mnode.xk-sample:has(> .xclock, > .mhrs, > .xfoes) { width: auto; }
+.expmap .xk-fly .xk-sample { position: relative; display: inline-flex; align-items: center; justify-content: center; transform: none; left: auto; top: auto; width: 1.7rem; height: 1.7rem; flex: none; margin-right: var(--sp-30); z-index: auto; }
+.expmap .xk-fly .xk-sample > :not(.ring):not(.xfalls) { position: static; transform: none; translate: none; margin: 0; }
+.expmap .xk-fly .xk-sample > .ring { inset: .34rem; box-shadow: 0 0 0 1px var(--map-ring-edge); background: #e9dbb8; }
+.expmap .xk-fly .xk-sample > .xfalls { inset: -.05rem; border-width: .18rem; }
+.expmap .xk-fly .xk-sample > .flagm { width: 1.3rem; height: 1.6rem; }
+.expmap .xk-fly .xk-sample > .xsite, .expmap .xk-fly .xk-sample > .xheld { position: static; }
+.expmap .xk-fly .xk-sample:has(> .xclock, > .mhrs, > .xfoes) { width: auto; }
 .expmap .xroad .xsign .xto { max-width: 17rem; white-space: normal; font: var(--fw-semibold) var(--fs-micro-9)/var(--lh-box-3) var(--font-ui); font-style: normal; color: #f0d8a8; }
 .expmap .xroad .xsign .xshut { max-width: 17rem; white-space: normal; text-align: center; }
 .expmap .mhead .mauto { height: 4.6rem; overflow: hidden; line-height: 1.45; } /* two lines and the mode button, on or off */
@@ -1870,9 +1870,9 @@ body.coach-up #turnprompt[data-kind="engage"] { display: none; }
 .expmap .mnode.onroute .ring { box-shadow: 0 0 0 .25rem var(--ink-paper), 0 0 0 .5rem #ffd45a, 0 0 1rem rgba(255, 212, 90, .75), 0 .3rem .8rem var(--shade-55); }
 .expmap .xroute { pointer-events: none; }
 /* the Dimming's clocks: a badge pinned to the node's lower left (the enemy count holds the lower right) */
-.expmap .mnode .xclock.mini { top: auto; left: auto; right: calc(100% - .55rem); bottom: -.35rem; }
-.expmap .mnode .xclock.mini.full { font-size: var(--fs-micro-9); min-width: 1.5rem; }
-.expmap .mnode .xclock.urgent { bottom: calc(100% + 1.6rem); }
+.expmap :is(.mnode, .xk-sample) .xclock.mini { top: auto; left: auto; right: calc(100% - .55rem); bottom: -.35rem; }
+.expmap :is(.mnode, .xk-sample) .xclock.mini.full { font-size: var(--fs-micro-9); min-width: 1.5rem; }
+.expmap :is(.mnode, .xk-sample) .xclock.urgent { bottom: calc(100% + 1.6rem); }
 .expmap .xk-clock { display: inline-flex; align-items: center; justify-content: center; font: var(--fw-bold) var(--fs-micro-3)/1 var(--font-ui); font-style: normal; color: #d8ccff; background: rgba(26, 14, 52, .92); box-shadow: 0 0 0 1px rgba(140, 110, 230, .7); }
 /* U02's second marker: the node's Pass through button stays shown while the hint is up (X takes it) */
 .expmap .xpass.coach-also { display: block; }

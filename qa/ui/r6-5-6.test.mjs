@@ -100,7 +100,7 @@ test('R6-5: the map words take the unit from HEAT_WORDS (one constant), and the 
   assert.equal(T.pathLine(2, 2, []), '2 steps · 2 tolls · no fight on the way');
   assert.match(T.pathLine(4, 6, [{ name: 'A', level: 1 }, { name: 'B', level: 2 }, { name: 'C', level: null }]), /3 fights on the way \(A, level 1; B, level 2; and 1 more\)$/);
   assert.equal(T.roadToLine('Greywater Fens'), '→ Greywater Fens');
-  assert.equal(T.roadClosedLine('Gorrak'), "Closed until Gorrak's fight is over");
+  assert.equal(T.roadClosedLine('Gorrak'), "Closed until Gorrak's fight");
   assert.equal(T.hubDimLine('Millbrook Rest', 3), 'The Dimming will take Millbrook Rest in 3 tolls');
   assert.equal(dimsLine({ pays: true, dims: [4, 0, 7] }, 'Millbrook Rest'), 'The Dimming takes 3 places while you are inside, Millbrook Rest among them.');
   assert.equal(dimsLine({ pays: true, dims: [4] }, 'Millbrook Rest'), 'The Dimming takes 1 place while you are inside.');

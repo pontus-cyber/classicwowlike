@@ -974,7 +974,7 @@ function buildExpMap(v, ctx, readOnly) {
   // R6-5 (design 5.3, draft; blind round 6: "all three rim exits say End of the demo"): a sign's head is its Road's own name;
   // its second line says where it leads ("→ Greywater Fens"), or on a closed Road what holds it, and in the demo's last zone
   // what leaving does now (demoSignLines: win N fights first, then the finale's causeway or the way round to it)
-  const closer = (mv.nodes.find((x) => x.type === 'elite' && x.name && !x.done) || {}).name || null;
+  const closer = shortName((mv.nodes.find((x) => x.name && (x.type === 'elite' || !x.type) && !x.done) || {}).name || '') || null; // Gorrak's node is named even unseen
   const roadNames = (mv.roads || []).map((rid, i) => (mv.roadNames && mv.roadNames[i]) || 'Road');
   const causeway = Math.max(0, roadNames.findIndex((x) => /causeway/i.test(x))); // [assumption] the finale's Road is the zone's causeway (content z2 roads)
   (mv.roads || []).forEach((rid, i) => {
@@ -1219,13 +1219,13 @@ function buildExpMap(v, ctx, readOnly) {
 }
 /**
  * R6-5 (design-2026-12-03-r6.md 5.1, draft): the Key's mark rows. Each sample is the map's own mark (MARKS, lampMark, flagSvg,
- * siteBadge) in a small place of the map's kind (`.mnode.xk-sample`, so the map's styles apply), and a row is listed only when
+ * siteBadge) in a small sample of a place (`.xk-sample`, which the map's mark styles also select), and a row is listed only when
  * this map can show the mark: the Dimming's two when it runs, the lamp when a place is held from it, the contract mark with a
  * contract held, the danger cue with the engine's estimates, the Furnace's mark outside the demo. data-mark names the class.
  */
 function keyMarks(v, mv, ctx, off) {
   const p = v.player;
-  const row = (mark, el, text, ring = false) => h('div.xk.xk-mark', { dataset: { mark } }, h('span.mnode.xk-sample', ring ? h('div.ring') : null, el), text);
+  const row = (mark, el, text, ring = false) => h('div.xk.xk-mark', { dataset: { mark } }, h('span.xk-sample', ring ? h('div.ring') : null, el), text);
   const out = [row('flagm', flagSvg(), MAP_KEY.pin)];
   if (!off) out.push(row('xfalls', MARKS.falls(), MAP_KEY.falls, true), row('xclock', MARKS.dims(2), MAP_KEY.dims));
   out.push(row('lvl', MARKS.lvl(String(lv(p.level)), conColor(p.level, p.level)), MAP_KEY.lvl), row('mhrs', MARKS.hrs(1), MAP_KEY.hrs), row('xfoes', MARKS.foes(3), MAP_KEY.foes));

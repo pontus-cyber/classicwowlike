@@ -154,8 +154,8 @@ export const MAP_KEY = {
 export const dimsTag = (n, urgent = false) => `Dims in ${tolls(n)}${urgent ? '!' : ''}`;
 /** R6-5 (draft): a Road sign's second line, where it leads: "→ Greywater Fens". */
 export const roadToLine = (to) => `→ ${to}`;
-/** R6-5 (draft): a closed Road's line on its sign: "Closed until Gorrak's fight is over" (who: the elite holding it, else "Closed for now"). */
-export const roadClosedLine = (who) => (who ? `Closed until ${who}'s fight is over` : 'Closed for now');
+/** R6-5 (draft): a closed Road's line on its sign: "Closed until Gorrak's fight" (who: the elite holding it, else "Closed for now"); short, as the first map's words are counted (D150). */
+export const roadClosedLine = (who) => (who ? `Closed until ${who}'s fight` : 'Closed for now');
 /** R6-5 (draft): the far place's path tag and its parts. */
 export const PATH_TEXT = { dimFirst: 'The Dimming gets there first.', walk: 'Walk there', none: 'No known way there yet: walk closer first.' };
 /**

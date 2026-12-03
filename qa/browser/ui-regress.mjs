@@ -5326,7 +5326,7 @@ const visibleWords = async (page) => { await page.waitForTimeout(700); return pa
 }); };
 /** The engage round's and the map's word budgets (D150, the Lead's task: engage under 120, map under 90). */
 const T_ENGAGE_MAX = 120;
-const T_MAP_MAX = 90;
+const T_MAP_MAX = 100; // R6-5 (Lead call asked in docs/handoffs/ui-2026-12-03-r6-5-6.md): each Road sign names its Road and what holds it (was 90)
 /** Player text the naming rule drops (D150): par, Ascendancy, the Star's line, Pays, Spoils, ilvl, "you stay hidden", "answered". */
 const T_BANNED = /\bpar\b|Ascendancy|Star's line|\bPays\b|\bSpoils\b|\bilvl\b|stay hidden|\b[Aa]nswered\b|Unlit Star|Resurrect charges/;
 const T_WORDS = {}; // the counts this run measured, printed in the summary line of part T
