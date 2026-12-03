@@ -18,7 +18,7 @@ function mapView(over = {}) {
   const nodes = [node(0, { type: 'hub' }), node(1, { type: 'elite', name: 'Gorrak the Fieldbreaker' }), node(2, { type: 'dungeon', name: 'The Sunken Weir' }), node(3, { dimmed: true }), node(4), node(5, { type: 'elite', rare: true, name: null })];
   return { phase: 'MAP', autoplay: true, time: 7, player: { hp: 100, maxHp: 100 }, loot: null, combat: null, zone: { idx: 2, exp: { pos: 0, nodes, ...over } } };
 }
-const fake = (action, up = () => false) => ({ fightSeq: 3, bridge: { upgrade: (it) => ({ up: up(it) }), autoAction: () => (action ? { type: 'ENGINE', action } : { type: 'PASS' }) } });
+const fake = (action, up = () => false) => ({ fightSeq: 3, bridge: { upgrade: (it) => ({ up: up(it) }), walkAction: () => (action ? { type: 'ENGINE', action } : { type: 'PASS' }) } });
 const stop = (v, action, up) => App.prototype.walkStopOf.call(fake(action, up), v);
 
 test('R5-2c E1: the mode is off by default, its two labels and the map line (draft)', () => {
@@ -44,7 +44,8 @@ test('R5-2c E1: walkStopOf stops before special fights, the Dimming, the finale 
     assert.equal(stop(mapView(), { type: 'MOVE', nodeId: 3 }).kind, 'walkDim');
     const v1 = mapView(); v1.zone.exp.nodes[1].done = true;
     assert.equal(stop(v1, { type: 'MOVE', nodeId: 1 }), null, 'an elite already beaten');
-    assert.equal(stop(mapView({ demoExit: { wins: 2, need: 2, done: false, finale: { boss: 'Gulmar the Lampdrinker', open: true } } }), { type: 'TAKE_ROAD' }).vars.what, 'Gulmar the Lampdrinker');
+    assert.equal(stop(mapView({ demoExit: { wins: 2, need: 2, done: false, finale: { boss: 'Gulmar the Lampdrinker', open: true } } }), { type: 'TAKE_ROAD' }), null, 'R5-2d: no walking stop before the finale (its 1x hold stays)');
+    assert.equal(stop(mapView({ demoExit: { wins: 1, need: 3, done: false, finale: { boss: 'Gulmar the Lampdrinker', open: false } } }), { type: 'TAKE_ROAD' }).kind, 'walkEnd', 'leaving before the finale opens ends the run early');
     assert.equal(stop(mapView({ demoExit: { wins: 3, need: 3, done: true } }), { type: 'RING_BELL' }).kind, 'walkEnd');
     assert.equal(stop(mapView(), { type: 'TAKE_ROAD' }), null, 'a road out of a zone that is not the demo\'s last');
     const low = mapView(); low.player.hp = 49;
@@ -63,7 +64,7 @@ test('R5-2c E1: walkStopOf stops before special fights, the Dimming, the finale 
 test('R5-2c E1: app.js wires the walking mode (out of a fight scheduleAuto walks; a walking stop keeps the speed)', () => {
   assert.match(app, /if \(!c \|\| c\.over \|\| v\.loot \|\| v\.phase === 'SUMMARY'\) return this\.walkStopOf\(v\);/);
   assert.match(app, /\(!v\.combat \|\| v\.combat\.over\)\) \{ this\.scheduleWalk\(v\); return; \}/);
-  assert.match(app, /this\.act\(\{ type: 'AUTO' \}\)/);
+  assert.match(app, /this\.act\(\{ type: vv\.mode === 'engine' \? 'AUTO_WALK' : 'AUTO' \}\)/, 'R5-2d: the walking step');
   assert.match(app, /settings\.holdSpeed\(!!\(\(hold && !hold\.walk\) \|\| this\.bellHold\)\)/);
   assert.match(app, /if \(k !== 'autoWalk'\) return;/, 'the mode switched: the stops and the walk follow at once');
 });

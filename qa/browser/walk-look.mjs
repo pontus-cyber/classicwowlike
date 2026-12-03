@@ -26,14 +26,14 @@ for (let i = 0; i < MAXS; i++) {
   if (s.recap && !shotRecap) { shotRecap = true; console.log('RECAP', s.recap); await page.mouse.move(W - 4, 4); await page.screenshot({ path: `${OUT}/recap-loot-${W}x${H}.png` }); }
   if (s.hold && !seen.has(s.hold.key)) {
     seen.set(s.hold.key, 1); console.log('STOP', i, s.hold.kind, s.zone, `${s.hp}/${s.max}`, 'L' + s.lvl, '|', s.banner);
-    if (s.hold.kind.startsWith('walk')) { await page.mouse.move(W - 4, 4); await page.screenshot({ path: `${OUT}/walk-stop-${s.hold.kind}-${W}x${H}.png` }); }
+    if (s.hold.kind.startsWith('walk') || s.hold.kind === 'finale') { await page.mouse.move(W - 4, 4); await page.screenshot({ path: `${OUT}/walk-stop-${s.hold.kind}-${W}x${H}.png` }); }
     if (!s.hold.kind.startsWith('walk') || s.hold.kind === 'walkEnd') { if (s.hold.kind === 'walkEnd') break; }
     // let it go (the banner's button) so the walk goes on
     await page.evaluate(() => { const b = document.querySelector('#autohold .ah-b'); if (b && !b.classList.contains('hidden')) b.click(); });
   }
   if (!shotWalk && s.mapLine && !s.hold && s.auto && i > 4) { shotWalk = true; await page.mouse.move(W - 4, 4); await page.screenshot({ path: `${OUT}/walk-map-${W}x${H}.png` }); }
   if (s.phase === 'PREP' && still > 2) { await page.keyboard.press('Enter'); await page.waitForTimeout(300); await page.keyboard.press('Enter'); still = 0; continue; }
-  if (still > 12) { console.log('STALL', JSON.stringify(s)); break; }
+  if (still > 12) { console.log('STALL', JSON.stringify(s)); console.log('next', JSON.stringify(await page.evaluate(() => window.__ui.bridge ? window.__ui.bridge.walkAction() : null))); console.log('act', JSON.stringify(await page.evaluate(async () => { const r = await window.__ui.act({ type: 'AUTO_WALK' }); return r && { ok: r.ok, error: r.error }; }))); break; }
   if (s.phase === 'SUMMARY' || s.phase === 'ENDED') { console.log('END', s.phase); break; }
 }
 console.log('errors', errors.slice(0, 5));

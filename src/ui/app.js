@@ -586,8 +586,9 @@ export class App {
   /**
    * R5-2c E1 (docs/handoffs/design-2026-12-02-r5.md 6, D195, draft): Autoplay "fights and walking" (settings `autoWalk`). Out of
    * a fight, while Autoplay is on, the walking mode's stop now ({ kind, key, vars, walk: true }) or null: health under
-   * AUTO_ROUTE_HP; a reward choice with two upgrades; the engine's next map step (R.autoAction) onto an elite, rare or dungeon
-   * place, the finale (a way out while it holds it), a Dimmed place, or a way out that ends the demo run. Read only.
+   * AUTO_ROUTE_HP; a reward choice with two upgrades; the walking step (R.walkAction; R5-2d: the way out once the zone's goals
+   * are done) onto an elite, rare or dungeon place, a Dimmed place, or a way out that ends the demo run (R5-2d: not the
+   * finale's way out; its fight's 1x hold stays). Read only.
    */
   walkStopOf(v) {
     if (!v || !v.autoplay || !settings.get('autoWalk') || !v.player || ['SUMMARY', 'CREATE', 'ENDED', 'PREP', 'CAMP'].includes(v.phase)) return null;
@@ -599,7 +600,7 @@ export class App {
     if (L && L.choices && L.choices.filter((it) => { try { return this.bridge.upgrade(it).up; } catch { return false; } }).length >= 2) return { kind: 'walkReward', key: key('reward'), walk: true };
     if (!['MAP', 'NODE', 'ZONE_HUB'].includes(v.phase) || L) return null;
     let a = null;
-    try { const x = this.bridge.autoAction(); a = x && x.type === 'ENGINE' ? x.action : null; } catch { a = null; }
+    try { const x = this.bridge.walkAction(); a = x && x.type === 'ENGINE' ? x.action : null; } catch { a = null; } // R5-2d: the walking step
     if (!a) return null;
     const exp = v.zone && v.zone.exp;
     if ((a.type === 'MOVE' || a.type === 'PASS_THROUGH') && exp && exp.nodes) {
@@ -610,8 +611,8 @@ export class App {
     }
     if (a.type === 'TAKE_ROAD' || a.type === 'RING_BELL') {
       const de = exp && exp.demoExit;
-      if (de && de.finale && de.finale.open) return { kind: 'walkSpecial', key: key('finale'), walk: true, vars: { what: de.finale.boss } };
-      if (de) return { kind: 'walkEnd', key: key('end'), walk: true };
+      // R5-2d (D197 item 3): no walking stop before the finale (its fight's 1x hold stays); a way out that ends the run stops
+      if (de && !(de.finale && de.finale.open)) return { kind: 'walkEnd', key: key('end'), walk: true };
     }
     return null;
   }
@@ -627,7 +628,7 @@ export class App {
       const vv = this.bridge.view;
       if (!vv.autoplay || !settings.get('autoWalk') || this.pending > 0 || (vv.combat && !vv.combat.over)) return;
       const h0 = this.autoHoldOf(vv); if (h0 && !this.holdFree.has(h0.key)) return;
-      this.act({ type: 'AUTO' }).then((res) => { if (res && !res.ok && this.bridge.view.autoplay) { this.toast('Autoplay stopped walking', 'err'); settings.set('autoWalk', false); } });
+      this.act({ type: vv.mode === 'engine' ? 'AUTO_WALK' : 'AUTO' }).then((res) => { if (res && !res.ok && this.bridge.view.autoplay) { this.toast('Autoplay stopped walking', 'err'); settings.set('autoWalk', false); } });
     }, delay);
   }
   /**

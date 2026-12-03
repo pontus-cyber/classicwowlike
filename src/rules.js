@@ -4,6 +4,7 @@
 //   legalActions(state) -> action[]                                      every concrete legal action
 //   step(state, action) -> {state, events}                               pure; throws IllegalActionError
 //   autoAction(state) -> action | null                                   autoplay policy (rules 7.9) + default policy
+//   walkAction(state), zoneGoalsDone(state)                              R5-2d: the UI's walking mode (engine-api.md 7)
 //   summary(state) -> object | null                                      run summary and Echoes (rules 9, 11.1)
 //   serialize(state) -> string, deserialize(string, content) -> state    save / load (content is not saved)
 //
@@ -40,6 +41,8 @@ import { cloneState, deepFreeze, IllegalActionError } from './engine/util.js';
 import { validateContent, zoneContent } from './engine/content.js';
 import { checkAction, applyAction, legalActions as legal } from './engine/actions.js';
 import { autoAction as auto } from './engine/autoplay.js';
+// R5-2d (draft): the UI's walking mode: the way out once the zone's goals are done (engine-api.md 7)
+export { walkAction, zoneGoalsDone } from './engine/autoplay.js';
 import { summary as sum } from './engine/summary.js';
 import { newProfile, metaOffers, buyMeta, applyRunToProfile, parTime, migrateProfile, setGuide, noDeathblowMet, demoHall } from './engine/meta.js';
 import { tutorialView as guidedView } from './engine/tutorial.js';

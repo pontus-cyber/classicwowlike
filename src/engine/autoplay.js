@@ -24,7 +24,7 @@ import {
   SPELL, TALENT, CONSUMABLE, AUTO_POTION_HP, AUTO_TONIC_STACKS, AUTO_MANA_POTION, AUTO_FOOD_HP,
   ENGINE_ASSUMPTION as EA, SPELL_BAR_SLOTS, ITEM_BAR_SLOTS, MAX_LEVEL, PET, ENGAGE_OPTION, ENGAGE_OPTIONS,
   ENGAGE_AUTO_LOOK, TIME_WALK, TIME_REST, TIME_VENDOR, TIME_TRAINER, EXPED_TIME_QUEST, GATES, PREP_OPTION,
-  HUSHBELL_SLOT, BEARING,
+  HUSHBELL_SLOT, BEARING, DEMO_LAST_ZONE,
 } from '../constants.js';
 import { hasSt, findSt, debuffStacks, isEliteOrBoss, petAlive } from './damage.js';
 import { defaultTarget, breaksOnHit, allSapped } from './combat.js';
@@ -35,11 +35,11 @@ import { itemScore, countConsumable, sellValue, canAdd, V, bagCapacity } from '.
 import { talentPointsFree } from './progress.js';
 import { nextLanes, dungeonLevels } from './map.js';
 import { checkAction } from './actions.js';
-import { canTravel, exitLevel, trainerSpells, learnCost, trainerUseful, availablePets, canEnter } from './nodes.js';
+import { canTravel, exitLevel, trainerSpells, learnCost, trainerUseful, availablePets, canEnter, finaleDue, demoExitView } from './nodes.js';
 import { isExpedition, grindMaxWaves, nodeTime, zoneTime, dimmedAt, outwardStep, dimFightTime, bellHidden, leanFirst } from './expedition.js';
 import { takeContractError, buyPrepError, hubContractError, prepLeft } from './contracts.js';
 import { closedRoadsGoal } from './tutorial.js';
-import { isLegacy, oruvathRules, heatLayer } from './legacy.js';
+import { isLegacy, oruvathRules, heatLayer, zoneBand } from './legacy.js';
 
 /**
  * Whether autoplay casts Living Flame or Barbed Arrow on e (rules 7.9): target HP at least autoTargetHp. D156 (legacy.md
@@ -665,6 +665,38 @@ function expMapPolicy(s) {
   if (esc.path.length === 1) return { type: 'TAKE_ROAD' };
   if (esc.dims > 0 && s.exp.bell > 0 && !bellHidden(s)) return { type: 'RING_BELL' }; // D152: no Bell in a lean first run's zone 1
   return stepAction(s, esc.path[1]);
+}
+
+/** R5-2d: the map steps walkAction may replace with the way out. */
+const WALK_STEPS = new Set(['MOVE', 'PASS_THROUGH', 'TAKE_ROAD', 'RING_BELL']);
+/**
+ * R5-2d (D197 item 2, draft; the UI's Autoplay "fights and walking", engine-api.md 7): the zone's goals are done in an
+ * expedition run on its zone map: no contract held for this zone that the Dimming has not taken, and the hero's power level
+ * at least the next zone's band (a Legacy run; else the zone's travel level); in a demo run's last zone, the finale due or
+ * the demo's wins made (`demoExitView` done). Read only.
+ */
+export function zoneGoalsDone(s) {
+  if (!isExpedition(s) || s.phase !== 'MAP' || s.node || s.fight || s.service || (s.loot && s.loot.length) || !s.zone || s.zone.camp) return false;
+  if (closedRoadsGoal(s)) return false; // M3 (D142): the guided zone's Roads are closed until its elite's fight
+  const z = s.zone.z;
+  if (s.demo && z >= DEMO_LAST_ZONE) { const de = demoExitView(s); return finaleDue(s) || !!(de && de.done); }
+  const open = (s.exp.contracts || []).some((k) => k.state === 'held' && k.z === z && !(s.zone.nodes && k.sites && k.sites.length && k.sites.every((id) => dimmedAt(s.zone, id, zoneTime(s)))));
+  if (open) return false;
+  return s.player.level >= (isLegacy(s) ? zoneBand(s, z + 1) : exitLevel(z));
+}
+
+/**
+ * R5-2d (draft): the walking mode's step: once the zone's goals are done (zoneGoalsDone), the way out (the leaving branch
+ * of the expedition map policy: TAKE_ROAD on the Road, the Bell when the way out crosses the Dimming and a charge is left,
+ * else the next step of the cheapest way); otherwise autoAction. autoAction itself is unchanged (the bots, the sims).
+ */
+export function walkAction(s) {
+  const a = autoAction(s);
+  // only a map step is replaced (loot, talents, rations and the other out-of-fight steps stay autoAction's)
+  if (!a || !WALK_STEPS.has(a.type) || !zoneGoalsDone(s)) return a;
+  const esc = escapeRoute(s, s.zone.pos, zoneTime(s));
+  const go = esc.path.length === 1 ? { type: 'TAKE_ROAD' } : esc.dims > 0 && s.exp.bell > 0 && !bellHidden(s) ? { type: 'RING_BELL' } : esc.path.length > 1 ? stepAction(s, esc.path[1]) : null;
+  return go && !checkAction(s, go) ? go : a; // a way out that is not legal now: autoAction's step
 }
 
 function mapPolicy(s) {

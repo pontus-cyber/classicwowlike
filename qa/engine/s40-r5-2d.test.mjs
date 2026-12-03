@@ -41,4 +41,40 @@ describe('R5-2d (demo gates)', () => {
     }
     assert.ok(checked > 0, 'a hero 3 Mage met Mawgrim');
   });
+
+  test('item 2: zoneGoalsDone is false on arrival, and walkAction is autoAction until the goals are done', () => {
+    const s = start('hunter', 3, 9301);
+    assert.equal(R.zoneGoalsDone(s), false, 'the start camp');
+    const x = until(s, (st) => st.phase === 'MAP' && st.zone && st.zone.z === 1);
+    assert.ok(x);
+    assert.equal(R.zoneGoalsDone(x.state), false, 'zone 1 on arrival');
+    assert.deepEqual(R.walkAction(x.state), R.autoAction(x.state));
+  });
+
+  test('item 2: in the demo\'s last zone the goals are done once the finale is due, and walking heads for the way out', () => {
+    for (const seed of [9311, 9312, 9313]) {
+      const y = until(start('hunter', 5, seed), (st) => st.phase === 'MAP' && st.zone && st.zone.z === 2 && (st.demoWins || 0) >= C.DEMO_FINALE_OPEN_WINS && !st.fight && !st.node, R.walkAction);
+      if (!y) continue;
+      assert.equal(R.zoneGoalsDone(y.state), true);
+      // walking from here reaches the finale within the walk to the way out (no new fight on the way but the Dimming's)
+      const z = until(y.state, (st, ev) => ev.some((e) => e.t === 'finale'), R.walkAction);
+      assert.ok(z, `seed ${seed}: the finale starts`);
+      return;
+    }
+    assert.fail('no seed reached zone 2 with the finale due');
+  });
+
+  test('item 2: walking leaves zone 2 with fewer places Dimmed than autoplay (same seed)', () => {
+    let less = 0; let runs = 0;
+    for (const seed of [9321, 9322, 9323, 9324]) {
+      const dimAtLeave = (policy) => {
+        const x = until(start('mage', 5, seed), (st, ev, pre) => pre.zone && pre.zone.z === 2 && pre.phase === 'MAP' && ev.some((e) => e.t === 'finale' || e.t === 'demoEnd'), policy);
+        return x ? R.mapView(x.pre).nodes.filter((n) => n.dimmed && !n.hub).length : null;
+      };
+      const a = dimAtLeave(R.autoAction); const b = dimAtLeave(R.walkAction);
+      if (a === null || b === null) continue;
+      runs += 1; if (b <= a) less += 1;
+    }
+    assert.ok(runs > 0 && less === runs, `${less} of ${runs}`);
+  });
 });

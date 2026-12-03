@@ -294,6 +294,7 @@ function mockBackend(seed) {
       return { ok: r.ok, error: r.error, events: r.events || [] };
     },
     autoAction() { return mock.autoAction(state); },
+    walkAction() { return mock.autoAction(state); }, // R5-2d: the mock has no walking policy of its own
     describeSpell(id) { return mock.describeSpell(state, id); },
     itemScore(item) { return mock.itemScore(item, state.player ? state.player.classId : 'rogue'); },
   };
@@ -1781,13 +1782,14 @@ function engineBackend(seedOpt, runOpts = {}) {
           }
           break;
         }
-        case 'AUTO': {
+        case 'AUTO':
+        case 'AUTO_WALK': { // R5-2d: AUTO_WALK as AUTO, with the walking mode's step (R.walkAction) at the end
           // test / bot helper: first close presentation windows, then let the engine pick
           if (local.hold && local.hold.node.step === 'chest') return step({ type: 'OPEN_CHEST' });
           if (local.hold) { local.hold = null; return { ok: true, events: [] }; }
           if (local.spoils && !(st.loot && st.loot.length)) { local.spoils = null; return { ok: true, events: [] }; }
           if (st.node && st.fight && !local.introSeen.has(nodeKey(st)) && NEEDS_INTRO.has(st.node.type) && (st.node.k || 0) === 0) { local.introSeen.add(nodeKey(st)); return { ok: true, events: [] }; }
-          const a = R.autoAction(st); if (!a) return { ok: false, error: 'Nothing to do' };
+          const a = action.type === 'AUTO_WALK' ? R.walkAction(st) : R.autoAction(st); if (!a) return { ok: false, error: 'Nothing to do' };
           return step({ type: 'ENGINE', action: a });
         }
         case 'ACCEPT':
@@ -2133,6 +2135,8 @@ function engineBackend(seedOpt, runOpts = {}) {
     view,
     step,
     autoAction() { const a = st.phase === 'ENDED' ? null : R.autoAction(st); return a ? { type: 'ENGINE', action: a } : { type: 'PASS' }; },
+    // R5-2d (draft): the walking mode's next step (R.walkAction: the way out once the zone's goals are done)
+    walkAction() { const a = st.phase === 'ENDED' ? null : R.walkAction(st); return a ? { type: 'ENGINE', action: a } : { type: 'PASS' }; },
     describeSpell(id, target = null) {
       const s = st; const sp = C.SPELL[id]; if (!sp || !s.player) return null;
       // "the Hedge Ogre"; a named enemy (an elite, a boss) by its name alone
@@ -2349,6 +2353,8 @@ export class Bridge {
   }
   /** The action the engine's autoplay policy (rules.md 7.9) picks for the current state. */
   autoAction() { return this.backend.autoAction(); }
+  /** R5-2d: the walking mode's next step (engine mode: R.walkAction; the mock: its autoplay). */
+  walkAction() { return this.backend.walkAction(); }
   describeSpell(id, target = null) { return this.backend.describeSpell(id, target); }
   itemScore(item) { return this.backend.itemScore(item); }
   /** The fight ringing the Bell starts first, or null (engine mode; R2-4). */
