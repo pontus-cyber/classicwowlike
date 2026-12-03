@@ -182,6 +182,14 @@ export function windupItem(v, e, x) {
   return c && c.windups ? c.windups.find((w) => w.u === e.idx && w.turn === x.turn) || null : null;
 }
 /** The key of an answer: Q, W or E for an engage option (the panel's order), 1-7 for a bar spell, X for Pass (M2b v14); '' when none. */
+/** R6-1 item 3: the hero has this answer on screen to press: Pass, a spell on the bar, an engage option offered now with a target or spell, an item. */
+export function hasAnswer(v, a) {
+  if (!a || !v) return false;
+  if (a.via === 'pass') return true;
+  if (a.via === 'engage') { const o = v.combat && v.combat.engage ? v.combat.engage.options.find((q) => q.id === a.id) : null; return !!(o && o.key && ((o.targets && o.targets.length) || (o.spells && o.spells.length))); }
+  if (a.via === 'item') return true;
+  return !!(v.player && v.player.bar && v.player.bar.includes(a.id));
+}
 export function answerKey(v, a) {
   if (a.via === 'pass') return 'X';
   if (a.via === 'engage') { const o = v.combat && v.combat.engage ? v.combat.engage.options.find((q) => q.id === a.id) : null; return (o && o.key) || ''; }
@@ -380,13 +388,17 @@ export function deathblowPrompt(w, list, v, ctx, tgt = null) {
   // R5-2 D2 (draft): the first Deathblow a profile meets (windupView `firstEver`, any class) adds one line, once
   return parts && w && w.firstEver ? [...parts, { line: DEATHBLOW_FIRST_LINE }] : parts;
 }
-function deathblowParts(w, list, v, ctx, tgt = null) {
+function deathblowParts(w, list0, v, ctx, tgt = null) {
   if (!w) return null;
+  // R6-1 item 3 (blind round 6: "Disrupt now [W]" with no W to press): the prompt names only answers the hero has on
+  // screen (hasAnswer: Pass, a bar spell, an engage option offered now with a target, an item)
+  const list = { ...list0, list: (list0 && list0.list ? list0.list : []).filter((q) => hasAnswer(v, q.a)) };
   // R4-2 (draft): the worst case beside the estimate when a crit would kill you ("about 179, up to 295 on a crit")
   const dmg = w.est && DAMAGE_KINDS.has(w.kind);
   const worst = dmg && (isLethal(v, w, w.est) || critLethal(v, w, w.crit)) ? critText(w.crit) : '';
   const head = `Round ${w.round}: ${w.name}${dmg ? `, about ${fmtNum(w.est)}${worst}` : ''}${w.target === 'pet' ? ' on your pet' : ''}. `;
-  if (!w.ready) return [head, 'No answer ready: kill it first or brace for it.'];
+  // R6-1 item 3: no answer the hero has: the "No answer ready" line, never a key that is not there
+  if (!w.ready || !(list.list || []).length) return [head, 'No answer ready: kill it first or brace for it.'];
   // R4-2: every answer ready leaves you dead on a crit (a ward too small, a dodge): said, not offered as the answer
   if (worst && !(list.list || []).some((q) => q.a.saves !== false)) {
     const q = (list.list || [])[0];

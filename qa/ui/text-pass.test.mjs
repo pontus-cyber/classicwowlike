@@ -93,6 +93,7 @@ test('item 2: Gorrak\'s engage round (guided seed 8736, Rogue): the prompt is "R
   assert.ok(elite(), 'Gorrak\'s fight');
   const ctx = { data: b.data, ui: { target: null } };
   let v = b.view; assert.ok(v.combat.engage, 'its engage round');
+  const v1 = v; // R6-1 item 3: the prompt names only answers on screen in the view it is drawn for (the engage round's Sap)
   const w = v.combat.windups.find((x) => x.deathblow);
   assert.ok(w, 'his Deathblow in view (R.windupView)');
   const parts = deathblowPrompt(w, answersToShow(w, v, ctx), v, ctx, v.combat.target);
@@ -107,7 +108,7 @@ test('item 2: Gorrak\'s engage round (guided seed 8736, Rogue): the prompt is "R
   assert.equal(text(deathblowPrompt({ ...w, ready: false }, { list: [], when: 'now' }, v, ctx)), `Round ${w.round}: ${w.name}, about ${w.est}. No answer ready: kill it first or brace for it.`);
   // D153 (engine-2026-11-17 UI need 1): the class's first Deathblow fight on the profile keeps the key chips; after it, none
   assert.notEqual(w.firstDeathblow, false, 'a new profile: the first Deathblow fight');
-  const later = deathblowPrompt({ ...w, firstDeathblow: false }, answersToShow(w, v, ctx), v, ctx, v.combat.target);
+  const later = deathblowPrompt({ ...w, firstDeathblow: false }, answersToShow(w, v1, ctx), v1, ctx, v1.combat.target);
   assert.equal(text(later), `Round ${w.round}: ${w.name}, about ${w.est}. Stop it.`);
   assert.ok(later.every((x) => typeof x === 'string'), 'no key chip');
   assert.equal(text(deathblowPrompt({ ...w, firstDeathblow: false, ready: false }, { list: [], when: 'now' }, v, ctx)), `Round ${w.round}: ${w.name}, about ${w.est}. No answer ready: kill it first or brace for it.`);
