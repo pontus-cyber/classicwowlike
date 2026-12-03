@@ -91,6 +91,32 @@ export function recapLine(r) {
   return parts.join(' · ');
 }
 /** R5-1 item 5 (draft): the button's tooltip line: what "unusable" means. */
+/**
+ * R6-6 (design-2026-12-03-r6.md 6.1, draft): the vendor's button when the list may hold old gear (spareView `oldGear`, the demo):
+ * "Sell old gear and junk: 9 items"; its tip, the list's heading and its one button.
+ */
+export const SPARE_OLD = { label: 'Sell old gear and junk', tip: 'Sells your junk, gear made for another class and gear no better than what you wear in its slot. What you wear, upgrades and potions stay.', head: 'These will be sold:', sell: 'Sell', keep: 'Keep them' };
+export const spareOldLabel = (sp) => `${SPARE_OLD.label}: ${sp.count} ${sp.count === 1 ? 'item' : 'items'}`;
+/**
+ * R6-6 (design 6.2, draft): what picking a reward does to make room, on its card before the pick (R.rewardRoom; null: no
+ * line). take: the plain pick; equip: Equip now.
+ */
+export function roomLine(plan) {
+  if (!plan) return '';
+  const m = moneyText(plan.value || 0).replace(/ /g, '\u00a0'); // the price never breaks over two lines
+  if (plan.kind === 'junk') return `Take: sells your junk (${plan.count} ${plan.count === 1 ? 'item' : 'items'}, ${m}) to make room`;
+  if (plan.kind === 'old') return `Take: sells your ${plan.name} (${m}) to make room`;
+  if (plan.kind === 'replaced') return `Equip now: sells your ${plan.name} (${m})`;
+  return `Bags full: take it as ${m}`;
+}
+/** R6-6 (draft): the log line of the room made for a chosen reward (event room), or ''. */
+export function roomLog(e) {
+  const m = moneyText(e.value || 0);
+  if (e.how === 'junk') return `Your junk is sold to make room (${m}).`;
+  if (e.how === 'old' || e.how === 'replaced') return `Your ${(e.names && e.names[0]) || 'old piece'} is sold to make room (${m}).`;
+  if (e.how === 'gold') return `Bags full: ${(e.names && e.names[0]) || 'the reward'} is taken as ${m}.`;
+  return '';
+}
 export const SPARE_TIP = 'Sells every junk item and every piece of gear with another class\'s main stat and none of yours. Potions and your own gear stay.';
 /**
  * Demo blind round 2 R2-3 (draft): Take all with full bags takes what fits and moves on; the one log line for what stayed:

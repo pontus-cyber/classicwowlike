@@ -26,7 +26,7 @@ import { spellIcon, itemIcon, nodeIcon, icon, named, consumableIcon, roleIcon, d
 import { drawPortrait, petLook } from './looks.js';
 import { tip, itemTip, spellTip, hide as hideTip, STAT_NAMES, told } from './tooltip.js';
 import { conColor, heroPortrait, travelState } from './hud.js';
-import { numWord, plural, contractDoneLine, pct1, ROLE_INFO, humanize, tolls, HEAT_WORDS, trainerWaitingShort, econLine, BAGS_FULL, carryLine, reachCount, junkRowText, spareLabel, SPARE_TIP, AUTO_MAP_LINE, AUTO_WALK_LINE, AUTO_MODE, GUIDE_OFF_LINE, ELITE_ASK, perilLine } from './ui-text.js';
+import { numWord, plural, contractDoneLine, pct1, ROLE_INFO, humanize, tolls, HEAT_WORDS, trainerWaitingShort, econLine, BAGS_FULL, carryLine, reachCount, junkRowText, spareLabel, SPARE_TIP, SPARE_OLD, spareOldLabel, roomLine, AUTO_MAP_LINE, AUTO_WALK_LINE, AUTO_MODE, GUIDE_OFF_LINE, ELITE_ASK, perilLine } from './ui-text.js';
 import { EXIT_WORDS, bellLabel, bellLine, bellCharges, roadLine, roadSignWord, leaveFightLine, bellFightInfo, BELL_FIGHT_PAUSE, hardLine } from './ui-text.js';
 import { createMeta, buildOaths, echoAmt } from './meta.js';
 import { heatKey, previewBlock, costText, heatBadge, buildHeatSummary, fmtTime, HEAT_NAME, dimsLine, arrivalLine, atArrival } from './heat.js';
@@ -223,6 +223,8 @@ const leave = { armed: null };
 const innAsk = { armed: null };
 /** R4-3 (draft): the rest place asked about on the map (its node id), or null. */
 const restAsk = { armed: null };
+/** R6-6 (draft): the vendor's old-gear list open (the list's uids, so a changed bag closes it), or null. */
+const spareAsk = { armed: null };
 /** R5-1 item 12 (draft): the dangerous elite asked about on the map (its node id), or null. */
 const eliteAsk = { armed: null };
 /**
@@ -1856,7 +1858,9 @@ function buildReward(v, ctx) {
     // and put on at once (CHOOSE_REWARD, then EQUIP of the same item once it is in the bags)
     const offer = it.kind === 'gear' && U.up;
     const eq = offer ? h('button.btn.small.eqnow', { type: 'button', dataset: { uid: it.uid } }, 'Equip now') /* not .primary: Space keeps choosing nothing here */ : null;
-    const c = h('div.icard' + (pick && pick.i === i ? '.dflt' : ''), h('img', { src: itemIcon(it), alt: '' }), h('div', h('div.nm.r-' + it.rarity, it.name, it.heatUp ? heatBadge(it.heatUp, ctx, 'item') : null), h('div.meta', `${cap(it.slot)} · item level ${lv(it.ilvl)}`), h('div.stats', stats || ' '), h('div.upg.' + (U.up ? 'good' : 'muted'), !U.up ? 'Not an upgrade' : up > 0 ? `▲ Upgrade (+${Math.round(up * 10) / 10} score)` : '▲ Empty slot'), eq));
+    const c = h('div.icard' + (pick && pick.i === i ? '.dflt' : ''), h('img', { src: itemIcon(it), alt: '' }), h('div', h('div.nm.r-' + it.rarity, it.name, it.heatUp ? heatBadge(it.heatUp, ctx, 'item') : null), h('div.meta', `${cap(it.slot)} · item level ${lv(it.ilvl)}`), h('div.stats', stats || ' '), h('div.upg.' + (U.up ? 'good' : 'muted'), !U.up ? 'Not an upgrade' : up > 0 ? `▲ Upgrade (+${Math.round(up * 10) / 10} score)` : '▲ Empty slot'),
+      // R6-6 (draft): with full bags the card names the trade before the pick (R.rewardRoom: junk, the worst old piece, or as gold)
+      it.room ? h('div.roomline', { dataset: { room: it.room.kind } }, roomLine(it.room)) : null, eq));
     c.addEventListener('click', () => ctx.act({ type: 'CHOOSE_REWARD', i }));
     // Legacy bugs 2026-11-19 (blind returning player s0044, s0160): the engine puts it on in the choice's own step
     // (CHOOSE_REWARD `equip`), before a Dimmed encounter that starts at once, and from the loot window when the bags are
@@ -1864,7 +1868,9 @@ function buildReward(v, ctx) {
     if (eq) eq.addEventListener('click', (e) => { e.stopPropagation(); equipNow(it, i); });
     // blind Legacy v2 (s0318): with full bags Equip now leaves the replaced piece behind (the bridge's CHOOSE_REWARD), and says so first (draft)
     const leaves = () => !!p.equip[it.slot] && p.bag.every(Boolean);
-    tip(c, () => itemTip(it, ctx, { hint: eq ? `Click to choose this reward · Equip now: choose it and put it on${leaves() ? `; your bags are full, so your ${p.equip[it.slot].name} is left behind` : ''}` : 'Click to choose this reward' }), { avoid: '.choice-cards .icard' }); // blind round 2 (skipper s0045): not over another card's Equip now
+    const eqTrade = it.roomEquip ? `; ${roomLine(it.roomEquip).replace(/^Equip now: /, '')}` : !('room' in it) && leaves() ? `; your bags are full, so your ${p.equip[it.slot].name} is left behind` : '';
+    if (eq && it.roomEquip) eq.dataset.room = it.roomEquip.kind;
+    tip(c, () => itemTip(it, ctx, { hint: eq ? `Click to choose this reward · Equip now: choose it and put it on${eqTrade}` : 'Click to choose this reward' }), { avoid: '.choice-cards .icard' }); // blind round 2 (skipper s0045): not over another card's Equip now
     return c;
   }));
   // the default pick's button (R2-3, draft): Space presses it (the dialog's primary)
@@ -1880,7 +1886,8 @@ function buildReward(v, ctx) {
   // still waiting for room) shows in the reward's own panel, above the choice; choosing a reward takes it too (the bridge's
   // CHOOSE_REWARD: what fits, the rest left behind with one log line). The bags-full line stands in the foot, by the button
   const found = foundBlock(L, v, ctx);
-  const full = p.bag.every(Boolean) || !!(L.found && L.found.fit && L.found.fit.left);
+  // R6-6 (draft): with the room rule the cards say what makes room, so no bags-full warning
+  const full = !(L.choices || []).some((it) => 'room' in it) && (p.bag.every(Boolean) || !!(L.found && L.found.fit && L.found.fit.left));
   const note = h('div.rnote', full ? h('div.warn.bfull', BAGS_FULL) : null, nextStrip(L));
   const opts = (o) => ({ ...o, cls: o.cls ? `${o.cls}.rwd` : 'rwd', note: note.childNodes.length ? note : null });
   if (L.kind === 'bounty') {
@@ -1970,7 +1977,24 @@ function buildVendor(v, ctx) {
   const sp = n.spare || null;
   const hasJunk = p.bag.some((s) => s && s.kind === 'junk');
   let spareBtn = null;
-  if (sp) {
+  // R6-6 (design 6.1, draft): with old gear in play (sp.oldGear, the demo) the button reads "Sell old gear and junk: N items"
+  // and its press first opens the list of what is sold, each with its price, and one Sell button; nothing is sold before
+  let spareList = null;
+  if (sp && sp.oldGear) {
+    const key = sp.rows.map((r) => r.uid).join(',');
+    const open = spareAsk.armed === key;
+    spareBtn = h('button.btn.sellspare.sellold' + (open ? '.on' : ''), { type: 'button', dataset: { count: String(sp.count), gold: String(sp.gold), old: String(sp.old) } }, spareOldLabel(sp), ' · ', moneyEl(sp.gold));
+    spareBtn.addEventListener('click', () => { spareAsk.armed = open ? null : key; ctx.ui.refreshScreens(); });
+    tip(spareBtn, () => h('div', h('div.tt-name', SPARE_OLD.label), h('div.tt-line', SPARE_OLD.tip), h('div.tt-hint', 'Click to see the list first')));
+    if (open) {
+      const sell = btn(SPARE_OLD.sell, () => { spareAsk.armed = null; ctx.act({ type: 'SELL_SPARE' }); }, '.primary.spare-go');
+      sell.appendChild(document.createTextNode(' · ')); sell.appendChild(moneyEl(sp.gold));
+      const keep = btn(SPARE_OLD.keep, () => { spareAsk.armed = null; ctx.ui.refreshScreens(); }, '.spare-keep');
+      spareList = h('div.sparelist', { role: 'dialog', 'aria-label': SPARE_OLD.head, dataset: { rows: String(sp.rows.length) } }, h('div.sl-head', SPARE_OLD.head),
+        scrollCue(h('div.sl-rows', sp.rows.map((r) => h('div.sl-row', { dataset: { uid: r.uid } }, h('span.nm.r-' + (r.rarity || (r.kind === 'junk' ? 'junk' : 'common')), `${r.name || 'an item'}${r.qty > 1 ? ` ×${r.qty}` : ''}`), h('span.sl-price', moneyEl(r.value)))))),
+        h('div.row.sl-btns', keep, sell));
+    }
+  } else if (sp) {
     spareBtn = h('button.btn.sellspare', { type: 'button', dataset: { count: String(sp.count), gold: String(sp.gold) } }, spareLabel(sp), ' · ', moneyEl(sp.gold));
     spareBtn.addEventListener('click', () => ctx.act({ type: 'SELL_SPARE' }));
     tip(spareBtn, () => h('div', h('div.tt-name', spareLabel(sp)), h('div.tt-line', SPARE_TIP), h('div.tt-line.spare-list', sp.names.join(', ')), h('div.tt-line.num', 'Total: ', moneyEl(sp.gold))));
@@ -1978,7 +2002,8 @@ function buildVendor(v, ctx) {
   const win = h('div.svc.panel.rightside', { style: { width: '74rem' } },
     h('div.wtitle', h('div', h('div.title', n.origin === 'hub' ? 'Vendor' : 'Wandering merchant'), h('div.subtitle', `Buy and sell.${visitToll(ctx, 'vendor')}`)), h('div.row', moneyEl(p.gold))),
     h('div.vendor-cols', h('div', h('h3', 'For sale'), stock), h('div', h('h3', 'Your bags'), bag)),
-    h('div.row', { style: { justifyContent: 'flex-end', padding: '0 1.4rem 1.4rem' } }, spareBtn, btn('Done', () => ctx.act({ type: 'LEAVE' }), '.primary')));
+    spareList,
+    h('div.row', { style: { justifyContent: 'flex-end', padding: '0 1.4rem 1.4rem' } }, spareBtn, btn('Done', () => { spareAsk.armed = null; ctx.act({ type: 'LEAVE' }); }, spareList ? '' : '.primary')));
   return win;
 }
 

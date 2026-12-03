@@ -987,7 +987,9 @@ function engineBackend(seedOpt, runOpts = {}) {
     const sv = R.spareView ? R.spareView(s) : null;
     if (!sv) return null;
     const names = sv.items.map((uid) => { const it = s.player.bag.find((x) => x.uid === uid); return it ? `${it.name || 'an item'}${it.qty > 1 ? ` ×${it.qty}` : ''}` : 'an item'; });
-    return { count: sv.count, gold: sv.gold, junk: sv.junk, gear: sv.gear, names };
+    // R6-6 (draft): old gear in the list (`old`), whether it may hold old gear (`oldGear`: the demo's list-first button), and
+    // the rows shown before the press ({ uid, name, qty, value, rarity })
+    return { count: sv.count, gold: sv.gold, junk: sv.junk, gear: sv.gear, names, old: sv.old || 0, oldGear: !!sv.oldGear, rows: sv.rows || [] };
   }
   function convNode(s) {
     if (s.service && (s.phase === 'ZONE_HUB' || s.phase === 'CAMP')) return { type: s.service.kind, origin: 'hub', step: s.service.kind, cl: s.service.cl, stock: s.service.kind === 'vendor' ? convStock(s) : null, spare: spareOf(s) };
@@ -1404,6 +1406,9 @@ function engineBackend(seedOpt, runOpts = {}) {
       else v.loot = r0.story
         ? { kind: 'story', title: `${v.zone.name}: the story is told`, text: 'Three tasks done; the people of this land will remember your name.', xp: rw.storyXp || 0, gold: 0, choices: r0.items.map((it) => item(it, s.player.classId)) }
         : { kind: 'reward', title: q.title || 'Quest', giver: q.giver, text: q.turnIn || '', xp: rw.xp || 0, gold: rw.gold || 0, choices: r0.items.map((it) => item(it, s.player.classId)) };
+      // R6-6 (draft): how each choice reaches full bags (R.rewardRoom), for its card's line before the pick
+      const rooms = R.rewardRoom ? R.rewardRoom(s) : null;
+      if (rooms) v.loot.choices.forEach((c, i) => { if (rooms[i]) { c.room = rooms[i].take; c.roomEquip = rooms[i].equip; } });
       v.loot.next = nextOf(pend.slice(1));
       const sp = local.spoils;
       const found = stackJunk([...win, ...(sp ? sp.items.filter((it) => it.inBag) : [])]);
@@ -1417,6 +1422,7 @@ function engineBackend(seedOpt, runOpts = {}) {
   // ---------------------------------------------------------------- events
   function convEvents(prevView, events, s) {
     const out = [];
+    const roomSold = new Set(events.filter((e) => e.t === 'room').flatMap((e) => e.items || [])); // R6-6: said by the room line
     const hp = new Map(); const max = new Map();
     const key = (u) => (u === 'player' ? 'player' : u === 'pet' ? 'pet' : `e${u}`);
     if (prevView && prevView.player) { hp.set('player', prevView.player.hp); max.set('player', prevView.player.maxHp); if (prevView.player.pet) { hp.set('pet', prevView.player.pet.hp); max.set('pet', prevView.player.pet.maxHp); } }
@@ -1548,7 +1554,9 @@ function engineBackend(seedOpt, runOpts = {}) {
         // Legacy (legacy.md 1.3; UI need 4): XP past level 25 pays one more level line at the run's end (draft line)
         case 'heroMax': out.push({ t: 'msg', text: `Past level ${C.HERO_MAX_LEVEL}: +${C.LEGACY_PER_LEVEL} Legacy points at the end of the run.`, kind: 'good' }); break;
         case 'gold': if (e.amount > 0 && e.why !== 'sell') out.push({ t: 'gold', amount: e.amount, why: e.why, heat: e.heat || 0 }); break; // a sale says its price itself
-        case 'loot': out.push({ t: 'gotItem', uid: e.item.uid, name: e.item.name || (C.CONSUMABLE[e.item.id] || {}).name || 'item', rarity: e.item.rarity || 'common', to: e.to, heatUp: local.heatUp.get(e.item.uid) || null }); break;
+        // R6-6 (draft): the room made for a chosen reward, one log line (its sale's own `sell` line is left out)
+        case 'room': { const text = TXT.roomLog(e); if (text) out.push({ t: 'msg', text, kind: 'info', quiet: true }); break; }
+        case 'loot': if (e.to === 'gold') break; out.push({ t: 'gotItem', uid: e.item.uid, name: e.item.name || (C.CONSUMABLE[e.item.id] || {}).name || 'item', rarity: e.item.rarity || 'common', to: e.to, heatUp: local.heatUp.get(e.item.uid) || null }); break;
         case 'victory': out.push({ t: 'victory' }); break;
         // Legacy (draft line); bugs 2026-11-19 (s0236, s0247): a log line only, no toast over the summary
         case 'abandon': out.push({ t: 'msg', text: 'You abandon the run.', kind: 'info', quiet: true }); break;
@@ -1562,7 +1570,7 @@ function engineBackend(seedOpt, runOpts = {}) {
         case 'learn': out.push({ t: 'learn', id: e.spellId || e.spell, name: spellName(e.spellId || e.spell), ...(e.free ? { free: true } : {}) }); break;
         case 'train': out.push({ t: 'train', id: e.spellId || e.spell, name: spellName(e.spellId || e.spell), rank: e.rank || '' }); break;
         case 'buy': out.push({ t: 'buy', name: itemName(e.item), price: e.price || 0 }); break;
-        case 'sell': out.push({ t: 'sell', name: itemName(e.item), gold: e.value || 0 }); break;
+        case 'sell': if (roomSold.has(e.item)) break; out.push({ t: 'sell', name: itemName(e.item), gold: e.value || 0 }); break;
         case 'equip': out.push({ t: 'equip', name: itemName(e.item) }); break;
         case 'talent': out.push({ t: 'talent', name: (C.TALENT[e.talentId || e.id] || {}).name || 'talent', rank: e.rank || '' }); break;
         case 'useItem': lastUsed = consName(e.item) || 'An item'; out.push({ t: 'used', name: lastUsed }); break;
@@ -1760,7 +1768,8 @@ function engineBackend(seedOpt, runOpts = {}) {
           // demo blind round 4 R4-3 (draft): the loot shown in the reward's panel (loot.found: the items in the loot window) is
           // taken first, as Take all takes it (the engine chooses only with the window empty): what fits while a bag slot stays
           // free for the reward (none needed when it is put on), the rest left behind with one log line
-          const keep = action.equip ? 0 : 1;
+          // R6-6 (draft): with the room rule on (R.rewardRoom) a slot is kept for the reward either way, as its card's line assumed
+          const keep = action.equip && !(R.rewardRoom && R.rewardRoom(st)) ? 0 : 1;
           const left = [];
           for (const it of [...(st.loot || [])]) {
             const a = { type: 'LOOT_TAKE', itemId: it.uid };

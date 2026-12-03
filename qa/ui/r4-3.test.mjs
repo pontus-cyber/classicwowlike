@@ -15,6 +15,8 @@ const { hubNoChoice } = await import('../../src/ui/prep.js');
 const { travelLine } = await import('../../src/ui/screens.js');
 /** The demo's rules for one test, then the switches as they were (qa/ui/index.js runs every file in one process). */
 const withDemo = (fn) => () => { const old = { ...R.C.GATES }; R.applyDemo(); try { return fn(); } finally { R.setGates(old); } };
+/** R6-6: the demo's rules with GATES.bagsDemo off, the reward path R4-3 was written for (with it on: qa/ui/r6-5-6.test.mjs). */
+const withDemoNoBags = (fn) => () => { const old = { ...R.C.GATES }; R.applyDemo(); R.C.GATES.bagsDemo = false; try { return fn(); } finally { R.setGates(old); } };
 
 const PROFILE = () => ({ ...R.newProfile(), runs: 2, welcome: true, guide: 'done' });
 /** A run on autoplay (every board contract taken), the bags filled with gear copies before each move; returns the first state `want` accepts. */
@@ -37,7 +39,7 @@ function find(seed, want) {
 }
 const engineState = (b) => R.deserialize(b.backend.serialized(), CONTENT);
 
-test('a quest and a contract with full bags: one panel each, the contract\'s choice comes next with the quest\'s item in it', withDemo(() => {
+test('a quest and a contract with full bags: one panel each, the contract\'s choice comes next with the quest\'s item in it (bagsDemo off)', withDemoNoBags(() => {
   // the fight is won and the node waits at its rewards: the quest's, then the contract's
   // the first of seeds 8-30 whose run (every board contract taken) reaches a quest that completes a contract
   let s = null; let seed = 8;
@@ -65,7 +67,7 @@ test('a quest and a contract with full bags: one panel each, the contract\'s cho
   assert.ok(!st.loot.some((x) => x.uid === L.found.items[0].uid), 'the quest\'s item was left');
 }));
 
-test('the fight\'s spoils show in the reward\'s panel and are taken with the choice, a slot kept for the reward', withDemo(() => {
+test('the fight\'s spoils show in the reward\'s panel and are taken with the choice, a slot kept for the reward (bagsDemo off)', withDemoNoBags(() => {
   const s = find(8, (x) => x.node && x.node.stage === 'reward' && x.node.rewards.length && !x.loot.length);
   assert.ok(s);
   // room for two: two spoils wait in the loot window

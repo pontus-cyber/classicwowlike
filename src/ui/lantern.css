@@ -300,6 +300,8 @@
 :root[data-art="lantern"] .icard .r-uncommon { color: var(--lg-r-uncommon); } :root[data-art="lantern"] .icard .r-rare { color: var(--lg-r-rare); }
 :root[data-art="lantern"] .icard .r-epic { color: var(--lg-r-epic); } :root[data-art="lantern"] .icard .r-junk { color: var(--lg-r-junk); }
 :root[data-art="lantern"] .icard .upg .good, :root[data-art="lantern"] .icard .good { color: #3f6e26; }
+:root[data-art="lantern"] .icard .roomline { color: #4a3a26; } /* R6-6: ink on the paper card */
+:root[data-art="lantern"] .icard .roomline[data-room="gold"] { color: #7a5418; }
 :root[data-art="lantern"] .icard .bad { color: #8a4a26; }
 :root[data-art="lantern"] .icard .muted, :root[data-art="lantern"] .icard .dim { color: #6f5f48; }
 :root[data-art="lantern"] .icard .eqnow, :root[data-art="lantern"] .lrow .btn.eqnow { color: #f4f8e8; background: linear-gradient(180deg, #6d8a4c, #46602f); box-shadow: inset 0 1px 0 rgba(230, 245, 200, .3), inset 0 0 0 1px var(--lg-ink); text-shadow: 0 1px 0 rgba(21, 15, 10, .5); }
