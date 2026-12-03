@@ -37,7 +37,7 @@ import { enemyLook } from './art-actors.js';
 // (an unknown school: magic's), a wind-up in ember red
 import { TELE, TELE_CAST, artStyle, onTheme } from './theme.js';
 import * as FXL from './fx-lantern.js'; // art overhaul A5 (Lantern only): status marks, a Deathblow's build-up, the page's motion state
-import { HEAT_WORDS, tolls, BAGS_FULL, AUTO_DIM_LINE, BELL_FIGHT_LOG, AUTO_HOLD, autoHoldLine, recapLine } from './ui-text.js';
+import { HEAT_WORDS, tolls, BAGS_FULL, AUTO_DIM_LINE, BELL_FIGHT_LOG, AUTO_HOLD, autoHoldLine, recapLine, AUTO_MODE } from './ui-text.js';
 /** R5-2c E1 (design-2026-12-02-r5.md 6, D195, draft): the walking mode hands over when the hero's health share is under this. */
 export const AUTO_ROUTE_HP = 0.50;
 /** R5-2c E2 (draft): the recap line follows a fight autoplay played at this speed or faster (0: Instant). */
@@ -100,7 +100,15 @@ export class App {
       // read the state when the action runs, so two quick presses (Z Z) turn it on and off again
       // demo blind round 2 R2-5 (skipper re-test: autoplay reset every run; draft): the player's own choice is kept between
       // runs (settings.js autoplay) and sent again when the next run starts (keepAutoplay)
-      toggleAuto: () => app.act(() => { const on = !app.bridge.view.autoplay; settings.set('autoplay', on); return { type: 'SET_AUTOPLAY', on }; }),
+      // R6-1 item 7 (draft): Z and the switch cycle off -> fights only -> fights and walking -> off
+      toggleAuto: () => app.act(() => {
+        const was = app.bridge.view.autoplay; const walk = settings.get('autoWalk');
+        if (was && !walk) { settings.set('autoWalk', true); app.toast(AUTO_MODE.walk, 'info'); return null; }
+        const on = !was; if (on) settings.set('autoWalk', false);
+        app.toast(on ? AUTO_MODE.fights : 'Autoplay off', 'info');
+        settings.set('autoplay', on); return { type: 'SET_AUTOPLAY', on };
+      }),
+      releaseHold: () => app.releaseHold(),
       pass: () => { ui.fleeArmed = false; app.combatAct(() => ({ type: 'PASS' }), 'pass', 'Pass'); },
       // Flee asks first (key F or the button: the same path). Blind panel 2026-11-13: F seemed to do nothing (its "press again"
       // toast waited behind others, faded, and the arming lapsed after 2.2 s). Now the ask is a box over the button (hud.js
@@ -554,10 +562,12 @@ export class App {
     const el = this.holdEl;
     el.classList.toggle('hidden', !hold);
     document.body.classList.toggle('auto-held', !!hold);
+    if (!hold && this.hud.els.letgo) this.hud.els.letgo.classList.add('hidden');
     if (!hold) { if (was && was.kind !== 'bell' && next.autoplay && inFight(next)) this.hud.log(AUTO_HOLD.resumed, 'lg-sys'); return; }
     el.dataset.kind = hold.kind;
     el.dataset.walk = hold.walk ? '1' : ''; // R5-2c E1: a walking stop's banner shows out of a fight (style.css)
-    el.querySelector('.ah-b').classList.toggle('hidden', hold.kind === 'bell');
+    el.querySelector('.ah-b').classList.add('hidden'); // R6-1 item 6: the release button sits beside Autoplay (hud.js els.letgo)
+    if (this.hud.els.letgo) this.hud.els.letgo.classList.toggle('hidden', hold.kind === 'bell');
     const t = autoHoldLine(hold.kind, hold.vars);
     const te = el.querySelector('.ah-t');
     if (te.textContent !== t) te.textContent = t;
@@ -620,7 +630,8 @@ export class App {
     const p = v.player;
     if (p.maxHp > 0 && p.hp / p.maxHp < AUTO_ROUTE_HP) return { kind: 'walkHp', key: `walk:hp:${this.fightSeq}`, walk: true, vars: { pct: Math.round(AUTO_ROUTE_HP * 100) } };
     const L = v.loot;
-    if (L && L.choices && L.choices.filter((it) => { try { return this.bridge.upgrade(it).up; } catch { return false; } }).length >= 2) return { kind: 'walkReward', key: key('reward'), walk: true };
+    // R6-1 item 6 (draft): with "Autoplay picks rewards" (settings autoPick) walking takes the best upgrade itself (the AUTO helper)
+    if (!settings.get('autoPick') && L && L.choices && L.choices.filter((it) => { try { return this.bridge.upgrade(it).up; } catch { return false; } }).length >= 2) return { kind: 'walkReward', key: key('reward'), walk: true };
     if (!['MAP', 'NODE', 'ZONE_HUB'].includes(v.phase) || L) return null;
     let a = null;
     try { const x = this.bridge.walkAction(); a = x && x.type === 'ENGINE' ? x.action : null; } catch { a = null; } // R5-2d: the walking step

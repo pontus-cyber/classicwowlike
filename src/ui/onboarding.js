@@ -6,7 +6,7 @@
 //
 // The coach line: one parchment strip at one place (bottom centre, over the action bar's control row; above whatever it
 // would cover: the anchor, the bar, the engage panel, the Furnace, the target frame, Set out), an arrow towards its anchor
-// and a soft ring on the anchor, "Got it", and "Skip guide" (guided run; a one-line confirm) or "Hints off". One at a time:
+// and a soft ring on the anchor, "Got it", and "Skip guide" (guided run; R6-1 item 7: one click and a toast) or "Hints off". One at a time:
 // a higher priority line (Deathblow > wind-up > lethal > potion > engage > the rest) takes the place; a hint that waits
 // more than one step is dropped unseen; at most one new hint per step and ONB_HINTS_PER_FIGHT per fight. A line counts as
 // seen when dismissed, done, or gone after ONB_HINT_MIN_MS on screen. Autoplay and fast mode never wait for a line.
@@ -487,16 +487,11 @@ export function createOnboarding(root, ctx) {
     e.stopPropagation();
     if (!cur) return;
     if (cur.kind === 'beat' && guiding(lastV)) {
-      if (!confirm) {
-        // one-line confirm (task brief): the strip asks, Skip sends SKIP_GUIDE, Keep it puts the line back
-        confirm = true;
-        textEl.replaceChildren('Skip the guide for this run? First-time hints stay on.');
-        okBtn.textContent = 'Keep it'; skipBtn.textContent = 'Skip';
-        place(); return;
-      }
+      // R6-1 item 7 (blind round 6: four actions to get autoplay going): Skip guide is one click; a toast says what stays
       // blind round 2 (skipper s0003-s0004: a hint popped up at once after the skip): the line on screen counts as read, so
       // its own first-time hint (G1's H23 at the camp) does not follow it on the same screen
       confirm = false; markAll(beatHintKeys(cur.id, cur.lineId)); hide(false); ctx.act({ type: 'SKIP_GUIDE' });
+      ctx.toast('Guide skipped for this run. First-time hints stay on.', 'info');
       return;
     }
     hints.setOff(true); hide(false); queue = [];
@@ -505,7 +500,7 @@ export function createOnboarding(root, ctx) {
 
   // ---------------------------------------------------------------- placement (spec 2.5)
   // R5-2b B3 (draft): the start camp's Bearing cards (Style Token) stay clear of a line too
-  const PROTECT = ['#actionbar', '#engage .eg-opt, #engage button', '#heat', '#target-frame', '#pp-go', '#boss-frame', '#turnprompt', '#prep .pp-bear'];
+  const PROTECT = ['#actionbar', '#actionbar .ctrl .letgo', '#engage .eg-opt, #engage button', '#heat', '#target-frame', '#pp-go', '#boss-frame', '#turnprompt', '#prep .pp-bear'];
   // demo blind round 1 D (newcomer s0029-s0102: bubbles over the action): in a fight a line also keeps clear of the control row
   // (Autoplay, Pass, Flee, Speed), the flee ask, and every enemy's nameplate with its intent track
   const FIGHT_PROTECT = ['#actionbar .ctrl', '#fleeask', '#nameplates .np'];

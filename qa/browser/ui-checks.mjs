@@ -115,9 +115,9 @@ try {
     v = await view();
     await shot('autoplay');
     check('Autoplay toggle (action bar) plays the fight on its own', moved, `autoplay ${v.autoplay}, round ${r2} -> ${v.round} after 5 s`);
-    // Key Z twice (off, on).
+    // Key Z to off (R6-1: it cycles fights only, fights and walking, off), then on.
     if (!moved) {
-      await page.keyboard.press('KeyZ'); await idle(); await page.keyboard.press('KeyZ'); await idle();
+      for (let i = 0; i < 3 && (await view()).autoplay; i++) { await page.keyboard.press('KeyZ'); await idle(); } await page.keyboard.press('KeyZ'); await idle();
       const r3 = (await view()).round;
       const moved2 = await page.waitForFunction((r) => { const x = window.__ui.view(); return !(x.combat && !x.combat.over) || x.combat.round > r; }, r3, { timeout: 5000 }).then(() => true, () => false);
       check('Autoplay with key Z plays the fight on its own', moved2, `round stays ${r3} for 5 s`);

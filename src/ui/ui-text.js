@@ -74,6 +74,11 @@ export const AUTO_MAP_LINE = 'Autoplay is on: it plays the fights. You pick the 
  * line in the walking mode, and the map line's mode button.
  */
 export const AUTO_MODE = { fights: 'Autoplay: fights only', walk: 'Autoplay: fights and walking' };
+/** R6-1 item 7 (draft): the mode's word beside the HUD's Autoplay switch. */
+export const AUTO_MODE_SHORT = { fights: 'fights', walk: 'fights + walking' };
+/** R6-1 item 6 (draft): the walking mode's option to take the best upgrade instead of stopping for a reward choice. */
+export const AUTO_PICK_LABEL = 'Autoplay picks rewards';
+export const AUTO_PICK_NOTE = 'Walking takes the best upgrade itself instead of stopping for a choice.';
 export const AUTO_WALK_LINE = 'Autoplay: fights and walking. It walks the map and stops before special fights, the Dimming, low health, a choice between two upgrades and the end of the demo.';
 /**
  * R5-2c E2 (draft): the one-line recap of a fight autoplay played at 4× or Instant: "Won in 6 rounds · took 34 damage · Ember

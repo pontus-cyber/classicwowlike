@@ -417,6 +417,12 @@ body:not(.in-fight) #actionbar .ctrl .btn { display: none; }
 .ctrl { display: flex; flex-direction: column; gap: var(--sp-40); }
 .ctrl .btn { padding: var(--sp-35) var(--sp-80); font-size: var(--fs-small-8); }
 .ctrl .toggle { padding: var(--sp-30) var(--sp-70); }
+/* R6-1 items 6-7 (draft): the Autoplay mode beside the switch; "Let autoplay play" in one fixed place, just above Autoplay */
+.ctrl .toggle .amode { font-size: var(--fs-micro-11); color: var(--gold); margin-left: var(--sp-30); white-space: nowrap; }
+.ctrl .toggle .amode:empty { display: none; }
+#actionbar .ctrl .letgo { position: absolute; left: 0; bottom: calc(100% + .45rem); grid-column: 1 / -1; white-space: nowrap; z-index: var(--z-toast); }
+body:not(.in-fight) #actionbar .ctrl .letgo:not(.hidden) { display: inline-flex; } /* a walking stop shows it on the map too */
+#actionbar .ctrl .letgo.hidden { display: none; }
 /* demo blind round 1 D: the fight speed button (hud.js els.speed) in the combat log's header; its number is lit when faster than 1x */
 /* demo blind round 2 R2-5: the Speed button beside Autoplay in the control row (was in the combat log's header) */
 .ctrl .speedbtn { display: flex; align-items: center; gap: var(--sp-40); white-space: nowrap; padding: var(--sp-30) var(--sp-60); border-radius: var(--radius-sm-3); cursor: pointer; font: var(--fw-bold) var(--fs-small-5) var(--font-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-dim); background: linear-gradient(180deg, #2c2318, #17120c); border: 1px solid var(--shade); box-shadow: inset 0 0 0 1px var(--edge-hi-35); }

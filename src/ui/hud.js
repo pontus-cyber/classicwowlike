@@ -38,7 +38,7 @@ import { drawPortrait, heroLook, petLook, foeLook, foeBeastLook } from './looks.
 import { THEMES } from './art-world.js';
 import { tip, spellTip, basicTip, itemTip, statusTip, refreshTip } from './tooltip.js';
 import { settings } from './settings.js';
-import { linkedText, resurrectText, dangerRule, freeActionText, AUTO_MODE } from './ui-text.js';
+import { linkedText, resurrectText, dangerRule, freeActionText, AUTO_MODE, AUTO_MODE_SHORT, AUTO_HOLD } from './ui-text.js';
 import { trackChips, trackRows, roleBadge, roleTags, offBalanceText, offBalanceTip, createEngagePanel, windupBanner, stackBadges, entriesOf, answerKind, answersToShow, isLethal, critLethal, critText, windupItem, SAP_BREAK_WARN, stoppedNow, deathblowPrompt } from './tracks.js';
 import { createHeatMeter, bossText } from './heat.js';
 import { trackerContracts } from './prep.js';
@@ -250,7 +250,9 @@ export function createHud(root, ctx) {
   els.basic = h('button.ab.basic', { title: '' }, h('img'), h('span.key', 'A'), h('span.ab-label', 'Attack'));
   els.spells = Array.from({ length: 7 }, (_, i) => h('button.ab', { dataset: { slot: i } }, h('img'), h('span.key', String(i + 1)), h('span.cost'), h('div.cd')));
   els.items = Array.from({ length: 3 }, (_, i) => h('button.ab', { dataset: { islot: i } }, h('img'), h('span.key', ['8', '9', '0'][i]), h('span.cnt'), h('div.cd')));
-  els.auto = h('button.toggle', { type: 'button', role: 'switch', 'aria-checked': 'false', 'aria-label': 'Autoplay' }, h('span.sw'), h('span', 'Autoplay'), h('span.kbd', 'Z'));
+  els.auto = h('button.toggle', { type: 'button', role: 'switch', 'aria-checked': 'false', 'aria-label': 'Autoplay' }, h('span.sw'), h('span', 'Autoplay'), h('span.amode'), h('span.kbd', 'Z'));
+  // R6-1 item 6 (draft; blind round 6: the release button was small, at the top, and moved): one fixed place, beside Autoplay
+  els.letgo = h('button.btn.small.primary.letgo.hidden', { type: 'button' }, AUTO_HOLD.button);
   els.pass = h('button.btn.small', 'Pass', h('span.k', 'X'));
   els.flee = h('button.btn.small', 'Flee', h('span.k', 'F'));
   // demo blind round 1 D (skipper: "no visible speed setting"): the fight animation speed, the same setting as Settings'
@@ -268,7 +270,7 @@ export function createHud(root, ctx) {
   els.turn = h('div#turnprompt.hidden', { 'aria-live': 'polite' }, h('span.tp-k'), h('span.tp-t'));
   els.actionbar.append(
     h('div.grp', els.basic), h('div.sep'), h('div.grp', els.spells), h('div.sep'), h('div.grp', els.items),
-    h('div.ctrl.panel', els.auto, els.speed, els.pass, els.flee), els.qtag, els.turn, els.fleeAsk);
+    h('div.ctrl.panel', els.auto, els.letgo, els.speed, els.pass, els.flee), els.qtag, els.turn, els.fleeAsk);
   // ------------------------------------------------------------ xp bar
   els.xp = h('div#xpbar', h('div.rested'), h('div.fill'), h('div.ticks'), h('div.txt'));
   // ------------------------------------------------------------ minimap
@@ -365,7 +367,8 @@ export function createHud(root, ctx) {
     dropTarget(b, ctx, (d) => { if (d.kind === 'item' && d.item.kind === 'consumable') ctx.act({ type: 'SET_ITEM_BAR', slot: i, itemId: d.item.id }); });
   });
   els.auto.addEventListener('click', () => ctx.ui.toggleAuto());
-  tip(els.auto, () => h('div', h('div.tt-name', 'Autoplay'), h('div.tt-line.desc', 'When on, the game picks each combat action for you (bar order is the priority). You can switch at any time, also mid-fight.'), h('div.tt-line', `Mode: ${settings.get('autoWalk') ? AUTO_MODE.walk : AUTO_MODE.fights}. Change it on the map or in Settings.`), h('div.tt-sub', 'Key: Z'))); // R5-2c E1 (draft)
+  els.letgo.addEventListener('click', () => ctx.ui.releaseHold && ctx.ui.releaseHold());
+  tip(els.auto, () => h('div', h('div.tt-name', 'Autoplay'), h('div.tt-line.desc', 'When on, the game picks each combat action for you (bar order is the priority). You can switch at any time, also mid-fight.'), h('div.tt-line', `Mode: ${settings.get('autoWalk') ? AUTO_MODE.walk : AUTO_MODE.fights}. Z (or a click) goes off, fights only, fights and walking.`), h('div.tt-sub', 'Key: Z'))); // R5-2c E1 (draft)
   els.speed.addEventListener('click', () => { nextSpeed(); showSpeed(); refreshTip(); });
   tip(els.speed, () => h('div', h('div.tt-name', 'Animation speed'), h('div.tt-line.desc', 'How fast a fight plays: 1×, 2×, 4×, Instant, or Speedrun (instant, no travel scenes, fast autoplay). Click for the next. Settings has the same choice.'),
     h('div.tt-sub', 'Now: ' + SPEED_LABELS[speedIdx()]), settings.held ? h('div.tt-warn', 'At 1× for this fight (the Bell\'s fight in the Dimming).') : null, h('div.tt-sub', 'Key: V')));
@@ -787,6 +790,8 @@ export function createHud(root, ctx) {
       b.classList.toggle('maimed', maimed);
     });
     els.auto.classList.toggle('on', !!v.autoplay);
+    // R6-1 item 7 (draft): the mode beside the switch (Z cycles off, fights only, fights and walking)
+    { const m = !v.autoplay ? '' : settings.get('autoWalk') ? AUTO_MODE_SHORT.walk : AUTO_MODE_SHORT.fights; const me = els.auto.querySelector('.amode'); if (me.textContent !== m) me.textContent = m; }
     els.auto.setAttribute('aria-checked', v.autoplay ? 'true' : 'false');
     els.pass.disabled = !fight; els.flee.disabled = !fight || !L.flee;
     // M2b v14 (UI need 2): Pass answers an open Deathblow while every enemy is sapped (windupView's PASS answer): its ring

@@ -605,7 +605,7 @@ async function playOne(browser, W, H, cls) {
         }
         // R4-2 (design-2026-11-29b, draft): autoplay waits for the player at a dungeon boss and a Deathblow; the banner's
         // button hands that fight or that Deathblow back to autoplay, as a player would (nothing is sent to the engine)
-        const held = page.locator('#autohold:not(.hidden) .ah-b:not(.hidden)');
+        const held = page.locator('#actionbar .ctrl .letgo:not(.hidden)'); // R6-1 item 6: beside Autoplay
         if (await held.count()) { await click(held, 'Let autoplay play'); res.autoHolds = (res.autoHolds || 0) + 1; continue; }
         const r0 = v.combat ? v.combat.round : 0;
         const moved = await page.waitForFunction((r) => { const x = window.__ui.view(); return x.phase === 'SUMMARY' || !(x.combat && !x.combat.over) || x.combat.round > r; }, r0, { timeout: AUTOPLAY_WAIT, polling: 50 }).then(() => true, () => false);

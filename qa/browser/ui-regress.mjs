@@ -353,6 +353,7 @@ const clockLabel = () => '';
 const timeLabelsBad = (page) => page.evaluate(() => [...document.querySelectorAll('#heat, #minimap, #tracker, .hrs, .mhrs, .bh, .sfoot, .mfoot, .mhead')].map((el) => el.innerText || '').join(' | ')
   .split(' | ').filter((t) => /\bDay \d|\d h\b|\d\.\d+ tolls?\b|\bhours?\b/i.test(t)));
 /** Wait until the fight's round passes `r` (or the fight is over); false on timeout. */
+async function autoOff(page) { for (let i = 0; i < 3 && (await page.evaluate(() => window.__ui.view().autoplay)); i++) { await page.keyboard.press('KeyZ'); await page.waitForTimeout(80); } } // R6-1 item 7: Z cycles off, fights only, fights and walking
 const roundPast = (page, r, ms) => page.waitForFunction((r0) => { const x = window.__ui.view(); return !(x.combat && !x.combat.over) || x.combat.round > r0; }, r, { timeout: ms, polling: 50 }).then(() => true, () => false);
 
 /** Where an element lies: inside the window, not cut by a scrolling ancestor, and the element on top at its centre. */
@@ -507,7 +508,7 @@ async function partA(browser, W, H) {
     await shot(page, 'A-autoplay');
     check('BUG-QA-01', 'clicking the Autoplay switch plays the next round with no other input', moved && (await sw.getAttribute('aria-checked')) === 'true', `autoplay ${v.autoplay}, round ${r1} -> ${v.round}, over ${v.over}`);
     if (!v.over) {
-      await page.keyboard.press('KeyZ'); await idle(page);
+      await autoOff(page); await idle(page);
       const r2 = (await view(page)).round;
       await page.waitForTimeout(2500);
       v = await view(page);
@@ -3689,7 +3690,7 @@ async function partP(browser, W, H) {
       const ae = R.autoplayEngage(await twin());
       d = await pDom(page);
       await shot(page, 'P-autoplay-hint');
-      await page.keyboard.press('KeyZ');
+      await autoOff(page);
       await page.waitForFunction(() => window.__ui.view().autoplay === false, null, { timeout: 4000 }); await idle(page);
       await page.evaluate(() => { window.__ui.settings.set('speed', 0); window.__ui.settings.set('autoDelay', 350); });
       const stillEngage = R.isEngageRound(await twin());
@@ -3790,7 +3791,7 @@ async function partP(browser, W, H) {
       const ae = R.autoplayEngage(s);
       let d = await pDom(page);
       await shot(page, 'P-rogue-autoplay-wait');
-      await page.keyboard.press('KeyZ');
+      await autoOff(page);
       await page.waitForFunction(() => window.__ui.view().autoplay === false, null, { timeout: 4000 }); await idle(page);
       await page.evaluate(() => { window.__ui.settings.set('speed', 0); window.__ui.settings.set('autoDelay', 350); });
       check('M2b-v14', `Rogue, autoplay on in the engage round: "Autoplay will stop the Deathblow with Sap, then wait a round" (R.autoplayEngage wait ${ae && ae.wait})`,
@@ -4383,15 +4384,14 @@ async function partR(browser, W, H) {
       // (3) skip from the coach line: one-line confirm, then SKIP_GUIDE
       for (let i = 0; i < 80 && ((await coach(page)).shown || {}).kind !== 'beat'; i++) { await page.evaluate(() => window.__ui.act({ type: 'AUTO' })); await idle(page); }
       const sh = (await coach(page)).shown;
-      await page.locator('#coach .co-skip').click(); await idle(page);
-      const ask = await page.locator('#coach .co-t').innerText();
-      await page.locator('#coach .co-skip').click(); await idle(page);
+      await page.locator('#coach .co-skip').click(); await idle(page); // R6-1 item 7: one click, a toast says the hints stay
+      const ask = await page.evaluate(() => [...document.querySelectorAll('#toasts .toast')].map((x) => x.textContent).join(' | '));
       const t = await page.evaluate(() => window.__ui.view().tutorial);
       const sent = (await page.evaluate(() => window.__ui.engineLog())).some((a) => a.type === 'SKIP_GUIDE');
       let after = null;
       for (let i = 0; i < 25; i++) { await page.evaluate(() => window.__ui.act({ type: 'AUTO' })); await idle(page); const x = (await coach(page)).shown; if (x && x.kind === 'beat') { after = x.id; break; } }
       const skipLog = await logLines(page);
-      check('M3-R', `skip: "Skip guide" asks in one line, Skip sends SKIP_GUIDE; the log says "${T.guide.skipLine}" (content); no beat line after`, !!sh && sh.kind === 'beat' && /Skip the guide/.test(ask) && sent && t.skipped && !after && skipLog.includes(T.guide.skipLine), `${JSON.stringify(sh)} ask "${ask}" sent ${sent} skipped ${t.skipped} after ${after} skip line ${skipLog.includes(T.guide.skipLine)}`);
+      check('M3-R', `skip: "Skip guide" sends SKIP_GUIDE at one click (R6-1 item 7) and a toast says the hints stay; the log says "${T.guide.skipLine}" (content); no beat line after`, !!sh && sh.kind === 'beat' && /Guide skipped for this run/.test(ask) && sent && t.skipped && !after && skipLog.includes(T.guide.skipLine), `${JSON.stringify(sh)} ask "${ask}" sent ${sent} skipped ${t.skipped} after ${after} skip line ${skipLog.includes(T.guide.skipLine)}`);
     } catch (e) { await shot(page, 'R-error-2'); check('M3-R', 'part R (rescue, skip) ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
     check('M3-R', 'part R (rescue, skip): no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
@@ -6000,10 +6000,9 @@ async function partU(browser, W, H) {
       for (let i = 0; i < 20 && ((await page.evaluate(() => window.__ui.coach().shown)) || {}).kind !== 'beat'; i++) await auto(page);
       const c0 = await page.evaluate(() => window.__ui.coach().shown);
       const ph0 = await page.evaluate(() => window.__ui.view().phase);
-      await page.locator('#coach .co-skip').click(); await idle(page);
-      await page.locator('#coach .co-skip').click(); await idle(page);
+      await page.locator('#coach .co-skip').click(); await idle(page); // R6-1 item 7: one click
       const r = await page.evaluate(() => ({ skipped: !!(window.__ui.view().tutorial && window.__ui.view().tutorial.skipped), shown: window.__ui.coach().shown, phase: window.__ui.view().phase }));
-      check('U-skipguide', `the guide's Skip: "Skip guide", then one confirm; no first-time hint for the line just skipped (${c0 && c0.id}) on that screen`, !!c0 && c0.kind === 'beat' && r.skipped && !(r.shown && r.shown.kind === 'hint' && r.phase === ph0), JSON.stringify({ c0, ph0, r }));
+      check('U-skipguide', `the guide's Skip: "Skip guide" at one click (R6-1 item 7); no first-time hint for the line just skipped (${c0 && c0.id}) on that screen`, !!c0 && c0.kind === 'beat' && r.skipped && !(r.shown && r.shown.kind === 'hint' && r.phase === ph0), JSON.stringify({ c0, ph0, r }));
       // after the skip, hints on: one line at a time, each hint at most ONB_HINT_SHOWS times (60 steps, Got it on each)
       for (let i = 0; i < 60; i++) { if ((await page.evaluate(() => window.__ui.coach().shown))) { await page.locator('#coach .co-ok').click().catch(() => null); await idle(page); } await auto(page); }
       const lg = await page.evaluate(() => window.__ui.coach().log.filter((x) => x.kind === 'hint'));
@@ -8088,7 +8087,7 @@ async function partAUT(browser, W, H) {
     if (opts.hp) st.player.hp = Math.max(1, Math.round(st.player.d.maxHp * opts.hp));
     return st;
   };
-  const read = (page) => page.evaluate(() => { const e = document.querySelector('#autohold'); const v = window.__ui.view(); return { held: window.__ui.autoHeld(), shown: !!e && !e.classList.contains('hidden') && getComputedStyle(e).display !== 'none', text: e ? e.querySelector('.ah-t').textContent : '', btn: e ? !e.querySelector('.ah-b').classList.contains('hidden') : false, speedHeld: window.__ui.settings.held, speedBtn: (document.querySelector('#actionbar .speedbtn b') || {}).textContent || '', prompt: (document.querySelector('#turnprompt:not(.hidden)') || {}).textContent || null, n: window.__ui.engineLog().length, over: !v.combat || v.combat.over, round: v.combat ? v.combat.round : null, auto: v.autoplay }; });
+  const read = (page) => page.evaluate(() => { const e = document.querySelector('#autohold'); const v = window.__ui.view(); return { held: window.__ui.autoHeld(), shown: !!e && !e.classList.contains('hidden') && getComputedStyle(e).display !== 'none', text: e ? e.querySelector('.ah-t').textContent : '', btn: (() => { const g = document.querySelector('#actionbar .ctrl .letgo'); return !!g && !g.classList.contains('hidden') && getComputedStyle(g).display !== 'none'; })(), // R6-1 item 6: beside Autoplay speedHeld: window.__ui.settings.held, speedBtn: (document.querySelector('#actionbar .speedbtn b') || {}).textContent || '', prompt: (document.querySelector('#turnprompt:not(.hidden)') || {}).textContent || null, n: window.__ui.engineLog().length, over: !v.combat || v.combat.over, round: v.combat ? v.combat.round : null, auto: v.autoplay }; });
   const inside = (page) => page.evaluate(() => { const e = document.querySelector('#autohold'); const b = e.getBoundingClientRect(); const vis = (q) => [...document.querySelectorAll(q)].map((x) => x.getBoundingClientRect()).filter((r) => r.width > 0); const hit = (r) => r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top; return { inView: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight, overlaps: ['#target-frame', '#turnprompt:not(.hidden)', '#actionbar', '#nameplates .np', '#heat'].filter((q) => vis(q).some(hit)) }; });
   // ---- AUT1
   {
@@ -8102,7 +8101,7 @@ async function partAUT(browser, W, H) {
       const box = await inside(page);
       await shot(page, 'AUT1-boss-hold');
       check('AUT-1', 'the dungeon boss: autoplay waits (no step in 1.5 s), 1× held, the banner names the boss with its button, the prompt is the player\'s, the banner clear of the frames and the bar', a.held && a.held.kind === 'boss' && a.shown && /^Autoplay paused for Warden Belk of Harrow, the dungeon boss/.test(a.text) && a.btn && a.speedHeld && a.speedBtn === '1×' && !!a.prompt && b.n === a.n && !b.over && box.inView && box.overlaps.length === 0, JSON.stringify({ a, b, box }));
-      await page.locator('#autohold .ah-b').click();
+      await page.locator('#actionbar .ctrl .letgo').click(); // R6-1 item 6
       await page.waitForFunction(() => { const v = window.__ui.view(); return !v.combat || v.combat.over || v.combat.round >= 3; }, null, { timeout: 60000 });
       const c = await read(page);
       check('AUT-1', '"Let autoplay play": the banner goes, the speed setting is back, autoplay plays the fight on by itself', !c.held && !c.shown && !c.speedHeld && c.n > a.n, JSON.stringify(c));

@@ -36,3 +36,27 @@ test('R6-1 item 4: a refused key shakes its slot, says why over it and in the lo
   const { REFUSE_TAG_MS } = await import('../../src/ui/hud.js').catch(() => ({ REFUSE_TAG_MS: 1800 }));
   assert.ok(REFUSE_TAG_MS >= 1000);
 });
+
+test('R6-1 items 6-7: "Let autoplay play" beside Autoplay; Z cycles off, fights only, fights and walking; Skip guide at one click; walking may pick rewards (draft)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = (f) => readFileSync(new URL(`../../src/ui/${f}`, import.meta.url), 'utf8');
+  const app = src('app.js'); const hud = src('hud.js'); const onb = src('onboarding.js');
+  assert.match(hud, /els\.letgo = h\('button\.btn\.small\.primary\.letgo\.hidden'/, 'one fixed place, beside the Autoplay switch');
+  assert.match(hud, /h\('div\.ctrl\.panel', els\.auto, els\.letgo,/);
+  assert.match(app, /el\.querySelector\('\.ah-b'\)\.classList\.add\('hidden'\)/, 'the banner keeps the line, not the button');
+  assert.match(app, /if \(was && !walk\) \{ settings\.set\('autoWalk', true\);/, 'on (fights only) -> fights and walking');
+  assert.match(app, /const on = !was; if \(on\) settings\.set\('autoWalk', false\);/, 'off -> fights only; walking -> off');
+  assert.doesNotMatch(onb, /Skip the guide for this run\?/, 'no confirm step');
+  assert.match(onb, /Guide skipped for this run\. First-time hints stay on\./);
+  const { settings } = await import('../../src/ui/settings.js');
+  assert.equal(settings.get('autoPick'), false);
+  const { App } = await import('../../src/ui/app.js');
+  const v = { phase: 'NODE', autoplay: true, time: 1, player: { hp: 100, maxHp: 100, level: 3 }, zone: { idx: 1, exp: { pos: 0, nodes: [] } }, loot: { kind: 'reward', choices: [{ id: 'a' }, { id: 'b' }] } };
+  const self = { fightSeq: 0, hardNow: () => null, bridge: { upgrade: () => ({ up: true }), walkAction: () => ({ type: 'PASS' }) } };
+  settings.set('autoWalk', true);
+  try {
+    assert.equal(App.prototype.walkStopOf.call(self, v).kind, 'walkReward');
+    settings.set('autoPick', true);
+    assert.equal(App.prototype.walkStopOf.call(self, v), null, 'Autoplay picks rewards: no stop');
+  } finally { settings.set('autoWalk', false); settings.set('autoPick', false); }
+});

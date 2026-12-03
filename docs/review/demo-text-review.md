@@ -870,4 +870,7 @@ All rows are draft (D188). Names are the clash-free names on the owner page. Han
 | R5-2c.14 | Early-leave summary head with the finale on (replaces "The demo ends after three fights won in Greywater Fens"): The demo ends when you win two fights in Greywater Fens, then beat Gulmar the Lampdrinker. This run won none there. | draft | new (R5-2c, matches R5-2c.3) | ui/demo.js leftFinale |
 | R6-1.1 | Walking stop before a hard place: Autoplay stopped: you are under-levelled for the dungeon The Harrow Cellars (level 3; you are level 2). Autoplay lost 4 of 5 tries there. Your move: go elsewhere, or go in yourself. | draft | new (R6-1 item 2) | ui/ui-text.js AUTO_HOLD.walkHard |
 | R6-1.2 | A refused key: its reason over the slot and in the log (the engine's reason, e.g. "Severing Flourish needs a combo point.") | draft | new (R6-1 item 4); the toast stays | ui/hud.js refuseSlot |
+| R6-1.3 | Autoplay switch mode words: fights / fights + walking; toasts: Autoplay: fights only / Autoplay: fights and walking / Autoplay off | draft | new (R6-1 item 7) | ui/ui-text.js AUTO_MODE_SHORT, app.js |
+| R6-1.4 | Settings row: Autoplay picks rewards / Walking takes the best upgrade itself instead of stopping for a choice. | draft | new (R6-1 item 6) | ui/ui-text.js AUTO_PICK_LABEL |
+| R6-1.5 | Skip guide toast (replaces the confirm "Skip the guide for this run? First-time hints stay on."): Guide skipped for this run. First-time hints stay on. | draft | changed (R6-1 item 7) | ui/onboarding.js |
 

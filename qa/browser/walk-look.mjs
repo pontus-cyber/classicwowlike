@@ -10,7 +10,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: W, height: H } });
 const errors = []; page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 const idle = () => page.evaluate(() => window.__ui.idle());
-await page.goto('file:///tmp/tbwcr-wt-engine/demo.html');
+await page.goto(`file://${process.env.FILE || '/tmp/tbwcr-wt-engine/demo.html'}`);
 await page.evaluate(() => { localStorage.clear(); localStorage.setItem('tbwcr.demo.hints.off', '1'); }); await page.reload(); await idle();
 await page.evaluate(() => { const st = window.__ui.settings; st.set('speed', 4); st.set('hints', false); st.set('autoWalk', true); });
 await page.locator(`#create .ccard[data-cls="${CLS}"]`).click(); await idle();
@@ -29,7 +29,8 @@ for (let i = 0; i < MAXS; i++) {
     if (s.hold.kind.startsWith('walk') || s.hold.kind === 'finale') { await page.mouse.move(W - 4, 4); await page.screenshot({ path: `${OUT}/walk-stop-${s.hold.kind}-${W}x${H}.png` }); }
     if (!s.hold.kind.startsWith('walk') || s.hold.kind === 'walkEnd') { if (s.hold.kind === 'walkEnd') break; }
     // let it go (the banner's button) so the walk goes on
-    await page.evaluate(() => { const b = document.querySelector('#autohold .ah-b'); if (b && !b.classList.contains('hidden')) b.click(); });
+    // R6-1 item 6: the release button sits beside Autoplay (.ctrl .letgo)
+    await page.evaluate(() => { const b = document.querySelector('#actionbar .ctrl .letgo'); if (b && !b.classList.contains('hidden')) b.click(); });
   }
   if (!shotWalk && s.mapLine && !s.hold && s.auto && i > 4) { shotWalk = true; await page.mouse.move(W - 4, 4); await page.screenshot({ path: `${OUT}/walk-map-${W}x${H}.png` }); }
   if (s.phase === 'PREP' && still > 2) { await page.keyboard.press('Enter'); await page.waitForTimeout(300); await page.keyboard.press('Enter'); still = 0; continue; }
