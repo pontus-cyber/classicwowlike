@@ -22,10 +22,13 @@ describe('C.GATES defaults of a cell (M2b v14)', () => {
     assert.ok(Object.isFrozen(GATE_DEFAULTS));
   });
 
-  test('gatesFor: no gates = the defaults; named gates = those on, every other off (each subset)', () => {
+  test('gatesFor: no gates = the defaults; named gates = those on, every other off (empty, each single, each pair, all)', () => {
     assert.deepEqual(gatesFor(null), { ...GATE_DEFAULTS });
-    for (let m = 0; m < 1 << KEYS.length; m++) {
-      const named = Object.fromEntries(KEYS.filter((_, i) => m & (1 << i)).map((k) => [k, true]));
+    // R6-2: every subset of 31 switches is 2^31 cases (the suite ran for hours); the empty set, every single switch, every pair
+    // and the full set say the same about gatesFor
+    const subsets = [[], KEYS.slice(), ...KEYS.map((k) => [k]), ...KEYS.flatMap((a, i) => KEYS.slice(i + 1).map((b) => [a, b]))];
+    for (const sub of subsets) {
+      const named = Object.fromEntries(sub.map((k) => [k, true]));
       assert.deepEqual(gatesFor(named), Object.fromEntries(KEYS.map((k) => [k, !!named[k]])));
     }
   });
