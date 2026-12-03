@@ -17,6 +17,7 @@
 // the fight's `danger` (the hero's and the pet's maximum health at its start for DEATHBLOW_FLOOR, and whether the
 // Deathblow comes back, DEATHBLOW_REPEAT_HERO; track.js), the templates' `demoAbilities` (makeEnemy), and the profile's
 // Deathblow mark only after a fight with a Deathblow (endFight; D1: a damaging signature).
+// R5-2b C (design 4, D188, draft): the demo's finale fight (kind 'finale'): an enemy's `hpMult` and its starting STAGGERED stacks.
 import {
   ARCHETYPE, VARIANT, ENEMY_HP_BASE, ENEMY_HP_PER_LEVEL, ENEMY_DMG_BASE, ENEMY_DMG_PER_LEVEL,
   ENEMY_ARMOR_PER_LEVEL, ENEMY_DODGE, PET, ENERGY_MAX, ENERGY_REGEN, FOCUS_MAX, FOCUS_REGEN,
@@ -30,7 +31,7 @@ import { rnd, deepClone, cloneState } from './util.js';
 import { tr, hasEffect } from './stats.js';
 import {
   damage, snapshot, addStatus, findSt, hasSt, petAlive, healUnit, applyDamage, levelMod, gainStealth, gainOffBalance,
-  answerWindup, landWindup, bossDmgFactor,
+  answerWindup, landWindup, bossDmgFactor, presetStagger,
 } from './damage.js';
 import { bossIntent, bossAct, bossStartRound, bossEndOfRound, mirrorImage, bossTrackView } from './boss.js';
 import { playerAction, petAction } from './spells.js';
@@ -63,9 +64,9 @@ export function zoneDanger(level, variant = 'normal') {
  * The price of the engage round on template enemies (rules 7.10, combat v2): ENGAGE_DMG_COMP, except in the Rogue's
  * fights, whose enemies were already Unaware in round 1 before combat v2 (D48); its dungeon-boss fights pay it,
  * because it starts those without STEALTH (rules 5.3; D49). The fight kind is that of s.fight (set before enemies are
- * made).
+ * made). R5-2b C (draft): the demo's finale (kind 'finale', a dungeon boss variant fought without STEALTH) pays it as well.
  */
-const engageComp = (s) => (s.player.classId === 'rogue' && !(s.fight && s.fight.kind === 'dboss') ? 1 : ENGAGE_DMG_COMP);
+const engageComp = (s) => (s.player.classId === 'rogue' && !(s.fight && (s.fight.kind === 'dboss' || s.fight.kind === 'finale')) ? 1 : ENGAGE_DMG_COMP);
 
 /**
  * Enemy from a template (rules 7.6): every quest, grind, elite, rare, dungeon, Camp, summoned and Signal enemy. No
@@ -496,7 +497,12 @@ export function startFight(s, ev, spec) {
   };
   s.fight = f;
   if (spec.bossEnemy) f.enemies.push(spec.bossEnemy);
-  for (const en of spec.enemies || []) f.enemies.push(makeEnemy(s, f.enemies.length, en.tid, en.level, en.variant));
+  for (const en of spec.enemies || []) {
+    const e = makeEnemy(s, f.enemies.length, en.tid, en.level, en.variant);
+    // R5-2b C (draft): an enemy of the spec with `hpMult` (the demo's finale boss, FINALE_HP_MULT) has its HP × it
+    if (en.hpMult) { e.hp = Math.max(1, rnd(e.hp * en.hpMult)); e.maxHp = e.hp; }
+    f.enemies.push(e);
+  }
   f.startCount = f.enemies.length;
   for (const e of f.enemies) e.turn0 = f.engage ? 2 : 1;
   for (const e of f.enemies) if (e.arch === 'guardian') assignWard(f, e);
@@ -513,6 +519,9 @@ export function startFight(s, ev, spec) {
   s.stats.fights += 1;
   if (f.engage) s.stats.engages = (s.stats.engages || 0) + 1;
   ev.push({ t: 'fight', kind: f.kind, k: f.k, engage: f.engage, heat: f.heat, enemies: f.enemies.map((e) => ({ u: e.idx, name: e.name, level: e.level, hp: e.hp, kind: e.kind, arch: e.arch })) });
+  // R5-2b C3 (draft): STAGGERED stacks an enemy starts with (the demo's finale boss after the zone's dungeon was cleared),
+  // before the first round's tracks, so their estimates hold them; event `preStagger` { u, stacks, value, why }
+  for (const x of spec.stagger || []) presetStagger(s, ev, x.u, x.stacks, x.why);
   if (p.classId === 'rogue' && !spec.noStealth) gainStealth(s, ev, false);
   const wards = hasEffect(s, 'ward');
   if (wards) addStatus(s, ev, 'player', { id: 'WARD', dur: null, amount: rnd(UNIQUE_WARD_PCT * wards * p.d.maxHp), src: 'unique' });

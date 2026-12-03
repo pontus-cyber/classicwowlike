@@ -159,6 +159,7 @@ export const ZONES = [
    ],
    "boss": "z2_mawgrim"
   },
+  "finale": "z2_gulmar",
   "quests": [
    "q_z2_fever_on_the_water",
    "q_z2_stilts_and_snares",

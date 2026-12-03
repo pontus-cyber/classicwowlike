@@ -10,6 +10,7 @@
 // window included; not listed by legalActions: a menu action), and END_RUN's result carries `legacy` (the points paid).
 // Demo blind round 2 R2-3 (draft): CASH_JUNK sells the junk in the bags and the loot window out of a fight, anywhere (the
 // client's auto-sale; not listed by legalActions).
+// R5-2b C (draft): in a finale demo run with the finale due, TAKE_ROAD and RING_BELL start the finale fight (nodes.js startFinale).
 import {
   CLASS, CLASS_IDS, PET, SPELL, TALENT, TALENT_TIER_GATE, SPELL_BAR_SLOTS, ITEM_BAR_SLOTS, CONSUMABLE, OATH_IDS,
   SLOT_IDS, ENGAGE_OPTION, ENGAGE_OPTIONS, PREP_OPTION_IDS,
@@ -27,7 +28,7 @@ import {
   availablePets, startRun, canTravel, travelOn, openService, leaveService, chooseNode, startGrind, nextFight,
   completeNode, chooseReward, campGrind, fightBoss, finishFight, trainerSpells, learnCost, trainCost, travelLevel,
   respecCost, learnSpell, trainSpell, trainAll, trainable, learnable, respec, buy, sell, sellJunk, sellSpare, cashJunk, useItemOutOfCombat,
-  clampAfterStatChange, moveTo, passThrough, takeRoad, ringBell, settleExpedition, canEnter, setOut, abandonRun,
+  clampAfterStatChange, moveTo, passThrough, takeRoad, ringBell, settleExpedition, canEnter, setOut, abandonRun, finaleDue, startFinale,
 } from './nodes.js';
 import { isLegacy } from './legacy.js';
 import {
@@ -271,14 +272,15 @@ const A = {
       || (!canEnter(s, a.nodeId) ? `node ${a.nodeId} is resolved, the hub or Dimmed: MOVE walks there` : null),
     apply: (s, ev, a) => passThrough(s, ev, a.nodeId),
   },
+  // R5-2b C (draft; GATES.finaleDemo): while the demo's finale is due, a Road or the Bell starts the finale fight first
   TAKE_ROAD: {
     check: (s) => expMapGate(s) || (!s.zone.nodes[s.zone.pos].road ? 'stand on a Road to take it' : null) || closedGate(s),
-    apply: (s, ev) => takeRoad(s, ev),
+    apply: (s, ev) => (finaleDue(s) ? startFinale(s, ev, 'road') : takeRoad(s, ev)),
   },
   RING_BELL: {
     // D152 (changes-m3-v2.md 1.2): not in zone 1 of a lean first run (the charge is kept for zone 2 on)
     check: (s) => expMapGate(s) || (bellHidden(s) ? 'the Homeward Bell is not in hand yet' : null) || (s.exp.bell < 1 ? 'no Homeward Bell charge left' : null),
-    apply: (s, ev) => ringBell(s, ev),
+    apply: (s, ev) => (finaleDue(s) ? startFinale(s, ev, 'bell') : ringBell(s, ev)),
   },
   // ---------------- Node ----------------
   GRIND_SET_WAVES: {

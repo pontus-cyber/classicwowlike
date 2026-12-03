@@ -45,6 +45,12 @@ export const heatLayer = (s) => !isDemo(s);
  */
 export const dangerDemo = (s) => isDemo(s) && !!GATES.dangerDemo;
 /**
+ * R5-2b C (docs/handoffs/design-2026-12-02-r5.md 4, D188, draft): the zone 2 finale plays in run s: a demo run with
+ * GATES.finaleDemo on (DEMO_GATES). After DEMO_FINALE_OPEN_WINS fights won in the demo's last zone every way out starts the
+ * finale fight first (nodes.js startFinale); its win ends the demo. Read at each use.
+ */
+export const finaleDemo = (s) => isDemo(s) && !!GATES.finaleDemo;
+/**
  * The hero level cap of run s (demo.md 3.1): HERO_MAX_DEMO in a demo run, else HERO_MAX_LEVEL. At the demo's cap the hero's
  * XP stays 0 and further XP is not counted (progress.js gainXp: `xp` events with `capped`); no HERO_XP_AT_MAX line.
  */

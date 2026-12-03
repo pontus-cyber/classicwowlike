@@ -3,7 +3,8 @@
 // rules 12.4): in strict mode every zone's elite pool keeps a heavy and a cast Deathblow. M3 (m3-onboarding.md 2.3, E2;
 // SCHEMA.md 2.11): the optional guided-run table `tutorial` (validateTutorial). R5-2 D1 (design-2026-12-02-r5.md 5, D188,
 // draft): a template's optional `demoAbilities` (templateAbilities), and in strict mode a damaging signature for every elite
-// and rare of the demo's zones.
+// and rare of the demo's zones. R5-2b C (design 4, D188, draft): kind 'finale', a zone's optional `finale` and a template's
+// optional `look`.
 import {
   ZONE_COUNT, CONTENT_RANGE as CR, ARCHETYPE, ABILITY_TEMPLATE, SLOT_IDS, CLASS_IDS, SPELL, TALENT, PET,
   BOON, CONSUMABLE, ENGINE_ASSUMPTION as EA, REGION_COUNT, REGION_W, ROAD_COUNT, EXPEDITION_TEXT_IDS, PROGRESS_TEXT_IDS, ECONOMY_TEXT_IDS, ECONOMY_TEXT_NEEDS, PREP_OPTION,
@@ -76,7 +77,8 @@ export function validateTutorial(content) {
 }
 
 export const SUFFIX_KEYS = ['AGI', 'INT', 'STA', 'AGI_STA', 'AGI_SPI', 'INT_STA', 'INT_SPI', 'AGI_STA_SPI', 'INT_STA_SPI'];
-const KINDS = ['normal', 'elite', 'rare', 'trash', 'dboss'];
+// R5-2b C (D188, draft): 'finale', the demo's zone 2 finale boss (a zone's `finale`; fought as the dungeon boss variant)
+const KINDS = ['normal', 'elite', 'rare', 'trash', 'dboss', 'finale'];
 const EFFECTS = ['proc', 'healOnKill', 'eliteDmg', 'potion', 'ward'];
 
 /**
@@ -175,6 +177,12 @@ export function validateContent(content, { strict = false } = {}) {
     if (typeof en.hpMult === 'number' && typeof en.dmgMult === 'number') inRange(en.hpMult * en.dmgMult, CR.hpDmgProduct, `${w}: hpMult × dmgMult`);
     // Optional family tag (rules 1.9.3, expedition): regions draw part of their encounters from their families.
     if (en.family !== undefined) str(en.family, CR.len.enemyName, `${w}.family`);
+    // R5-2b C (SCHEMA.md 2.2, draft): optional `look`, the name of another template whose figure the UI draws for this one
+    // until it has its own (the finale boss's stand-in)
+    if (en.look !== undefined) {
+      str(en.look, CR.len.enemyName, `${w}.look`);
+      if (typeof en.look === 'string' && !Object.values(enemies).some((x) => x && x.name === en.look)) e(`${w}.look: "${en.look}" is not the name of an enemy template`);
+    }
     if (!Array.isArray(en.abilities)) e(`${w}.abilities: not a list`);
     else {
       const range = CR.abilities[en.kind];
@@ -240,6 +248,15 @@ export function validateContent(content, { strict = false } = {}) {
     }
     listOf(zn.elites, 'elite', `${w}.elites`);
     listOf(zn.rares, 'rare', `${w}.rares`);
+    // R5-2b C (SCHEMA.md 2.5, draft): optional `finale`, the template of the zone's finale boss (kind 'finale'); in strict mode
+    // its signature deals damage (his Deathblow, rules 7.12)
+    if (zn.finale !== undefined) {
+      listOf([zn.finale], 'finale', `${w}.finale`);
+      if (strict && enemies[zn.finale]) {
+        const best = signatureOf(zn.finale);
+        if (!best || !['hit', 'rend', 'cleave'].includes(ABILITY_TEMPLATE[abilities[best].template].kind)) e(`${w}.finale: ${zn.finale} has no damaging signature (its Deathblow)`);
+      }
+    }
     // M2b v14 (D112): the elite pool keeps a heavy and a cast Deathblow (its signature ability, rules 7.12), in the full game
     // and (R5-2 D1) with the demo's `demoAbilities`.
     if (strict && Array.isArray(zn.elites)) {

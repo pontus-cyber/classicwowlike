@@ -140,7 +140,7 @@ function enemies(content) {
     out.push({ id, name: t.name, kind: t.kind, archetype: t.archetype, family: t.family || null, zone: z });
   };
   content.zones.forEach((zn, i) => {
-    for (const id of [...zn.normals, ...zn.elites, ...zn.rares, ...zn.dungeon.trash, zn.dungeon.boss]) add(id, i + 1);
+    for (const id of [...zn.normals, ...zn.elites, ...zn.rares, ...zn.dungeon.trash, zn.dungeon.boss, ...(zn.finale ? [zn.finale] : [])]) add(id, i + 1);
   });
   for (const id of Object.keys(content.enemies)) add(id, null);
   return out;
@@ -316,7 +316,9 @@ export function createDebug(api) {
     const ev = [];
     const dev = mark(s, 'encounter');
     leaveAll(s, ev);
-    const kinds = list.map((id) => c.enemies[id].kind);
+    // R5-2b C (draft): a finale boss (kind 'finale') is fought as the dungeon boss variant
+    const variantOf = (id) => (c.enemies[id].kind === 'finale' ? 'dboss' : c.enemies[id].kind);
+    const kinds = list.map(variantOf);
     const kind = kinds.includes('dboss') ? 'dboss' : kinds.some((k) => k === 'elite' || k === 'rare') ? 'elite' : kinds.includes('trash') ? 'trash' : 'grind';
     const n = dev.n;
     dev.n += 1;
@@ -327,7 +329,7 @@ export function createDebug(api) {
     s.lootRng = STREAM.dev(s.seed, n, 1);
     setPhase(s, ev, 'NODE');
     startFight(s, ev, {
-      kind, k: 0, z: home, rng: STREAM.dev(s.seed, n, 0), enemies: list.map((tid) => ({ tid, level: L, variant: c.enemies[tid].kind })),
+      kind, k: 0, z: home, rng: STREAM.dev(s.seed, n, 0), enemies: list.map((tid) => ({ tid, level: L, variant: variantOf(tid) })),
       addLevel: L, addPool: zoneAddPool(zoneContent(c, home)), dropMult: 1, canFlee: kind !== 'dboss', noStealth: kind === 'dboss', heat: null,
     });
     return { state: s, events: ev };

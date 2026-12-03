@@ -16,10 +16,14 @@ const FULL = !!process.env.DEMO_FULL;
 const PET = (c) => (c === 'hunter' ? 'ridgewolf' : null);
 const steps = (s, list) => { for (const a of list) s = R.step(s, a).state; return s; };
 const ended = (s) => s.phase === 'SUMMARY' || s.phase === 'ENDED';
-/** Demo switches for the enclosing describe, every switch restored after it. */
-function demoGates() {
+/**
+ * Demo switches for the enclosing describe (`over`: switches set on top), every switch restored after it. R5-2b C: the
+ * describes of the cut and of the demo end (demo.md 1.2, 1.2a) play their rules as written, with the zone 2 finale off
+ * (finaleDemo false); the finale's own flow is qa/engine/s39-r5-2b.
+ */
+function demoGates(over = {}) {
   let saved = null;
-  before(() => { saved = { ...C.GATES }; R.applyDemo(); });
+  before(() => { saved = { ...C.GATES }; R.applyDemo(); Object.assign(C.GATES, over); });
   after(() => { R.setGates(saved); });
 }
 /** A later profile (no lean first run, no welcome) with the class's hero at level H. */
@@ -43,11 +47,12 @@ function inZone2(classId, seed, H = 3) {
 }
 
 describe('demo.md 2.1-2.2, 10 (A6): applyDemo and the constants', () => {
-  test('the switch is off by default; DEMO_GATES is every main default plus legacy, oruvathLegacy, economyV2, eliteSpread, demo and dangerDemo (D188)', () => {
+  test('the switch is off by default; DEMO_GATES is every main default plus legacy, oruvathLegacy, economyV2, eliteSpread, demo, dangerDemo (D188) and finaleDemo (R5-2b C)', () => {
     assert.equal(C.GATES.demo, false);
     assert.equal(C.GATES.dangerDemo, false);
+    assert.equal(C.GATES.finaleDemo, false);
     const main = { ...C.GATES };
-    const want = { ...main, legacy: true, oruvathLegacy: true, economyV2: true, eliteSpread: true, demo: true, dangerDemo: true };
+    const want = { ...main, legacy: true, oruvathLegacy: true, economyV2: true, eliteSpread: true, demo: true, dangerDemo: true, finaleDemo: true };
     assert.deepEqual({ ...C.DEMO_GATES }, want);
     assert.ok(Object.isFrozen(C.DEMO_GATES));
     for (const k of ['swiftRoad', 'campReroll']) assert.equal(C.DEMO_GATES[k], false, k);
@@ -81,7 +86,7 @@ describe('demo.md 2.1-2.2, 10 (A6): applyDemo and the constants', () => {
 });
 
 describe('demo.md 1.2: the cut at the zone 2 exit', () => {
-  demoGates();
+  demoGates({ finaleDemo: false }); // R5-2b C: the rule as written; the finale is s39's
   test('a run made with the switch on is a demo run (state.demo, kept by serialize)', () => {
     const s = R.newRun({ classId: 'rogue', seed: 1, content: CONTENT });
     assert.equal(s.demo, true);
@@ -168,7 +173,7 @@ describe('demo.md 1.2: the cut at the zone 2 exit', () => {
 });
 
 describe('demo.md 1.2, D186: the Bell rung on a Dimmed node in a demo run fights nothing first', () => {
-  demoGates();
+  demoGates({ finaleDemo: false }); // R5-2b C: the rule as written; the finale is s39's
   test('D186 (R5-1 item 1): a demo run has no Dimmed encounters, so the Bell completes at once and the run ends at the cut', async () => {
     const { dimmedNow } = await import('../../src/engine/expedition.js');
     for (const [seed, hp] of [[49, 1], [49, null]]) {
@@ -193,7 +198,7 @@ describe('demo.md 1.2, D186: the Bell rung on a Dimmed node in a demo run fights
 });
 
 describe('demo.md 1.2a (R2-1, draft): the demo end needs DEMO_END_WINS fights won in zone 2', () => {
-  demoGates();
+  demoGates({ finaleDemo: false }); // R5-2b C: the rule as written; the finale is s39's
   /** Zone 2's hub of a run on the given profile, then onto the map (where the Bell rings). */
   const z2map = (classId, seed, prof) => {
     let s = steps(R.newRun({ classId, petId: PET(classId), seed, content: CONTENT, profile: prof }), [{ type: 'START_RUN' }]);
@@ -426,7 +431,8 @@ describe('demo.md 5.1 A1: a demo campaign per class from a fresh profile (autopl
         }
         assert.ok(['demo', 'death'].includes(s.outcome), `run ${run + 1}: ${s.outcome}`);
         const sm = R.summary(s);
-        if (s.outcome === 'demo') { cut += 1; assert.deepEqual(sm.demo, { lastZone: 2, wins: s.demoWins }); assert.ok(s.demoWins >= C.DEMO_END_WINS); } else assert.equal(sm.demo, undefined);
+        // R5-2b C: with the finale on (DEMO_GATES) the demo end is the finale won: the block adds `finale` and the hero's `next`
+        if (s.outcome === 'demo') { cut += 1; assert.deepEqual([sm.demo.lastZone, sm.demo.wins, sm.demo.finale], [2, s.demoWins, true]); assert.ok(sm.demo.next); assert.ok(s.demoWins >= C.DEMO_END_WINS); } else assert.equal(sm.demo, undefined);
         const before = prof.legacy;
         prof = R.step(s, { type: 'END_RUN' }).state.result.profile;
         assert.equal(prof.legacy, before + sm.legacy.total);

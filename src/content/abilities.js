@@ -1,4 +1,6 @@
 // Content table: enemy ability templates (rules.md 12, 7.6). Plain data only (Content Designer).
+// R5-2b C (docs/handoffs/design-2026-12-02-r5.md 4 and 12, D188, draft names): the zone 2 finale's three abilities
+// (ab_z2_gulmar_*: Drink the Lamps, his Deathblow; Black Undertow, his turn-4 wind-up; Call the Mudlings at half health).
 export const ABILITIES = {
  "ab_z1_gorrak_heavy_blow": {
   "id": "ab_z1_gorrak_heavy_blow",
@@ -92,6 +94,26 @@ export const ABILITIES = {
   "name": "Draw the Tide",
   "pct": 0.18,
   "cd": 5
+ },
+ "ab_z2_gulmar_drink": {
+  "id": "ab_z2_gulmar_drink",
+  "template": "heavy_blow",
+  "name": "Drink the Lamps",
+  "pct": 1.9,
+  "cd": 3
+ },
+ "ab_z2_gulmar_undertow": {
+  "id": "ab_z2_gulmar_undertow",
+  "template": "cleave_all",
+  "name": "Black Undertow",
+  "pct": 0.8,
+  "cd": 3
+ },
+ "ab_z2_gulmar_mudlings": {
+  "id": "ab_z2_gulmar_mudlings",
+  "template": "summon",
+  "name": "Call the Mudlings",
+  "count": 2
  },
  "ab_z3_tavrik_heavy_blow": {
   "id": "ab_z3_tavrik_heavy_blow",

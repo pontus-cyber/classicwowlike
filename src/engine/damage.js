@@ -229,6 +229,17 @@ function windupStack(s, ev, u, id, per, deathblow) {
 }
 
 /**
+ * R5-2b C3 (draft): enemy u starts its fight with `stacks` STAGGERED stacks (the demo's finale boss after the zone's dungeon
+ * was cleared: FINALE_WEIR_STAGGER), each STAGGER_DMG as an answered wind-up's (no Deathblow share; STAGGER_CAP in a danger
+ * demo run). Sends the status events and `preStagger` { u, stacks, value, why }.
+ */
+export function presetStagger(s, ev, u, stacks, why = null) {
+  let cur = null;
+  for (let i = 0; i < stacks; i++) cur = windupStack(s, ev, u, 'STAGGERED', STAGGER_DMG, false);
+  if (cur) ev.push({ t: 'preStagger', u, stacks: cur.stacks, value: cur.value, why });
+}
+
+/**
  * A wind-up of enemy u was answered (rules 7.12, combat v2.1): interrupted, cancelled by control at its turn's start
  * (STUN, FROZEN, HEXED, SAPPED; a trap; Disrupt), replaced because SILENCED, or a heavy one that cost the player 0 HP
  * (7.13 (3)). The enemy gains a STAGGERED stack (-STAGGER_DMG damage dealt for the rest of the fight). x: the entry or

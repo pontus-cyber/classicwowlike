@@ -56,6 +56,16 @@ Sources: the owner's goal [stated: docs/OWNER.md 2026-11-25 14:18, "we need to w
 - **Profile:** `welcomeParts` (parts paid, 0 when missing); `welcome` turns true with the last part. A profile that already had the whole welcome pays no part. The full game pays LEGACY_WELCOME at once, as before (run hashes identical, handoff).
 - **Summary (UI, draft):** the line reads "First-run welcome, part 1 of 3" (and "part 2 of 3", "part 3 of 3"); the full game keeps "First-run welcome". The early-leave line "Your first-run welcome waits for the next run." is unchanged.
 
+### 1.2c The zone 2 finale (R5-2b C; docs/handoffs/design-2026-12-02-r5.md 4 and 12; D188, draft)
+[source: the design's section 4 (Gulmoor), renamed clash-free in its section 12: Gulmar the Lampdrinker, Drink the Lamps, Black Undertow, Call the Mudlings; measured in docs/reports/demo-r5-2b-2026-12-03.md.]
+- **Switch:** `GATES.finaleDemo` (in DEMO_GATES, off in the full game); a demo run reads it (legacy.js `finaleDemo`). The content names the finale: zone 2's `finale` is `z2_gulmar` (kind `finale`, SCHEMA.md 2.1, 2.3).
+- **When (C1):** once the hero has won DEMO_FINALE_OPEN_WINS (2) fights in Greywater Fens (`state.demoWins`), every way out (a Road, the Bell) starts the finale fight first; it costs no toll and no Bell charge when it starts. Before two wins leaving ends the run early as in 1.2a. Its win is a fight won in zone 2 too, so DEMO_END_WINS and the counter stay; the way out the player chose then completes (the Road's TIME_TRAVEL, or the Bell's charge and BELL_CHANNEL_TIME) and the run ends at once at the cut (outcome `demo`; `demoEnd` adds `finale: true`). A death in it is outcome `death`. Fleeing is allowed: the fight ends, the hero stands where he stood, and the next way out starts the fight again (`state.finale.tries`).
+- **Gulmar the Lampdrinker (C2):** the dungeon boss variant (DUNGEON_BOSS_HP_MULT, DUNGEON_BOSS_DMG_MULT, immune to control) at the level of zone 2's dungeon boss in this run (Mawgrim's: the band plus the dungeon offsets, so D180's lag holds), HP × FINALE_HP_MULT (0.80). His Deathblow is Drink the Lamps (heavy blow, pct 1.9; turn 2, and from hero 3 its return, 3.7 A2), his turn-4 wind-up Black Undertow (cleave all, pct 0.8: a Crushing hit), and at half health, once, Call the Mudlings: two adds from zone 2's add pool at the dungeon's trash level. The Rogue starts it without STEALTH and the engage round's price applies, as in a dungeon boss fight. Reward: the dungeon boss's kill XP and drops, and the Legacy line `finale` (FINALE_LEGACY, 10: "Finale won").
+- **The Sunken Weir (C3):** a run that cleared zone 2's dungeon starts him with FINALE_WEIR_STAGGER (1) STAGGERED stack (-30 %; event `preStagger`; the fight log says so). The dungeon's map view carries `weakens` in a finale run (tooltip: "Clearing it weakens the causeway's keeper.").
+- **The epilogue (C4):** the demo-end screen of a won finale opens with "The causeway lamps burn again. Past them the road climbs to Highcairn Reach." (zone 3's name from content) and the hero's next step from the engine's summary (`demo.next`: the next hero level, the class spells it teaches, its talent points; "Level 7 brings Smoke Veil and two more talent points."), or at the cap the cap line of 1.4; the full game's line stays. At most DEMO_END_MAX_WORDS words.
+- **UI (draft):** zone 2's header names him while he holds the way out ("Gulmar the Lampdrinker holds the causeway out. Beat him to finish the demo."); the Bell reads "Face Gulmar", the leave question "Face Gulmar the Lampdrinker?", the exit tooltips (R5-1 item 8) "both lead to Gulmar the Lampdrinker on the causeway out"; autoplay waits for the player for the whole fight, at 1x, as for a dungeon boss; the fight opens with a banner ("The last fight of the demo"). Until the art draws his figure the UI draws the Mire Brute's at the boss size (content `look`).
+- **Lever (not applied):** FINALE_HP_FIRST (0.80 × his HP in a profile's first run) if DM12's first-run win rate falls under FINALE_FIRST_WIN_MIN (85 %).
+
 ### 1.3 Before the exit: one line
 Zone 2's existing zone-leave confirmation (Road and Bell) gets one more line, only in the demo: "Leaving Greywater Fens ends this demo run. You keep your levels and Legacy points." (draft; the zone name from content). It replaces nothing and adds no second dialog.
 
@@ -97,8 +107,9 @@ Every switch at its main default, plus four on. One exported constant in src/con
 | `firstRunLean`, `gorrakBounty`, `guidedHold`, `steadyDim`, `rescueDim`, `gorrakLevel`, `bountyRoad`, `zone2InnerCap`, `z1Dmg`, `rewardPrimary`, `autoEmberFirst`, `boardAcrossRun`, `passStealth`, `sapHold`, `firstMeetWindup`, `rareHpMultZ1` | on (as main) | the guided and lean first run and the D150-D153 fixes |
 | `swiftRoad`, `campReroll` | off (as main) | |
 | `dangerDemo` (R5-2, D188, draft) | on | the danger and Deathblow naming rules of 3.7 (off in the full game) |
+| `finaleDemo` (R5-2b C, D188, draft) | on | the zone 2 finale of 1.2c (off in the full game) |
 
-When D.2 turns Legacy on by default, DEMO_GATES equals the main defaults plus `demo` and `dangerDemo`.
+When D.2 turns Legacy on by default, DEMO_GATES equals the main defaults plus `demo`, `dangerDemo` and `finaleDemo`.
 
 ### 2.3 Nothing for developers on screen
 In the demo build: no Dev menu (not created; the backquote key does nothing; the Settings toggle for it is not shown), no "Classic map (old)" setting, no mode chip, no Seed field at class select and no Seed row in the summary, no `mock` engine, no debug overlay. Dev runs cannot happen, so every run pays as a real run.
@@ -346,6 +357,12 @@ Oruvath's B6 does not gate the demo: no demo run meets him. DM4 is the demo's cl
 | DEATHBLOW_REPEAT_TURNS | 4 | a special enemy's Deathblow comes back every this many turns after SIGNATURE_TURN (3.7 A2, draft); the design's 3, raised to its lever 4 by the first sim pass (DM4, docs/reports/demo-danger-2026-12-02.md) |
 | DEATHBLOW_REPEAT_HERO | 3 | hero level (at a fight's start) from which A2 applies (3.7, draft) |
 | STAGGER_CAP | 0.60 | the most damage a STAGGERED status takes off its enemy in a danger demo run, however many wind-ups were stopped (3.7, R5-2b item 0, D193, draft) |
+| DEMO_FINALE_OPEN_WINS | 2 | fights won in zone 2 after which every way out starts the finale first (1.2c, R5-2b C, draft) |
+| FINALE_HP_MULT | 0.80 | × the finale boss's HP, the dungeon boss variant (1.2c, draft) |
+| FINALE_HP_FIRST | 0.80 | lever, not applied: × his HP in a profile's first run if DM12's first-run win rate falls under FINALE_FIRST_WIN_MIN (1.2c, draft) |
+| FINALE_LEGACY | 10 | Legacy points of a won finale, the line "Finale won" (1.2c, draft) |
+| FINALE_WEIR_STAGGER | 1 | STAGGERED stacks the finale boss starts with when zone 2's dungeon was cleared this run (1.2c, draft) |
+| FINALE_FIRST_WIN_MIN | 85 % | DM12: the finale's first-run win rate, planner and greedy, at least (1.2c, draft) |
 | DEMO_RARE_MIN_STEPS | 3 | a zone 1 Elite node fewer steps than this from the hub is no rare for a hero who started at level 1-2 (3.7 A4, draft) |
 | DEMO_RARE_HERO_MAX | 2 | the highest hero level at the run's start for which DEMO_RARE_MIN_STEPS applies (3.7 A4, draft) |
 | DEMO_HERO_XP_FIRST | 900 | hero XP to level 2 in the demo (3.5, draft); full game 1 800 |

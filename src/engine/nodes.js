@@ -20,6 +20,8 @@
 // write the hero to the run's profile; the Camp's vendor and waves at its level; Oruvath at the hero's level
 // (legacy.js oruvathScale); a spell's rank is the hero level it was trained at; ABANDON_RUN ends the run as a death.
 // The demo (D171, demo.md 1.2; a run made under GATES.demo, state.demo): leaving zone DEMO_LAST_ZONE ends the run (demoCut).
+// R5-2b C (design-2026-12-02-r5.md 4, D188, draft; GATES.finaleDemo): after DEMO_FINALE_OPEN_WINS fights won there, every way out
+// of the demo's last zone starts its finale fight first (startFinale; state.finale); its win completes the exit and ends the demo.
 import {
   CLASS, PET, SPELL, TALENT, META, SLOT_IDS, START_GOLD, START_RATIONS, SPELL_BAR_SLOTS, ITEM_BAR_SLOTS, ZONE_COUNT,
   ZONE_LEVELS, ZONE_CHOICE_ROWS, TIME_REST, TIME_VENDOR, TIME_TRAINER, TIME_TRAVEL, QUEST_TURNIN_XP_FRAC, QUEST_GOLD_V,
@@ -30,7 +32,7 @@ import {
   RESPEC_V, CONSUMABLE, ELIXIR_NODES, RES_META_CHARGES, BOSS_LEVEL, UNIQUE_POTION_PCT, TIME_WALK, DIM_PACK_SIZE,
   DIM_LEVEL_PER_DEPTH, BELL_START_CHARGES, BELL_MAX_CHARGES, BELL_CHANNEL_TIME, TRACKER_RADIUS, ROAD_SWIFT_TOLLS,
   ONB_RESCUE_TOLLS, GATES, DIM_FRONT_HOPS, DIM_RESCUE_MAX_SHARE, START_GOLD_V, KIT_RARITY, KIT_MAIN_SHARE, META_HERO, KEEN_RICOCHET,
-  DEMO_LAST_ZONE, DEMO_END_WINS,
+  DEMO_LAST_ZONE, DEMO_END_WINS, DEMO_FINALE_OPEN_WINS, FINALE_HP_MULT, FINALE_WEIR_STAGGER,
 } from '../constants.js';
 import { STREAM, nextFloat, nextInt } from '../rng.js';
 import { rnd, frac6, deepClone } from './util.js';
@@ -44,7 +46,7 @@ import { zoneContent, campEnemies, CAMP_Z } from './content.js';
 import { startFight, endFight, zoneDanger } from './combat.js';
 import {
   isLegacy, heroOf, newHero, powerOf, checkpointHero, campLevelNow, clMax, oruvathScale, zoneBand, econV2, oruvathRules,
-  startSnap, sinceLast, isDemo, heatLayer,
+  startSnap, sinceLast, isDemo, heatLayer, finaleDemo,
 } from './legacy.js';
 import { parTime } from './meta.js';
 import { makeBoss } from './boss.js';
@@ -135,6 +137,7 @@ export function startRun(s, ev) {
   s.nextUid = 1;
   s.time = 0;
   s.met = []; // normal enemy templates met in the run (rules 7.12, M2b v13 row 6; combat.js startFight)
+  if (finaleDemo(s)) s.finale = { won: false, tries: 0, weir: false }; // R5-2b C (draft): the demo's zone 2 finale
   if (c.tutorial) s.tutorial = newTutorial(); // M3 guided run (m3-onboarding.md 2, E1): only with newRun's tutorial option
   s.player = {
     name: c.name || cls.name, classId: c.classId, level: 1, xp: 0, rested: 0, hp: 0, mana: 0, gold: START_GOLD,
@@ -759,13 +762,16 @@ function demoCut(s, ev, from, by) {
   if (!s.demo || from < DEMO_LAST_ZONE) return false;
   // demo.md 1.2a (R2-1, draft): with fewer than DEMO_END_WINS fights won in the zone the run ends early, outcome 'left'
   const early = demoEarly(s, from);
-  ev.push({ t: 'demoEnd', zone: from, by, wins: s.demoWins || 0, need: DEMO_END_WINS, ...(early ? { early: true } : {}) });
+  ev.push({ t: 'demoEnd', zone: from, by, wins: s.demoWins || 0, need: DEMO_END_WINS, ...(early ? { early: true } : {}), ...(s.finale && s.finale.won ? { finale: true } : {}) });
   endRun(s, ev, early ? 'left' : 'demo');
   return true;
 }
 
-/** demo.md 1.2a: leaving zone `from` now would end a demo run early (its last zone, fewer than DEMO_END_WINS fights won there). */
-const demoEarly = (s, from) => !!s.demo && from >= DEMO_LAST_ZONE && (s.demoWins || 0) < DEMO_END_WINS;
+/**
+ * demo.md 1.2a: leaving zone `from` now would end a demo run early (its last zone, fewer than DEMO_END_WINS fights won there);
+ * R5-2b C: never once the finale is won (its win ends the demo).
+ */
+const demoEarly = (s, from) => !!s.demo && from >= DEMO_LAST_ZONE && (s.demoWins || 0) < DEMO_END_WINS && !(s.finale && s.finale.won);
 
 /**
  * demo.md 1.2a: a fight won in a demo run's last zone counts towards its demo end (state.demoWins, made at the first such
@@ -778,11 +784,84 @@ function demoWin(s, kind) {
   s.demoWins = (s.demoWins || 0) + 1;
 }
 
-/** demo.md 1.2a: the view of the demo's end from the demo's last zone ({ wins, need, done }), null elsewhere and in the full game. */
+/**
+ * demo.md 1.2a: the view of the demo's end from the demo's last zone ({ wins, need, done }), null elsewhere and in the full game.
+ * R5-2b C (draft): in a finale demo run it adds `finale` { boss (the finale boss's name), open (finaleDue: every way out
+ * starts his fight now), opensAt (DEMO_FINALE_OPEN_WINS), weir (the zone's dungeon was cleared this run: he starts
+ * staggered), tries (his fights started) }.
+ */
 export function demoExitView(s) {
   if (!s.demo || !s.zone || s.zone.camp || s.zone.z < DEMO_LAST_ZONE) return null;
   const wins = s.demoWins || 0;
-  return { wins: Math.min(wins, DEMO_END_WINS), need: DEMO_END_WINS, done: wins >= DEMO_END_WINS };
+  const v = { wins: Math.min(wins, DEMO_END_WINS), need: DEMO_END_WINS, done: wins >= DEMO_END_WINS };
+  const boss = finaleDemo(s) && s.finale ? finaleBoss(s, s.zone.z) : null;
+  if (boss) v.finale = { boss: s.content.enemies[boss].name, open: finaleDue(s), opensAt: DEMO_FINALE_OPEN_WINS, weir: !!s.finale.weir, tries: s.finale.tries };
+  return v;
+}
+
+// ---------------- The zone 2 finale (R5-2b C; design-2026-12-02-r5.md 4, D188, draft) ----------------
+/** The template id of zone z's finale boss (content zones[z - 1].finale), or null. */
+const finaleBoss = (s, z) => zoneContent(s.content, z).finale || null;
+/**
+ * R5-2b C1: the finale is due in run s now: a finale demo run (legacy.js finaleDemo) in its last zone (DEMO_LAST_ZONE, whose
+ * content names a `finale`), DEMO_FINALE_OPEN_WINS or more fights won there (state.demoWins), the finale not won yet. Every
+ * way out (TAKE_ROAD, RING_BELL) then starts the finale fight instead (actions.js).
+ */
+export function finaleDue(s) {
+  return finaleDemo(s) && !!s.finale && !s.finale.won && !!s.zone && !s.zone.camp && s.zone.z >= DEMO_LAST_ZONE
+    && !!finaleBoss(s, s.zone.z) && (s.demoWins || 0) >= DEMO_FINALE_OPEN_WINS;
+}
+/**
+ * The finale's levels (C2): the boss at the level of the zone's dungeon boss (Mawgrim's, its node's bossLevel: the band plus
+ * the dungeon offsets, so D180's zone lag holds), the adds he calls at the dungeon's trash level; the hero's power level when
+ * the zone has no dungeon node.
+ */
+function finaleLevels(s) {
+  const d = s.zone.nodes ? s.zone.nodes.find((n) => n.type === 'dungeon' && n.bossLevel) : null;
+  return d ? { boss: d.bossLevel, adds: d.trashLevel } : { boss: s.player.level, adds: s.player.level };
+}
+/**
+ * R5-2b C1-C3: TAKE_ROAD or RING_BELL while the finale is due (`by` 'road' or 'bell'): no toll and no Bell charge now (the exit
+ * is paid when the finale is won, finaleOver); event `finale` { by, node (where the hero stands), tries (this one counted),
+ * weir }; the zone's content `finale` as the dungeon boss variant (DUNGEON_BOSS_HP_MULT, DUNGEON_BOSS_DMG_MULT, immune to
+ * control) at the level of the zone's dungeon boss, HP × FINALE_HP_MULT, his adds from the zone's add pool at its dungeon's
+ * trash level, FINALE_WEIR_STAGGER STAGGERED stacks when the zone's dungeon was cleared this run (state.finale.weir). Played
+ * in phase NODE as node type `finale` (no node of the map is resolved by it) on the stream finale(z, n) (n: the try, 0
+ * first; k 0 its fight, 1 its loot). Fleeing is allowed: the hero stays on his node and the next way out starts it again.
+ */
+export function startFinale(s, ev, by) {
+  const zone = s.zone;
+  const z = zone.z;
+  const n = s.finale.tries;
+  s.finale.tries += 1;
+  const lv = finaleLevels(s);
+  const zn = zoneContent(s.content, z);
+  const seed = zoneSeed(s, z);
+  s.lootRng = STREAM.finale(seed, z, n, 1);
+  s.node = { type: 'finale', id: zone.pos, cl: lv.boss, stage: 'fight', k: n, heat: null, by };
+  setPhase(s, ev, 'NODE');
+  ev.push({ t: 'finale', by, node: zone.pos, tries: s.finale.tries, ...(s.finale.weir ? { weir: true } : {}) });
+  startFight(s, ev, {
+    kind: 'finale', k: n, z, rng: STREAM.finale(seed, z, n, 0), enemies: [{ tid: zn.finale, level: lv.boss, variant: 'dboss', hpMult: FINALE_HP_MULT }],
+    addLevel: lv.adds, addPool: zoneAddPool(zn), canFlee: true, noStealth: true, heat: null,
+    ...(s.finale.weir ? { stagger: [{ u: 0, stacks: FINALE_WEIR_STAGGER, why: 'weir' }] } : {}),
+  });
+}
+/**
+ * The finale fight ended (finishFight), won or fled: back on the map, the hero on the node he stood on. Won: state.finale.won,
+ * event `finaleWon` { by }, then the way out he chose completes as it does without a finale (a Road's TIME_TRAVEL; the Bell's
+ * charge and BELL_CHANNEL_TIME, then at once the exit): the zone is left and the demo ends (demoCut; outcome 'demo').
+ */
+function finaleOver(s, ev, outcome) {
+  const by = s.node.by;
+  s.node = null;
+  s.lootRng = null;
+  s.service = null;
+  if (outcome !== 'victory') { setPhase(s, ev, 'MAP'); return; }
+  s.finale.won = true;
+  ev.push({ t: 'finaleWon', by });
+  if (by === 'road') takeRoad(s, ev);
+  else { ringBell(s, ev); completeBell(s, ev); }
 }
 
 /**
@@ -897,6 +976,7 @@ export function finishFight(s, ev) {
   if (outcome === 'victory') demoWin(s, kind);
   receiveItems(s, ev, drops);
   if (kind === 'boss') { endRun(s, ev, 'victory'); return; }
+  if (kind === 'finale') { finaleOver(s, ev, outcome); return; } // R5-2b C (draft)
   if (kind === 'camp') {
     if (outcome === 'victory') gainXp(s, ev, eventXp(s, GRIND_WAVE_XP_FRAC * xpWeight(s), campLevel(s)), 'wave');
     s.lootRng = null;
@@ -947,6 +1027,8 @@ export function finishFight(s, ev) {
   } else if (kind === 'dboss') {
     s.stats.dungeons += 1;
     ev.push({ t: 'dungeonClear', z: s.zone.z });
+    // R5-2b C3 (draft): the finale zone's dungeon cleared in this run weakens its finale boss (FINALE_WEIR_STAGGER)
+    if (s.finale && finaleDemo(s) && finaleBoss(s, s.zone.z)) s.finale.weir = true;
     gainXp(s, ev, eventXp(s, DUNGEON_CLEAR_XP_FRAC * xpWeight(s), n.bossLevel), 'dungeon');
     gainGold(s, ev, DUNGEON_GOLD_V * V(n.bossLevel), 'dungeon');
     done(sites());

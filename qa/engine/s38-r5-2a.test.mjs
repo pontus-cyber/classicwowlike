@@ -67,8 +67,9 @@ describe('R5-2 A1 (D3 proof): every Deathblow enters the track at DEATHBLOW_FLOO
             const maxHp = pet ? s.fight.danger.petHp : s.fight.danger.hp;
             const plain = deathblowPlain(s, e, x, pet ? 'pet' : 'player') * (x.hits || 1);
             assert.ok(plain >= C.DEATHBLOW_FLOOR * maxHp - 1e-6, `${classId} H${H} seed ${seed}: ${x.name} turn ${x.turn} plain ${plain} < ${C.DEATHBLOW_FLOOR} × ${maxHp}`);
-            // made at the fight's start (no modifier yet): the track shows the floor or more on the hero
-            if (x.turn <= C.INTENT_TRACK_LEN && s.fight.round === 1 && !pet) {
+            // made at the fight's start (no modifier yet): the track shows the floor or more on the hero (R5-2b C3: the
+            // finale's boss after the Sunken Weir starts STAGGERED, a modifier from the start; his plain estimate is checked above)
+            if (x.turn <= C.INTENT_TRACK_LEN && s.fight.round === 1 && !pet && !e.st.some((y) => y.id === 'STAGGERED')) {
               assert.ok(x.est >= C.DEATHBLOW_FLOOR * maxHp, `${classId} H${H} seed ${seed}: ${x.name} about ${x.est} < ${C.DEATHBLOW_FLOOR} × ${maxHp}`);
               first += 1;
             }

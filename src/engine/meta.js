@@ -11,7 +11,7 @@ import {
   META, CLASS_IDS, ECHO_PER_LEVEL, LEGACY_PER_ZONE, LEGACY_PER_DUNGEON, LEGACY_PER_ELITE, LEGACY_PER_RARE, LEGACY_PER_QUEST,
   LEGACY_BOSS_REACHED, LEGACY_BOSS_PHASE, LEGACY_BOSS_KILL, LEGACY_SPEED_BONUS, LEGACY_FIRST_KILL_CLASS, LEGACY_OATH_BONUS,
   BOSS_TIME_PAR, OATH_HASTE_TIME, LEGACY_PER_HEAT_FIGHT, LEGACY_CONTRACT_MULT, LEGACY_PER_PREP_POINT, LEGACY_WELCOME,
-  ONB_GUIDE_STATES, LEGACY_PER_LEVEL, LEGACY_PER_ZONE_HERO, GATES, DEMO_HALL, DEMO_HALL_MAX_RANK, DEMO_WELCOME_PARTS,
+  ONB_GUIDE_STATES, LEGACY_PER_LEVEL, LEGACY_PER_ZONE_HERO, GATES, DEMO_HALL, DEMO_HALL_MAX_RANK, DEMO_WELCOME_PARTS, FINALE_LEGACY,
 } from '../constants.js';
 import { IllegalActionError, deepClone, rnd } from './util.js';
 import { hash32 } from '../rng.js';
@@ -151,7 +151,8 @@ export function profileHash(profile) {
  * (legacy.md 4.1): the same lines (the LEGACY_* constants) in Legacy points; in a Legacy run (facts.heroLevels set) the
  * line `levels` is LEGACY_PER_LEVEL per hero level gained (each HERO_XP_AT_MAX at level 25 counts as one). Economy v2
  * (legacy.md 4.7 E1; facts.econV2, a Legacy run under GATES.economyV2): no line `reserve` (camp points kept pay nothing, a
- * lean first run's included) and the line `zones` at LEGACY_PER_ZONE_HERO.
+ * lean first run's included) and the line `zones` at LEGACY_PER_ZONE_HERO. R5-2b C (draft): the line `finale` (FINALE_LEGACY)
+ * when a finale demo run won its finale (facts.finale 1).
  */
 export function echoes(facts, profile) {
   const lines = [];
@@ -167,6 +168,8 @@ export function echoes(facts, profile) {
   // prep (expedition.md 8.1, 2.6): contracts completed × LEGACY_PER_QUEST × LEGACY_CONTRACT_MULT; Reserve × LEGACY_PER_PREP_POINT
   add('contracts', facts.contracts || 0, LEGACY_PER_QUEST * LEGACY_CONTRACT_MULT);
   if (!facts.econV2) add('reserve', facts.reserve || 0, LEGACY_PER_PREP_POINT);
+  // R5-2b C (draft): the demo's finale won (facts.finale, a finale demo run): FINALE_LEGACY, the summary's "Finale won"
+  add('finale', facts.finale || 0, FINALE_LEGACY);
   // M3 (m3-onboarding.md 4.2): the Bellwrights' welcome, once per profile, in the first non-dev run's summary
   // demo.md 1.2b (R3-1, draft): a demo run pays its part of the welcome (facts.welcomePart.amount)
   if (facts.welcome) add('welcome', 1, facts.welcomePart ? facts.welcomePart.amount : LEGACY_WELCOME);

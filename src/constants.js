@@ -510,9 +510,12 @@ export const RARE_HP_MULT_Z1 = 3.0;
  * and every golden hash stay as they were); DEMO_GATES turns it on. On, in a demo run only (state.demo; legacy.js
  * dangerDemo): DEATHBLOW_FLOOR, the Deathblow's return (DEATHBLOW_REPEAT_TURNS from DEATHBLOW_REPEAT_HERO), Muzzle Shot
  * at hero 3 (DEMO_SPELL), no rare elite near zone 1's hub for a hero at level 1-2 (DEMO_RARE_MIN_STEPS), a Deathblow only
- * for a damaging signature, and the templates' `demoAbilities` (Old Marrow's Lament of Straw).
+ * for a damaging signature, and the templates' `demoAbilities` (Old Marrow's Lament of Straw). R5-2b item 0 (D193): STAGGER_CAP.
+ * R5-2b C (design-2026-12-02-r5.md 4, D188, draft): finaleDemo. **Off** by default; DEMO_GATES turns it on. On, in a demo run
+ * only (legacy.js finaleDemo): after DEMO_FINALE_OPEN_WINS fights won in zone DEMO_LAST_ZONE every way out (a Road, the
+ * Bell) starts the finale fight first (the zone's content `finale`, FINALE_*); its win ends the demo (nodes.js).
  */
-export const GATES = { rareHpMultZ1: true, firstMeetWindup: true, sapHold: true, passStealth: true, swiftRoad: false, campReroll: false, boardAcrossRun: true, autoEmberFirst: true, rewardPrimary: true, zone2InnerCap: true, z1Dmg: true, firstRunLean: true, gorrakBounty: true, guidedHold: true, steadyDim: true, rescueDim: true, gorrakLevel: true, bountyRoad: true, legacy: false, oruvathLegacy: false, economyV2: false, eliteSpread: false, demo: false, dangerDemo: false };
+export const GATES = { rareHpMultZ1: true, firstMeetWindup: true, sapHold: true, passStealth: true, swiftRoad: false, campReroll: false, boardAcrossRun: true, autoEmberFirst: true, rewardPrimary: true, zone2InnerCap: true, z1Dmg: true, firstRunLean: true, gorrakBounty: true, guidedHold: true, steadyDim: true, rescueDim: true, gorrakLevel: true, bountyRoad: true, legacy: false, oruvathLegacy: false, economyV2: false, eliteSpread: false, demo: false, dangerDemo: false, finaleDemo: false };
 // ---------------- The demo build (docs/specs/demo.md 1-4, 10; D170-D171, draft for the owner) ----------------
 /**
  * demo.md 2.2: the switches R.applyDemo() sets (src/rules.js): every switch at its main default, plus legacy, oruvathLegacy
@@ -520,9 +523,10 @@ export const GATES = { rareHpMultZ1: true, firstMeetWindup: true, sapHold: true,
  * GATES.demo on, a run made then is a demo run (state.demo): leaving zone DEMO_LAST_ZONE ends it (outcome 'demo'), its
  * hero stops at HERO_MAX_DEMO, the hall sells DEMO_HALL at rank DEMO_HALL_MAX_RANK and the board draws from
  * CONTRACT_BOARD_BANDS_DEMO. Off (the default), nothing of it is read. R5-2 (D188, draft): plus dangerDemo, the danger and
- * Deathblow naming rules of the R5-2 design (A1-A4, D1), demo runs only.
+ * Deathblow naming rules of the R5-2 design (A1-A4, D1), demo runs only; R5-2b (D188, draft): plus finaleDemo (the zone 2
+ * finale, part C).
  */
-export const DEMO_GATES = Object.freeze({ ...GATES, legacy: true, oruvathLegacy: true, economyV2: true, eliteSpread: true, demo: true, dangerDemo: true });
+export const DEMO_GATES = Object.freeze({ ...GATES, legacy: true, oruvathLegacy: true, economyV2: true, eliteSpread: true, demo: true, dangerDemo: true, finaleDemo: true });
 /** demo.md 1.2: leaving this zone (a Road or the Bell) ends a demo run (event demoEnd, outcome 'demo'); zone 3 is never made. */
 export const DEMO_LAST_ZONE = 2;
 /** demo.md 3.1 [inference; DM1]: the hero level cap in a demo run (in place of HERO_MAX_LEVEL). */
@@ -1365,7 +1369,7 @@ export const CONTENT_RANGE = {
   itemNamesPerSlot: 3, affixWordsPerKey: 2, shrineLines: 2, treasureLines: 2, junkNames: 3,
   uniqueRares: 6, uniqueEpics: 6, uniqueWeapons: 3,
   hpMult: [0.85, 1.20], dmgMult: [0.85, 1.20], hpDmgProduct: [0.90, 1.15],
-  abilities: { normal: [0, 0], trash: [0, 0], elite: [1, 1], rare: [2, 2], dboss: [2, 2] },
+  abilities: { normal: [0, 0], trash: [0, 0], elite: [1, 1], rare: [2, 2], dboss: [2, 2], finale: [3, 3] }, // R5-2b C: the zone 2 finale (a Deathblow, a turn-4 wind-up, a summon)
   questSizeAvg: [1.6, 2.4],
   len: { enemyName: 28, enemyText: 140, questTitle: 32, questText: 240, questTurnIn: 120, itemName: 30, itemText: 100, zoneName: 28, zoneTheme: 100, hubName: 28, hubText: 140, line: 100, abilityName: 28, classText: 240, flavour: 140, bossText: 240 },
   objectives: ['slay', 'gather', 'rescue', 'deliver', 'scout'],
@@ -1731,6 +1735,26 @@ export const STAGGER_CAP = 0.60;
 export const DEMO_RARE_MIN_STEPS = 3;
 /** A4: the highest hero level (at the run's start) for which DEMO_RARE_MIN_STEPS applies. */
 export const DEMO_RARE_HERO_MAX = 2;
+// ---------------- R5-2b C: the zone 2 finale (docs/handoffs/design-2026-12-02-r5.md 4 and 12, D188, draft) ----------------
+// Demo runs with GATES.finaleDemo only (legacy.js finaleDemo); the full game reads none of them.
+/**
+ * C1: fights won in zone DEMO_LAST_ZONE (state.demoWins) after which every way out of it (a Road, the Bell) starts the finale
+ * fight first; its win is a fight won there too, so the demo end (DEMO_END_WINS) is reached by winning it.
+ */
+export const DEMO_FINALE_OPEN_WINS = 2;
+/** C2: × the HP of the finale boss (made as the dungeon boss variant, VARIANT.dboss): about a zone 2 rare's health. */
+export const FINALE_HP_MULT = 0.80;
+/**
+ * C2 lever (not applied while DM12's first-run win rate is met, docs/reports/demo-r5-2b-2026-12-03.md): × his HP in a
+ * profile's first run if that rate falls under FINALE_FIRST_WIN_MIN.
+ */
+export const FINALE_HP_FIRST = 0.80;
+/** C2: Legacy points of a won finale (the summary's line `finale`, "Finale won"). */
+export const FINALE_LEGACY = 10;
+/** C3: STAGGERED stacks the finale boss starts with when the zone's dungeon (the Sunken Weir) was cleared in this run. */
+export const FINALE_WEIR_STAGGER = 1;
+/** DM12 (design 7.1): the finale's first-run win rate, planner and greedy, at least (the measure's target; read by the sim). */
+export const FINALE_FIRST_WIN_MIN = 0.85;
 
 // ---------------------------------------------------------------------------------------------
 // Part 7. Legacy Economy v2 (D159; docs/specs/legacy.md 4.7 and its section 10 rows marked 4.7, draft), played only while

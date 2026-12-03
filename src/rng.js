@@ -16,6 +16,7 @@
 // "node", "fight", "loot" with the node id, and dim(z,id,n) is the n-th Dimmed encounter at node id (make-up, then
 // its fight). The hub is id 0.
 // Dev tools (engine-api.md 12, dev only): dev(n,k) is the n-th encounter a dev tool starts (k 0: its fight, 1: its loot).
+// R5-2b C (the demo's zone 2 finale, D188, draft): finale(z,n,k) is the n-th try at zone z's finale (k 0: its fight, 1: its loot).
 
 /** 32-bit hash of a string. Returns an unsigned 32-bit integer. */
 export function hash32(str) {
@@ -109,6 +110,8 @@ export const STREAM = {
   hubc: (seed, z) => makeRng(streamSeed(seed, 'hubc', z)),
   // Dev tools (engine-api.md 12): the n-th dev encounter of a run, k 0 = its fight, 1 = its loot.
   dev: (seed, n, k) => makeRng(streamSeed(seed, 'dev', n, k)),
+  // R5-2b C (demo, D188, draft): the n-th try at zone z's finale fight, k 0 = its fight, 1 = its loot (keyed off the zone's seed).
+  finale: (seed, z, n, k) => makeRng(streamSeed(seed, 'finale', z, n, k)),
 };
 
 /** Normalise a run seed to an unsigned 32-bit integer. Throws on non-integers. */

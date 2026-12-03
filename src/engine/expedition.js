@@ -22,6 +22,7 @@
 // R5-2 A4 and D1 (docs/handoffs/design-2026-12-02-r5.md 2 and 5, D188, draft; a danger demo run): no rare elite fewer than
 // DEMO_RARE_MIN_STEPS steps from zone 1's hub for a hero who started at level 1-2 (rareBarred); the node views read the
 // templates' demoAbilities and show no Deathblow for a signature that deals no damage.
+// R5-2b C3 (design-2026-12-02-r5.md 4, D188, draft; a finale demo run): the dungeon of a zone with a finale shows `weakens`.
 import {
   ZONE_LEVELS, NODE_DRAW_ORDER, QUEST_LEVEL_OFFSETS, ELITE_LEVEL_OFFSET, RARE_CHANCE, QUEST_SIZE_W1, QUEST_SIZE_W2,
   QUEST_SIZE_W3, QUEST_MAX_SIZE_Z1, QUEST_CAP_Z2_RINGS, GRIND_WAVE_SIZE, ELITE_ADD_CHANCE, DUNGEON_SIZE_W2, DUNGEON_SIZE_W3,
@@ -42,7 +43,7 @@ import { xpToNext } from './progress.js';
 import { zoneContent } from './content.js';
 import { deathblowOf, deathblowType, signalPlan } from './track.js';
 import { composeEncounter, validEncounter, vendorStock, dungeonLevels, clampCl, pickFrom } from './map.js';
-import { isLegacy, bandNow, zoneBand, clMax, heatLayer, dangerDemo } from './legacy.js';
+import { isLegacy, bandNow, zoneBand, clMax, heatLayer, dangerDemo, finaleDemo } from './legacy.js';
 
 /**
  * The level rules of a zone's nodes (rules 1.9.3): the band, the ring offsets RING_CL_BASE and the spread RING_CL_SPREAD,
@@ -670,6 +671,8 @@ export function expMapView(s) {
   const d = hops(zone.nodes, zone.pos);
   const rule = ringRule(s, z); // Legacy (legacy.md 2.1): the band fixed at arrival, the *_HERO ring offsets
   const band = rule.band;
+  // R5-2b C3 (draft): in a finale demo run the zone's dungeon tells that clearing it weakens the zone's finale boss
+  const weakens = finaleDemo(s) && !!zoneContent(c, z).finale;
   const nodes = zone.nodes.map((n) => {
     const know = knowledge(s, n);
     const at = dimAt(zone, n.id); // M2b v12: every node by its hops (the Dungeon's hold of M2b v10 removed)
@@ -683,6 +686,7 @@ export function expMapView(s) {
     };
     if (know === 'type') v.type = n.type;
     if (know === 'full') Object.assign(v, { type: n.type, cl: n.cl, done: n.done, lost: dimmed && !n.done && n.ring > 0 }, details(c, z, n, dangerDemo(s)));
+    if (weakens && know !== 'none' && n.type === 'dungeon') v.weakens = true;
     // D144 (blind tester pilot): a Grind's waves in this map mode (its `archetypes` are wave 1); a guided run's overlay
     // fight on an unresolved Quest or Grind node ('script' or 'site', tutorial.js), whose level is the script's, not the ring's
     if (know === 'full' && n.type === 'grind') v.waves = grindMaxWaves(s);

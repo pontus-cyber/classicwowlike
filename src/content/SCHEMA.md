@@ -51,6 +51,7 @@ export const CONTENT = {
 | `addPool` | id[] | optional, non-empty subset of `normals`: the templates a Signal reinforcement or a template summon draws from (combat-v2 4.2). Default: all `normals`. Prefer brute, skulker and beast templates (fighters, not support) |
 | `regions` | object[] | optional, exactly 4 (REGION_COUNT): `{ id, name (<= 28), kind ('wilds' \| 'road' \| 'haunt' \| 'steads'), families: string[] }`. Kind sets the node mix (rules 1.9.2); `families` are the family tags (2.3) the region draws REGION_FAMILY_SHARE of its encounter mobs from. Expedition maps only. Use one region of each kind per zone |
 | `roads` | string[] | optional, exactly 3 (ROAD_COUNT) Road names, each <= 28 chars (D51). Road k of the expedition map (rules 1.9.2: the Roads in rim order from the first drawn one) takes name k; the map view and the `travel` event show them. Expedition maps only |
+| `finale` | id | optional (R5-2b C, D188, draft): the EnemyTemplate (kind `finale`) of the zone's finale boss. Read only in a demo run with `GATES.finaleDemo`, and only for the demo's last zone (zone 2: `z2_gulmar`, Gulmar the Lampdrinker, on the Lanternless Causeway): after `DEMO_FINALE_OPEN_WINS` fights won there every way out starts his fight first (docs/specs/demo.md 1.2c). Strict check: its signature deals damage (his Deathblow) |
 | `quests` | id[] | 8-12 QuestTemplate ids |
 | `shrineLines` | string[] | >= 2, each <= 100 chars (shown on Shrine nodes) |
 | `treasureLines` | string[] | >= 2, each <= 100 chars (shown on Treasure nodes) |
@@ -96,12 +97,13 @@ the two template multipliers below.
 |---|---|---|
 | `id` | string | unique |
 | `name` | string | <= 28 chars |
-| `kind` | string | `normal`, `elite`, `rare`, `trash` (dungeon trash), `dboss` (dungeon boss) |
+| `kind` | string | `normal`, `elite`, `rare`, `trash` (dungeon trash), `dboss` (dungeon boss), `finale` (R5-2b C, draft: a zone's finale boss, fought as the dungeon boss variant; the demo only) |
 | `archetype` | string | `brute`, `skulker`, `caster`, `beast`, `guardian`, `mender` (rules 7.6) |
 | `hpMult` | number | 0.85-1.20 |
 | `dmgMult` | number | 0.85-1.20, and `hpMult × dmgMult` in 0.90-1.15 |
-| `abilities` | id[] | Ability ids. normal and trash: `[]`; elite: exactly 1; rare: exactly 2; dboss: exactly 2 |
+| `abilities` | id[] | Ability ids. normal and trash: `[]`; elite: exactly 1; rare: exactly 2; dboss: exactly 2; finale: exactly 3 (R5-2b C: his Deathblow, the highest pct; his turn-4 wind-up, the other one that is not `once`; a summon at half health) |
 | `demoAbilities` | id[] | optional (R5-2 D1, D188, draft): one more ability an elite or rare plays in a demo run with `GATES.dangerDemo` (the full game never reads it). Used when its only ability deals no damage, so it has a Deathblow there (a Deathblow is a damaging signature in the demo): Old Marrow's Lament of Straw. Strict check: every elite and rare of zones 1-2 has a damaging signature with these |
+| `look` | string | optional (R5-2b C, draft): the `name` of another template whose figure the UI draws for this one until it has its own (the finale boss, Gulmar: "Mire Brute"). Presentation only; the engine never reads it |
 | `family` | string | optional tag (<= 28 chars, lowercase word) on normal, elite and rare templates (expedition regions and contracts). Every family used in a zone needs 2+ normal templates of different archetypes there, and not only guardian plus mender (rules 7.14) |
 | `text` | string | <= 140 chars |
 

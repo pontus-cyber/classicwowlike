@@ -1,6 +1,8 @@
 // Content table: enemy templates per zone: normals, elites, rares, dungeon trash and bosses (rules.md 2, 12). Plain data only (Content Designer).
 // M2b v15 (docs/specs/changes-m2b-v15.md, D123-D126): z1_belk hpMult 1.05 -> 0.9 (row 1); z2_mawgrim hpMult 1.1 -> 0.95
 // (row 4, applied by D126).
+// R5-2b C (docs/handoffs/design-2026-12-02-r5.md 4 and 12, D188, draft): z2_gulmar, the zone 2 finale (kind 'finale', fought
+// as the dungeon boss variant; his HP factor is the engine's FINALE_HP_MULT), with `look`: the figure the UI draws until his own.
 export const ENEMIES = {
  "z1_hedge_ogre": {
   "id": "z1_hedge_ogre",
@@ -344,6 +346,22 @@ export const ENEMIES = {
    "ab_z2_mawgrim_self_heal"
   ],
   "text": "A bloated gatekeeper who opens the floodgates on anyone who crosses his locks unpaid."
+ },
+ "z2_gulmar": {
+  "id": "z2_gulmar",
+  "name": "Gulmar the Lampdrinker",
+  "kind": "finale",
+  "archetype": "brute",
+  "family": "fenbeast",
+  "hpMult": 1,
+  "dmgMult": 1,
+  "abilities": [
+   "ab_z2_gulmar_drink",
+   "ab_z2_gulmar_undertow",
+   "ab_z2_gulmar_mudlings"
+  ],
+  "look": "Mire Brute",
+  "text": "A fenbeast the size of a barge that drinks the causeway's lamps. No light has burned on the Lanternless Causeway since."
  },
  "z3_cairn_brute": {
   "id": "z3_cairn_brute",

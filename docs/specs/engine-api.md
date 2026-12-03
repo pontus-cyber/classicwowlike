@@ -286,6 +286,9 @@ bonusArmor, wd, affix, unique, effect}`; consumable stack `{uid, kind: 'cons', i
 | `dimBack` | `tolls` | (M3 v2, D152; `C.GATES.rescueDim` on) after a guided rescue, the Dimming fell back `tolls` tolls so that at most floor(DIM_RESCUE_MAX_SHARE × nodes) are Dimmed (the nodes it leaves come back with their content; rules 1.9.6). Log line content `guide.dimBackLine` (draft). The rescue's own tolls never move the Dimming (`zone.dimShift`) |
 | `bounty` | `xp, gold` | (M3 v2, D152; `C.GATES.gorrakBounty` on) Gorrak's victory on a first run paid the guided Cull's reward (section 14.1): its `xp` and `gold` events (`why: 'bounty'`) come first, the item choice is a reward set of his node (`bounty: true`). Line content `guide.bountyLine` (draft). (M3 v3, D153; `C.GATES.bountyRoad` on) the victory's event is `{ xp: 0, gold }` (gold and the item choice only), and the XP comes on arrival at zone 2's hub, once, on a guided lean first run whatever his outcome: its `xp` event (`why: 'bounty'`, no heat) then `bounty { xp, gold: 0, road: true }` after the `zone` event; line `guide.bountyRoadLine` (draft, `{xp}`) |
 | `dim` | `id, depth, level, k` | (expedition) a Dimmed encounter starts at node `id` (its `fight` event follows, `kind: 'dim'`) |
+| `finale` | `by, node, tries, weir?` | (R5-2b C, demo, draft) a Road (`by` 'road') or the Bell ('bell') started the zone 2 finale at node `node` (try `tries`; `weir` when he starts staggered); its `fight` event follows, `kind: 'finale'` (16) |
+| `finaleWon` | `by` | (R5-2b C, demo, draft) the finale is won; the exit `by` completes next (`travel`, `demoEnd` with `finale: true`, `runEnd`) |
+| `preStagger` | `u, stacks, value, why` | (R5-2b C, demo, draft) enemy `u` starts the fight with `stacks` STAGGERED stacks (`why` 'weir': the Sunken Weir was cleared), after `fight` and before the first round |
 | `bell` | `charges, node` | (expedition) RING_BELL: the channel starts (`charges` left) |
 | `swift` | `xp, zt, tolls, node` | (M2b v15) TAKE_ROAD with the Swift passage (rules 1.9.7): the Road was taken at zone time `zt` <= `tolls` (ROAD_SWIFT_TOLLS) from Road `node`; its `xp` event (`why: 'swift'`) and any `levelUp` follow, then the travel's `time`, `travel` and `zone`. Log "Swift passage: +N XP" |
 | `prep` | `what` (`buy`, `sell`, `reroll`, `setOut`), `id`, `k`, `left`, `reserve`, `bought`, `contracts` | (prep) a start camp action; `left` = points left; `setOut`: `reserve`, the options `bought`, contracts held. (M3 v2, D152) `setOut` of a first run adds `first: true` (its `reserve` is the unspent points, section 13.2) |
@@ -1381,5 +1384,19 @@ Read at each use, as `oruvathLegacy` (legacy.js `econV2(state)`: `state.legacy` 
   (6.2); `R.windupWord` names a wind-up. R5-2b item 0 (D193, draft): a STAGGERED status's `value` is at most
   `C.STAGGER_CAP` (0.60); once a stop would take it past, the status (and the bridge's view of it) carries `cap` and the
   `stagger` event's `value` is the capped one. The full game is unchanged (`sim/blindahash.mjs`).
+- The zone 2 finale (demo.md 1.2c, R5-2b C, D188, draft; `C.GATES.finaleDemo`, in `C.DEMO_GATES`; legacy.js `finaleDemo`): a
+  finale demo run keeps `state.finale` { won, tries, weir } (made at START_RUN). Once `state.demoWins` >= `C.DEMO_FINALE_OPEN_WINS`
+  in the demo's last zone (whose content names a `finale`), TAKE_ROAD and RING_BELL (legal as before) start the finale
+  (nodes.js `finaleDue`, `startFinale`): event `finale` { by: 'road' | 'bell', node, tries, weir? }, no toll and no Bell charge,
+  phase NODE with node type `finale` (no map node is resolved by it), a fight of kind `finale` (`canFlee` true) on the stream
+  `finale(z, n, k)` (rng.js; n the try, k 0 fight, 1 loot) against the template as variant `dboss` at the level of the zone's
+  dungeon boss, HP × `C.FINALE_HP_MULT`, adds (`addPool`) at the dungeon's trash level; with `state.finale.weir` (the zone's
+  dungeon cleared this run: finishFight sets it) the boss starts with `C.FINALE_WEIR_STAGGER` STAGGERED stacks (event
+  `preStagger` { u, stacks, value, why: 'weir' } after `fight`). Won: `state.finale.won`, event `finaleWon` { by }, then the
+  chosen exit completes (TIME_TRAVEL or the Bell's charge and BELL_CHANNEL_TIME) and the cut ends the run (`demoEnd` adds
+  `finale: true`; outcome `demo`). Fled: phase MAP, the hero on his node, the run goes on. The map view's `demoExit` adds
+  `finale` { boss (name), open, opensAt, weir, tries }; zone 2's dungeon node (known) carries `weakens: true`. The summary's
+  Legacy lines add `finale` (`C.FINALE_LEGACY`) and its `demo` block `finale: true` and `next` ({ level, spells, talentPoints,
+  first } of the next hero level, or { cap: true, level } at the cap). A dev encounter fights a `finale` template as `dboss`.
 - The first contract (demo.md 4.3, R4-2 item 5, draft): the one offer of a demo profile's small board (its second run) is a
   Cull (`C.DEMO_FIRST_CONTRACT`): `drawOffer(content, rng, z, only)` makes the kind draw as always, then takes `only`.

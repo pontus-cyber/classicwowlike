@@ -10,18 +10,21 @@
 // 4.1; a Legacy run): the lines pay Legacy points (`legacy`, the same object as `echoes`), the level line per hero level
 // gained, and the `hero` block (level, XP, levels gained; `record`: the hero applyRunToProfile writes back). Economy v2
 // (D159, legacy.md 4.7 E1; legacy.js econV2): the facts carry `econV2` (meta.js echoes: no reserve line, zones at 10).
+// R5-2b C (design 4, D188, draft): a finale demo run's won finale (facts `finale`, the Legacy line; the `demo` block's `finale`
+// and the hero's next step `next` for the epilogue).
 import {
   PACE_CREATE_S, PACE_DECIDE_S, PACE_TRAVEL_NODE_S, PACE_ZONE_TRAVEL_S, PACE_QUEST_TEXT_S, PACE_FIGHT_OVERHEAD_S,
   PACE_MANUAL_ROUND_S, PACE_AUTO_ROUND_S, PACE_LOOT_S, PACE_LEVELUP_S, PACE_TALENT_S, PACE_REST_S, PACE_SHRINE_S,
   PACE_TREASURE_S, PACE_VENDOR_S, PACE_VENDOR_TX_S, PACE_TRAINER_S, PACE_TRAINER_TX_S, PACE_BOSS_INTRO_S,
-  PACE_ENGAGE_S, PACE_BELL_S, PACE_PREP_S, PACE_HUB_CONTRACT_S, SLOT_IDS, TALENT, CLASS, ONB_BEATS, DEMO_LAST_ZONE, DEMO_END_WINS,
+  PACE_ENGAGE_S, PACE_BELL_S, PACE_PREP_S, PACE_HUB_CONTRACT_S, SLOT_IDS, TALENT, CLASS, ONB_BEATS, DEMO_LAST_ZONE, DEMO_END_WINS, SPELL,
 } from '../constants.js';
 import { contractSummary } from './contracts.js';
 import { leanFirst } from './expedition.js';
 import { echoes, profileHash, welcomeDue, welcomePartOf } from './meta.js';
 import { deepClone } from './util.js';
 import { heatSummary } from './heat.js';
-import { isLegacy, heroView, heroRecord, econV2 } from './legacy.js';
+import { isLegacy, heroView, heroRecord, econV2, heroCap, powerOf } from './legacy.js';
+import { talentPointsEarned } from './progress.js';
 
 /**
  * estSeconds (rules 3): sum of pace terms; rounds at the manual or autoplay rate. The manual profile also reads the
@@ -74,6 +77,8 @@ export function summary(s) {
     ...(isLegacy(s) ? { heroLevels: (s.hero.gained || 0) + (s.hero.over || 0) } : {}),
     // Economy v2 (legacy.md 4.7 E1): no reserve line, the zone line at LEGACY_PER_ZONE_HERO
     ...(econV2(s) ? { econV2: true } : {}),
+    // R5-2b C (draft): the demo's finale won (the Legacy line `finale`)
+    ...(s.finale && s.finale.won ? { finale: 1 } : {}),
   };
   // Dev tools (engine-api.md 12): a dev run earns no Echoes; `withheld` is what the run would have earned.
   const dev = s.dev ? { god: !!s.dev.godUsed, tools: s.dev.tools.slice() } : null;
@@ -111,10 +116,26 @@ export function summary(s) {
     ...(s.demo ? { demoRun: true } : {}),
     // demo.md 1.2b (R3-1, draft): the welcome part this run pays ({ part, of, amount }); applyRunToProfile counts it
     ...(facts.welcomePart && !dev ? { welcomePart: { ...facts.welcomePart } } : {}),
-    ...(s.demo && s.outcome === 'demo' ? { demo: { lastZone: DEMO_LAST_ZONE, wins: s.demoWins || 0 } } : {}),
+    // R5-2b C4 (draft): a demo end by the won finale adds `finale` and the hero's next step (`next`, demoNextStep) for the epilogue
+    ...(s.demo && s.outcome === 'demo' ? { demo: { lastZone: DEMO_LAST_ZONE, wins: s.demoWins || 0, ...(s.finale && s.finale.won ? { finale: true, next: demoNextStep(s) } : {}) } } : {}),
     // demo.md 1.2a (R2-1, draft): a demo run that left its last zone before DEMO_END_WINS fights won there
     ...(s.demo && s.outcome === 'left' ? { demoLeft: { zone: DEMO_LAST_ZONE, wins: s.demoWins || 0, need: DEMO_END_WINS, welcome: welcomeDue(s.profile) } } : {}),
   });
+}
+
+/**
+ * R5-2b C4 (draft): the hero's next step for the demo-end epilogue, from the engine's own tables: { level (the next hero level),
+ * spells (class spells it teaches in the demo: their learn level within the next level's power level and above this one's),
+ * talentPoints (the points it gives), first (no talent point earned yet) }, or { cap: true } at the demo's highest level.
+ */
+function demoNextStep(s) {
+  const p = s.player;
+  const H = p.heroLevel || 1;
+  if (H >= heroCap(s)) return { cap: true, level: H };
+  const now = p.level; const next = powerOf(H + 1);
+  const spells = Object.values(SPELL).filter((sp) => sp.cls === p.classId && sp.source === 'class' && sp.lvl > now && sp.lvl <= next).map((sp) => sp.id);
+  const had = talentPointsEarned(s, now);
+  return { level: H + 1, spells, talentPoints: talentPointsEarned(s, next) - had, first: had === 0 };
 }
 
 /**
