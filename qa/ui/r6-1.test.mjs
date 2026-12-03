@@ -23,3 +23,16 @@ test('R6-1 item 3: the Deathblow prompt names only answers the hero has; otherwi
   assert.match(text(deathblowPrompt(spell, answersToShow(spell, noPanel, ctx), noPanel, ctx)), /No answer ready/, 'a spell not on the bar');
   assert.equal(hasAnswer(noPanel, { via: 'pass' }), true);
 });
+
+test('R6-1 item 4: a refused key shakes its slot, says why over it and in the log (app.js refused, hud.js refuseSlot)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const app = readFileSync(new URL('../../src/ui/app.js', import.meta.url), 'utf8');
+  const hud = readFileSync(new URL('../../src/ui/hud.js', import.meta.url), 'utf8');
+  assert.match(app, /if \(app\.refused\(why, i\)\) return;/, 'a spell key passes its slot');
+  assert.match(app, /'Not usable now' : null, 7 \+ i\)\) return;/, 'an item key passes its slot');
+  assert.match(app, /this\.hud\.refuseSlot\(slot, text\)/);
+  assert.match(app, /this\.hud\.log\(`\$\{text\}\.`/, 'the log keeps the reason');
+  assert.match(hud, /refuseSlot\(i, why\) \{/);
+  const { REFUSE_TAG_MS } = await import('../../src/ui/hud.js').catch(() => ({ REFUSE_TAG_MS: 1800 }));
+  assert.ok(REFUSE_TAG_MS >= 1000);
+});

@@ -82,7 +82,7 @@ export class App {
         const why = app.spellRefusal(id);
         // D150 (Lead 2026-11-14): refused for lack of resource while the guide's G15 is open: its coach line, not the toast
         if (why && app.coach && app.coach.refusedLine(app.bridge.view, why)) return;
-        if (app.refused(why)) return;
+        if (app.refused(why, i)) return;
         ui.fleeArmed = false;
         app.combatAct((t) => ({ type: 'CAST', spellId: id, target: t }), `spell${i}`, (app.data.spells[id] || {}).name || id, () => app.hud.flashSlot(i));
       },
@@ -90,7 +90,7 @@ export class App {
         const v = app.shown; if (!v.player || !v.player.itemBar[i]) return;
         if (v.combat && !v.combat.over) {
           const L = app.bridge.view.legal && app.bridge.view.legal.items ? app.bridge.view.legal.items[i] : null;
-          if (app.refused(L && !L.ok && app.inFight() ? L.reason || 'Not usable now' : null)) return;
+          if (app.refused(L && !L.ok && app.inFight() ? L.reason || 'Not usable now' : null, 7 + i)) return;
           ui.fleeArmed = false;
           // R5-2b B1 (draft): Stillchime rings at the target when it has a wind-up to stop (legal items' chime targets), else at the first coming
           const aim = (t) => { const c = ((app.bridge.view.legal || {}).items || [])[i]; return c && c.chime ? (c.chime.targets.includes(t) ? t : null) : t; };
@@ -363,10 +363,13 @@ export class App {
    * Refuse a combat key at once (blind panel 2026-11-13, item 7): why (a reason, or an action whose reason the engine gives)
    * as a refusal toast, nothing queued or sent. False when there is nothing to refuse.
    */
-  refused(why) {
+  refused(why, slot = null) {
     if (!why || !this.inFight()) return false;
     const text = typeof why === 'string' ? why : this.bridge.why(why) || 'Not now';
     this.toast(text, 'err'); console.info(`[ui] refused at once: ${text}`);
+    // R6-1 item 4 (draft): the slot pressed shakes and shows the reason over it, and the log keeps it
+    if (slot != null && this.hud.refuseSlot) this.hud.refuseSlot(slot, text);
+    this.hud.log(`${text}.`.replace(/\.\.$/, '.'), 'lg-sys');
     return true;
   }
   retarget(v) {

@@ -254,6 +254,11 @@ body.engage-round #tracker { opacity: 0; pointer-events: none; }
 /* off-balance window on the action bar: the spells that land in it glow amber (on another enemy: dimmer, "target") */
 .ab.window { box-shadow: inset 0 0 0 2px var(--tele-window), 0 0 0 2px rgba(255, 176, 48, .65), 0 0 1.6rem rgba(255, 170, 40, .95); animation: winpulse var(--dur-slow-5) ease-in-out infinite; }
 .ab.window-else { box-shadow: inset 0 0 0 2px rgba(255, 176, 48, .55), 0 0 .8rem rgba(255, 170, 40, .45); }
+/* R6-1 item 4 (draft): a refused key: the slot shakes and its reason sits over it */
+.ab.refused { animation: refshake var(--dur-fast-3, 240ms) ease-in-out 2; box-shadow: inset 0 0 0 2px var(--danger, #c0392b); }
+@keyframes refshake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+.ab .rtag { position: absolute; left: 50%; bottom: calc(100% + .5rem); transform: translateX(-50%); padding: var(--sp-20) var(--sp-50); border-radius: var(--radius-sm-1); background: rgba(40, 12, 8, .95); color: #ffd9cc; font: var(--fw-heavy) var(--fs-small-1) var(--font-ui); white-space: nowrap; box-shadow: 0 0 0 1px rgba(255, 120, 100, .7); pointer-events: none; z-index: var(--z-toast); }
+@media (prefers-reduced-motion: reduce) { .ab.refused { animation: none; } }
 .ab .wtag { position: absolute; right: -.45rem; top: -1rem; padding: 0 var(--sp-30); border-radius: var(--radius-sm-1); background: var(--tele-window); color: #2a1400; font: var(--fw-black) var(--fs-micro-11)/var(--lh-box-7) var(--font-ui); white-space: nowrap; box-shadow: 0 0 0 1px var(--shade), 0 0 .7rem rgba(255, 180, 60, .9); pointer-events: none; z-index: var(--z-local-2); }
 .ab.window-else .wtag { background: rgba(40, 28, 8, .95); color: #ffc25a; box-shadow: 0 0 0 1px var(--tele-window); }
 @keyframes winpulse { 50% { box-shadow: inset 0 0 0 2px var(--accent-pale), 0 0 0 3px rgba(255, 200, 80, .95), 0 0 2.6rem rgba(255, 190, 60, 1); } }

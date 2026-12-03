@@ -1001,8 +1001,19 @@ export function createHud(root, ctx) {
   function levelFlash(ms = 1000) {
     for (const [el, c] of [[els.xp, 'lvflash'], [els.player, 'lvglow']]) { if (!el) continue; el.classList.remove(c); void el.offsetWidth; el.classList.add(c); setTimeout(() => el.classList.remove(c), ms); }
   }
-  return { update, placeNameplates, log, clearLog, els, setQueued, heat, noteNewItems, levelFlash, flashSlot(i) { const b = els.spells[i] || els.items[i - 7]; if (b) { b.classList.add('pressed'); setTimeout(() => b.classList.remove('pressed'), 120); } } };
+  return { update, placeNameplates, log, clearLog, els, setQueued, heat, noteNewItems, levelFlash, flashSlot(i) { const b = els.spells[i] || els.items[i - 7]; if (b) { b.classList.add('pressed'); setTimeout(() => b.classList.remove('pressed'), 120); } },
+    // R6-1 item 4 (blind round 6: "I pressed 1 twice: nothing happened"): a refused key shakes its slot and says why over it
+    refuseSlot(i, why) {
+      const b = els.spells[i] || els.items[i - 7]; if (!b) return;
+      b.classList.remove('refused'); void b.offsetWidth; b.classList.add('refused');
+      let tag = b.querySelector(':scope > .rtag'); if (!tag) { tag = h('span.rtag'); b.appendChild(tag); }
+      tag.textContent = why;
+      clearTimeout(b._refT); b._refT = setTimeout(() => { b.classList.remove('refused'); if (tag.isConnected) tag.remove(); }, REFUSE_TAG_MS);
+    } };
 }
+
+/** R6-1 item 4: how long a refused key's reason stays over its slot (ms). */
+export const REFUSE_TAG_MS = 1800;
 
 /** Tooltip of the revive badge (rules 9, M2 v3; D150: named by its source, the Ember of Return, never "Resurrect charges"). */
 export function resurrectTip(v) {

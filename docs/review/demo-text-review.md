@@ -869,4 +869,5 @@ All rows are draft (D188). Names are the clash-free names on the owner page. Han
 | R5-2c.13 | Fight recap (loot or reward window and log, 4x or Instant): Won in 6 rounds · took 34 damage · Ember Bolt ×5, Frost Lance ×1 · 1 wind-up stopped | draft | new (R5-2c E2) | ui/ui-text.js recapLine |
 | R5-2c.14 | Early-leave summary head with the finale on (replaces "The demo ends after three fights won in Greywater Fens"): The demo ends when you win two fights in Greywater Fens, then beat Gulmar the Lampdrinker. This run won none there. | draft | new (R5-2c, matches R5-2c.3) | ui/demo.js leftFinale |
 | R6-1.1 | Walking stop before a hard place: Autoplay stopped: you are under-levelled for the dungeon The Harrow Cellars (level 3; you are level 2). Autoplay lost 4 of 5 tries there. Your move: go elsewhere, or go in yourself. | draft | new (R6-1 item 2) | ui/ui-text.js AUTO_HOLD.walkHard |
+| R6-1.2 | A refused key: its reason over the slot and in the log (the engine's reason, e.g. "Severing Flourish needs a combo point.") | draft | new (R6-1 item 4); the toast stays | ui/hud.js refuseSlot |
 
