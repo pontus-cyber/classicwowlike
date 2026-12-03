@@ -92,13 +92,13 @@ test('C4: the demo-end epilogue: the next zone, the hero\'s next level (or the c
   assert.equal(D.nextWhat({ spells: ['open_vein', 'smoke_veil'], talentPoints: 0 }, ctx), 'Open Vein and Smoke Veil');
 });
 
-test('C: the finale boss\'s stand-in figure (content look) under Lantern; today\'s look by archetype and rank', async () => {
+test('C: the finale boss\'s own figure under Lantern (A5; the content look was his stand-in); today\'s look by archetype and rank', async () => {
   const L = await import('../../src/ui/looks.js');
   withDom(() => {
     const own = L.foeLook('brute', 'wetlands', 'dboss', BOSS);
-    assert.ok(String(own.key).startsWith('arch:'), `no figure of his own yet: ${own.key}`);
+    assert.equal(own.key, 'z2:gulmar', 'Gulmar the Lampdrinker has his own figure (art overhaul A5)');
     const stand = L.foeLook('brute', 'wetlands', 'dboss', BOSS, CONTENT.enemies.z2_gulmar.look);
-    assert.equal(stand.key, 'z2:mire-brute');
+    assert.equal(stand.key, 'z2:gulmar', 'his own figure wins over the content stand-in look');
     assert.ok(stand.size > 1, 'at the dungeon boss size');
     // a template with a figure of its own keeps it
     assert.equal(L.foeLook('brute', 'wetlands', 'dboss', 'Mawgrim of the Locks', 'Mire Brute').key, 'z2:mawgrim');
