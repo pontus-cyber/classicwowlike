@@ -522,6 +522,8 @@ export const RARE_HP_MULT_Z1 = 3.0;
  * demo run only (legacy.js bagsDemo): the vendor's SELL_SPARE also sells old gear (items.js oldGear: a bag piece the upgrade
  * arrow does not mark, never worn), and a chosen reward always reaches the bags (nodes.js makeRoom: junk sold, else the
  * lowest-scoring old piece, else the reward is taken as gold); it never goes to the loot window.
+ * R6-4 (design 4.2, draft): firstCampDemo. **Off** by default; DEMO_GATES turns it on. On, a demo profile's lean first run
+ * skips the start camp: the camp's defaults are bought for the player and the run sets out to zone 1's hub (nodes.js startRun).
  * R6-2 (docs/handoffs/design-2026-12-03-r6.md 2, D201, draft): rotationDemo. **Off** by default; DEMO_GATES turns it on. On,
  * in a demo run only (legacy.js rotationDemo): Ember Bolt and Keen Shot have a cooldown (EMBER_CD_DEMO, KEEN_CD_DEMO;
  * DEMO_SPELL), every Mage has Thawfire at THAW_BASE (LESSON_MAGE_THAW with Finer Training), and autoplay's Mage plays
@@ -530,7 +532,7 @@ export const RARE_HP_MULT_Z1 = 3.0;
  * finaleDemo, a hero at FINALE_LEVEL_FROM_HERO or more meets Gulmar at his power level and the Mudlings FINALE_ADD_LAG below it
  * (nodes.js finaleLevels); below it R5-2c's rule (at most the hero's power level, at the dungeon's levels).
  */
-export const GATES = { rareHpMultZ1: true, firstMeetWindup: true, sapHold: true, passStealth: true, swiftRoad: false, campReroll: false, boardAcrossRun: true, autoEmberFirst: true, rewardPrimary: true, zone2InnerCap: true, z1Dmg: true, firstRunLean: true, gorrakBounty: true, guidedHold: true, steadyDim: true, rescueDim: true, gorrakLevel: true, bountyRoad: true, legacy: false, oruvathLegacy: false, economyV2: false, eliteSpread: false, demo: false, dangerDemo: false, finaleDemo: false, hallDemo: false, bagsDemo: false, rotationDemo: false, finaleLevelDemo: false };
+export const GATES = { rareHpMultZ1: true, firstMeetWindup: true, sapHold: true, passStealth: true, swiftRoad: false, campReroll: false, boardAcrossRun: true, autoEmberFirst: true, rewardPrimary: true, zone2InnerCap: true, z1Dmg: true, firstRunLean: true, gorrakBounty: true, guidedHold: true, steadyDim: true, rescueDim: true, gorrakLevel: true, bountyRoad: true, legacy: false, oruvathLegacy: false, economyV2: false, eliteSpread: false, demo: false, dangerDemo: false, finaleDemo: false, hallDemo: false, bagsDemo: false, firstCampDemo: false, rotationDemo: false, finaleLevelDemo: false };
 // ---------------- The demo build (docs/specs/demo.md 1-4, 10; D170-D171, draft for the owner) ----------------
 /**
  * demo.md 2.2: the switches R.applyDemo() sets (src/rules.js): every switch at its main default, plus legacy, oruvathLegacy
@@ -541,7 +543,7 @@ export const GATES = { rareHpMultZ1: true, firstMeetWindup: true, sapHold: true,
  * Deathblow naming rules of the R5-2 design (A1-A4, D1), demo runs only; R5-2b (D188, draft): plus finaleDemo (the zone 2
  * finale, part C) and hallDemo (the demo hall that changes play, part B).
  */
-export const DEMO_GATES = Object.freeze({ ...GATES, legacy: true, oruvathLegacy: true, economyV2: true, eliteSpread: true, demo: true, dangerDemo: true, finaleDemo: true, hallDemo: true, bagsDemo: true, rotationDemo: true, finaleLevelDemo: true });
+export const DEMO_GATES = Object.freeze({ ...GATES, legacy: true, oruvathLegacy: true, economyV2: true, eliteSpread: true, demo: true, dangerDemo: true, finaleDemo: true, hallDemo: true, bagsDemo: true, firstCampDemo: true, rotationDemo: true, finaleLevelDemo: true });
 /** demo.md 1.2: leaving this zone (a Road or the Bell) ends a demo run (event demoEnd, outcome 'demo'); zone 3 is never made. */
 export const DEMO_LAST_ZONE = 2;
 /** demo.md 3.1 [inference; DM1]: the hero level cap in a demo run (in place of HERO_MAX_LEVEL). */

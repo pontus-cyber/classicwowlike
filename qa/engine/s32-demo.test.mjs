@@ -56,7 +56,7 @@ describe('demo.md 2.1-2.2, 10 (A6): applyDemo and the constants', () => {
     assert.equal(C.GATES.rotationDemo, false);
     assert.equal(C.GATES.finaleLevelDemo, false);
     const main = { ...C.GATES };
-    const want = { ...main, legacy: true, oruvathLegacy: true, economyV2: true, eliteSpread: true, demo: true, dangerDemo: true, finaleDemo: true, hallDemo: true, bagsDemo: true, rotationDemo: true, finaleLevelDemo: true };
+    const want = { ...main, legacy: true, oruvathLegacy: true, economyV2: true, eliteSpread: true, demo: true, dangerDemo: true, finaleDemo: true, hallDemo: true, bagsDemo: true, rotationDemo: true, finaleLevelDemo: true, firstCampDemo: true };
     assert.deepEqual({ ...C.DEMO_GATES }, want);
     assert.ok(Object.isFrozen(C.DEMO_GATES));
     for (const k of ['swiftRoad', 'campReroll']) assert.equal(C.DEMO_GATES[k], false, k);
@@ -424,9 +424,10 @@ describe('demo.md 4.3 (A5): the contract board, zones 1-2 only', () => {
       for (let runs = 0; runs <= 4; runs++) {
         const prof = { ...R.newProfile(), runs, welcome: runs > 0, guide: runs > 0 ? 'done' : 'todo' };
         const s = steps(R.newRun({ classId: 'rogue', seed, content: CONTENT, profile: prof }), [{ type: 'START_RUN' }]);
+        // R6-4 (GATES.firstCampDemo): the first run has no start camp to show (it sets out at once, to zone 1's hub)
+        if (runs === 0) { assert.equal(s.phase, 'ZONE_HUB'); assert.equal(R.prepView(s), null); continue; }
         const b = R.prepView(s).board;
-        if (runs === 0) assert.equal(b.length, 0);
-        else if (runs === 1) { assert.equal(b.length, 1); assert.equal(b[0].z, 1); } else {
+        if (runs === 1) { assert.equal(b.length, 1); assert.equal(b[0].z, 1); } else {
           assert.equal(b.length, 3);
           b.forEach((o, i) => { const [lo, hi] = C.CONTRACT_BOARD_BANDS_DEMO[i]; assert.ok(o.z >= lo && o.z <= hi, `seed ${seed} run ${runs + 1} slot ${i}: zone ${o.z}`); });
         }

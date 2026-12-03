@@ -110,6 +110,7 @@ Every switch at its main default, plus four on. One exported constant in src/con
 | `dangerDemo` (R5-2, D188, draft) | on | the danger and Deathblow naming rules of 3.7 (off in the full game) |
 | `finaleDemo` (R5-2b C, D188, draft) | on | the zone 2 finale of 1.2c (off in the full game) |
 | `hallDemo` (R5-2b B, D188, draft) | on | the demo hall that changes play of 3.2 and 3.8 (off: the hall before it, DEMO_HALL_R4; off in the full game) |
+| `firstCampDemo` (R6-4, D201, draft) | on | a profile's lean first run has no start camp: the camp's defaults (the Ember of Return, then Field Draughts) are bought for the player and the run sets out to zone 1's hub; camp points and the board come from run 2 (off in the full game) |
 | `bagsDemo` (R6-6, D201, draft) | on | the vendor's SELL_SPARE also sells old gear, and a chosen reward always reaches the bags (rules.md 4.3, 8.7; off in the full game) |
 | `rotationDemo` (R6-2, D201, draft) | on | the rotation of 3.9: Ember Bolt and Keen Shot cool down, Thawfire for every Mage, autoplay's Mage rotation (off in the full game) |
 | `finaleLevelDemo` (R6-3, D201, draft) | on | the finale at the hero's power level from hero 5 (1.2c; off in the full game) |

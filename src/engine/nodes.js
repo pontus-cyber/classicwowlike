@@ -47,7 +47,7 @@ import { generateZone, contentLevel, vendorStock, composeEncounter, pickFrom } f
 import { zoneContent, campEnemies, CAMP_Z } from './content.js';
 import { startFight, endFight, zoneDanger } from './combat.js';
 import {
-  isLegacy, bagsDemo, heroOf, newHero, powerOf, checkpointHero, campLevelNow, clMax, oruvathScale, zoneBand, econV2, oruvathRules,
+  isLegacy, bagsDemo, firstCampDemo, heroOf, newHero, powerOf, checkpointHero, campLevelNow, clMax, oruvathScale, zoneBand, econV2, oruvathRules,
   startSnap, sinceLast, isDemo, heatLayer, finaleDemo, hallDemo, dangerDemo,
 } from './legacy.js';
 import { parTime } from './meta.js';
@@ -58,7 +58,7 @@ import {
   visionKit, canEnter, roadNameOf, outwardStep, dimFightTime, swiftXp, zoneSeed, dimAt, dimmedAt, dimClock, frontTime,
   leanFirst,
 } from './expedition.js';
-import { newPrep, applySetOut, contractsAtZone, siteWon, expireContracts, ownedPerks, bountyReward, bountyRoadXp } from './contracts.js';
+import { newPrep, applySetOut, buyPrep, buyPrepError, contractsAtZone, siteWon, expireContracts, ownedPerks, bountyReward, bountyRoadXp } from './contracts.js';
 import { newTutorial, setupGuidedZone, fightOverlay, overlayFightEnd, rescueTarget, rescueCap, guidedZone } from './tutorial.js';
 
 // ---------------- Meta at run start (rules 11.4) ----------------
@@ -198,6 +198,13 @@ export function startRun(s, ev) {
     // Expedition with the start camp (expedition.md 1, 2; prep): PREP comes first; SET_OUT enters zone 1.
     newPrep(s);
     setPhase(s, ev, 'PREP');
+    // R6-4 (design-2026-12-03-r6.md 4.2 step 2, GATES.firstCampDemo, draft): a demo profile's lean first run has no start
+    // camp to read: the camp's defaults are bought for the player (the Ember of Return, then Field Draughts, as the
+    // engine's default camp, autoplay.js prepPolicy) and the run sets out at once, to zone 1's hub
+    if (firstCampDemo(s) && leanFirst(s)) {
+      for (const id of ['prep_ember', 'prep_draughts']) if (!buyPrepError(s, id)) buyPrep(s, ev, id);
+      setOut(s, ev);
+    }
     return;
   }
   enterZone(s, ev, 1);

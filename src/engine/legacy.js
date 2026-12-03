@@ -63,6 +63,8 @@ export const rotationDemo = (s) => isDemo(s) && !!GATES.rotationDemo;
 export const hallDemo = (s) => isDemo(s) && !!GATES.hallDemo;
 /** R6-6 (design-2026-12-03-r6.md 6, D201, draft): old gear sold at the vendor and rewards that always reach the bags, in a demo run with GATES.bagsDemo on. */
 export const bagsDemo = (s) => isDemo(s) && !!GATES.bagsDemo;
+/** R6-4 (design-2026-12-03-r6.md 4.2, draft): a demo profile's first run starts at the hub with the camp's defaults, with GATES.firstCampDemo on. */
+export const firstCampDemo = (s) => isDemo(s) && !!GATES.firstCampDemo;
 /**
  * The hero level cap of run s (demo.md 3.1): HERO_MAX_DEMO in a demo run, else HERO_MAX_LEVEL. At the demo's cap the hero's
  * XP stays 0 and further XP is not counted (progress.js gainXp: `xp` events with `capped`); no HERO_XP_AT_MAX line.
