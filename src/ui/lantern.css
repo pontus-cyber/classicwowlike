@@ -534,7 +534,7 @@
 /* the contract notices right of the hero are narrower (A3): their task line takes two lines rather than an ellipsis */
 :root[data-art="lantern"] .pp-card .pc-do { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: var(--lh-snug-2); }
 
-/* ------------------------------------------------------------------ 18. motion and feedback (art overhaul A5; style guide 16)
+/* ------------------------------------------------------------------ 18. motion and feedback (art overhaul A5; style guide 14)
    Panels make an entrance when the screen changes kind (screens.js adds .lg-in): the zone chart unrolls from its top edge,
    a loot, node or reward panel rises and settles, the run's end rises slowly; a reward's dialog (quest, zone story, contract,
    bounty) carries an ochre wax seal by its title, stamped as it enters. Coins and Legacy points fly to their counters

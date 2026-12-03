@@ -1,4 +1,4 @@
-// Lantern Gouache effects (art overhaul stage A5, docs/specs/art-overhaul.md 3; docs/art/style-guide.md 8, 9, 16; draft,
+// Lantern Gouache effects (art overhaul stage A5, docs/specs/art-overhaul.md 3; docs/art/style-guide.md 8, 9, 14; draft,
 // D121, D184): every combat and reward effect of the demo drawn in the Lantern palette on the scene canvas, under the art
 // switch only (scene.js calls these while data-art="lantern"; today's look keeps art-fx.js untouched). Spell effects by
 // school (style guide 9): a paper core, a body in the school's colour, sparks that mix the two. Projectiles with ribbon

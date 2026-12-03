@@ -1,5 +1,5 @@
 // fx-lantern.js - which Lantern effect each moment of the demo shows (art overhaul stage A5, docs/specs/art-overhaul.md 3;
-// docs/art/style-guide.md 8, 9, 16; draft, D121, D184): the look of every demo class spell (projectile, contact, area,
+// docs/art/style-guide.md 8, 9, 14; draft, D121, D184): the look of every demo class spell (projectile, contact, area,
 // sigil, trap, smoke, ward, heal), of pet attacks and of enemy blows and casts by the enemy's figure, the Deathblow's
 // release and break, the colours of the floating numbers and words, kills, loot drops with their rarity glint, gold and
 // Legacy points flying to their counters, and the panels' entrances. director.js, app.js and screens.js call it only while
@@ -206,7 +206,7 @@ export function statusFlags(sts) {
 }
 
 // ------------------------------------------------------------------ floats
-/** The paint of a float in Lantern (style guide 9, 16): numbers by school with an ink edge; taken in burnt orange; no red but danger. */
+/** The paint of a float in Lantern (style guide 9, 14): numbers by school with an ink edge; taken in burnt orange; no red but danger. */
 export const FLOAT = {
   dealt: (school) => ({ fire: '#f2a64a', frost: '#cfe9e8', arcane: '#c2c8f2', shadow: '#c9c4b4', nature: '#b5cf8a', poison: '#c9d27a' }[school] || token('--lg-paper')),
   tick: (school) => ({ fire: '#f2a64a', nature: '#b5cf8a', phys: '#c49a7a', shadow: '#b8b4c0' }[school] || '#d8cba8'),

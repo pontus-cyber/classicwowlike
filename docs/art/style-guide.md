@@ -1,8 +1,8 @@
 # Lantern Gouache style guide
 
-Status: **draft** (UI/UX & Visual Engineer, 2026-12-02; art overhaul stage A0, docs/specs/art-overhaul.md; section 7 rewritten for what stage A1 built; section 2.5 and the new section 13 for stage A4, 2026-12-03). The direction is the owner's (D120, D184). The rules and numbers here are for the Lead to approve at the end of A0 and for the owner to steer at any time (D121). Every later stage (A1-A8) draws by this file; a stage that needs a rule changed changes it here in the same commit.
+Status: **draft** (UI/UX & Visual Engineer, 2026-12-02; art overhaul stage A0, docs/specs/art-overhaul.md; section 7 rewritten for what stage A1 built; section 2.5 and the new section 13 for stage A4, 2026-12-03; section 14, motion and feedback, for stage A5 (open questions and constants now 15 and 16), 2026-12-03). The direction is the owner's (D120, D184). The rules and numbers here are for the Lead to approve at the end of A0 and for the owner to steer at any time (D121). Every later stage (A1-A8) draws by this file; a stage that needs a rule changed changes it here in the same commit.
 
-Claims are tagged as in docs/README.md: [stated], [source], [inference], [assumption]. "In code" marks a number the game already uses (the file is named); "proposed" marks a number that the named stage sets when it builds it. Every number is also in the table in section 15.
+Claims are tagged as in docs/README.md: [stated], [source], [inference], [assumption]. "In code" marks a number the game already uses (the file is named); "proposed" marks a number that the named stage sets when it builds it. Every number is also in the table in section 16.
 
 A one-page picture of sections 2 and 7: `docs/art/overhaul/a0/style-guide-sheet.png`.
 
@@ -228,7 +228,7 @@ Durations at 1x speed. "In code" names the source; the rest is proposed for A2 (
 | Damage number | Slams from 1.5-1.85x by the hit's weight (crit 2.1x) to rest in 0.11 s (crit 0.17 s), then rises 18-28 px (crit 18) over 0.9 s (crit 1.25 s); lives 1.55 s (crit 2.0) | In code, scene.js |
 | Words (Dodge, Staggered) | Own lane under the number; a row held 0.55 s; the word before fades in 0.16 s | In code, scene.js |
 | Screen shake | Up to 11 px on the hero's side, 6 on the enemy's, scaled by the share of health a hit took; decays to 2 % per second | In code, scene.js |
-| Spell effects | Charge-up for the beat's wind-up; a projectile flies its flight beat; impact core 0.14-0.32 s; ring 0.28-0.4 s | In code, scene.js; A5 repaints them |
+| Spell effects | Charge-up for the beat's wind-up; a projectile flies its flight beat; impact core 0.14-0.32 s; ring 0.28-0.4 s | In code, scene.js; under Lantern the A5 effects of section 14, each life divided by the speed |
 
 ### 8.3 Interface
 | Change | Duration token | Easing |
@@ -244,7 +244,7 @@ Without a GPU every running CSS loop costs frame time (docs/handoffs/ui-2026-11-
 ### 8.4 Fast mode and reduced motion
 - Speeds 2x and 4x divide every combat duration [in code: settings.js `dur`]. Instant shows each result at once and skips travel; Speedrun mode is Instant with no travel and a short autoplay delay. Idle loops keep real time.
 - Every animation can be skipped (Space or a click) and never holds input past its beat.
-- Reduced motion (the setting; by default the system's): no screen shake, recoil at 30 %, no number slam, no telegraph tremble [in code: scene.js]; CSS pulses off [in code: style.css media rules]. A5 adds: each new effect reads `settings.reduceMotion` and the media query, and no flash repeats more than three times a second.
+- Reduced motion (the setting; by default the system's): no screen shake, recoil at 30 %, no number slam, no telegraph tremble [in code: scene.js]; CSS pulses off [in code: style.css media rules]. A5 (section 14.8): each Lantern effect reads `settings.reduceMotion` (which follows the media query until the player chooses) and draws still or not at all, its life is divided by the speed, none plays at Instant but the result, and no flash repeats more than three times a second.
 
 ## 9. Spell effects: colour per school (stage A5)
 
@@ -305,7 +305,7 @@ Built in A3 [in code: art-scenes.js; scene.js; app.js `lanternPlace`; screens.js
 3. **Light indoors.** A room is painted twice with the same seeds, in its shadow paint (base darkened 50 %, mixed 42 % toward the key's shade) and in its lit paint (lightened 8 %, mixed 22 % toward the key's lit colour); the lit picture is laid over through a soft ellipse round the lamp or hearth. Shapes are lit on the side that faces the lamp. Actors stand against the lit back wall, so they read as darker shapes (R6). A second, cold light (daylight through a broken vault or a grate) falls on the hero's side.
 4. **Ambient motion** (drawn every frame from the clock; nothing moves under reduced motion; birds are left out): wind in the foreground clumps and ground tufts (one gust for all, a skew about each clump's base), water glints, falling water, drifting haze, smoke, fires, flickering lamp halos, turning sails and a mill wheel, motes per place (seed fluff, midges, fireflies, embers, dust in a light, drips). In a fight the pass is lighter (no ground tufts, half the glints and motes; R9).
 5. **Cost** (R9): the still layers are one cached picture while the scroll does not move (a fight, the map, a hub), so a fight draws one image for its backdrop instead of six; an interior is one picture.
-6. **Class select**: the chosen hero stands in its class pose by the fire (Rogue daggers ready, Hunter drawing, Mage staff raised), reached by a 0.75 s flourish; the other two heroes wait back by the fire. **The title beat** (once a page load, not at Instant): the camera looks up into the dusk sky with the class select's own title large in it, holds 1.2 s, tilts down to the fire in 1.8 s while the heroes fade in and the panels come in; any key or click ends it. No new words (the game has no name yet: section 14, question 8).
+6. **Class select**: the chosen hero stands in its class pose by the fire (Rogue daggers ready, Hunter drawing, Mage staff raised), reached by a 0.75 s flourish; the other two heroes wait back by the fire. **The title beat** (once a page load, not at Instant): the camera looks up into the dusk sky with the class select's own title large in it, holds 1.2 s, tilts down to the fire in 1.8 s while the heroes fade in and the panels come in; any key or click ends it. No new words (the game has no name yet: section 15, question 8).
 7. **The start camp** stands the hero and its fire left of the panels; the board and the supplies keep to the right of it (they no longer cover it).
 8. **The demo end** stands the hero at the demo road's last signpost; the full game's lands lie ahead (the moors and standing stones, the Wastes' haze and mesas, the forest, a mountain with a thread of smoke); the panel steps right and down a little.
 
@@ -337,7 +337,30 @@ The fog: uncharted land cross-hatched, land seen from afar hatched one way. The 
 8. **The character sheet** shows the hero as its A2 figure, whole and at its own proportions, lit from the upper right on a painted ground with an umber pool at the feet.
 9. **A3's known issues**: the start camp's supplies in two columns of two, each line whole, and the contract notices' task line on two lines; the demo end's panel narrower (68 rem) and set right, so the hero at the road's last signpost and the lands ahead show; the Cellar Rat Swarm in dusty grey-brown, a size larger, lighter than the cellar floor (R6).
 
-## 14. Open questions (defaults apply until answered)
+## 14. Motion and feedback (stage A5)
+
+Built in A5 [in code: art-fx-lantern.js, the drawing; fx-lantern.js, which effect each moment shows; scene.js, director.js, app.js, screens.js and lantern.css section 18, every path behind the switch]. Draft for the owner (D121). Pictures and animations: `docs/art/overhaul/a5/`.
+
+1. **Spell effects by school** (section 9): a paper core, a body in the school's colour, its deep value on the shade side, sparks that mix the two; glow only from spells, embers and lanterns (section 10), from sprites built once per colour.
+   - Rogue: daggers cut paper crescents (one; two crossing for Severing Flourish and Open Vein); thrusts are paper spikes with an ink shadow (Gutting Jab, Throat Jab, Shadowstep Strike, Ambush); a cosh lands a flat star (Temple Blow, Sap); a strike from stealth leaves a puff of smoke where the Rogue stood; Smoke Veil's smoke turns round the legs while it lasts.
+   - Mage: Ember Bolt a flame in three values with embers and smoke, its contact a bloom of petals; Frost Lance a crystal spear with a rime trail, its contact an ice star that sheds shards; Spark and Spellsnap periwinkle needles with motes turning round them, their contact a ring of arcane marks; Living Flame a small flame; Rime Burst a frost wave along the ground and ice spikes rising under each enemy; Arcane Ward a bubble forming with a glyph at the feet; Binding Glyph and Gathered Power arcane sigils. Arcane is periwinkle, never the Dimming's violet.
+   - Hunter: arrows in light wood with a steel head, paper and ochre fletching and a paper trail; Keen Shot and Opening Shot heavier with a lantern glint; Barbed Arrow barbed, dripping old blood (never red); Muzzle Shot a wrapped, blunt head; Mark Prey a lantern sigil, then a reticle on the chest; Snare Trap thrown to the enemy's feet, where its iron jaws snap shut; Lay Trap set before the enemy, snapping when it springs; Mend Companion a column of spring light with leaves and pluses on the pet.
+   - Pets: the Ridgewolf's jaws close, the Thornback gores, the Duskcat rakes, the Stormhawk strikes with its talons.
+   - Enemies: blows by the figure (a club's or a fist's flat star and dust, blades' crescents, claws' rakes, a pole's thrust, beasts' bites); casts by zone (blight pods in Amberfold Downs, fen water in Greywater Fens, a candle's flame for the Candle Cultist), their contacts a spore puff, a splash, a bloom; a physical wind-up (played as a cast so it can be interrupted) sends a wave along the ground instead of a bolt.
+2. **Telegraphs** (section 9): a heavy blow a burnt-orange ring; a cast a periwinkle rune ring turning slowly (casts read as arcane on the HUD, A4); a wind-up (a heavy hit) a thick burnt-orange ring and a dashed one round it, burnt-orange flakes rising. No glow, and no pulse faster than once a second.
+3. **The Deathblow** (sections 4.6, 13.4): flat madder with an ink edge, never a glow.
+   - It builds over its turns: a ring of three segments under its owner, outside the target ring; one segment is filled for each round that has passed since it showed (two rounds before its round: a third; one round before: two thirds; its round: full); madder flakes rise round its owner, more as it nears.
+   - In its round the dashed madder stroke runs along the ground to its target, with a ring at their feet.
+   - It lands: its wedge (the A1 mark) hangs over the target through the wind-up and falls to the struck line at contact; a madder wave runs along the ground to the target; at contact cracks run out, a madder ring and an ink ring spread, flakes fly and the frame's edge dims (an ink pulse). The hit-stop is a little longer.
+   - It is stopped: the three segments of its ring burst outward and fade to paper, its wedge stands on the struck line and snaps in two, the answer's water ring spreads.
+4. **Hit feedback**: the hit-stop as before; the flash is paper tinted by the hit's school, not white; recoil and the heavy enemies' stagger (A2) as before; numbers in their school's paint with an ink edge (physical paper, fire flame, frost ice, arcane light, nature leaf; the pet's linen), damage taken in burnt orange, heals in spring green; a crit's number in paper on a flat ten-point starburst (ink, then lantern) that slams in with it, and a smaller lantern star at the contact; Miss and Dodge in dim paper with a swoosh; a light shake on crits and kills only.
+5. **Rewards**: a kill throws dust and paper flecks; its loot drops from the body (or the chest) as a tied bundle that lands with its rarity's glint (uncommon, rare, epic in their frame colours; common a paper twinkle); gold pops out as coins and coins fly to the gold line, which pulses as each lands; at the run's end each Legacy line's points fly to the total; the level-up is a column of lantern light, two rings at the feet, motes rising and the short title "Level N" over the hero, with the banner as before; a quest's, a zone story's, a bounty's or a contract's reward dialog carries an ochre wax seal stamped by its title as it enters; the demo's end opens in the setting sun's bloom over the road's end.
+6. **Transitions**: class select to the start camp, an ink iris opening from the fire; setting out and leaving the hub for the chart, an umber wash across the frame; the map to a fight, an ink iris closing on the enemies' side and opening on the fight; travel, dust streaks along the road while the world scrolls and a wash at a zone's border; into a dungeon's room or its boss room, the frame goes dark and opens on the room's lamp; a fight to its reward, a lantern bloom over the hero, then the loot panel rises. Panels make an entrance only when the screen changes kind: the chart unrolls from its top edge, a right-side panel rises and settles, the run's end rises.
+7. **Gulmar the Lampdrinker** (the demo's finale, content z2_gulmar; D188): his own figure at boss scale (1.5x): a fenbeast the size of a barge, hunched on short legs with long dragging arms; a broad flat head with a heavy brow, small sunk eyes and a wide jaw hanging open on a throat lit by the lamp light he has drunk; the drowned lamp cages he drank on a chain across his chest, their glass dark; their light in his gullet, showing through the hide. Drink the Lamps (his Deathblow): through its wind-up the place's lamp light streams along curves into his maw, the frame dims as the light goes, his maw and gullet brighten; then it lands as every Deathblow (item 3). Black Undertow: a wave of black fen water with foam on its curling crest rolls along the ground through the pet and the hero. Call the Mudlings: the adds rise out of the fen in a burst of mud, coated in it (every paint mixed half toward mud, the eyes kept, mud dripping).
+8. **Speed and reduced motion** (section 8.4): every effect's life is divided by the speed (2x, 4x); at Instant no effect plays, only the result (numbers, bars, banners, the panels); under reduced motion nothing is thrown and nothing shakes, records draw still (no sweep, no flicker), a transition is a short dim, panels make no entrance and nothing flies to a counter; no flash repeats more than three times a second (glints flare under once a second; the build-up's flakes drift slowly).
+9. **Cost** (R9): no shadowBlur and no canvas filters; soft light from glow sprites built once per colour and drawn with drawImage; most shapes one flat fill; a Lantern contact throws fewer particles than today's; status marks and a Deathblow's build-up are drawn from the clock, so an idle fight shows them at its slow repaint (IDLE_FPS, D189) and nothing keeps the canvas busy.
+
+## 15. Open questions (defaults apply until answered)
 
 1. **Epic items are purple today** (`--r-epic`), and violet is reserved for the Dimming. Default: epic keeps its light lilac on item names and frames only; the Dimming keeps the deep violet and the void, in the world and on the map.
 2. **Arcane leaves violet** under Lantern (periwinkle, section 9), so the Mage's spells no longer share the Dimming's colour. Default: yes, from A1 (icons) and A5 (effects).
@@ -356,7 +379,13 @@ The fog: uncharted land cross-hatched, land seen from afar hatched one way. The 
 12. **The hero's place a lantern pin** on the chart and the minimap (A4), instead of today's red flag. Default: yes.
 13. **Experience in dusk slate** (A4): the bar and every experience number, as violet is the Dimming's. Default: yes.
 
-## 15. Constants
+14. **No shake when the Deathblow lands** (A5): "a light screen shake on crits and kills only" leaves its landing without one; its weight is the wedge falling on the target, the slam, a longer hit-stop and the ink pulse at the frame's edge. Default: as built; one short shake can be added if the owner wants it.
+15. **Damage taken in burnt orange** (A5): red is danger's alone (D120), so the hero's and the pet's damage numbers leave red for the HUD's burnt orange (`--ink-bad`); the big-hit red flash becomes an ink pulse. Default: yes.
+16. **The level-up's short title over the hero** ("Level 7", paper with a lantern underline) as well as the banner. Default: yes.
+17. **Gulmar the Lampdrinker** (A5): his figure as drawn (a hunched fenbeast with a lamp-lit maw, the drowned lamps he drank on a chain, their light in his gullet), and the Mudlings as mud-coated zone 2 adds (the engine calls them from the zone's add pool) rather than creatures of their own. Default: as drawn; Mudlings of their own need a content template first.
+18. **Effects at fight scale** (A5): contacts 1.3 times the size first drawn, so they read against figures about 170 px tall at 1366x768. Default: yes.
+
+## 16. Constants
 
 | Name | Value | Where |
 |---|---|---|
@@ -418,3 +447,17 @@ The fog: uncharted land cross-hatched, land seen from afar hatched one way. The 
 | Class select pose | Rogue melee 0.27, Hunter shoot 0.5, Mage cast 0.45 (pose progress), reached in 0.75 s | scene.js `SELECT_POSE`, `POSE_IN` (A3) |
 | Zone parallax factors | 0.04 (clouds, drift), 0.05, 0.12, 0.26, 0.55, 1, 1.6 | art-scenes.js `BUILD.farmland`, `BUILD.wetlands` (A3) |
 | Interior paint | shadow: darken 50 %, mix 42 % to the key's shade; lit: lighten 8 %, mix 22 % to the key's lit | art-scenes.js `paints` (A3) |
+| Lantern contact scale | 1.3 (a hero stands about 170 px at 1366x768) | scene.js `LFX_SCALE` (A5) |
+| Light shake | crits 2.5 to 4.5 px by the hit's share of health, kills 3 px; at most 5 px at 768 high; nothing else shakes under Lantern | scene.js `LIGHT_SHAKE`, `shakeHit`; fx-lantern.js `death` (A5) |
+| Deathblow build-up ring | radius 58 (humanoid), 78 (beast), 170 (boss) units x the actor's scale, 0.26 as tall; three segments with 0.2 rad gaps; filled: madder 8 px in an 11 px ink edge; empty: a dashed ink line | art-fx-lantern.js `drawDeathblowBuild`, `buildRadius` (A5) |
+| Deathblow build-up levels | 3 or more rounds before: none; 2: one third; 1: two thirds; its round: full | app.js `applyStatusFx` (A5) |
+| Deathblow release | its wedge hangs 46 units over the target and falls in the last 28 % of the wind-up; slam 1.1 s; ink pulse 0.6 s at most 62 %; hit-stop + 90 ms | art-fx-lantern.js `wedgefall`, `slam`; scene.js `deathblowRelease` (A5) |
+| Deathblow stopped | 1.1 s: the segments burst out to 1.55x and fade to paper, the wedge's halves fall apart; the water ring to 140 units | art-fx-lantern.js `break`; scene.js `deathblowBreak` (A5) |
+| Hit flash (Lantern) | 0.2 s at 78 %, paper mixed 32 % toward the school | scene.js `drawFlashed`, `impactL` (A5) |
+| Crit starburst | 10 points; radius the larger of half the text's width and 0.78 of its size; ink, then lantern; the number paper | art-fx-lantern.js `drawLFloat` (A5) |
+| Loot glint | 26 units, flaring at 5.2 rad/s (under once a second); the bundle thrown 36 units back (26 more for each further item) | art-fx-lantern.js `drawGlint`; fx-lantern.js `lootDrop` (A5) |
+| Coins and Legacy points | icons 2.2 and 2.4 rem; a coin's flight 640 ms (+40 each), 70 ms apart after 180 ms; Legacy lines 170 ms apart from 500 ms | fx-lantern.js `flyTo`, `legacyFly`; lantern.css section 18 (A5) |
+| Level-up | the column 2.0 s, two rings 1.0 s (the second 0.2 s later), the title 2.3 s, 26 motes | scene.js `levelUpL` (A5) |
+| Transitions | iris 0.8-1.0 s, wash 0.8-1.3 s, dark 1.3 s, bloom 1.2-2.6 s; reduced motion: a 0.45 s dim | scene.js `transition`; director.js (A5) |
+| Panel entrances | the chart 0.6 s, right-side panels 0.45 s, the run's end 0.8 s (the demo's end 1.4 s), the seal 0.5 s after 0.32 s; all x `--lg-k` (1, 0.5, 0.25 by speed) | lantern.css section 18 (A5) |
+| Gulmar | 1.5x, top 128 units; the gullet's light 24-54 % lantern; the drink's dim at most 30 % | art-figures.js `FOES.gulmar`, `mawHead`, `gearL`; art-fx-lantern.js `drink` (A5) |
