@@ -17,14 +17,14 @@
 // 5.8 items 1 and 4; a Legacy run): no zone exit level (explore while a node is worth it), no Camp grind to MAX_LEVEL
 // (on to Oruvath), a dungeon's own trash level.
 // R5-2b B (design-2026-12-02-r5.md 3, D188, draft; the demo hall, GATES.hallDemo): rule S rings Stillchime at a Deathblow
-// that is now when no bar spell answers it and it would kill or health is under AUTO_HUSH_HP; the item bar keeps Stillchime
+// that is now when no bar spell answers it (R5-2c, D195: any health); rule B opens with the run's Bearing; the item bar keeps Stillchime
 // on HUSHBELL_SLOT; with Finer Training (Thawfire) Ember Bolt is not cast on a target whose freeze holds back a wind-up.
 // SET_OUT carries no Bearing: the hero's last pick, else the class's control Bearing (nodes.js bearingOf).
 import {
   SPELL, TALENT, CONSUMABLE, AUTO_POTION_HP, AUTO_TONIC_STACKS, AUTO_MANA_POTION, AUTO_FOOD_HP,
   ENGINE_ASSUMPTION as EA, SPELL_BAR_SLOTS, ITEM_BAR_SLOTS, MAX_LEVEL, PET, ENGAGE_OPTION, ENGAGE_OPTIONS,
   ENGAGE_AUTO_LOOK, TIME_WALK, TIME_REST, TIME_VENDOR, TIME_TRAINER, EXPED_TIME_QUEST, GATES, PREP_OPTION,
-  AUTO_HUSH_HP, HUSHBELL_SLOT,
+  HUSHBELL_SLOT, BEARING,
 } from '../constants.js';
 import { hasSt, findSt, debuffStacks, isEliteOrBoss, petAlive } from './damage.js';
 import { defaultTarget, breaksOnHit, allSapped } from './combat.js';
@@ -152,10 +152,9 @@ function autoTarget(s, id, foc) {
 const thawBreaks = (e) => hasSt(e.st, 'FROZEN') && !!e.track && e.track.some((x) => x.windup && x.cancel && x.cancel.by === 'FROZEN' && !x.cancel.done);
 
 /**
- * R5-2b B1 rule S (design-2026-12-02-r5.md 3, D188, draft; Stillchime, the demo hall): Stillchime on the item bar with a ring
- * left this zone, an enemy whose now-intent is a Deathblow not yet stopped, no interrupt or stun on the bar castable at it
- * now (rule 3's spells), and the Deathblow would kill (its estimate on the player at least the player's health) or health
- * is under AUTO_HUSH_HP: ring it at that enemy. null otherwise.
+ * R5-2b B1 rule S (design-2026-12-02-r5.md 3, D188; R5-2c, D195 call 4, draft; Stillchime, the demo hall): Stillchime on the
+ * item bar with a ring left this zone, an enemy whose now-intent is a Deathblow not yet stopped, and no interrupt or stun on
+ * the bar castable at it now (rule 3's spells): ring it at that enemy, whatever the hero's health. null otherwise.
  */
 function chimeRule(s) {
   const f = s.fight;
@@ -167,13 +166,24 @@ function chimeRule(s) {
     if (!e.alive || !it || !it.deathblow || it.interrupted || it.cancelled || it.skipped || it.turn !== turnOf(f, e)) continue;
     const bar = p.bar.some((id) => id && (SPELL[id].tags.includes('interrupt') || SPELL[id].tags.includes('stun')) && !castError(s, id, SPELL[id].target === 'enemy' ? e.idx : null));
     if (bar) continue;
-    const onYou = ['hit', 'rend', 'cleave'].includes(it.kind) && (it.target === 'player' || it.kind === 'cleave');
-    const lethal = onYou && (it.est || 0) >= p.hp;
-    if (!lethal && p.hp >= AUTO_HUSH_HP * p.d.maxHp) continue;
     const a = { type: 'USE_ITEM', slot, target: e.idx };
     if (legal(s, a)) return a;
   }
   return null;
+}
+
+/**
+ * Rule B (R5-2c, D195 call 5, draft; Style Token, the demo hall), in the engage round after rule E2: the run's Bearing's
+ * option (state.bearing), on the default target when it takes one (Gathered Power takes none), if that ENGAGE is legal.
+ * null without a Bearing or when it is not legal (rule E decides).
+ */
+function bearingOpener(s) {
+  const b = s.bearing && BEARING[s.bearing];
+  if (!b) return null;
+  const o = ENGAGE_OPTION[b.option];
+  if (!o || !ENGAGE_OPTIONS[s.player.classId].includes(b.option)) return null;
+  const a = engageAct(b.option, o.target === 'none' ? null : defaultTarget(s));
+  return legal(s, a) ? a : null;
 }
 
 const PRIORITY = { mender: 0, caster: 1 };
@@ -266,7 +276,7 @@ function combatPolicy(s) {
   if (f.p.skip) return { type: 'PASS' };
   // E2 (M2b v13), then E (combat v2), before rule 1, in the engage round only.
   if (isEngageRound(f)) {
-    const eng = engageAnswer(s) || engagePolicy(s);
+    const eng = engageAnswer(s) || bearingOpener(s) || engagePolicy(s);
     if (eng) return eng;
   }
   // S (R5-2b B1, draft): Stillchime at a Deathblow no bar spell answers, before a potion (the demo hall only)

@@ -19,7 +19,7 @@ import {
   ELITE_XP_MULT, RARE_XP_MULT, DUNGEON_BOSS_XP_MULT, DUNGEON_MOB_XP_MULT, MOB_COIN_V, ELITE_GOLD_V,
   EMBER_ELITE_DROP_CHANCE, UNIQUE_HEAL_ON_KILL, ABILITY_TEMPLATE, DODGE_CAP, SPELL,
   SHARD_AOE_TAKEN, OFFBAL_TAKEN, OFFBAL_BOSS_TAKEN, OFFBAL_CRIT, BLOODLUST_STEP, BLOODLUST_MAX, DIM_XP_MULT,
-  EMPOWER_DMG, STAGGER_DMG, DEATHBLOW_EMPOWER, MAIM_HEAL, ONB_RESCUE_TOLLS, STAGGER_CAP, CP_MAX, LESSON_ROGUE_CP, LESSON_ROGUE_CD,
+  EMPOWER_DMG, STAGGER_DMG, DEATHBLOW_EMPOWER, MAIM_HEAL, ONB_RESCUE_TOLLS, STAGGER_CAP, CP_MAX, OFFBAL_DURATION, LESSON_ROGUE_CP, LESSON_ROGUE_CD,
   LESSON_HUNTER_POUNCE,
 } from '../constants.js';
 import { nextFloat } from '../rng.js';
@@ -623,7 +623,10 @@ export function applyDamage(s, ev, src, dst, raw, o = {}) {
   if (!e.alive) return { amount: 0, hpLost: 0, absorbed: 0, killed: false };
   if (raw > 0) {
     removeStatus(s, ev, dst, 'HEXED');
+    const wasSapped = !!findSt(e.st, 'SAPPED');
     removeStatus(s, ev, dst, 'SAPPED'); // Sap breaks on any damage, DOT ticks and AoE included (rules 7.10)
+    // R5-2c (D195 call 6, draft): the Bearing of the Wile: a sapped enemy woken by damage is OFF_BALANCE for the next action
+    if (wasSapped && s.bearing === 'veil') gainOffBalance(s, ev, dst, OFFBAL_DURATION, 'wile', null);
   }
   if (e.shield > 0) {
     absorbed = Math.min(e.shield, dmg);
@@ -692,11 +695,12 @@ export function healUnit(s, ev, u, amount, spell) {
 
 // ---------------- Kills ----------------
 function killXpMult(e) {
-  if (e.kind === 'elite') return ELITE_XP_MULT;
-  if (e.kind === 'rare') return RARE_XP_MULT;
-  if (e.kind === 'dboss') return DUNGEON_BOSS_XP_MULT;
-  if (e.kind === 'trash') return DUNGEON_MOB_XP_MULT;
-  if (e.kind === 'shardspawn') return DIM_XP_MULT; // rules 1.9.6 (expedition)
+  const k = e.xpAs || e.kind; // R5-2c: the demo's finale boss pays as FINALE_XP_AS
+  if (k === 'elite') return ELITE_XP_MULT;
+  if (k === 'rare') return RARE_XP_MULT;
+  if (k === 'dboss') return DUNGEON_BOSS_XP_MULT;
+  if (k === 'trash') return DUNGEON_MOB_XP_MULT;
+  if (k === 'shardspawn') return DIM_XP_MULT; // rules 1.9.6 (expedition)
   return 1;
 }
 

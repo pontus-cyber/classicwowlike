@@ -407,8 +407,8 @@ export function bearingLine(id, H) {
   if (!b) return '';
   switch (id) {
     case 'knife': return `${b.optionName} deals ${pct(n.knife - 1)} more.`;
-    // the Wile's Premeditate half is said only while it gives a point under the combo point cap (veilCp, the bridge)
-    case 'veil': return `${b.optionName} holds ${roundsWord(n.veilSap)} longer${n.veilCp > 0 ? `, and ${n.premeditate} gives ${numWord(n.veilCp)} more combo ${plural(n.veilCp, 'point')}` : ''}.`;
+    // R5-2c (D195 call 6, draft): the Wile's second half, a sapped enemy woken by damage is off balance
+    case 'veil': return `${b.optionName} holds ${roundsWord(n.veilSap)} longer, and a sapped enemy you wake is off balance for your next action.`;
     case 'pyre': return `${b.optionName} lasts for ${numWord(n.pyre)} more ${plural(n.pyre, 'spell')}.`;
     case 'rime': return `${b.optionName} also chills every enemy for ${roundsWord(n.rime)}.`;
     case 'pack': return `${b.optionName} leads ${roundsWord(n.packTurns)} longer, and your companion deals ${pct(n.packDmg)} more for the fight.`;

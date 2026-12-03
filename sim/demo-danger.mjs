@@ -35,7 +35,7 @@
 //        [--seed 9200] [--chime eager] --out file.json
 // --chime eager (a sim-only reading, not the engine's autoplay): Stillchime is rung at any Deathblow that is now and that no
 // interrupt or stun on the bar can be cast at, whatever the hero's health (autoplay's rule S also asks that it would kill or
-// that health is under AUTO_HUSH_HP); the arm is named `single-hushbell_eager-H<H>`.
+// that health is low; since R5-2c rule S rings at any health, so the reading equals autoplay); the arm is named `single-hushbell_eager-H<H>`.
 //   node sim/demo-danger.mjs --report a.json b.json ... [--md]
 // Campaign c of a class plays its run k on seed --seed + 100 × c + k (the demo-carry scheme).
 import { readFileSync, writeFileSync } from 'node:fs';

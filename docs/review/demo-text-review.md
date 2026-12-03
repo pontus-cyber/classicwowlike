@@ -21,6 +21,7 @@ This is every player-facing line, name and number a demo player can see, grouped
 | Still flagged (open) | **7** (the owner-name rows) |
 | R5-1 (D190) and R5-2 (D188), 2026-12-02 | **56** new rows: R5-1.1 to R5-1.16, GR59, FT9 (R5-1) and R5-2.1 to R5-2.38 (parts A and D built: R5-2.10-12, 21-24, 35-38; R5-2b, 2026-12-03, built parts C and B: R5-2.1-9, 14-20, 26-30, 32-34; not built: R5-2.13, 25, 31). **24 Furnace rows and 5 part-rows are marked hidden in the demo (D186).** All draft |
 | R5-2b (2026-12-03), the finale and the demo hall as built | **30** new rows (R5-2b.1 to R5-2b.30): lines the build added beside the design's. All draft |
+| R5-2c (2026-12-03), the Lead's tuning calls (D195) | **4** new rows (R5-2c.1 to R5-2c.4); R5-2.32's Wile half replaced by R5-2c.1. All draft |
 | Blind round 4, R4-4 (2026-11-29, ui-2026-11-29d) | **20** new rows (R4-4.1 to R4-4.20), covering about 45 reworded lines. All draft |
 | Blind round 3, R3-6 (2026-11-29, ui-2026-11-29b) | **10** new rows (R3-1 to R3-10). All draft |
 | Blind round 2, R2-6 (2026-11-26, ui-2026-11-26e) | **34** earlier rows reworded ("place" for a map location, N27, and the rows named in the section R2), **8** new rows (R2-1 to R2-8). All draft |
@@ -853,4 +854,8 @@ All rows are draft (D188). Names are the clash-free names on the owner page. Han
 | R5-2b.28 | Log, a wind-up Stillchime stopped: Deathblow stopped: {enemy}'s {ability} by your Stillchime. Staggered: −30 % damage for the rest of the fight. | draft | new (R5-2b), built (R5-2b, demo only): B1; director.js windupHow 'hush' and the bridge's byName | ui/director.js |
 | R5-2b.29 | Stillchime float over the enemy: Stillchime | draft | new (R5-2b), built (R5-2b, demo only): B1; director.js | ui/director.js |
 | R5-2b.30 | Legacy hall count on the demo-end screen: Legacy hall: 0 of 7 unlocks owned (the new hall is seven entries as before) | draft | new (R5-2b), built (R5-2b, demo only): B0; unchanged line, new contents | ui/demo.js |
+| R5-2c.1 | Bearing card and hall line, the Wile (replaces "Premeditate gives 1 more combo point"): Sap holds one round longer, and a sapped enemy you wake is off balance for your next action. | draft | new (R5-2c, D195 call 6); built, demo only (`hallDemo`) | ui/ui-text.js bearingLine |
+| R5-2c.2 | Log when the Wile acts: {Enemy} is off-balance (woken from its Sap: the Bearing of the Wile): +50 % damage taken, +20 % crit for your next action. | draft | new (R5-2c); built | ui/director.js |
+| R5-2c.3 | Zone 2 chip before the finale opens: Demo end: win 2 fights here, then beat Gulmar the Lampdrinker (1 of 2 won) | draft | new (R5-2c, D195 call 7), replaces "Demo end: 1 of 3 fights won here" while the finale is on; built (`finaleDemo`) | ui/demo.js finaleProgress |
+| R5-2c.4 | Zone 2 leave line before the finale opens: Leaving now ends this run early. Win one more fight in Greywater Fens, then beat Gulmar the Lampdrinker, to finish the demo; an early leave earns nothing for Greywater Fens. | draft | new (R5-2c, D195 call 7); built | ui/demo.js finaleEarly |
 

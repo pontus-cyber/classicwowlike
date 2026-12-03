@@ -1762,6 +1762,14 @@ export const FINALE_HP_MULT = 0.80;
  * the greedy bot's first-run win rate was under FINALE_FIRST_WIN_MIN (45 %).
  */
 export const FINALE_HP_FIRST = 0.80;
+/**
+ * C2 Rogue lever (R5-2c, D195 item 2, draft): × the finale boss's HP when the hero is a Rogue. The sim's Rogue was the one
+ * class still over DM4's 12 % in the finale (greedy, runs started at hero 1-2: no companion, no ward, the longest fights):
+ * 20.5 % without it, 15.1 % at 0.80, 9.6 % at 0.65 (docs/reports/demo-r5-2b-2026-12-03.md, R5-2c).
+ */
+export const FINALE_HP_ROGUE = 0.65;
+/** C2 (R5-2c, D195 call 2, draft): the finale's kill XP is that of this enemy kind (an elite's), not a dungeon boss's. */
+export const FINALE_XP_AS = 'elite';
 /** C2: Legacy points of a won finale (the summary's line `finale`, "Finale won"). */
 export const FINALE_LEGACY = 10;
 /** C3: STAGGERED stacks the finale boss starts with when the zone's dungeon (the Sunken Weir) was cleared in this run. */
@@ -1782,10 +1790,8 @@ export const META_DEMO = {
 export const HUSHBELL_CHARGES = 1;
 /** B1: the item bar slot Stillchime starts a run on (index; the bar's keys are 8, 9, 0: slot 1 is key 9). */
 export const HUSHBELL_SLOT = 1;
-/** B1: autoplay rings it, when no bar answer is ready, for a Deathblow that would kill or while health is under this share. */
-export const AUTO_HUSH_HP = 0.60;
 /** B2 Cut Short (Rogue, Finer Training): Throat Jab that stops a wind-up gives this many combo points ... */
-export const LESSON_ROGUE_CP = 2;
+export const LESSON_ROGUE_CP = 1; // R5-2c (D195 call 3): was 2
 /** ... and its cooldown restarts this many rounds shorter. */
 export const LESSON_ROGUE_CD = 2;
 /** B2 Thawfire (Mage): Ember Bolt on a Chilled or Frozen target deals this much more and ends the Chill and the freeze. */
@@ -1796,8 +1802,6 @@ export const LESSON_HUNTER_POUNCE = 1.00;
 export const BEARING_KNIFE_MULT = 1.5;
 /** B3 Bearing of the Wile (Rogue): Sap holds this many more turns ... */
 export const BEARING_VEIL_SAP = 1;
-/** ... and Premeditate gives this many more combo points (capped at CP_MAX, which PREMED_CP already reaches: no effect today). */
-export const BEARING_VEIL_CP = 1;
 /** B3 Bearing of the Flare (Mage): Gathered Power holds this many more spells. */
 export const BEARING_PYRE_SPELLS = 1;
 /** B3 Bearing of the Glaze (Mage): Binding Glyph also Chills every enemy for this many of its turns. */

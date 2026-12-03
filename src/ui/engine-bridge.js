@@ -215,8 +215,7 @@ const ITEM_BAR_KEYS = ['8', '9', '0'];
 /**
  * R5-2b B (docs/handoffs/design-2026-12-02-r5.md 3, D188, draft; the demo hall, GATES.hallDemo): the names and numbers the
  * lines of Stillchime, Finer Training and Style Token read (ui-text.js chimeText, lessonLine, bearingLine, hallDemoEffect),
- * all from the engine's constants. bearing.veilCp: the combo points Premeditate gains from the Wile under CP_MAX (0 while
- * PREMED_CP is already CP_MAX: the line then leaves that half out).
+ * all from the engine's constants.
  */
 function hallDemoData(K) {
   const opt = (id) => ((K.ENGAGE_OPTION || {})[id] || {}).name || TXT.humanize(id);
@@ -229,7 +228,7 @@ function hallDemoData(K) {
     lesson: { cp: K.LESSON_ROGUE_CP, cd: K.LESSON_ROGUE_CD, thaw: K.LESSON_MAGE_THAW, pounce: K.LESSON_HUNTER_POUNCE },
     bearings: Object.fromEntries(Object.values(K.BEARING).map((b) => [b.id, { ...b, optionName: opt(b.option) }])),
     byClass: Object.fromEntries(Object.entries(K.BEARINGS).map(([c, l]) => [c, [...l]])),
-    bearing: { knife: K.BEARING_KNIFE_MULT, veilSap: K.BEARING_VEIL_SAP, veilCp: Math.max(0, Math.min(K.CP_MAX, K.PREMED_CP + K.BEARING_VEIL_CP) - K.PREMED_CP),
+    bearing: { knife: K.BEARING_KNIFE_MULT, veilSap: K.BEARING_VEIL_SAP,
       pyre: K.BEARING_PYRE_SPELLS, rime: K.BEARING_RIME_CHILL, packTurns: K.BEARING_PACK_TURNS, packDmg: K.BEARING_PACK_DMG, snare: K.BEARING_SNARE_STUN, premeditate: opt('premeditate') },
   };
 }

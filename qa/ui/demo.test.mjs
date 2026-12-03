@@ -151,7 +151,8 @@ test('1.2a (R2-1, draft): zone 2 shows the demo end\'s progress; the Bell reads 
     assert.ok(demoEarly(v, ctx));
     assert.equal(bellLabelDemo(v, ctx), 'End this run early');
     const z2 = CONTENT.zones[1].name;
-    assert.equal(leaveLine(ctx, v), `Leaving now ends this run early. Win three more fights in ${z2} to finish the demo; an early leave earns nothing for ${z2}.`);
+    // R5-2c (D195 call 7, draft): two wins, then the finale's boss
+    assert.equal(leaveLine(ctx, v), `Leaving now ends this run early. Win two more fights in ${z2}, then beat ${finale.boss}, to finish the demo; an early leave earns nothing for ${z2}.`);
     // zone 1's Bell is the plain one
     assert.equal(bellLabelDemo({ zone: { idx: 1, exp: {} } }, ctx), null);
     // done: the demo end's own label and line

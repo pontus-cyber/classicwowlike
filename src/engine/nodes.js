@@ -32,7 +32,7 @@ import {
   RESPEC_V, CONSUMABLE, ELIXIR_NODES, RES_META_CHARGES, BOSS_LEVEL, UNIQUE_POTION_PCT, TIME_WALK, DIM_PACK_SIZE,
   DIM_LEVEL_PER_DEPTH, BELL_START_CHARGES, BELL_MAX_CHARGES, BELL_CHANNEL_TIME, TRACKER_RADIUS, ROAD_SWIFT_TOLLS,
   ONB_RESCUE_TOLLS, GATES, DIM_FRONT_HOPS, DIM_RESCUE_MAX_SHARE, START_GOLD_V, KIT_RARITY, KIT_MAIN_SHARE, META_HERO, KEEN_RICOCHET,
-  DEMO_LAST_ZONE, DEMO_END_WINS, DEMO_FINALE_OPEN_WINS, FINALE_HP_MULT, FINALE_HP_FIRST, FINALE_WEIR_STAGGER, META_DEMO, HUSHBELL_CHARGES,
+  DEMO_LAST_ZONE, DEMO_END_WINS, DEMO_FINALE_OPEN_WINS, FINALE_HP_MULT, FINALE_HP_FIRST, FINALE_HP_ROGUE, FINALE_XP_AS, FINALE_WEIR_STAGGER, META_DEMO, HUSHBELL_CHARGES,
   HUSHBELL_SLOT, BEARING, BEARINGS,
 } from '../constants.js';
 import { STREAM, nextFloat, nextInt } from '../rng.js';
@@ -853,7 +853,9 @@ export function finaleDue(s) {
  */
 function finaleLevels(s) {
   const d = s.zone.nodes ? s.zone.nodes.find((n) => n.type === 'dungeon' && n.bossLevel) : null;
-  return d ? { boss: d.bossLevel, adds: d.trashLevel } : { boss: s.player.level, adds: s.player.level };
+  // R5-2c (D195 call 1, draft): never above the hero's power level
+  const P = s.player.level;
+  return d ? { boss: Math.min(d.bossLevel, P), adds: Math.min(d.trashLevel, P) } : { boss: P, adds: P };
 }
 /**
  * R5-2b C1-C3: TAKE_ROAD or RING_BELL while the finale is due (`by` 'road' or 'bell'): no toll and no Bell charge now (the exit
@@ -879,7 +881,7 @@ export function startFinale(s, ev, by) {
   ev.push({ t: 'finale', by, node: zone.pos, tries: s.finale.tries, ...(s.finale.weir ? { weir: true } : {}) });
   const first = !!(s.profile && (s.profile.runs || 0) === 0); // R5-2b C2 lever (DM12): a profile's first run
   startFight(s, ev, {
-    kind: 'finale', k: n, z, rng: STREAM.finale(seed, z, n, 0), enemies: [{ tid: zn.finale, level: lv.boss, variant: 'dboss', hpMult: FINALE_HP_MULT * (first ? FINALE_HP_FIRST : 1) }],
+    kind: 'finale', k: n, z, rng: STREAM.finale(seed, z, n, 0), enemies: [{ tid: zn.finale, level: lv.boss, variant: 'dboss', hpMult: FINALE_HP_MULT * (first ? FINALE_HP_FIRST : 1) * (s.player.classId === 'rogue' ? FINALE_HP_ROGUE : 1), xpAs: FINALE_XP_AS }],
     addLevel: lv.adds, addPool: zoneAddPool(zn), canFlee: true, noStealth: true, heat: null,
     ...(s.finale.weir ? { stagger: [{ u: 0, stacks: FINALE_WEIR_STAGGER, why: 'weir' }] } : {}),
   });

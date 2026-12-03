@@ -487,7 +487,7 @@ export class Director {
           case 'offBalance': {
             const en = enemy(e.dst.idx); const ob = (statusSource(next, e.dst) || {}).offBalance;
             if (en && ob) { en.offBalance = deepClone(ob); push(); }
-            const why = { interrupt: 'its cast was interrupted', control: 'its big move was stopped', avoided: `its ${e.name || 'heavy blow'} missed you` }[e.why] || 'its big move failed';
+            const why = { interrupt: 'its cast was interrupted', control: 'its big move was stopped', avoided: `its ${e.name || 'heavy blow'} missed you`, wile: 'woken from its Sap: the Bearing of the Wile' }[e.why] || 'its big move failed';
             hud.log(`${cap(e.who)} is off-balance (${why}): ${ob ? `+${Math.round(ob.taken * 100)} % damage taken, +${Math.round(ob.crit * 100)} % crit` : 'hit it now'} for your next action.`, 'lg-loot');
             break;
           }

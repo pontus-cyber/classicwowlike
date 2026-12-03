@@ -148,8 +148,15 @@ describe('R5-2b C: the zone 2 finale (GATES.finaleDemo, in DEMO_GATES)', () => {
     assert.equal(e.tid, 'z2_gulmar');
     assert.equal(e.kind, 'dboss');
     assert.ok(e.ccImmune);
+    assert.equal(e.xpAs, C.FINALE_XP_AS); // R5-2c (D195 call 2): his kill pays an elite's XP
+    assert.equal(C.FINALE_XP_AS, 'elite');
+    // R5-2c Rogue lever: a Rogue's finale boss has FINALE_HP_ROGUE of the HP
+    const xr = toFinale('rogue', 3, 9001);
+    const er = xr.state.fight.enemies[0];
+    const pr = R.debug.encounter(R.debug.build({ content: CONTENT, classId: 'rogue', zone: 2, level: xr.state.player.level, seed: 9001, profile: later('rogue', 3) }).state, { ids: ['z2_gulmar'], level: er.level }).state.fight.enemies[0];
+    assert.equal(er.maxHp, Math.max(1, Math.round(pr.maxHp * C.FINALE_HP_MULT * C.FINALE_HP_ROGUE)));
     const dun = x.pre.zone.nodes.find((n) => n.type === 'dungeon');
-    assert.equal(e.level, dun.bossLevel, 'the level of Mawgrim, the Weir\'s boss');
+    assert.equal(e.level, Math.min(dun.bossLevel, x.pre.player.level), 'the level of Mawgrim, the Weir\'s boss, at most the hero\'s power level (R5-2c, D195 call 1)');
     const plain = R.debug.encounter(R.debug.build({ content: CONTENT, classId: 'mage', zone: 2, level: s.player.level, seed: 9001, profile: later('mage', 3) }).state, { ids: ['z2_gulmar'], level: e.level }).state.fight.enemies[0];
     assert.equal(e.maxHp, Math.max(1, Math.round(plain.maxHp * C.FINALE_HP_MULT)));
     const db = e.track.find((y) => y.deathblow);
@@ -405,19 +412,30 @@ describe('R5-2b B0-B1: the demo hall and Stillchime (GATES.hallDemo, in DEMO_GAT
     const plain = hallFight('hunter', 3, 'z1_hedge_ogre');
     if (!R.chimeTarget(plain, null)) assert.match(R.whyIllegal(plain, { type: 'USE_ITEM', slot: C.HUSHBELL_SLOT, target: null }) || '', /no wind-up to stop/);
   });
-  test('B1: autoplay rule S rings it at a Deathblow now when no bar answer is ready and health is under AUTO_HUSH_HP; not at full health against a hit that does not kill', () => {
+  test('B1 (R5-2c, D195 call 4): autoplay rule S rings it at a Deathblow now when no bar answer is ready, at any health; with a bar answer ready it does not', () => {
     let s = R.debug.setGod(hallFight('mage', 4, 'z1_gorrak'), true).state;
     for (let n = 0; n < 8 && s.fight; n++) { if (s.fight.enemies[0].intent && s.fight.enemies[0].intent.deathblow && !R.isEngageRound(s)) break; s = R.step(s, { type: 'PASS' }).state; }
-    const low = JSON.parse(R.serialize(s));
-    low.player.hp = Math.floor(low.player.d.maxHp * (C.AUTO_HUSH_HP - 0.05));
-    low.fight.p.cds = Object.fromEntries(low.player.bar.filter(Boolean).map((id) => [id, low.fight.round + 5])); // no bar answer ready
-    const sl = R.deserialize(JSON.stringify(low), CONTENT);
-    assert.deepEqual(R.autoAction(sl), { type: 'USE_ITEM', slot: C.HUSHBELL_SLOT, target: 0 });
-    const high = JSON.parse(JSON.stringify(low));
-    high.player.hp = high.player.d.maxHp;
-    high.player.d.maxHp = high.player.hp; // the hit does not kill at full health (its estimate is under it)
-    const sh = R.deserialize(JSON.stringify(high), CONTENT);
-    if (sh.fight.enemies[0].intent.est < sh.player.hp) assert.notEqual((R.autoAction(sh) || {}).type === 'USE_ITEM' && R.autoAction(sh).slot === C.HUSHBELL_SLOT, true);
+    const q = JSON.parse(R.serialize(s));
+    q.player.hp = q.player.d.maxHp; // full health
+    q.fight.p.cds = Object.fromEntries(q.player.bar.filter(Boolean).map((id) => [id, q.fight.round + 5])); // no bar answer ready
+    assert.deepEqual(R.autoAction(R.deserialize(JSON.stringify(q), CONTENT)), { type: 'USE_ITEM', slot: C.HUSHBELL_SLOT, target: 0 });
+    const ready = JSON.parse(R.serialize(s)); ready.fight.p.cds = {}; ready.player.mana = ready.player.d.maxMana;
+    const sr = R.deserialize(JSON.stringify(ready), CONTENT);
+    const answer = ready.player.bar.some((id) => id && (C.SPELL[id].tags.includes('interrupt') || C.SPELL[id].tags.includes('stun')) && R.isLegal(sr, { type: 'CAST', spellId: id, target: C.SPELL[id].target === 'enemy' ? 0 : null }));
+    if (answer) assert.notEqual(R.autoAction(sr).type, 'USE_ITEM');
+  });
+  test('R5-2c (D195 calls 5-6): autoplay opens with the run\'s Bearing (rule B); the Wile: a sapped enemy woken by damage is off balance', () => {
+    const fl = R.debug.setGod(hallFight('mage', 4, 'z1_hedge_ogre', { bearing: 'pyre' }), true).state;
+    assert.equal(R.autoAction(fl).option, 'gather_power');
+    const le = R.debug.setGod(hallFight('hunter', 4, 'z1_hedge_ogre', { bearing: 'pack' }), true).state;
+    assert.equal(R.autoAction(le).option, 'send_pet');
+    let w = R.debug.setGod(hallFight('rogue', 4, 'z1_hedge_ogre', { bearing: 'veil' }), true).state;
+    w = R.step(w, { type: 'ENGAGE', option: 'sap', target: 0 }).state;
+    const r = R.step(w, { type: 'ATTACK', target: 0 });
+    assert.ok(r.events.some((e) => e.t === 'offBalance' && e.why === 'wile'));
+    let k = R.debug.setGod(hallFight('rogue', 4, 'z1_hedge_ogre', { bearing: 'knife' }), true).state;
+    k = R.step(k, { type: 'ENGAGE', option: 'sap', target: 0 }).state;
+    assert.ok(!R.step(k, { type: 'ATTACK', target: 0 }).events.some((e) => e.t === 'offBalance' && e.why === 'wile'));
   });
   test('B1: a new zone rings again (HUSHBELL_CHARGES on arrival)', () => {
     let s = camp('rogue', 3);

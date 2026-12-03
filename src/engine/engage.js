@@ -6,7 +6,7 @@
 import {
   SPELL, TALENT, ENGAGE_OPTION, ENGAGE_OPTIONS, OPENING_SHOT_MULT, AMBUSH_MULT, PREMED_CP, SAP_TURNS, GLYPH_TURNS,
   GATHER_SPELLS, GATHER_CRIT, OPENING_MARK_ROUNDS, TRAP_STUN, PET_LEAD_TURNS, PET_LEAD_DR, INTENT_TRACK_LEN,
-  ENGINE_ASSUMPTION as EA, BEARING, BEARING_KNIFE_MULT, BEARING_VEIL_SAP, BEARING_VEIL_CP, BEARING_PYRE_SPELLS,
+  ENGINE_ASSUMPTION as EA, BEARING, BEARING_KNIFE_MULT, BEARING_VEIL_SAP, BEARING_PYRE_SPELLS,
   BEARING_RIME_CHILL, BEARING_PACK_TURNS, BEARING_PACK_DMG, BEARING_SNARE_STUN,
 } from '../constants.js';
 import { tr } from './stats.js';
@@ -17,7 +17,7 @@ import { base, pHit, addCp, control, cast, castError, twinFangs, knowsSpell, chi
 /**
  * R5-2b B3 (design-2026-12-02-r5.md 3, D188, draft; Style Token, the demo hall): the run's Bearing (state.bearing, set at
  * SET_OUT) is `id`: Fleet Hand (knife) Ambush × BEARING_KNIFE_MULT; Wile (veil) Sap + BEARING_VEIL_SAP turns and Premeditate +
- * BEARING_VEIL_CP combo points; Flare (pyre) Gathered Power + BEARING_PYRE_SPELLS spells; Glaze (rime) Binding Glyph also
+ * (R5-2c, D195: a sapped enemy woken by damage is OFF_BALANCE, damage.js); Flare (pyre) Gathered Power + BEARING_PYRE_SPELLS spells; Glaze (rime) Binding Glyph also
  * Chills every enemy for BEARING_RIME_CHILL turns; Leash (pack) Send the Pet + BEARING_PACK_TURNS turns and the companion +
  * BEARING_PACK_DMG for the fight (pet status LEASH); Pitfall (snare) Lay Trap + BEARING_SNARE_STUN stun turns.
  */
@@ -149,7 +149,7 @@ export function engageAction(s, ev, a) {
       f.enemies[tgt].wasSapped = true;
       break;
     case 'premeditate':
-      addCp(s, PREMED_CP + (bearingIs(s, 'veil') ? BEARING_VEIL_CP : 0)); // R5-2b B3: the Wile (capped at CP_MAX)
+      addCp(s, PREMED_CP);
       break;
     case 'binding_glyph':
       // FROZEN for GLYPH_TURNS turns, not broken by damage; counts as OFF_BALANCE while FROZEN (rules 7.13).

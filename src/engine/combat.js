@@ -501,6 +501,7 @@ export function startFight(s, ev, spec) {
     const e = makeEnemy(s, f.enemies.length, en.tid, en.level, en.variant);
     // R5-2b C (draft): an enemy of the spec with `hpMult` (the demo's finale boss, FINALE_HP_MULT) has its HP × it
     if (en.hpMult) { e.hp = Math.max(1, rnd(e.hp * en.hpMult)); e.maxHp = e.hp; }
+    if (en.xpAs) e.xpAs = en.xpAs; // R5-2c (draft): the finale boss's kill XP as another kind's (FINALE_XP_AS)
     f.enemies.push(e);
   }
   f.startCount = f.enemies.length;

@@ -57,7 +57,9 @@ test('C: before two wins the zone 2 exits read as before (early); with the final
   assert.equal(D.finaleOpen(v1, ctx), false);
   assert.equal(D.demoEarly(v1, ctx), true);
   assert.equal(D.bellLabelDemo(v1, ctx), 'End this run early');
-  assert.match(textOf(withDom(() => D.demoProgress(v1, ctx))), /^Demo end: 1 of 3 fights won here/);
+  // R5-2c (D195 call 7, draft): two wins, then the finale
+  assert.match(textOf(withDom(() => D.demoProgress(v1, ctx))), /^Demo end: win 2 fights here, then beat Gulmar the Lampdrinker \(1 of 2 won\)/);
+  assert.match(D.leaveLine(ctx, v1), /^Leaving now ends this run early\. Win one more fight in .+, then beat Gulmar the Lampdrinker, to finish the demo/);
   const v2 = view(2, true);
   assert.equal(D.finaleOpen(v2, ctx), true);
   assert.equal(D.demoEarly(v2, ctx), false, 'leaving now is not an early end: it leads to the finale');

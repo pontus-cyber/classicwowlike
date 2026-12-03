@@ -52,6 +52,9 @@ export const DEMO_TEXT = {
   // R5-2b C (docs/handoffs/design-2026-12-02-r5.md 4 and 12, draft; text review R5-2.14-19): the zone 2 finale. {boss} is the
   // finale boss's name from the engine's view, {short} its first word, {last} the zone, {next} the next zone's name (content)
   finaleOpen: '{boss} holds the causeway out. Beat him to finish the demo.',
+  // R5-2c (D195 call 7, draft): before the finale opens the chip counts the two wins, then names him
+  finaleProgress: 'Demo end: win {need} fights here, then beat {boss} ({wins} of {need} won)',
+  finaleEarly: 'Leaving now ends this run early. Win {more} more {fights} in {last}, then beat {boss}, to finish the demo; an early leave earns nothing for {last}.',
   finaleOpenWeir: '{boss} holds the causeway out. Beat him to finish the demo. The Weir is cleared: he is weakened.',
   bellFinale: 'Face {short}',
   askFinale: 'Face {boss}?',
@@ -95,6 +98,7 @@ export function leaveLine(ctx, v = null) {
   const de = demoExitOf(v);
   // R5-2b C (draft): with the finale open the way out leads to its boss first
   if (de && de.finale && de.finale.open) return fill('finaleLeave', { last: lastName(ctx) });
+  if (de && de.finale && !de.finale.open && !de.done) { const more = Math.max(1, de.finale.opensAt - de.wins); return fill('finaleEarly', { more: numWord(more), fights: more === 1 ? 'fight' : 'fights', last: lastName(ctx), boss: de.finale.boss }); } // R5-2c (draft)
   if (de && !de.done) { const more = de.need - de.wins; return fill('earlyLine', { more: numWord(more), fights: more === 1 ? 'fight' : 'fights', last: lastName(ctx) }); }
   return fill('leaveLine', { last: lastName(ctx) });
 }
@@ -112,7 +116,7 @@ export function demoProgress(v, ctx) {
   }
   // R3-5 (draft): after the demo end with no Bell charge left, the way out is a Road: the nearest one is named and marked
   const gate = de.done && !bellLeft(v) ? nearestGate(v) : null;
-  const text = !de.done ? fill('progress', { wins: de.wins, need: de.need })
+  const text = !de.done ? (de.finale ? fill('finaleProgress', { wins: Math.min(de.wins, de.finale.opensAt), need: de.finale.opensAt, boss: de.finale.boss }) : fill('progress', { wins: de.wins, need: de.need })) // R5-2c (draft): two wins, then the finale
     : gate ? (gate.hops === 0 ? DEMO_TEXT.progressDoneHere : fill('progressDoneRoad', { n: numWord(gate.hops), steps: gate.hops === 1 ? 'step' : 'steps' })) : DEMO_TEXT.progressDone;
   // R4-4 (draft): the demo end does not strand a contract: the chip names the ones of this zone still open
   const open = de.done ? openContractsHere(v) : [];
