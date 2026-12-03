@@ -104,7 +104,7 @@ test('R4-2 items 1 and 3: app.js holds autoplay for a dungeon boss, a Deathblow 
   assert.match(app, /c\.kind === 'dboss'/, 'a dungeon boss fight');
   assert.match(app, /q\.deathblow && .*\(c\.engage \|\| q\.inRounds <= 1\)/, 'a Deathblow from the engage round or the round before it');
   assert.match(app, /if \(this\.bellHold\) return v\.autoplay \? null : \{ kind: 'bell'/, 'the Bell\'s fight shows the banner while autoplay is off');
-  assert.match(app, /settings\.holdSpeed\(!!\(hold \|\| this\.bellHold\)\)/, '1x while held');
+  assert.match(app, /settings\.holdSpeed\(!!\(\(hold && !hold\.walk\) \|\| this\.bellHold\)\)/, '1x while held (R5-2c: not for a walking stop)');
   assert.match(app, /if \(this\.autoHeld && this\.autoHeld\.kind !== 'bell'\) return;/, 'scheduleAuto waits');
   assert.match(app, /!this\.ownActions\.includes\(action\) && inFight\(next\)\) this\.freeFight = this\.fightSeq/, 'the player\'s own Autoplay switch in a fight gives it that fight');
   assert.match(app, /div#autohold/);

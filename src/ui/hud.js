@@ -38,7 +38,7 @@ import { drawPortrait, heroLook, petLook, foeLook, foeBeastLook } from './looks.
 import { THEMES } from './art-world.js';
 import { tip, spellTip, basicTip, itemTip, statusTip, refreshTip } from './tooltip.js';
 import { settings } from './settings.js';
-import { linkedText, resurrectText, dangerRule, freeActionText } from './ui-text.js';
+import { linkedText, resurrectText, dangerRule, freeActionText, AUTO_MODE } from './ui-text.js';
 import { trackChips, trackRows, roleBadge, roleTags, offBalanceText, offBalanceTip, createEngagePanel, windupBanner, stackBadges, entriesOf, answerKind, answersToShow, isLethal, critLethal, critText, windupItem, SAP_BREAK_WARN, stoppedNow, deathblowPrompt } from './tracks.js';
 import { createHeatMeter, bossText } from './heat.js';
 import { trackerContracts } from './prep.js';
@@ -365,7 +365,7 @@ export function createHud(root, ctx) {
     dropTarget(b, ctx, (d) => { if (d.kind === 'item' && d.item.kind === 'consumable') ctx.act({ type: 'SET_ITEM_BAR', slot: i, itemId: d.item.id }); });
   });
   els.auto.addEventListener('click', () => ctx.ui.toggleAuto());
-  tip(els.auto, () => h('div', h('div.tt-name', 'Autoplay'), h('div.tt-line.desc', 'When on, the game picks each combat action for you (bar order is the priority). You can switch at any time, also mid-fight.'), h('div.tt-sub', 'Key: Z')));
+  tip(els.auto, () => h('div', h('div.tt-name', 'Autoplay'), h('div.tt-line.desc', 'When on, the game picks each combat action for you (bar order is the priority). You can switch at any time, also mid-fight.'), h('div.tt-line', `Mode: ${settings.get('autoWalk') ? AUTO_MODE.walk : AUTO_MODE.fights}. Change it on the map or in Settings.`), h('div.tt-sub', 'Key: Z'))); // R5-2c E1 (draft)
   els.speed.addEventListener('click', () => { nextSpeed(); showSpeed(); refreshTip(); });
   tip(els.speed, () => h('div', h('div.tt-name', 'Animation speed'), h('div.tt-line.desc', 'How fast a fight plays: 1×, 2×, 4×, Instant, or Speedrun (instant, no travel scenes, fast autoplay). Click for the next. Settings has the same choice.'),
     h('div.tt-sub', 'Now: ' + SPEED_LABELS[speedIdx()]), settings.held ? h('div.tt-warn', 'At 1× for this fight (the Bell\'s fight in the Dimming).') : null, h('div.tt-sub', 'Key: V')));

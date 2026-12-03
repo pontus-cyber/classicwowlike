@@ -37,7 +37,14 @@ import { enemyLook } from './art-actors.js';
 // (an unknown school: magic's), a wind-up in ember red
 import { TELE, TELE_CAST, artStyle, onTheme } from './theme.js';
 import * as FXL from './fx-lantern.js'; // art overhaul A5 (Lantern only): status marks, a Deathblow's build-up, the page's motion state
-import { HEAT_WORDS, tolls, BAGS_FULL, AUTO_DIM_LINE, BELL_FIGHT_LOG, AUTO_HOLD, autoHoldLine } from './ui-text.js';
+import { HEAT_WORDS, tolls, BAGS_FULL, AUTO_DIM_LINE, BELL_FIGHT_LOG, AUTO_HOLD, autoHoldLine, recapLine } from './ui-text.js';
+/** R5-2c E1 (design-2026-12-02-r5.md 6, D195, draft): the walking mode hands over when the hero's health share is under this. */
+export const AUTO_ROUTE_HP = 0.50;
+/** R5-2c E2 (draft): the recap line follows a fight autoplay played at this speed or faster (0: Instant). */
+export const RECAP_SPEED = 4;
+/** R5-2c E1: the walking mode's pause between its map steps at speed 1 (ms; divided by the speed, never under WALK_MIN_MS). */
+export const WALK_STEP_MS = 400;
+export const WALK_MIN_MS = 60;
 
 export class App {
   constructor() {
@@ -180,6 +187,8 @@ export class App {
     FXL.syncMotion();
     settings.on('change', (k) => { if (k === 'speed' || k === 'speedrun' || k === 'hold' || k === 'reduceMotion' || k === 'lanternArt') FXL.syncMotion(); });
     onTheme(() => FXL.syncMotion());
+    // R5-2c E1: Autoplay's mode switched (the map's button, Settings): the map line, the stops and the walk follow at once
+    settings.on('change', (k) => { if (k !== 'autoWalk') return; const v = this.bridge.view; this.noteAutoHold(v, v); this.queueRender(); this.scheduleAuto(); });
     this.applyScale();
     this.syncScene(this.shown, { instant: true });
     this.render();
@@ -250,6 +259,7 @@ export class App {
         this.noteAutoStop(prev, res.view, res.events, action);
         this.keepAutoplay(action, res.view);
         this.noteAutoHold(prev, res.view, action);
+        this.noteRecap(prev, res.view, res.events); // R5-2c E2
         return res;
       } catch (err) { console.error(err); this.shown = this.bridge.view; this.queueRender(); return { ok: false, error: String(err) }; } finally {
         this.pending--;
@@ -514,7 +524,7 @@ export class App {
    */
   autoHoldOf(v) {
     const c = v && v.combat;
-    if (!c || c.over || v.loot || v.phase === 'SUMMARY') return null;
+    if (!c || c.over || v.loot || v.phase === 'SUMMARY') return this.walkStopOf(v); // R5-2c E1: out of a fight, the walking mode's stops
     // the Bell's fight: autoplay is off (noteBellFight); the banner says so until the player turns it on again
     if (this.bellHold) return v.autoplay ? null : { kind: 'bell', key: `bell:${this.fightSeq}` };
     if (!v.autoplay || this.freeFight === this.fightSeq) return null;
@@ -529,20 +539,21 @@ export class App {
   }
   noteAutoHold(prev, next, action = null) {
     const inFight = (x) => !!(x && x.combat && !x.combat.over);
-    if (inFight(next) && !inFight(prev)) { this.fightSeq += 1; this.holdFree.clear(); }
+    if (inFight(next) && !inFight(prev)) { this.fightSeq += 1; for (const k of [...this.holdFree]) if (!k.startsWith('walk')) this.holdFree.delete(k); }
     // the player's own Autoplay switch (Z or the button, not one the UI sent) turned on in a fight: that fight is autoplay's
     if (action && action.type === 'SET_AUTOPLAY' && action.on && !this.ownActions.includes(action) && inFight(next)) this.freeFight = this.fightSeq;
-    if (!inFight(next)) this.holdFree.clear();
+    if (!inFight(next)) for (const k of [...this.holdFree]) if (!k.startsWith('walk')) this.holdFree.delete(k); // a walking stop let go stays let go
     let hold = this.autoHoldOf(next);
     if (hold && hold.kind !== 'bell' && this.holdFree.has(hold.key)) hold = null;
     const was = this.autoHeld;
     this.autoHeld = hold;
-    settings.holdSpeed(!!(hold || this.bellHold));
+    settings.holdSpeed(!!((hold && !hold.walk) || this.bellHold));
     const el = this.holdEl;
     el.classList.toggle('hidden', !hold);
     document.body.classList.toggle('auto-held', !!hold);
     if (!hold) { if (was && was.kind !== 'bell' && next.autoplay && inFight(next)) this.hud.log(AUTO_HOLD.resumed, 'lg-sys'); return; }
     el.dataset.kind = hold.kind;
+    el.dataset.walk = hold.walk ? '1' : ''; // R5-2c E1: a walking stop's banner shows out of a fight (style.css)
     el.querySelector('.ah-b').classList.toggle('hidden', hold.kind === 'bell');
     const t = autoHoldLine(hold.kind, hold.vars);
     const te = el.querySelector('.ah-t');
@@ -572,10 +583,83 @@ export class App {
     this.toast(t, 'info'); this.hud.log(`${t}.`, 'lg-sys');
   }
 
+  /**
+   * R5-2c E1 (docs/handoffs/design-2026-12-02-r5.md 6, D195, draft): Autoplay "fights and walking" (settings `autoWalk`). Out of
+   * a fight, while Autoplay is on, the walking mode's stop now ({ kind, key, vars, walk: true }) or null: health under
+   * AUTO_ROUTE_HP; a reward choice with two upgrades; the engine's next map step (R.autoAction) onto an elite, rare or dungeon
+   * place, the finale (a way out while it holds it), a Dimmed place, or a way out that ends the demo run. Read only.
+   */
+  walkStopOf(v) {
+    if (!v || !v.autoplay || !settings.get('autoWalk') || !v.player || ['SUMMARY', 'CREATE', 'ENDED', 'PREP', 'CAMP'].includes(v.phase)) return null;
+    const z = v.zone ? v.zone.idx : 0; const pos = v.zone && v.zone.exp ? v.zone.exp.pos : null;
+    const key = (k) => `walk:${k}:${z}:${pos}:${v.time}`;
+    const p = v.player;
+    if (p.maxHp > 0 && p.hp / p.maxHp < AUTO_ROUTE_HP) return { kind: 'walkHp', key: `walk:hp:${this.fightSeq}`, walk: true, vars: { pct: Math.round(AUTO_ROUTE_HP * 100) } };
+    const L = v.loot;
+    if (L && L.choices && L.choices.filter((it) => { try { return this.bridge.upgrade(it).up; } catch { return false; } }).length >= 2) return { kind: 'walkReward', key: key('reward'), walk: true };
+    if (!['MAP', 'NODE', 'ZONE_HUB'].includes(v.phase) || L) return null;
+    let a = null;
+    try { const x = this.bridge.autoAction(); a = x && x.type === 'ENGINE' ? x.action : null; } catch { a = null; }
+    if (!a) return null;
+    const exp = v.zone && v.zone.exp;
+    if ((a.type === 'MOVE' || a.type === 'PASS_THROUGH') && exp && exp.nodes) {
+      const n = exp.nodes[a.nodeId]; // mapView's nodes by id
+      if (n && n.dimmed) return { kind: 'walkDim', key: key('dim'), walk: true };
+      // a MOVE enters the place (PASS_THROUGH walks past it, no fight)
+      if (a.type === 'MOVE' && n && !n.done && (n.type === 'elite' || n.type === 'dungeon')) return { kind: 'walkSpecial', key: key('special'), walk: true, vars: { what: n.type === 'dungeon' ? `the dungeon ${n.name || ''}`.trim() : n.rare ? 'a rare elite fight' : `the elite fight${n.name ? ` with ${n.name}` : ''}` } };
+    }
+    if (a.type === 'TAKE_ROAD' || a.type === 'RING_BELL') {
+      const de = exp && exp.demoExit;
+      if (de && de.finale && de.finale.open) return { kind: 'walkSpecial', key: key('finale'), walk: true, vars: { what: de.finale.boss } };
+      if (de) return { kind: 'walkEnd', key: key('end'), walk: true };
+    }
+    return null;
+  }
+  /** R5-2c E1: out of a fight in the walking mode, the engine's next step (the AUTO helper) after a short pause, unless a stop holds. */
+  scheduleWalk(v) {
+    if (!settings.get('autoWalk') || !v.player || ['SUMMARY', 'CREATE', 'ENDED', 'PREP', 'CAMP'].includes(v.phase)) return;
+    if (this.ui.overlay) return;
+    const hd = this.autoHoldOf(v);
+    if (hd && !this.holdFree.has(hd.key)) { if (!this.autoHeld || this.autoHeld.key !== hd.key) this.noteAutoHold(v, v); return; }
+    if (this.autoHeld && this.autoHeld.walk) this.noteAutoHold(v, v);
+    const delay = settings.instant ? WALK_MIN_MS : Math.max(WALK_MIN_MS, WALK_STEP_MS / Math.max(1, settings.speedNow || 1));
+    this.autoTimer = setTimeout(() => {
+      const vv = this.bridge.view;
+      if (!vv.autoplay || !settings.get('autoWalk') || this.pending > 0 || (vv.combat && !vv.combat.over)) return;
+      const h0 = this.autoHoldOf(vv); if (h0 && !this.holdFree.has(h0.key)) return;
+      this.act({ type: 'AUTO' }).then((res) => { if (res && !res.ok && this.bridge.view.autoplay) { this.toast('Autoplay stopped walking', 'err'); settings.set('autoWalk', false); } });
+    }, delay);
+  }
+  /**
+   * R5-2c E2 (design 6, draft): a fight's tally from its steps (the UI's events), and when autoplay played it at RECAP_SPEED or
+   * faster and won it, the recap line (ctx.ui.recap, shown in the loot window and logged).
+   */
+  noteRecap(prev, next, events) {
+    const inF = (x) => !!(x && x.combat && !x.combat.over);
+    if (inF(next) && !inF(prev)) { this.tally = { rounds: 0, taken: 0, casts: new Map(), stopped: 0, manual: false }; this.ui.recap = null; }
+    if (prev && prev.loot && !next.loot && !inF(next)) this.ui.recap = null; // the loot window closed: the recap goes with it
+    const t = this.tally; if (!t) return;
+    for (const e of events) {
+      if (e.t === 'damage' && e.dst && e.dst.side === 'player' && !e.miss) t.taken += (e.amount || 0);
+      if (e.t === 'action' && e.src && e.src.side === 'player' && (e.kind === 'spell' || e.kind === 'attack') && e.name) t.casts.set(e.name, (t.casts.get(e.name) || 0) + 1);
+      if (e.t === 'windup' && e.result === 'answered') t.stopped += 1;
+      if (e.t === 'victory') t.won = true;
+    }
+    if (next.combat) t.rounds = Math.max(t.rounds, next.combat.round || 0);
+    if (!next.autoplay) t.manual = true;
+    if (prev && inF(prev) && !inF(next)) {
+      const fast = settings.instant || (settings.speedNow || settings.get('speed') || 1) >= RECAP_SPEED;
+      this.ui.recap = t.won && !t.manual && fast ? recapLine({ rounds: t.rounds, taken: t.taken, stopped: t.stopped, casts: [...t.casts.entries()].sort((x, y) => y[1] - x[1]) }) : null;
+      if (this.ui.recap) this.hud.log(this.ui.recap, 'lg-sys');
+      this.tally = null;
+    }
+  }
+
   /** While autoplay is on in a fight, play the engine's autoplay choice after the autoplay pause. */
   scheduleAuto() {
     clearTimeout(this.autoTimer);
     const v = this.bridge.view;
+    if (v.autoplay && this.pending === 0 && (!v.combat || v.combat.over)) { this.scheduleWalk(v); return; } // R5-2c E1
     if (!v.autoplay || !v.combat || v.combat.over || this.pending > 0) return;
     // R4-2: autoplay waits for the player (noteAutoHold; also for a fight that did not start through act, a dev tool's)
     if (!this.autoHeld) { const hd = this.autoHoldOf(v); if (hd && !this.holdFree.has(hd.key)) this.noteAutoHold(v, v); }

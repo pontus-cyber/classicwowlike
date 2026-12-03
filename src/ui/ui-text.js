@@ -69,6 +69,22 @@ export function perilLine(pr, level, hero) {
 export const GUIDE_OFF_LINE = 'Off: no guide and no first-time hints. Settings can turn the hints on again.';
 /** R5-1 item 6 (draft): the map's line while Autoplay is on (it plays fights only, never the map). */
 export const AUTO_MAP_LINE = 'Autoplay is on: it plays the fights. You pick the next place: click a lit place next to you.';
+/**
+ * R5-2c E1 (design-2026-12-02-r5.md 6, D195; shown labels draft): the two Autoplay modes (settings `autoWalk`), the map's
+ * line in the walking mode, and the map line's mode button.
+ */
+export const AUTO_MODE = { fights: 'Autoplay: fights only', walk: 'Autoplay: fights and walking' };
+export const AUTO_WALK_LINE = 'Autoplay: fights and walking. It walks the map and stops before special fights, the Dimming, low health, a choice between two upgrades and the end of the demo.';
+/**
+ * R5-2c E2 (draft): the one-line recap of a fight autoplay played at 4× or Instant: "Won in 6 rounds · took 34 damage · Ember
+ * Bolt ×5, Frost Lance ×1 · 1 wind-up stopped". r: { rounds, taken, casts: [[name, n]], stopped }.
+ */
+export function recapLine(r) {
+  const parts = [`Won in ${r.rounds} ${plural(r.rounds, 'round')}`, `took ${r.taken} damage`];
+  if (r.casts.length) parts.push(r.casts.map(([n, k]) => `${n} ×${k}`).join(', '));
+  if (r.stopped) parts.push(`${r.stopped} ${plural(r.stopped, 'wind-up')} stopped`);
+  return parts.join(' · ');
+}
 /** R5-1 item 5 (draft): the button's tooltip line: what "unusable" means. */
 export const SPARE_TIP = 'Sells every junk item and every piece of gear with another class\'s main stat and none of yours. Potions and your own gear stay.';
 /**
@@ -1066,6 +1082,12 @@ export const AUTO_HOLD = {
   finale: 'Autoplay paused for {boss}, the last fight of the demo: you play it at 1×. Autoplay goes on after it.',
   bell: 'Autoplay is off for this fight in the Dimming, at 1×. Both come back once you win it.',
   button: 'Let autoplay play',
+  // R5-2c E1 (design-2026-12-02-r5.md 6, D195, draft): the walking mode stops and hands over, one line each
+  walkSpecial: 'Autoplay stopped: {what} is next. Your move; Autoplay goes on after it.',
+  walkDim: 'Autoplay stopped: the next place is in the Dimming. Your move.',
+  walkHp: 'Autoplay stopped: your health is under {pct} %. Your move.',
+  walkReward: 'Autoplay stopped: two of these rewards are upgrades. Your pick.',
+  walkEnd: 'Autoplay stopped: the next step ends this demo run. Your move.',
   resumed: 'Autoplay goes on.',
   potion: 'Autoplay used {item}: +{n} health',
   used: 'Autoplay used {item}',

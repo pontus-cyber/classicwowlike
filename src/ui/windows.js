@@ -14,7 +14,7 @@ import { buildMap } from './screens.js';
 import { settings } from './settings.js';
 import { DEMO_TEXT, demoOn } from './demo.js';
 import { buildContractLog } from './prep.js';
-import { resurrectText, econLine } from './ui-text.js';
+import { resurrectText, econLine, AUTO_MODE } from './ui-text.js';
 import { flags } from './engine-bridge.js';
 import { hints } from './onboarding.js';
 
@@ -233,7 +233,7 @@ export function createWindows(root, ctx) {
       };
       // reduceMotion shows what is in force (the system's setting until the player chooses)
       const on = (key) => (key === 'reduceMotion' ? settings.reduceMotion : !!s[key]);
-      const LABEL = { speedrun: 'Speedrun mode', skipTravel: 'Skip travel scenes', shake: 'Screen shake', reduceMotion: 'Reduce motion', showLog: 'Combat log', devTools: 'Dev tools', soundMuted: 'Mute sound' };
+      const LABEL = { speedrun: 'Speedrun mode', skipTravel: 'Skip travel scenes', shake: 'Screen shake', reduceMotion: 'Reduce motion', showLog: 'Combat log', devTools: 'Dev tools', soundMuted: 'Mute sound', autoWalk: AUTO_MODE.walk };
       const devRow = flags.dev && ctx.bridge.mode === 'engine';
       // a volume slider (0-100 %): sets the setting as it moves; the window is not rebuilt while it is dragged
       const vol = (key, label) => {
@@ -287,6 +287,8 @@ export function createWindows(root, ctx) {
         h('div.setrow', h('div', h('div', 'Animation speed'), h('div.muted', 'Space or a click skips to the end of the hit on screen. A key pressed while a round plays becomes your next action.')), seg('speed', [[1, '1×'], [2, '2×'], [4, '4×'], [0, 'Instant']])),
         h('div.setrow', h('div', h('div', 'Speedrun mode'), h('div.muted', 'Instant animations, no travel scenes, fast autoplay.')), tog('speedrun')),
         h('div.setrow', h('div', 'Skip travel scenes'), tog('skipTravel')),
+        // R5-2c E1 (draft): Autoplay's mode, kept between runs
+        h('div.setrow', h('div', h('div', AUTO_MODE.walk), h('div.muted', 'Autoplay also walks the map. Off: Autoplay plays the fights only.')), tog('autoWalk')),
         h('div.setrow', h('div', h('div', 'Autoplay pace'), h('div.muted', 'Pause between autoplay rounds.')), seg('autoDelay', [[700, 'Calm'], [350, 'Normal'], [120, 'Quick'], [40, 'Rush']])),
         h('div.setrow', h('div', 'Screen shake'), tog('shake')),
         h('div.setrow', h('div', h('div', 'Reduce motion'), h('div.muted', 'No screen shake, smaller recoil, numbers without the slam.')), tog('reduceMotion')),

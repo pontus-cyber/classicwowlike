@@ -26,7 +26,7 @@ import { spellIcon, itemIcon, nodeIcon, icon, named, consumableIcon, roleIcon, d
 import { drawPortrait, petLook } from './looks.js';
 import { tip, itemTip, spellTip, hide as hideTip, STAT_NAMES, told } from './tooltip.js';
 import { conColor, heroPortrait, travelState } from './hud.js';
-import { numWord, plural, contractDoneLine, pct1, ROLE_INFO, humanize, tolls, HEAT_WORDS, trainerWaitingShort, econLine, BAGS_FULL, carryLine, reachCount, junkRowText, spareLabel, SPARE_TIP, AUTO_MAP_LINE, GUIDE_OFF_LINE, ELITE_ASK, perilLine } from './ui-text.js';
+import { numWord, plural, contractDoneLine, pct1, ROLE_INFO, humanize, tolls, HEAT_WORDS, trainerWaitingShort, econLine, BAGS_FULL, carryLine, reachCount, junkRowText, spareLabel, SPARE_TIP, AUTO_MAP_LINE, AUTO_WALK_LINE, AUTO_MODE, GUIDE_OFF_LINE, ELITE_ASK, perilLine } from './ui-text.js';
 import { EXIT_WORDS, bellLabel, bellLine, bellCharges, roadLine, roadSignWord, leaveFightLine, bellFightInfo, BELL_FIGHT_PAUSE, hardLine } from './ui-text.js';
 import { createMeta, buildOaths, echoAmt } from './meta.js';
 import { heatKey, previewBlock, costText, heatBadge, buildHeatSummary, fmtTime, HEAT_NAME, dimsLine, arrivalLine, atArrival } from './heat.js';
@@ -189,7 +189,7 @@ export function createScreens(root, ctx) {
     if ((v.phase === 'ZONE_HUB' || v.phase === 'CAMP') && n && n.origin === 'hub') { mount(`svc:${n.type}:${svcKey(v)}`, () => (n.type === 'trainer' ? buildTrainer(v, ctx) : buildVendor(v, ctx))); return; }
     if (v.phase === 'ZONE_HUB') { mount('hub:' + JSON.stringify(v.hub) + (p && p.talentPoints) + hubContractKey(v), () => buildHub(v, ctx)); return; }
     if (v.phase === 'CAMP') { mount('camp:' + JSON.stringify(v.hub) + v.time + (p && p.level), () => buildCamp(v, ctx)); return; }
-    if (v.phase === 'MAP') { mount('map:' + mapKey(v), () => buildMap(v, ctx, false)); return; }
+    if (v.phase === 'MAP') { mount('map:' + mapKey(v, ctx), () => buildMap(v, ctx, false)); return; }
     if (v.phase === 'NODE' && n) {
       if (n.step === 'combat' || (v.combat && !v.combat.over)) { mount('combat', () => null); return; }
       if (n.type === 'vendor') { mount('vendor:' + svcKey(v), () => buildVendor(v, ctx)); return; }
@@ -206,7 +206,7 @@ export function createScreens(root, ctx) {
 
 const lootKey = (v) => `${v.loot.kind}|${v.loot.title}|${(v.loot.items || v.loot.choices || []).map((i) => i.uid).join(',')}|${v.player.bag.filter(Boolean).length}|${Object.values(v.player.equip || {}).map((e) => (e ? e.uid : '-')).join(',')}`;
 const svcKey = (v) => `${v.player.gold}|${v.player.bag.map((s) => (s ? s.uid + ':' + (s.count || 1) : '-')).join(',')}|${v.player.spells.map((s) => s.id + s.tl).join(',')}|${v.player.talentPoints}|${(v.node.stock || []).length}`;
-const mapKey = (v) => `${v.zone.idx}|${v.zone.pos.row}|${v.zone.pos.lane}|${v.zone.exp ? `${v.zone.exp.pos}|${v.zone.exp.spyglass}|${spy.armed}|${leave.armed}` : ''}|${v.player.level}|${v.legal.travelOn}|${v.time}|${v.autoplay ? 'auto' : ''}`; // R5-1 item 6: the autoplay line
+const mapKey = (v, ctx) => `${v.zone.idx}|${v.zone.pos.row}|${v.zone.pos.lane}|${v.zone.exp ? `${v.zone.exp.pos}|${v.zone.exp.spyglass}|${spy.armed}|${leave.armed}` : ''}|${v.player.level}|${v.legal.travelOn}|${v.time}|${v.autoplay ? 'auto' : ''}${ctx.settings.get('autoWalk') ? 'walk' : ''}`; // R5-1 item 6: the autoplay line; R5-2c E1: its mode
 /** The hub's contract state in the hub screen's key (prep): the offer, Reserve and the held contracts. */
 const hubContractKey = (v) => (v.contracts ? `|${v.contracts.reserve}|${v.contracts.held}|${v.contracts.hub ? `${v.contracts.hub.kind}${v.contracts.hub.reserve}${v.contracts.hub.swap.join(',')}` : '-'}` : '');
 /** The Spyglass (expedition.md 2.4; prep): armed from the map's button, the next node clicked is looked at (USE_SPYGLASS). */
@@ -756,7 +756,10 @@ function buildExpMap(v, ctx, readOnly) {
   const dm = mv.dim || {}; const off = !!dm.off;
   // R5-1 item 6 (draft; blind round 5 skipper: sat on the map with Autoplay on, waiting): while Autoplay is on, the map says
   // in one line that it plays the fights and the player picks the next place
-  const autoLine = !readOnly && v.autoplay ? h('div.mauto', { role: 'note' }, AUTO_MAP_LINE) : null;
+  // R5-2c E1 (draft): the line names the mode, and its button switches it (settings autoWalk, kept between runs)
+  const walk = !!ctx.settings.get('autoWalk');
+  const modeBtn = () => { const b = btn(walk ? AUTO_MODE.fights : AUTO_MODE.walk, () => { ctx.settings.set('autoWalk', !walk); }, '.small.mauto-mode'); tip(b, () => h('div', h('div.tt-name', walk ? AUTO_MODE.fights : AUTO_MODE.walk), h('div.tt-line', walk ? 'Autoplay plays the fights; you pick each place.' : AUTO_WALK_LINE))); return b; };
+  const autoLine = !readOnly && v.autoplay ? h('div.mauto', { role: 'note' }, walk ? AUTO_WALK_LINE : AUTO_MAP_LINE, ' ', modeBtn()) : null;
   win.appendChild(h('div.mhead', h('div', h('div.title', z.name), h('div.subtitle', `Levels ${lv(z.band[0])}–${lv(z.band[1])}`), readOnly ? null : demoProgress(v, ctx), autoLine), h('div.row', readOnly ? closeBtn(ctx, 'map') : null, ...btns)));
   if (leave.armed) {
     const a = { type: leave.armed }; const road = a.type === 'TAKE_ROAD';
@@ -1745,6 +1748,7 @@ function buildLoot(v, ctx) {
   const waiting = (L.items || []).filter((it) => it.pending).reduce((a, it) => a + (it.uids ? it.uids.length : 1), 0); // pieces, not rows: a junk stack is several
   const leaveFn = () => ctx.act({ type: 'LOOT_CLOSE' });
   win.appendChild(h('div.wtitle', h('div.row', { style: { gap: '.8rem', alignItems: 'center' } }, h('div.title', L.title || 'Loot'), heatBadge(v.node && v.node.heat, ctx)), closeLootBtn(leaveFn)));
+  if (ctx.ui.recap) win.appendChild(recapEl(ctx)); // R5-2c E2 (draft): the fight autoplay just won at 4× or Instant, in one line
   const rows = h('div.rows');
   lootRows(L, v, ctx, rows);
   if (!(L.items || []).length && !L.gold && !L.xp) rows.appendChild(h('div.muted', { style: { padding: '1rem' } }, 'Nothing of value.'));
@@ -1836,6 +1840,8 @@ export function defaultPick(choices, up) {
   return best ? { i: best.i, equip: best.equip } : null;
 }
 
+/** R5-2c E2 (draft): the recap line of the fight autoplay just won at 4× or Instant (app.js noteRecap), under a loot or reward title. */
+const recapEl = (ctx) => h('div.recap', { role: 'note' }, ctx.ui.recap);
 function buildReward(v, ctx) {
   const L = v.loot; const p = v.player;
   const pick = defaultPick(L.choices, (it) => ctx.bridge.upgrade(it));
@@ -1883,7 +1889,7 @@ function buildReward(v, ctx) {
     return dialog(L.title, '', [
       L.text ? h('div.qtext.parchment.bounty', h('div.turnin', L.text)) : null,
       h('div.row', { style: { gap: '2rem' } }, L.xp ? h('span', { style: { color: token('--xp-text'), fontWeight: 700, fontSize: '1.35rem' } }, `+${fmtNum(L.xp)} XP`) : null, L.gold ? h('span', moneyEl(L.gold)) : null),
-      h('div.subtitle', 'Choose one reward'), cards, found,
+      ctx.ui.recap ? recapEl(ctx) : null, h('div.subtitle', 'Choose one reward'), cards, found,
     ], btns, opts({ style: { width: '60rem' }, cls: 'bounty-reward' }));
   }
   if (L.kind === 'contract') {
@@ -1893,14 +1899,14 @@ function buildReward(v, ctx) {
     if (c) tip(head, () => contractTip(c, ctx, { status: 'Complete' }));
     return dialog('Contract complete', c ? `Zone ${c.z} · ${c.zoneName}` : '', [head,
       h('div.row', { style: { gap: '2rem' } }, L.xp ? h('span', { style: { color: token('--xp-text'), fontWeight: 700, fontSize: '1.35rem' } }, `+${fmtNum(L.xp)} XP`) : null, L.gold ? h('span', moneyEl(L.gold)) : null),
-      h('div.subtitle', 'Choose one reward'), cards, found,
+      ctx.ui.recap ? recapEl(ctx) : null, h('div.subtitle', 'Choose one reward'), cards, found,
     ], btns, opts({ style: { width: '60rem' }, cls: 'contract-reward' }));
   }
   const story = L.kind === 'story';
   return dialog(story ? 'Zone story complete' : 'Quest complete', L.title, [
     h('div.qtext.parchment', L.giver ? h('div.giver', `${L.giver} says:`) : null, h('div.turnin', `“${L.text}”`)),
     h('div.row', { style: { gap: '2rem' } }, L.xp ? h('span', { style: { color: token('--xp-text'), fontWeight: 700, fontSize: '1.35rem' } }, `+${fmtNum(L.xp)} XP`) : null, L.gold ? h('span', moneyEl(L.gold)) : null),
-    h('div.subtitle', story ? 'Choose one rare reward' : 'Choose your reward'), cards, found,
+    ctx.ui.recap ? recapEl(ctx) : null, h('div.subtitle', story ? 'Choose one rare reward' : 'Choose your reward'), cards, found,
   ], btns, opts({ style: { width: '60rem' } }));
 }
 /**

@@ -17,6 +17,7 @@ const DEFAULTS = {
   shake: true,         // screen shake on heavy hits
   speedrun: false,     // preset: instant animations, no travel, short autoplay delay
   autoplay: false,     // demo blind round 2 R2-5: the player's last Autoplay choice, sent again at the next run's start
+  autoWalk: false,     // R5-2c E1 (draft): Autoplay's mode: false 'fights only', true 'fights and walking' (kept between runs)
   reduceMotion: null,  // no screen shake, small recoil, no number slam; null follows the system's reduced-motion setting
   devTools: true,      // the Dev menu (dev-menu.js, engine-api.md 12): its corner button and the backquote key
   classicMap: false,   // Dev menu: new runs on the classic map (old, rules 1.4); off: the expedition map with the start camp (D116)

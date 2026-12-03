@@ -786,6 +786,10 @@ body.dying #target-frame, body.dying #boss-frame, body.dying #nameplates, body.d
 /* R5-1 item 6 (draft): Autoplay plays fights only; the map says so while it is on */
 .expmap .mhead .mauto { margin-top: var(--sp-20); font-size: var(--fs-body-3); color: var(--accent-cream); }
 .expmap .mhead .mauto::before { content: '▶ '; color: var(--gold); }
+/* R5-2c E1 (draft): the map line's Autoplay mode button */
+.expmap .mhead .mauto .mauto-mode { margin-left: var(--sp-20); vertical-align: middle; }
+/* R5-2c E2 (draft): the recap of a fight autoplay won at 4x or Instant, under the loot or reward title */
+.recap { margin: var(--sp-20) 0; padding: var(--sp-20) var(--sp-40); border-left: 3px solid var(--gold); color: var(--accent-cream); font-size: var(--fs-body-3); }
 /* R5-1 item 2 (draft): a carry limit's line in the loot window's foot */
 .loot .foot .bcarry { color: #ffcf6a; }
 .leavewarn.demoexit .lw-t { color: var(--gold); }
@@ -1242,6 +1246,8 @@ body.in-fight #toasts { top: calc(11.2rem + var(--furnace-h)); }
   box-shadow: inset 0 0 0 1px rgba(255, 120, 110, .7), 0 0 1.2rem rgba(255, 60, 50, .3); font: var(--fw-bold) var(--fs-small-7)/var(--lh-normal-2) var(--font-ui); color: #ffe9e4; animation: tp-in var(--dur-base-2) ease-out; }
 #autohold.hidden { display: none; }
 body:not(.in-fight) #autohold, body.dying #autohold { display: none; }
+/* R5-2c E1 (draft): a walking stop's banner shows out of a fight, at the top of the page (clear of the map and the loot window) */
+body:not(.in-fight):not(.dying) #autohold[data-walk="1"]:not(.hidden) { display: flex; top: var(--sp-80); }
 #autohold[data-kind="bell"] { background: linear-gradient(180deg, rgba(30, 22, 52, .95), rgba(12, 8, 26, .95)); box-shadow: inset 0 0 0 1px rgba(190, 160, 255, .7), 0 0 1.2rem rgba(140, 100, 255, .3); color: #efe8ff; }
 #autohold .ah-t { flex: 1 1 auto; }
 #autohold .ah-b { flex: none; font: var(--fw-heavy) var(--fs-small-1) var(--font-ui); color: #1c1404; background: linear-gradient(180deg, #ffe7a0, #e8b44a); border: 0; border-radius: var(--radius-sm-1); padding: var(--sp-25) var(--sp-60); cursor: pointer; pointer-events: auto; }
