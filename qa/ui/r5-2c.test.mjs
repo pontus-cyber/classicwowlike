@@ -16,10 +16,10 @@ const app = readFileSync(new URL('../../src/ui/app.js', import.meta.url), 'utf8'
 const node = (id, extra = {}) => ({ id, type: 'quest', done: false, dimmed: false, ...extra });
 function mapView(over = {}) {
   const nodes = [node(0, { type: 'hub' }), node(1, { type: 'elite', name: 'Gorrak the Fieldbreaker' }), node(2, { type: 'dungeon', name: 'The Sunken Weir' }), node(3, { dimmed: true }), node(4), node(5, { type: 'elite', rare: true, name: null })];
-  return { phase: 'MAP', autoplay: true, time: 7, player: { hp: 100, maxHp: 100 }, loot: null, combat: null, zone: { idx: 2, exp: { pos: 0, nodes, ...over } } };
+  return { phase: 'MAP', autoplay: true, time: 7, player: { hp: 100, maxHp: 100, level: 5 }, loot: null, combat: null, zone: { idx: 2, exp: { pos: 0, nodes, ...over } } };
 }
-const fake = (action, up = () => false) => ({ fightSeq: 3, bridge: { upgrade: (it) => ({ up: up(it) }), walkAction: () => (action ? { type: 'ENGINE', action } : { type: 'PASS' }) } });
-const stop = (v, action, up) => App.prototype.walkStopOf.call(fake(action, up), v);
+const fake = (action, up = () => false, cue = null) => ({ fightSeq: 3, hardNow: App.prototype.hardNow, bridge: { upgrade: (it) => ({ up: up(it) }), hardFightNow: () => cue, walkAction: () => (action ? { type: 'ENGINE', action } : { type: 'PASS' }) } });
+const stop = (v, action, up, cue) => App.prototype.walkStopOf.call(fake(action, up, cue), v);
 
 test('R5-2c E1: the mode is off by default, its two labels and the map line (draft)', () => {
   assert.equal(settings.get('autoWalk'), false);
@@ -42,6 +42,14 @@ test('R5-2c E1: walkStopOf stops before special fights, the Dimming, the finale 
     assert.equal(stop(mapView(), { type: 'PASS_THROUGH', nodeId: 1 }), null, 'passing an elite by is no fight');
     assert.equal(stop(mapView(), { type: 'MOVE', nodeId: 2 }).vars.what, 'the dungeon The Sunken Weir');
     assert.equal(stop(mapView(), { type: 'MOVE', nodeId: 3 }).kind, 'walkDim');
+    // R6-1 item 2: a place the danger cue marks hard, or more than two levels above the hero, says the hero is under-levelled
+    const hard = stop(mapView(), { type: 'MOVE', nodeId: 2 }, undefined, { hard: true, lost: 4, tries: 5 });
+    assert.equal(hard.kind, 'walkHard');
+    assert.match(autoHoldLine(hard.kind, hard.vars), /^Autoplay stopped: you are under-levelled for the dungeon The Sunken Weir\. Autoplay lost 4 of 5 tries there\. Your move: go elsewhere, or go in yourself\.$/);
+    const high = mapView(); high.player.level = 2; high.zone.exp.nodes[1].level = 6;
+    assert.equal(stop(high, { type: 'MOVE', nodeId: 1 }).kind, 'walkHard', 'four levels above');
+    high.zone.exp.nodes[1].level = 3;
+    assert.equal(stop(high, { type: 'MOVE', nodeId: 1 }).kind, 'walkSpecial', 'one level above and not marked hard');
     const v1 = mapView(); v1.zone.exp.nodes[1].done = true;
     assert.equal(stop(v1, { type: 'MOVE', nodeId: 1 }), null, 'an elite already beaten');
     assert.equal(stop(mapView({ demoExit: { wins: 2, need: 2, done: false, finale: { boss: 'Gulmar the Lampdrinker', open: true } } }), { type: 'TAKE_ROAD' }), null, 'R5-2d: no walking stop before the finale (its 1x hold stays)');

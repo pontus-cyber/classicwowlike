@@ -22,7 +22,7 @@
 import { createBridge, flags } from './engine-bridge.js';
 import { Scene } from './scene.js';
 import { createHud, nextSpeed } from './hud.js';
-import { createScreens, disarmSpyglass } from './screens.js';
+import { createScreens, disarmSpyglass, elitePeril } from './screens.js';
 import { prepKey } from './prep.js';
 import { createWindows } from './windows.js';
 import { Director } from './director.js';
@@ -623,7 +623,16 @@ export class App {
       const n = exp.nodes[a.nodeId]; // mapView's nodes by id
       if (n && n.dimmed) return { kind: 'walkDim', key: key('dim'), walk: true };
       // a MOVE enters the place (PASS_THROUGH walks past it, no fight)
-      if (a.type === 'MOVE' && n && !n.done && (n.type === 'elite' || n.type === 'dungeon')) return { kind: 'walkSpecial', key: key('special'), walk: true, vars: { what: n.type === 'dungeon' ? `the dungeon ${n.name || ''}`.trim() : n.rare ? 'a rare elite fight' : `the elite fight${n.name ? ` with ${n.name}` : ''}` } };
+      if (a.type === 'MOVE' && n && !n.done && (n.type === 'elite' || n.type === 'dungeon')) {
+        const what = n.type === 'dungeon' ? `the dungeon ${n.name || ''}`.trim() : n.rare ? 'a rare elite fight' : `the elite fight${n.name ? ` with ${n.name}` : ''}`;
+        // R6-1 item 2 (blind round 6: walking took a level 2 hero into Warden Belk): a place the danger cue marks hard, or
+        // more than two levels above the hero (elitePeril), stops with a plain under-levelled line
+        const lvl = n.type === 'dungeon' ? (n.bossLevel != null ? n.bossLevel : n.level) : n.level;
+        const cue = this.hardNow(v, n.id);
+        const pr = lvl != null ? elitePeril(lvl, p.level, cue) : (cue && cue.hard ? { tier: 'hard' } : null);
+        if (pr) return { kind: 'walkHard', key: key('hard'), walk: true, vars: { what, levels: lvl != null ? ` (level ${lv(lvl)}; you are level ${lv(p.level)})` : '', tries: cue && cue.hard ? ` Autoplay lost ${cue.lost} of ${cue.tries} tries there.` : '' } };
+        return { kind: 'walkSpecial', key: key('special'), walk: true, vars: { what } };
+      }
     }
     if (a.type === 'TAKE_ROAD' || a.type === 'RING_BELL') {
       const de = exp && exp.demoExit;
@@ -631,6 +640,12 @@ export class App {
       if (de && !(de.finale && de.finale.open)) return { kind: 'walkEnd', key: key('end'), walk: true };
     }
     return null;
+  }
+  /** R6-1 item 2: the danger cue of node id for view v, worked out once per state (cached by the view's time and node). */
+  hardNow(v, id) {
+    const k = `${v.zone && v.zone.idx}:${v.time}:${id}:${v.player && v.player.hp}`;
+    if (!this.hardCache || this.hardCache.k !== k) { let r = null; try { r = this.bridge.hardFightNow ? this.bridge.hardFightNow(id) : null; } catch { r = null; } this.hardCache = { k, r }; }
+    return this.hardCache.r;
   }
   /** R5-2c E1: out of a fight in the walking mode, the engine's next step (the AUTO helper) after a short pause, unless a stop holds. */
   scheduleWalk(v) {

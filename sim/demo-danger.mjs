@@ -29,7 +29,7 @@
 // (Stillchime: Deathblows landed; Finer Training: the Mage's Frost Lance share of casts, the Rogue's Throat Jab casts that
 // stop a wind-up, the Hunter's pet damage share; a Bearing: its option chosen in the engage round, Deathblows stopped).
 //
-//   node sim/demo-danger.mjs --arm base|a14|r5 --bot planner|greedy|onebutton [--campaigns 40] [--runs 7] [--seed 9000]
+//   node sim/demo-danger.mjs --arm base|a14|r5 --bot planner|greedy|onebutton|walk (R6-1: R.walkAction, autoplay clock) [--campaigns 40] [--runs 7] [--seed 9000]
 //        [--classes rogue,mage,hunter] --out file.json
 //   node sim/demo-danger.mjs --single none|hushbell|lesson|bearing_a|bearing_b --hero 3|5 [--campaigns 40] [--bot planner]
 //        [--seed 9200] [--chime eager] --out file.json
@@ -108,7 +108,8 @@ const healing = (id) => !!(id && C.CONSUMABLE[id] && C.CONSUMABLE[id].heal);
 function playRun(cls, seed, profile, guided) {
   const H = profile.heroes && profile.heroes[cls] ? profile.heroes[cls].level : 1;
   const cell = { bot: BOT, cls, tree: TREES[cls], guided };
-  const bot = createBot(BOT, { classId: cls, seed, risk: risk(cls, H), tree: TREES[cls] });
+  // R6-1: --bot walk plays the UI's Autoplay "fights and walking" (R.walkAction; its pace on the autoplay clock)
+  const bot = BOT === 'walk' ? { choose: (st) => R.walkAction(st) } : createBot(BOT, { classId: cls, seed, risk: risk(cls, H), tree: TREES[cls] });
   const s = newRunFor({ classId: cls, petId: cellPet(cell), seed, profile, mapMode: 'expedition', prep: true, tutorial: guided });
   const fights = [];
   let cur = null; let n = 0; let err = null; let minHp = 1; let potions = 0; let potionsFight = 0;
@@ -133,7 +134,7 @@ function playRun(cls, seed, profile, guided) {
           chime: 0, lesson: {}, eng: null, casts: {}, tjStop: 0, pet: 0,
         };
       }
-      if (e.t === 'finale') { fin.met++; if (fin.firstTry === null) fin.firstTry = 'open'; }
+      if (e.t === 'finale') { fin.met++; if (fin.firstTry === null) fin.firstTry = 'open'; if (fin.h == null) { fin.h = s.player.heroLevel; fin.p = s.player.level; } } // R6-1: hero and power level at the first finale
       if (e.t === 'finaleWon') { fin.won++; if (fin.firstTry === 'open') fin.firstTry = fin.met === 1 ? 'won' : 'later'; }
       if (!cur) {
         if (e.t === 'useItem' && healing(e.item)) potions++;
@@ -178,7 +179,7 @@ function playRun(cls, seed, profile, guided) {
   if (fin.firstTry === 'open') fin.firstTry = fin.died ? 'died' : 'lost'; // met, never won in this run
   const rec = {
     out: sum.outcome, h0: hero.start ? hero.start.level : null, h1: hero.level, zone: sum.reached.zone, min: Math.round(minHp * 1000) / 1000,
-    potions, potionsFight, pace: sum.minutes.manual, legacy: sum.echoes.total, err, fights, fin, bearing: s.bearing || null,
+    potions, potionsFight, pace: BOT === 'walk' ? sum.minutes.autoplay : sum.minutes.manual, legacy: sum.echoes.total, err, fights, fin, bearing: s.bearing || null,
   };
   return { rec, profile: s.result ? s.result.profile : profile };
 }

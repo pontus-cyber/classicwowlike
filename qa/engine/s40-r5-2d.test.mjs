@@ -51,17 +51,18 @@ describe('R5-2d (demo gates)', () => {
     assert.deepEqual(R.walkAction(x.state), R.autoAction(x.state));
   });
 
-  test('item 2: in the demo\'s last zone the goals are done once the finale is due, and walking heads for the way out', () => {
+  test('item 2 (R6-1): in the demo\'s last zone the goals need the finale due, the quests and the zone\'s top level; then walking heads out', () => {
     for (const seed of [9311, 9312, 9313]) {
-      const y = until(start('hunter', 5, seed), (st) => st.phase === 'MAP' && st.zone && st.zone.z === 2 && (st.demoWins || 0) >= C.DEMO_FINALE_OPEN_WINS && !st.fight && !st.node, R.walkAction);
+      const y = until(start('hunter', 5, seed), (st) => R.zoneGoalsDone(st) && st.zone.z === 2, R.walkAction);
       if (!y) continue;
-      assert.equal(R.zoneGoalsDone(y.state), true);
-      // walking from here reaches the finale within the walk to the way out (no new fight on the way but the Dimming's)
-      const z = until(y.state, (st, ev) => ev.some((e) => e.t === 'finale'), R.walkAction);
+      const st = y.state;
+      assert.ok((st.demoWins || 0) >= C.DEMO_FINALE_OPEN_WINS, 'the finale is due');
+      assert.ok(!st.zone.nodes.some((n) => n.type === 'quest' && st.zone.seen[n.id] && !n.done && !n.barred && !n.dimmed && !R.mapView(st).nodes[n.id].dimmed), 'no open quest seen');
+      const z = until(st, (s2, ev) => ev.some((e) => e.t === 'finale'), R.walkAction);
       assert.ok(z, `seed ${seed}: the finale starts`);
       return;
     }
-    assert.fail('no seed reached zone 2 with the finale due');
+    assert.fail('no seed reached zone 2 with its goals done');
   });
 
   test('item 2: walking leaves zone 2 with fewer places Dimmed than autoplay (same seed)', () => {

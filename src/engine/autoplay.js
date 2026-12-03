@@ -24,7 +24,7 @@ import {
   SPELL, TALENT, CONSUMABLE, AUTO_POTION_HP, AUTO_TONIC_STACKS, AUTO_MANA_POTION, AUTO_FOOD_HP,
   ENGINE_ASSUMPTION as EA, SPELL_BAR_SLOTS, ITEM_BAR_SLOTS, MAX_LEVEL, PET, ENGAGE_OPTION, ENGAGE_OPTIONS,
   ENGAGE_AUTO_LOOK, TIME_WALK, TIME_REST, TIME_VENDOR, TIME_TRAINER, EXPED_TIME_QUEST, GATES, PREP_OPTION,
-  HUSHBELL_SLOT, BEARING, DEMO_LAST_ZONE,
+  HUSHBELL_SLOT, BEARING, DEMO_LAST_ZONE, WALK_SPECIAL_GAP,
 } from '../constants.js';
 import { hasSt, findSt, debuffStacks, isEliteOrBoss, petAlive } from './damage.js';
 import { defaultTarget, breaksOnHit, allSapped } from './combat.js';
@@ -36,7 +36,7 @@ import { talentPointsFree } from './progress.js';
 import { nextLanes, dungeonLevels } from './map.js';
 import { checkAction } from './actions.js';
 import { canTravel, exitLevel, trainerSpells, learnCost, trainerUseful, availablePets, canEnter, finaleDue, demoExitView } from './nodes.js';
-import { isExpedition, grindMaxWaves, nodeTime, zoneTime, dimmedAt, outwardStep, dimFightTime, bellHidden, leanFirst } from './expedition.js';
+import { isExpedition, grindMaxWaves, nodeTime, zoneTime, dimmedAt, outwardStep, dimFightTime, bellHidden, leanFirst, ringRule, zoneTop } from './expedition.js';
 import { takeContractError, buyPrepError, hubContractError, prepLeft } from './contracts.js';
 import { closedRoadsGoal } from './tutorial.js';
 import { isLegacy, oruvathRules, heatLayer, zoneBand } from './legacy.js';
@@ -580,6 +580,7 @@ function expScore(s, id, zt) {
   const zone = s.zone;
   const n = zone.nodes[id];
   if (!zone.seen[id] || n.done || n.ring === 0 || n.barred || dimmedAt(zone, id, zt)) return null;
+  if (walkAvoid && walkAvoid(s, n)) return null; // R6-1: walkAction's too-hard places (null in autoAction)
   const sc = nodeScore(s, n);
   if (sc <= EA.AUTO_NODE_SCORE.risky) return null;
   return expSafe(s, id, zt + nodeTime(s, n.type)) ? sc : null;
@@ -667,6 +668,13 @@ function expMapPolicy(s) {
   return stepAction(s, esc.path[1]);
 }
 
+/** R6-1 item 2: set only while walkAction asks autoAction (expScore then skips these places); null otherwise. */
+let walkAvoid = null;
+/** R6-1 item 2 (draft): an unbeaten dungeon whose boss, or an elite, is more than WALK_SPECIAL_GAP levels above the hero. */
+function tooHardToWalk(s, n) {
+  const lvl = n.type === 'dungeon' ? n.bossLevel : n.type === 'elite' ? n.eliteLevel : null;
+  return lvl != null && !n.done && lvl > s.player.level + WALK_SPECIAL_GAP;
+}
 /** R5-2d: the map steps walkAction may replace with the way out. */
 const WALK_STEPS = new Set(['MOVE', 'PASS_THROUGH', 'TAKE_ROAD', 'RING_BELL']);
 /**
@@ -679,10 +687,14 @@ export function zoneGoalsDone(s) {
   if (!isExpedition(s) || s.phase !== 'MAP' || s.node || s.fight || s.service || (s.loot && s.loot.length) || !s.zone || s.zone.camp) return false;
   if (closedRoadsGoal(s)) return false; // M3 (D142): the guided zone's Roads are closed until its elite's fight
   const z = s.zone.z;
+  const zone = s.zone; const zt = zoneTime(s);
+  // R6-1 item 1: the zone's real progress first: no seen quest left that is open (not done, not Dimmed, not barred) ...
+  if (zone.nodes.some((n) => n.type === 'quest' && zone.seen[n.id] && !n.done && !n.barred && !dimmedAt(zone, n.id, zt))) return false;
+  // ... and the power level at the top of the zone's band (its outer ring's; a Legacy run) or its exit level
+  if (s.player.level < (isLegacy(s) && isExpedition(s) ? zoneTop(ringRule(s, z)) : exitLevel(z))) return false;
   if (s.demo && z >= DEMO_LAST_ZONE) { const de = demoExitView(s); return finaleDue(s) || !!(de && de.done); }
-  const open = (s.exp.contracts || []).some((k) => k.state === 'held' && k.z === z && !(s.zone.nodes && k.sites && k.sites.length && k.sites.every((id) => dimmedAt(s.zone, id, zoneTime(s)))));
-  if (open) return false;
-  return s.player.level >= (isLegacy(s) ? zoneBand(s, z + 1) : exitLevel(z));
+  // a contract held for this zone whose sites the Dimming has not all taken keeps the hero here
+  return !(s.exp.contracts || []).some((k) => k.state === 'held' && k.z === z && !(k.sites && k.sites.length && k.sites.every((id) => dimmedAt(zone, id, zt))));
 }
 
 /**
@@ -691,7 +703,9 @@ export function zoneGoalsDone(s) {
  * else the next step of the cheapest way); otherwise autoAction. autoAction itself is unchanged (the bots, the sims).
  */
 export function walkAction(s) {
-  const a = autoAction(s);
+  let a;
+  walkAvoid = tooHardToWalk;
+  try { a = autoAction(s); } finally { walkAvoid = null; }
   // only a map step is replaced (loot, talents, rations and the other out-of-fight steps stay autoAction's)
   if (!a || !WALK_STEPS.has(a.type) || !zoneGoalsDone(s)) return a;
   const esc = escapeRoute(s, s.zone.pos, zoneTime(s));

@@ -1776,6 +1776,12 @@ export const FINALE_HP_ROGUE = 0.65;
  */
 export const MAWGRIM_HP_MAGE = 0.95;
 export const MAWGRIM_MAGE_HEROES = [3, 4];
+/**
+ * R6-1 item 2 (draft; the UI's Autoplay "fights and walking", R.walkAction): walking never enters an unbeaten dungeon whose
+ * boss, or an elite, more than this many power levels above the hero (blind round 6: a level 2 hero walked into Warden Belk;
+ * the walking sim died to Mawgrim, boss level 5, at power 3 in 34 of 61 Rogue runs at hero 1-2).
+ */
+export const WALK_SPECIAL_GAP = 1;
 /** C2 (R5-2c, D195 call 2, draft): the finale's kill XP is that of this enemy kind (an elite's), not a dungeon boss's. */
 export const FINALE_XP_AS = 'elite';
 /** C2: Legacy points of a won finale (the summary's line `finale`, "Finale won"). */

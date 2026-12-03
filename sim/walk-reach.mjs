@@ -39,7 +39,7 @@ for (const cls of ['rogue', 'mage', 'hunter']) for (const H of HEROES) for (let 
 const pct = (a, b) => (b ? `${(100 * a / b).toFixed(1)} %` : '-');
 const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 const lines = ['| policy | runs | Dimmed when leaving zone 1 (share, mean) | zone 2 (mean) | deaths | finale reached | finale won | power level on reaching zone 2 (mean) |', '|---|---|---|---|---|---|---|---|'];
-for (const [k, name] of [['A', 'autoAction (R5-2c walking)'], ['B', 'walkAction (R5-2d)']]) {
+for (const [k, name] of [['A', 'autoAction (R5-2c walking)'], ['B', 'walkAction (R6-1)']]) {
   const rr = out[k];
   const z1 = rr.flatMap((r) => r.zones.filter((x) => x.z === 1)); const z2 = rr.flatMap((r) => r.zones.filter((x) => x.z === 2));
   lines.push(`| ${name} | ${rr.length} | ${pct(mean(z1.map((x) => x.dimmed)), mean(z1.map((x) => x.of)))} (${mean(z1.map((x) => x.dimmed)).toFixed(1)} of ${mean(z1.map((x) => x.of)).toFixed(0)}) | ${pct(mean(z2.map((x) => x.dimmed)), mean(z2.map((x) => x.of)))} | ${pct(rr.filter((r) => r.out === 'death').length, rr.length)} | ${pct(rr.filter((r) => r.finale > 0).length, rr.length)} | ${pct(rr.filter((r) => r.finaleWon).length, rr.length)} | ${mean(rr.filter((r) => r.lv2 != null).map((r) => r.lv2)).toFixed(2)} |`);

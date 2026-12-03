@@ -2192,6 +2192,8 @@ function engineBackend(seedOpt, runOpts = {}) {
      * nodes out in small slices after the map is drawn and calls cb after each; the run, its streams and the log are untouched.
      */
     hardFight(id) { return dangerCue.read(st, id); },
+    // R6-1 item 2: the cue now (worked out at once when not cached yet; the walking mode's stop before a fight)
+    hardFightNow(id) { const r = dangerCue.read(st, id); return r !== undefined ? r : dangerCue.evaluate(st, id); },
     hardWarm(cb) { return dangerCue.warm(st, cb); },
     /**
      * Demo blind round 4 R4-3 (skipper s0093-s0102: backtracking one click at a time; draft): the walk to node id over places
@@ -2361,6 +2363,8 @@ export class Bridge {
   bellFight() { return this.backend.bellFight ? this.backend.bellFight() : null; }
   /** Danger cue (ui-2026-11-28, draft): { hard, lost, tries } of a map node, or undefined (engine mode only). */
   hardFight(id) { return this.backend.hardFight ? this.backend.hardFight(id) : undefined; }
+  /** R6-1 item 2: the danger cue of node id now ({ hard, lost, tries } or null), worked out at once if need be. */
+  hardFightNow(id) { return this.backend.hardFightNow ? this.backend.hardFightNow(id) : null; }
   /** Works the map's estimates out in slices; cb runs after each; returns the nodes still to do. */
   hardWarm(cb) { return this.backend.hardWarm ? this.backend.hardWarm(cb) : 0; }
   /** R4-3 (draft): the one-click walk to a cleared place, { path, time }, or null (engine mode only). */

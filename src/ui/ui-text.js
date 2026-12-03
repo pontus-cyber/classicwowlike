@@ -1085,6 +1085,8 @@ export const AUTO_HOLD = {
   // R5-2c E1 (design-2026-12-02-r5.md 6, D195, draft): the walking mode stops and hands over, one line each
   walkSpecial: 'Autoplay stopped: {what} is next. Your move; Autoplay goes on after it.',
   walkDim: 'Autoplay stopped: the next place is in the Dimming. Your move.',
+  // R6-1 item 2 (draft): a place the danger cue marks hard or far above the hero
+  walkHard: 'Autoplay stopped: you are under-levelled for {what}{levels}.{tries} Your move: go elsewhere, or go in yourself.',
   walkHp: 'Autoplay stopped: your health is under {pct} %. Your move.',
   walkReward: 'Autoplay stopped: two of these rewards are upgrades. Your pick.',
   walkEnd: 'Autoplay stopped: the next step ends this demo run. Your move.',
