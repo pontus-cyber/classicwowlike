@@ -118,7 +118,7 @@ check(!devOp || devOp.ok === false, 'a dev op ran in the demo');
 check(!(await page.evaluate(() => /\bSeed\b/.test(document.body.innerText))), 'hero select shows the word Seed');
 
 const CLASSES = ['rogue', 'mage', 'hunter'];
-let shotEnd = false; let shotHall = false; let shotFinale = false; let hubTip = null; let hubSaid = false; const signs = {}; const z2bell = [];
+let shotEnd = false; let shotHall = false; let shotFinale = false; let hubTip = null; let hubSaid = false; const signs = {}; const signLines2 = new Set(); const z2bell = []; // signLines2 (R6-5): every zone 2 sign line seen
 const finales = []; // R5-2b C: per run that met the finale: { held (autoplay paused for it), kind, title }
 let bought = []; // R5-2b B: the play-changing entries campaign B bought before its fourth run
 const playSeen = []; // R5-2b B: what a run after the purchase showed: { run, bears, sel, news, chime }
@@ -166,8 +166,9 @@ async function oneRun(n, cls) {
     // A6: the last chart seen in each zone counts. With Lantern on, one run read zone 1's signs at zone 2's first MAP step
     // (a chart not yet built again); zone 2's chart itself reads "End of the demo" in both looks
     if (v.phase === 'MAP') {
-      const ws = await page.evaluate(() => [...document.querySelectorAll('#screens .expmap .xroad .xsign b')].map((b) => b.textContent.replace(/[«»]/g, '').trim()));
-      if (ws.length) signs[v.z] = ws;
+      // R6-5 (draft): a sign's head is its Road's own name, its lines where it leads (zone 2: win N fights first, then the finale)
+      const ws = await page.evaluate(() => { const mv = window.__ui.view().zone.exp; return [...document.querySelectorAll('#screens .expmap .xroad .xsign')].map((g) => ({ b: g.querySelector('b').textContent.trim(), lines: [...g.querySelectorAll('i')].map((x) => x.textContent.trim()), names: mv.roadNames })); });
+      if (ws.length) { signs[v.z] = ws; if (v.z === 2) for (const w of ws) signLines2.add(w.lines.join(' ')); }
     }
     // R5-2b C (draft): zone 2's map with the finale open: the chip names its boss, the Bell reads "Face Gulmar"
     if (v.phase === 'MAP' && v.z === 2 && finChips.length < 4) {
@@ -339,8 +340,9 @@ const c1 = await campaign('A');
 log(`hub tooltip: ${hubTip && hubTip.replace(/\n/g, ' | ').slice(0, 160)}`);
 check(hubTip === 'hidden' && !hubSaid, `D186: no Furnace meter, note or Overspend sentence in the demo (meter: "${hubTip}", sentence seen: ${hubSaid})`);
 log(`road signs: ${JSON.stringify(signs)}`);
-check(!!signs[1] && signs[1].every((x) => x === 'Next zone'), `zone 1's Road signs read "Next zone": ${JSON.stringify(signs[1])}`);
-check(!!signs[2] && signs[2].every((x) => x === 'End of the demo'), `zone 2's Road signs read "End of the demo": ${JSON.stringify(signs[2])}`);
+check(!!signs[1] && signs[1].length && signs[1].every((x) => x.names.includes(x.b) && /^→ \S/.test(x.lines[0] || '') && !/demo/i.test(x.lines[0])), `R6-5: zone 1's Road signs name their Road and the zone they lead to: ${JSON.stringify(signs[1] && signs[1].map((x) => [x.b, x.lines]))}`);
+check(!!signs[2] && new Set(signs[2].map((x) => [x.b, ...x.lines].join(' '))).size === signs[2].length && signs[2].every((x) => x.names.includes(x.b)), `R6-5: zone 2's signs name their Roads, each its own text: ${JSON.stringify(signs[2] && signs[2].map((x) => [x.b, x.lines]))}`);
+check([...signLines2].some((t) => /Win \d+ fights? here/.test(t)) && [...signLines2].some((t) => /the last fight/.test(t)), `R6-5: zone 2's signs say "win N fights" first, then the finale: ${JSON.stringify([...signLines2])}`);
 const before = await page.evaluate(() => window.__ui.view().meta);
 // Start over (demo.md 2.4): Settings, two clicks
 await page.evaluate(() => window.__ui.openWin('settings')); await idle();

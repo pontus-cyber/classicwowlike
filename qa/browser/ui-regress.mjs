@@ -7,7 +7,7 @@
  *
  *   node qa/browser/ui-regress.mjs [--file <build>]   (no --file: builds /tmp/tbwcr-<worktree>/game.html from src/ first, build-path.mjs)
  *   node qa/browser/ui-regress.mjs --lantern          (A6: builds game-lantern.html with Lantern as the default art, tools/build.mjs --art lantern)
- *   node qa/browser/ui-regress.mjs [--sizes 1366x768,1920x1080] [--shots dir] [--parts A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG,AH,AI,AUT,AX,AJ]
+ *   node qa/browser/ui-regress.mjs [--sizes 1366x768,1920x1080] [--shots dir] [--parts A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG,AH,AI,AUT,AX,AJ,R6]
  *
  * Every check drives the game's own controls: mouse clicks, hovers and keys on buttons, cards, map nodes,
  * the action bar, the bags and the Autoplay switch. window.__ui is used to read the view and to wait for
@@ -190,7 +190,7 @@
  *   Z  the Legacy bugs of 2026-11-19 (docs/feedback/2026-11-19-blind-legacy-returning.md): the start camp's zone, "marked"
  *      sites, the tracker over a nameplate, Abandon run's summary, the summary's fit and Furnace line, the loot Leave button,
  *      a reward's Equip now on a dimmed node and with full bags: see partZ.
- *   BC demo blind round 1, B and C (docs/handoffs/ui-2026-11-26b.md): the Furnace's first-map note, "Next zone" signs, the
+ *   BC demo blind round 1, B and C (docs/handoffs/ui-2026-11-26b.md): the Furnace's first-map note, the Road signs (R6-5: name and goal), the
  *      Key's names, the Bell's button, tip and confirm dialog (the chosen action highlighted, no tooltip over it), and a
  *      Dimming fight before the Bell named before the click: see partBC.
  *   AF demo blind round 2, R2-3 to R2-5 (docs/handoffs/ui-2026-11-26d.md): the Bell's fight in the Dimming (enemies and threat in
@@ -202,6 +202,8 @@
  *   AJ demo blind round 4, R4-3 (docs/handoffs/ui-2026-11-29c.md): the reward's button and bags-full line in view, the contract's
  *      choice right after the quest's with full bags, the loot in the reward's panel, Equip now on upgrades only, Set out
  *      to the map in one press, the one-click walk, the rest place's ask: see partAJ.
+ *   R6 blind round 6, R6-5 and R6-6 (docs/handoffs/ui-2026-12-03-r6-5-6.md): the Key's rows against the map's marks, a far click's
+ *      path, the map kept still when Autoplay comes on, zone 2's signs, the vendor's list-first sale, a reward with full bags: see partR6.
  *
  * D116 (the flip): new runs start on the expedition map with the start camp. The parts written for the classic map (A-L, O,
  * P) open the page with ?classic=1 (open() adds it unless the query names a map) and their Node twins pass mapMode 'rows';
@@ -232,8 +234,8 @@ import { HEAT_WORDS, tolls, ECHO_LINE, deathblowKind, deathblowAnswers, sapWaitT
 import { RANK as Q_RANK, DIM_NEAR as Q_DIM_NEAR, RETRIGGER_S as Q_RETRIGGER_S } from '../../src/ui/audio.js';
 import { resolveBuild } from './build-path.mjs'; // each worktree builds to its own path (qa.md)
 import { MAP_LINES, fillLine } from '../../src/ui/onboarding.js'; // D143: the beat lines that wait for the map on screen
-import { trainerWaiting, trainerWaitingShort, BAGS_FULL } from '../../src/ui/ui-text.js'; // blind round 2 (part U); BAGS_FULL: blind Legacy v2
-import { TOO_FAR, ROAD_FIRST, vendorMeta } from '../../src/ui/screens.js';
+import { trainerWaiting, trainerWaitingShort, BAGS_FULL, dimsTag } from '../../src/ui/ui-text.js'; // blind round 2 (part U); BAGS_FULL: blind Legacy v2
+import { TOO_FAR, ROAD_FIRST, vendorMeta, DIMS_TAG_TOLLS } from '../../src/ui/screens.js';
 import { MAP_ESC } from '../../src/ui/app.js';
 import { nearestRoad, hopsText, UI_HINTS, NEAREST_ROAD_TAIL } from '../../src/ui/ui-text.js'; // newcomer check 2026-11-15 (part X)
 import { DIM_NEAR_WORDS, DIM_MARK_LINE, FURNACE_LINE, NOTE_KEY, CLOCK_TAG, CLOCK_GLYPH, countsLine } from '../../src/ui/heat.js';
@@ -246,7 +248,7 @@ const LANTERN = args.includes('--lantern'); // art overhaul A6: with no --file, 
 const FILE = resolveBuild(arg('--file', null), { art: LANTERN ? 'lantern' : null });
 const SIZES = arg('--sizes', '1366x768,1920x1080').split(',').map((s) => s.split('x').map(Number));
 const SHOTS = arg('--shots', null);
-const PARTS = arg('--parts', 'A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG,AH,AI,AUT,AX,AJ').split(',');
+const PARTS = arg('--parts', 'A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG,AH,AI,AUT,AX,AJ,R6').split(',');
 const URL = pathToFileURL(FILE).href;
 const NEUTRAL = 'rgb(240, 224, 192)'; // label colour of map nodes that hold no fight
 const NBSP = /\u00a0/g;
@@ -3335,14 +3337,26 @@ async function partMReward(browser, W, H) {
 // state, the regions, Roads, the Shardfall, the Dimming's wash and clocks, site marks and moves are compared with
 // R.mapView of a Node twin (mTwin); nothing the view hides is drawn. Then the run on the engine's autoplay choices until
 // the Dimming has spread, and the same checks again.
+/**
+ * R6-5 (draft): the far place's path drawn now: { steps (the tag's), lines (the svg path's segments), stepMarks (.xstep), text,
+ * ok (all three agree and the tag names the steps) } or null.
+ */
+const pathShown = (page) => page.evaluate(() => {
+  const t = document.querySelector('#screens .expmap .xpathtag'); const g = document.querySelector('#screens .expmap svg g.xpath');
+  if (!t || !g) return null;
+  const steps = Number(t.dataset.steps); const lines = g.querySelectorAll('.xpath-line').length; const stepMarks = document.querySelectorAll('#screens .expmap .mnode .xstep').length;
+  const text = t.innerText.replace(/\s+/g, ' ');
+  return { steps, lines, stepMarks, text, ok: steps > 1 && lines === steps && stepMarks === steps && Number(g.dataset.steps) === steps && text.startsWith(`${steps} steps`) };
+});
 /** The fog map's DOM, as the checks read it. */
 const fogDom = (page) => page.evaluate(() => {
   const r = (el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round); };
   const disc = document.querySelector('#screens .expmap .xdisc');
   return {
     disc: disc ? r(disc) : null,
-    nodes: [...document.querySelectorAll('#screens .expmap .mnode')].map((n) => ({ id: Number(n.dataset.node), fog: n.dataset.fog, img: !!n.querySelector('.ring img'), label: n.querySelector('.cl').textContent,
-      quiet: n.classList.contains('quiet'), text: (() => { const c = n.querySelector('.cl'); const cs = getComputedStyle(c); return cs.display !== 'none' && parseFloat(cs.fontSize) > 0; })(),
+    // R6-5: a quiet fight place draws no level (no .cl), and a place that falls at the next spread its rim (.xfalls)
+    nodes: [...document.querySelectorAll('#screens .expmap .mnode[data-node]')].map((n) => ({ id: Number(n.dataset.node), fog: n.dataset.fog, img: !!n.querySelector('.ring img'), label: n.querySelector(':scope > .cl') ? n.querySelector(':scope > .cl').textContent : null,
+      quiet: n.classList.contains('quiet'), text: (() => { const c = n.querySelector(':scope > .cl'); if (!c) return false; const cs = getComputedStyle(c); return cs.display !== 'none' && parseFloat(cs.fontSize) > 0; })(), falls: !!n.querySelector(':scope > .xfalls'),
       clockText: n.querySelector('.xclock') ? n.querySelector('.xclock').textContent : null, foesShown: !!n.querySelector('.xfoes') && n.querySelector('.xfoes').getClientRects().length > 0,
       aria: n.getAttribute('aria-label'), foes: n.querySelector('.xfoes') ? Number(n.querySelector('.xfoes').dataset.foes) : null, clock: n.querySelector('.xclock') ? Number(n.querySelector('.xclock').dataset.dimsIn) : null,
       reach: n.classList.contains('reach'), here: n.classList.contains('here'), dimmed: n.classList.contains('dimmed'), sites: n.querySelector('.xsite') ? n.querySelector('.xsite').dataset.sites : null, rect: r(n), size: n.getBoundingClientRect().width })),
@@ -3378,12 +3392,23 @@ function fogDiff(d, mv, nextZone) {
     if (n.know === 'type' && (e.label !== `${mv.bands[n.ring][0]}–${mv.bands[n.ring][1]}` || e.foes !== null || !e.img)) out.push(`type-known node ${n.id}: label ${e.label}, foes ${e.foes}`);
     // D144 (engine-2026-11-13d UI need 5): an elite's label is its own level (mapView `level`), not the node's
     const lvl = n.type === 'elite' && n.level ? n.level : n.cl;
-    if (n.know === 'full' && !n.hub && n.cl && e.label !== String(lvl)) out.push(`seen node ${n.id} level ${e.label} (view ${lvl})`);
+    // R6-5 (draft): a quiet fight place shows no level (its level is on hover); a loud one and every other place show it
+    const loudN = n.id === mv.pos || moves.has(n.id) || !!(n.sites && n.sites.length);
+    const fightN = !['rest', 'vendor', 'trainer', 'shrine'].includes(n.type);
+    const lvlWant = n.know === 'full' && !n.hub && n.cl ? (fightN && !loudN ? null : String(lvl)) : undefined;
+    if (lvlWant !== undefined && e.label !== lvlWant) out.push(`seen node ${n.id} level ${e.label} (view ${lvlWant})`);
     // blind demo round 1 (A): the count includes the enemy the fight calls in later (mapView `calls`); none on a node lost to the Dimming
     const foes = n.know === 'full' && !n.hub && !n.done && !n.lost && n.type !== 'dungeon' && n.archetypes && n.archetypes.length ? n.archetypes.length + (n.calls ? n.calls.count : 0) : null;
     if (e.foes !== foes) out.push(`node ${n.id} enemy count ${e.foes} (view ${foes})`);
-    const clock = !mv.dim.off && !n.dimmed && Number.isFinite(n.dimsIn) && (hs[n.id] <= front + 2 || (n.id === mv.pos && n.dimsIn <= 2)) ? n.dimsIn : null;
+    // R6-5 (draft): "Dims in N tolls" only on the hero's place and the places next to it, within DIMS_TAG_TOLLS (the hero's at 2
+    // or less with "!"); a place that falls at the next spread its dashed rim; no bare numbers
+    const live = !mv.dim.off && !n.dimmed && !n.held && Number.isFinite(n.dimsIn);
+    const mine = n.id === mv.pos || moves.has(n.id);
+    const urgent = n.id === mv.pos && live && n.dimsIn <= 2;
+    const clock = urgent || (live && mine && hs[n.id] <= front + 2 && n.dimsIn <= DIMS_TAG_TOLLS) ? n.dimsIn : null;
     if (e.clock !== clock) out.push(`node ${n.id} clock ${e.clock} (view ${clock}: dimsIn ${n.dimsIn}, ${hs[n.id]} hops from the Shardfall, front ${front})`);
+    const falls = live && n.dimsIn > 0 && Number.isFinite(mv.dim.nextIn) && n.dimsIn === mv.dim.nextIn;
+    if (e.falls !== falls) out.push(`node ${n.id} falls-next rim ${e.falls} (view ${falls}: dimsIn ${n.dimsIn}, next spread in ${mv.dim.nextIn})`);
     if (e.reach !== moves.has(n.id)) out.push(`node ${n.id} reachable ${e.reach}`);
     if (e.here !== (n.id === mv.pos)) out.push(`node ${n.id} here ${e.here}`);
     if (e.dimmed !== !!n.dimmed) out.push(`node ${n.id} dimmed ${e.dimmed}`);
@@ -3393,8 +3418,8 @@ function fogDiff(d, mv, nextZone) {
     const loud = n.id === mv.pos || moves.has(n.id) || !!(n.sites && n.sites.length);
     if (e.quiet === loud || (!loud && e.text) || (!loud && e.foesShown)) out.push(`node ${n.id} labels: quiet ${e.quiet}, text ${e.text}, foes shown ${e.foesShown} (loud ${loud})`);
     if (clock !== null) {
-      // newcomer check 2026-11-15: the number alone on every clock but the player's urgent one (pinned badges; the Key names it)
-      const want = n.id === mv.pos && n.dimsIn <= 2 ? `Dims in ${n.dimsIn}!` : String(n.dimsIn);
+      // R6-5 (draft): the words with the unit ("Dims in 2 tolls"; the hero's urgent one with "!")
+      const want = dimsTag(n.dimsIn, urgent);
       if (e.clockText !== want) out.push(`node ${n.id} clock "${e.clockText}" (want "${want}")`);
     }
   }
@@ -3404,8 +3429,8 @@ function fogDiff(d, mv, nextZone) {
   if (JSON.stringify(d.names.map((x) => x.region).sort()) !== JSON.stringify(nameWant) || d.names.some((x) => x.text !== mv.regions[x.region].name)) out.push(`region names ${JSON.stringify(d.names)} (view: ${nameWant})`);
   if (d.legend !== mv.regions.length) out.push(`legend ${d.legend} regions`);
   // demo blind round 1 C (draft): a sign names the goal, "Next zone" (the last zone's: the Camp's name); a closed one adds "Closed"
-  const sw = nextZone === ((CONTENT.camp && CONTENT.camp.name) || 'the Camp') ? nextZone : EXIT_WORDS.nextZone;
-  if (d.roads.length !== mv.roads.length || d.roads.some((r) => !mv.roads.includes(r.id) || !r.name.includes(sw) || !r.text.includes(sw) || (r.closed && !/Closed$/i.test(r.text)))) out.push(`roads ${JSON.stringify(d.roads.map((r) => [r.text, r.closed]))} (view ${mv.roads}, to ${nextZone}, sign "${sw}"; a closed one adds "Closed")`);
+  // R6-5 (draft): the sign's head is the Road's own name; an open one says where it leads ("→ zone"), a closed one what holds it
+  if (d.roads.length !== mv.roads.length || d.roads.some((r) => { const i = mv.roads.indexOf(r.id); return i < 0 || r.name !== (mv.roadNames[i] || 'Road') || (r.closed ? !/Closed/i.test(r.text) : !r.text.includes(`→ ${nextZone}`)); })) out.push(`roads ${JSON.stringify(d.roads.map((r) => [r.text, r.closed]))} (view ${mv.roads} ${JSON.stringify(mv.roadNames)}, to ${nextZone}; a closed one says "Closed")`);
   if (d.shard !== 1) out.push(`${d.shard} Shardfall stars`);
   if (d.wash !== mv.nodes.filter((n) => n.dimmed).length) out.push(`Dimming wash on ${d.wash} nodes (view ${mv.nodes.filter((n) => n.dimmed).length})`);
   const me = mv.nodes[mv.pos]; if (d.mine !== (me.dimmed ? 0 : me.dimsIn)) out.push(`"your node dims in" ${d.mine} (view ${me.dimsIn})`);
@@ -5704,7 +5729,9 @@ async function partU(browser, W, H) {
       await page.locator(`.expmap .mnode[data-node="${far.node}"]`).click({ force: true }); await idle(page);
       await page.locator(`.expmap .xroad[data-road="${far.road}"]`).click({ force: true }); await idle(page);
       const n1 = await nLog(page); const seenFar = await toastSeen(page, new RegExp(`^${TOO_FAR}`)); const seenRoad = await toastSeen(page, new RegExp(`^${ROAD_FIRST}`)); const tt = await toasts(page);
-      check('U-far', `a click on node ${far.node} (out of reach) says "${TOO_FAR}", on a Road's sign "${ROAD_FIRST}"; nothing sent`, far.node != null && far.road != null && seenFar && seenRoad && n1 === n0, JSON.stringify({ far, tt, n0, n1 }));
+      // R6-5 (draft): a far place with a known way there draws its path instead (the tag's steps = the path's lines)
+      const fp = await pathShown(page);
+      check('U-far', `a click on node ${far.node} (out of reach) says "${TOO_FAR}" or draws its path (R6-5), on a Road's sign "${ROAD_FIRST}"; nothing sent`, far.node != null && far.road != null && (seenFar || (fp && fp.ok)) && seenRoad && n1 === n0, JSON.stringify({ far, tt, fp, n0, n1 }));
       // the Bell's tip clears the Regions panel (tactician s0183)
       const bell = page.locator('.expmap [data-leave="RING_BELL"]');
       if (await bell.count()) {
@@ -6338,10 +6365,11 @@ async function partX(browser, W, H) {
       return { id, closed: !!mv.nodes[id].closed, dimmed: !!mv.nodes[id].dimmed, lines: lines.length, kind: ln ? ln.dataset.kind : null, ends, ring: ring ? rc(ring) : null, post: sign ? rc(sign) : null,
         xrd: !!node && node.classList.contains('xrd'), outline: ring ? getComputedStyle(ring).outlineStyle : null };
     });
-    const clocks = [...document.querySelectorAll('#screens .mnode .xclock')].map((e) => { const n = e.closest('.mnode'); const id = Number(n.dataset.node);
-      return { id, text: e.textContent, urgent: e.classList.contains('urgent'), translate: e.style.translate || '', c: rc(e), ring: rc(n.querySelector('.ring')), here: id === mv.pos, dimsIn: mv.nodes[id].dimsIn }; });
+    const clocks = [...document.querySelectorAll('#screens .mnode[data-node] .xclock')].map((e) => { const n = e.closest('.mnode'); const id = Number(n.dataset.node);
+      return { id, text: e.textContent, urgent: e.classList.contains('urgent'), translate: e.style.translate || '', c: rc(e), ring: rc(n.querySelector('.ring')), here: id === mv.pos, next: mv.moves.some((m) => m.nodeId === id), dimsIn: mv.nodes[id].dimsIn }; });
+    const falls = document.querySelectorAll('#screens .mnode[data-node] > .xfalls').length;
     const hm = document.querySelector('#heat');
-    return { pos: mv.pos, roads, clocks, closedRoads: !!(v.tutorial && v.tutorial.roads && v.tutorial.roads.closed), mv, heat: v.heat ? { by: v.heat.by, state: v.heat.state, dimIn: v.heat.dimIn } : null,
+    return { pos: mv.pos, roads, clocks, falls, closedRoads: !!(v.tutorial && v.tutorial.roads && v.tutorial.roads.closed), mv, heat: v.heat ? { by: v.heat.by, state: v.heat.state, dimIn: v.heat.dimIn } : null,
       meter: hm && !hm.classList.contains('hidden') ? hm.querySelector('.ht-row').innerText.replace(/\s+/g, ' ').trim() : null, coach: window.__ui.coach().shown };
   });
   const near = (a, ring, slack) => { const dx = Math.max(ring.l - a[0], 0, a[0] - ring.r); const dy = Math.max(ring.t - a[1], 0, a[1] - ring.b); return Math.hypot(dx, dy) <= slack; };
@@ -6350,7 +6378,7 @@ async function partX(browser, W, H) {
     const { context, page, errors } = await open(browser, W, H, 'seed=8736&speed=instant&fresh=1', null, { guide: true, hints: true });
     try {
       await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
-      let maps = 0; const badRoads = []; const badClocks = []; let clocksSeen = 0; let dimFurnace = null; let roadLine = null; let keyTip = null; let loot = null; let roadsOpenAt = null;
+      let maps = 0; const badRoads = []; const badClocks = []; let clocksSeen = 0; let fallsSeen = 0; let dimFurnace = null; let roadLine = null; let keyTip = null; let loot = null; let roadsOpenAt = null;
       for (let i = 0; i < 260; i++) {
         const v = await view(page);
         const z = await page.evaluate(() => (window.__ui.view().zone || {}).idx);
@@ -6379,11 +6407,12 @@ async function partX(browser, W, H) {
             const okLine = r.lines === 2 && r.kind === (r.closed ? 'closed' : r.dimmed ? 'dimmed' : 'open') && !!r.ends && !!r.ring && near(r.ends[1], r.ring, r.ring.w * 0.6) && !!r.post && Math.hypot(r.ends[0][0] - r.post.cx, r.ends[0][1] - r.post.cy) <= 3 * r.post.w + 40;
             if (!okLine || !r.xrd || r.outline === 'none') badRoads.push({ step: i, ...r, ends: r.ends && r.ends.map((p) => p.map(Math.round)), ring: r.ring && [r.ring.l, r.ring.t, r.ring.r, r.ring.b].map(Math.round), post: r.post && [r.post.cx, r.post.cy].map(Math.round) });
           }
+          // R6-5 (draft): the words with the unit, only on the hero's place and the places next to it (the hero's urgent one with "!")
+          fallsSeen += f.falls;
           for (const c of f.clocks) {
             clocksSeen += 1;
-            const want = c.urgent ? `Dims in ${c.dimsIn}!` : String(c.dimsIn);
-            const touch = c.c.l <= c.ring.r + 2 && c.c.r >= c.ring.l - 2 && c.c.t <= c.ring.b + 2 && c.c.b >= c.ring.t - 2;
-            if (c.text !== want || c.translate || (!c.urgent && !touch) || (c.urgent && !c.here)) badClocks.push({ step: i, id: c.id, text: c.text, want, translate: c.translate, touch });
+            const want = dimsTag(c.dimsIn, c.urgent);
+            if (c.text !== want || (c.urgent && !c.here) || (!c.here && !c.next) || c.dimsIn > (c.urgent ? 2 : DIMS_TAG_TOLLS)) badClocks.push({ step: i, id: c.id, text: c.text, want, here: c.here, next: c.next });
           }
           if (f.heat && f.heat.by === 'dim' && f.heat.dimIn > 0 && !dimFurnace && f.meter) {
             await page.locator('#heat').hover(); await page.waitForTimeout(200);
@@ -6399,19 +6428,20 @@ async function partX(browser, W, H) {
             await shot(page, 'X1-roads-open');
           }
           if (!keyTip) {
-            await page.locator('#screens .xkey').hover(); await page.waitForTimeout(200);
-            keyTip = await page.evaluate(() => { const t = document.querySelector('.tooltip.on'); const k = document.querySelector('#screens .xkey'); if (!t || !k) return null; const a = t.getBoundingClientRect(); const b = k.getBoundingClientRect();
-              return { tip: [a.left, a.top, a.right, a.bottom].map(Math.round), key: [b.left, b.top, b.right, b.bottom].map(Math.round), overlap: a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1, row: [...k.querySelectorAll('.xk')].some((x) => /Dims in 3 tolls/.test(x.textContent)) }; });
+            // R6-5 (draft): the Key's rows open in a fly-out beside it (no tooltip); its mark rows draw the map's own marks
+            await page.locator('#screens .xkey').hover(); await page.waitForTimeout(250);
+            keyTip = await page.evaluate(() => { const t = document.querySelector('#screens .expmap .xk-fly.on'); const k = document.querySelector('#screens .xkey'); if (!t || !k) return null; const a = t.getBoundingClientRect(); const b = k.getBoundingClientRect();
+              return { tip: [a.left, a.top, a.right, a.bottom].map(Math.round), key: [b.left, b.top, b.right, b.bottom].map(Math.round), overlap: a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1, row: [...t.querySelectorAll('.xk-mark[data-mark="xclock"] .xclock')].some((x) => /^Dims in 2 tolls$/.test(x.textContent)) }; });
             await page.mouse.move(2, 2);
           }
         }
         await auto(page);
       }
       check('X-roads', `every Road on ${maps} map screens: a post line from its sign to its own rim node (open, closed or Dimmed colour), the node ringed (.xrd)`, maps > 3 && badRoads.length === 0, JSON.stringify(badRoads.slice(0, 3)));
-      check('X-clocks', `${clocksSeen} Dimming clocks: each pinned to its node (no declutter shift, touching its ring), the number alone; the player's own at 2 or less "Dims in N!"`, clocksSeen > 10 && badClocks.length === 0, JSON.stringify(badClocks.slice(0, 4)));
+      check('X-clocks', `R6-5: ${clocksSeen} Dimming tags, each "Dims in N tolls" on the hero's place or one next to it (the hero's own at 2 or less with "!"), no bare numbers; ${fallsSeen} falls-next rims`, clocksSeen > 0 && fallsSeen > 3 && badClocks.length === 0, JSON.stringify(badClocks.slice(0, 4)));
       check('X-furnace', `the Dimming sets the Furnace: the meter reads "<State> · ${DIM_NEAR_WORDS}" and no clock tag (demo blind round 1 B, draft; was "◆ Set by this place"), its tip "Your place dims in N tolls" and the diamond's line`, !!dimFurnace && dimFurnace.meter.toLowerCase() === `${dimFurnace.state} · ${DIM_NEAR_WORDS}`.toLowerCase() && !!dimFurnace.tip && /Your place dims in \d+ tolls?\./.test(dimFurnace.tip) && dimFurnace.tip.includes(DIM_MARK_LINE), JSON.stringify(dimFurnace));
       check('X-nearest', 'the Roads open (Gorrak\'s fight over): the "Take a Road" line (G12.road) ends with the nearest Road\'s hops and tolls (nearestRoad on mapView), rings that Road\'s sign, and counts for U01', roadsOpenAt != null && !!roadLine && !!roadLine.want && roadLine.text.endsWith(roadLine.want) && !!roadLine.ring && roadLine.ring.endsWith(` ${roadLine.nr.id}`) && roadLine.u01 === true, JSON.stringify({ roadsOpenAt, roadLine }));
-      check('X-key', 'the map Key\'s tip lies beside the Key, not over it; the Key names the clock badge ("Dims in 3 tolls")', !!keyTip && !keyTip.overlap && keyTip.row, JSON.stringify(keyTip));
+      check('X-key', 'R6-5: the map Key\'s fly-out lies beside the Key, not over it; its mark row draws the Dimming tag ("Dims in 2 tolls")', !!keyTip && !keyTip.overlap && keyTip.row, JSON.stringify(keyTip));
       check('X-bags', 'the first loot window with items: the Bags (B) open beside it, not over it; Continue and every button of the window on top; a "+N items" note on the Bags button before, gone once they open',
         !!loot && loot.bags && !loot.overlap && loot.btns.length > 0 && loot.btns.every((b) => b.top) && /^\+\d+ items?$/.test(loot.noteBefore || '') && loot.noteAfter === null, JSON.stringify(loot));
     } catch (e) { await shot(page, 'X1-error'); check('X-1', 'part X1 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
@@ -7204,13 +7234,13 @@ async function partBC(browser, W, H) {
         const map = document.querySelector('#screens .expmap'); const m = map ? map.getBoundingClientRect() : null;
         return { phase: window.__ui.view().phase, shown: !e.classList.contains('hidden'), text: (e.querySelector('.hi-b') || {}).textContent || '', noted: document.querySelector('#heat').classList.contains('noted'),
           clickThrough: !(mid && mid.closest('#heat-intro')), rect: [r.left, r.top, r.right, r.bottom].map(Math.round), mapBottom: m ? Math.round(m.bottom) : null,
-          signs: [...document.querySelectorAll('#screens .expmap .xroad .xsign b')].map((b) => b.textContent),
+          signs: [...document.querySelectorAll('#screens .expmap .xroad .xsign')].map((b) => b.innerText.replace(/\s+/g, ' ')), roadNames: window.__ui.view().zone.exp.roadNames,
           key: [...document.querySelectorAll('#screens .expmap .xkey .xki b')].filter((b) => b.getClientRects().length && b.getBoundingClientRect().width > 0).map((b) => b.textContent) };
       });
       await shot(page, 'BC1-first-map');
       check('BC-1', `the first map, hints off: the Furnace's sentence ("${FURNACE_LINE}") in its note, the meter ringed, the note takes no clicks but its button's`,
         n.phase === 'MAP' && n.shown && n.text === FURNACE_LINE && n.noted && n.clickThrough, JSON.stringify(n));
-      check('BC-1', 'zone 1\'s Roads read "Next zone" from the first view (closed or not); the Key names its 9 icons', n.signs.length >= 1 && n.signs.every((x) => x.includes(EXIT_WORDS.nextZone)) && n.key.length === 9, JSON.stringify({ signs: n.signs, key: n.key }));
+      check('BC-1', 'R6-5: zone 1\'s Roads name their Road and, open, the zone they lead to ("→ ..."), or, closed, what holds them; the Key names its 9 icons', n.signs.length >= 1 && n.signs.every((x, i) => x.startsWith(n.roadNames[i]) && (/→ \S/.test(x) || /Closed/.test(x))) && n.key.length === 9, JSON.stringify({ signs: n.signs, key: n.key }));
       for (let i = 0; i < 20 && (await page.evaluate(() => window.__ui.view().phase)) === 'MAP'; i++) await auto(page);
       const off = await page.evaluate(([nk]) => ({ phase: window.__ui.view().phase, shown: !document.querySelector('#heat-intro').classList.contains('hidden'), noted: document.querySelector('#heat').classList.contains('noted'),
         stored: Object.keys(localStorage).filter((k) => k.endsWith(nk.slice('tbwcr.'.length))).map((k) => localStorage.getItem(k)), h16: window.__ui.coach().store.seen.H16 || false }), [NOTE_KEY]);
@@ -7825,8 +7855,8 @@ async function partAG(browser, W, H) {
       await shot(page, 'AG1-tooltip');
       await page.mouse.move(2, 2);
       check('AG-1', 'the tooltip line is a danger warning (the same red as the zone danger line, D120), one line', !!warn && /^Hard fight for your level\./.test(warn.text) && warn.text.length < 80, JSON.stringify(warn));
-      const key = await tipText(page, page.locator('#screens .expmap .xkey .xph'));
-      const keyRows = await page.evaluate(() => [...document.querySelectorAll('#screens .expmap .xkey .xk')].map((x) => x.textContent.trim()));
+      await page.locator('#screens .expmap .xkey .xph').hover(); await page.waitForTimeout(250); // R6-5: the Key's rows are in its fly-out
+      const keyRows = await page.evaluate(() => [...document.querySelectorAll('#screens .expmap .xk-fly.on .xk')].map((x) => x.textContent.trim()));
       check('AG-1', 'the Key has its row "Hard fight"', keyRows.includes('Hard fight'), JSON.stringify(keyRows));
       await page.mouse.move(2, 2); await page.waitForTimeout(300);
       const w = await visibleWords(page);
@@ -8430,13 +8460,15 @@ async function partAI(browser, W, H) {
       const far = await page.evaluate(() => [...document.querySelectorAll('#screens button.mnode')].filter((n) => !/reach|xhub|here/.test(n.className)).map((n) => { const b = n.getBoundingClientRect(); return { id: n.dataset.node, x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2) }; }).filter((n) => n.x > 0 && n.y > 0 && n.x < innerWidth && n.y < innerHeight));
       const before = await page.evaluate(() => window.__ui.engineLog().length);
       let toast = null;
+      let fp = null;
       for (const n of far.slice(0, 4)) {
         await page.mouse.click(n.x, n.y); await page.waitForTimeout(250);
         toast = await page.evaluate(() => [...document.querySelectorAll('.toast')].map((x) => x.textContent.trim()).find((t) => /Too far/.test(t)) || null);
-        if (toast) break;
+        fp = await pathShown(page);
+        if (toast || (fp && fp.ok)) break;
       }
       const after = await page.evaluate(() => window.__ui.engineLog().length);
-      check('AI-3', `a click on a seen place that is not next to the hero says "${TOO_FAR}" and how many steps away it is, in one toast`, !!toast && toast.startsWith(TOO_FAR) && /\d+ steps? away/.test(toast) && toast.length < 60, JSON.stringify({ toast, tried: far.length }));
+      check('AI-3', `a click on a seen place that is not next to the hero says "${TOO_FAR}" and how many steps away it is, in one toast, or (R6-5) draws its path with as many steps as its tag says`, (!!toast && toast.startsWith(TOO_FAR) && /\d+ steps? away/.test(toast) && toast.length < 60) || (!!fp && fp.ok), JSON.stringify({ toast, fp, tried: far.length }));
       check('AI-3', 'the click took no step', after === before, `${before} -> ${after}`);
     } catch (e) { await shot(page, 'AI3-error'); check('AI-3', 'part AI3 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
     check('AI-3', 'part AI3: no console errors', errors.length === 0, errors.join(' | '));
@@ -8485,6 +8517,132 @@ async function partAI(browser, W, H) {
     check('AI-5', 'part AI5: no console errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
+}
+
+// ------------------------------------------------------------------ part R6: blind round 6, R6-5 map and R6-6 bags (demo)
+/**
+ * Part R6 (docs/handoffs/design-2026-12-03-r6.md 5, 6 and 7.3; docs/handoffs/ui-2026-12-03-r6-5-6.md; lines draft). Demo rules
+ * (?demo=1) on states made here with the engine and loaded into the page (window.__ui.loadState):
+ *   R6-key    zone 1's map: every mark drawn on a place (.xfalls, .xclock, .mhrs, .cl.lvl, .xhard, .xsite, .xheld, .xfoes,
+ *             .flagm, .mheat) has a Key row drawing that mark (the fly-out's .xk-mark[data-mark]); no Key row for a mark this
+ *             build cannot show (the Furnace's .mheat in the demo); the fly-out opens beside the Key, not over it
+ *   R6-path   a click on a known place more than one step away draws its path: the tag's steps = the path's segments = the
+ *             step marks, the tag reads "N steps · M tolls · ..."; nothing is sent
+ *   R6-auto   turning Autoplay on does not move the map (the notice line has its own slot)
+ *   R6-signs  zone 2 before two wins: three signs, three texts, each its Road's name and "Win N fights here"; with the finale
+ *             open: the causeway's sign names the boss and "the last fight", the other two go round to it
+ *   R6-vendor "Sell old gear and junk: N items" shows the list (every item, its price) before it sells; Sell sells exactly
+ *             those for the total shown; what is worn and the upgrades stay
+ *   R6-reward a reward card with full bags names the trade ("Take: sells your ..."); the pick puts the reward in the bags and
+ *             sells that piece, never "Items waiting"; with nothing to sell the card says "Bags full: take it as ..." and the
+ *             pick pays its price
+ */
+function r6States() {
+  const old = { ...R.C.GATES }; R.applyDemo();
+  try {
+    const prof = (c) => R.debug.setHero({ ...R.newProfile(), runs: 2, welcome: true, guide: 'done' }, c, { level: 3, xp: 0 });
+    const run = (cls, seed, stop) => {
+      let s = R.newRun({ classId: cls, petId: cls === 'hunter' ? 'ridgewolf' : null, seed, content: CONTENT, profile: prof(cls), mapMode: 'expedition', prep: true });
+      s = R.step(s, { type: 'START_RUN' }).state;
+      for (let i = 0; i < 6000 && s.phase !== 'ENDED' && s.phase !== 'SUMMARY'; i++) { if (stop(s)) return s; const a = R.autoAction(s); if (!a) return null; s = R.step(s, a).state; }
+      return null;
+    };
+    let moves = 0;
+    const z1 = run('mage', 8, (s) => s.phase === 'MAP' && s.zone.z === 1 && !s.loot.length && ++moves >= 5 && R.mapView(s).dim.count > 0);
+    const z2a = run('hunter', 9, (s) => s.phase === 'MAP' && s.zone.z === 2 && !s.loot.length && (s.demoWins || 0) === 0);
+    const z2b = run('hunter', 9, (s) => s.phase === 'MAP' && s.zone.z === 2 && !s.loot.length && (s.demoWins || 0) >= 2);
+    const rw = run('mage', 8, (s) => s.node && s.node.stage === 'reward' && s.node.rewards.length && s.node.rewards[0].kind === 'items' && !s.loot.length);
+    const oldPiece = (s, i, slot) => { const w = s.player.equipped[slot]; return { ...w, uid: `old${i}`, name: `Old Piece ${i + 1}`, rarity: 'common', stats: Object.fromEntries(Object.entries(w.stats).map(([k, x]) => [k, Math.floor(x / 3)])), power: 0, crit: 0, bonusArmor: 0 }; };
+    const slots = (s) => Object.keys(s.player.equipped).filter((k) => s.player.equipped[k]);
+    const full = structuredClone(rw); full.player.bag = full.player.bag.filter((x) => x.kind === 'cons');
+    for (let i = 0; full.player.bag.length < R.bagCapacity(full); i++) full.player.bag.push(oldPiece(full, i, slots(full)[i % slots(full).length]));
+    const gold = structuredClone(rw); gold.player.bag = []; for (let k = 0; gold.player.bag.length < R.bagCapacity(gold); k++) gold.player.bag.push({ uid: `p${k}`, kind: 'cons', id: 'healing_draught', qty: 1 });
+    let ven = R.debug.build({ content: CONTENT, classId: 'mage', zone: 1, level: 3, seed: 2 }).state;
+    const up = { ...ven.player.equipped.chest, uid: 'upg', name: 'Better Robe', stats: Object.fromEntries(Object.entries(ven.player.equipped.chest.stats).map(([k, x]) => [k, x * 3 + 5])) };
+    ven.player.bag.push({ uid: 'j1', kind: 'junk', name: 'Bent Nail', level: 3, qty: 3 }, up, ...[0, 1, 2, 3].map((i) => oldPiece(ven, i, slots(ven)[i % slots(ven).length])));
+    ven = R.step(ven, { type: 'SERVICE', service: 'vendor' }).state;
+    const ser = (x) => (x ? R.serialize(x) : null);
+    return { z1: ser(z1), z2a: ser(z2a), z2b: ser(z2b), full: ser(full), gold: ser(gold), ven: ser(ven), spare: R.spareView(ven), room: { full: R.rewardRoom(full), gold: R.rewardRoom(gold) } };
+  } finally { R.setGates(old); }
+}
+async function partR6(browser, W, H) {
+  const S = r6States();
+  const load = async (page, ser) => { const ok = await page.evaluate((x) => window.__ui.loadState(x), ser); await idle(page); await page.waitForTimeout(900); return ok; };
+  const { context, page, errors } = await open(browser, W, H, 'demo=1&prep=1&seed=8&speed=instant');
+  try {
+    // ---- R6-key
+    check('R6-key', 'the states were made (zone 1 map, zone 2 before and after two wins, rewards, vendor)', Object.values(S).every(Boolean), JSON.stringify(Object.keys(S).filter((k) => !S[k])));
+    await load(page, S.z1); await page.mouse.move(2, 2); await page.waitForTimeout(400);
+    const MARK = ['xfalls', 'xclock', 'mhrs', 'lvl', 'xhard', 'xsite', 'xheld', 'xfoes', 'flagm', 'mheat'];
+    const km = await page.evaluate((marks) => {
+      const vis = (e) => e.getClientRects().length > 0 && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden';
+      const onMap = new Set();
+      for (const n of document.querySelectorAll('#screens .expmap .xdisc > .mnode[data-node]')) for (const e of n.children) for (const m of marks) if (e.classList.contains(m) && vis(e)) onMap.add(m);
+      const rows = [...document.querySelectorAll('#screens .expmap .xk-fly .xk-mark')].map((r) => ({ mark: r.dataset.mark, drawn: !!r.querySelector(`.xk-sample > .${r.dataset.mark}`) }));
+      return { onMap: [...onMap], rows };
+    }, MARK);
+    const keyed = new Set(km.rows.filter((r) => r.drawn).map((r) => r.mark));
+    check('R6-key', `every mark on the map has a Key row that draws it (on the map: ${km.onMap.join(', ')})`, km.onMap.length >= 4 && km.onMap.every((m) => keyed.has(m)), JSON.stringify(km));
+    check('R6-key', 'no Key row for a mark the demo cannot show (the Furnace\'s .mheat)', !keyed.has('mheat') && km.rows.every((r) => r.drawn), JSON.stringify(km.rows));
+    await page.locator('#screens .expmap .xkey .xph').hover(); await page.waitForTimeout(300);
+    const fly = await page.evaluate(() => { const f = document.querySelector('#screens .expmap .xk-fly.on'); const k = document.querySelector('#screens .expmap .xkey'); if (!f) return null; const a = f.getBoundingClientRect(); const b = k.getBoundingClientRect(); return { over: a.left < b.right - 1 && a.right > b.left + 1, inView: a.left >= 0 && a.right <= innerWidth && a.top >= 0 && a.bottom <= innerHeight }; });
+    await shot(page, 'R6-key');
+    check('R6-key', 'the Key\'s rows open beside it, in view', !!fly && !fly.over && fly.inView, JSON.stringify(fly));
+    await page.mouse.move(2, 2); await page.waitForTimeout(300);
+    // ---- R6-path
+    const n0 = (await page.evaluate(() => window.__ui.engineLog())).length;
+    const cands = await page.evaluate(() => { const mv = window.__ui.view().zone.exp; return mv.nodes.filter((n) => n.hops >= 2 && n.know !== 'none' && !n.dimmed && !n.hub).sort((a, b) => b.hops - a.hops).map((n) => n.id); });
+    let fp = null;
+    for (const id of cands.slice(0, 8)) { await page.locator(`#screens .expmap .mnode[data-node="${id}"]`).click({ force: true }); await page.waitForTimeout(250); fp = await pathShown(page); if (fp && fp.ok) break; }
+    await shot(page, 'R6-path');
+    const n1 = (await page.evaluate(() => window.__ui.engineLog())).length;
+    check('R6-path', 'a far click draws the path: the tag\'s steps = its segments = its step marks; "N steps · M tolls"; nothing sent', !!fp && fp.ok && /^\d+ steps · \d+ tolls? · /.test(fp.text) && n1 === n0, JSON.stringify({ fp, n0, n1, cands: cands.length }));
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+    // ---- R6-auto
+    const r0 = await page.evaluate(() => document.querySelector('#screens .expmap .xdisc').getBoundingClientRect().top);
+    await page.keyboard.press('KeyZ'); await page.waitForTimeout(500);
+    const r1 = await page.evaluate(() => ({ top: document.querySelector('#screens .expmap .xdisc').getBoundingClientRect().top, line: !!document.querySelector('#screens .expmap .mauto:not(.empty)') }));
+    check('R6-auto', 'Autoplay on: its notice line shows and the map does not move', r1.line && Math.abs(r1.top - r0) < 0.5, JSON.stringify({ r0, r1 }));
+    await page.evaluate(() => window.__ui.act({ type: 'SET_AUTOPLAY', on: false })); await idle(page);
+    // ---- R6-signs
+    const signs = async () => page.evaluate(() => [...document.querySelectorAll('#screens .expmap .xroad')].map((x) => ({ head: x.querySelector('.xsign b').textContent, text: x.querySelector('.xsign').innerText.replace(/\s+/g, ' ') })));
+    await load(page, S.z2a);
+    const sa = await signs(); await shot(page, 'R6-signs-early');
+    check('R6-signs', 'zone 2 before two wins: three signs, three texts, each its Road\'s name and "Win N fights here"', sa.length === 3 && new Set(sa.map((x) => x.text)).size === 3 && sa.every((x) => /Ends this run early\. Win \d fights? here/.test(x.text)), JSON.stringify(sa));
+    await load(page, S.z2b);
+    const sb = await signs(); await shot(page, 'R6-signs-finale');
+    const boss = await page.evaluate(() => window.__ui.view().zone.exp.demoExit.finale.boss);
+    check('R6-signs', `with the finale open: one sign leads to ${boss}, the last fight; the other two round to the causeway`, sb.length === 3 && sb.filter((x) => x.text.includes(`→ ${boss}, the last fight`)).length === 1 && sb.filter((x) => /round to the causeway/.test(x.text)).length === 2, JSON.stringify(sb));
+    // ---- R6-vendor
+    await load(page, S.ven);
+    const g0 = await page.evaluate(() => window.__ui.view().player.gold);
+    const b = page.locator('#screens .sellspare.sellold');
+    const label = await b.innerText().catch(() => null);
+    await b.click(); await page.waitForTimeout(300);
+    const list = await page.evaluate(() => { const l = document.querySelector('#screens .sparelist'); return l ? { rows: [...l.querySelectorAll('.sl-row')].map((r) => r.dataset.uid), gold: window.__ui.view().player.gold } : null; });
+    await shot(page, 'R6-vendor-list');
+    check('R6-vendor', `"Sell old gear and junk: N items" opens its list first (every item, nothing sold yet): ${label && label.replace(/\s+/g, ' ')}`, !!label && /^Sell old gear and junk: \d+ items/.test(label) && !!list && JSON.stringify(list.rows) === JSON.stringify(S.spare.items) && list.gold === g0, JSON.stringify({ label, list, want: S.spare.items }));
+    await page.locator('#screens .sparelist .spare-go').click(); await idle(page);
+    const after = await page.evaluate(() => ({ gold: window.__ui.view().player.gold, bag: window.__ui.view().player.bag.filter(Boolean).map((x) => x.uid) }));
+    check('R6-vendor', 'Sell sells exactly the list for the total shown; the upgrade stays', after.gold - g0 === S.spare.gold && S.spare.items.every((u) => !after.bag.includes(u)) && after.bag.includes('upg'), JSON.stringify({ after, spare: S.spare }));
+    // ---- R6-reward
+    await load(page, S.full);
+    const card = await page.evaluate(() => { const c = document.querySelector('#screens .choice-cards .icard .roomline'); return c ? c.textContent : null; });
+    await shot(page, 'R6-reward-full');
+    const pick = await page.evaluate(() => window.__ui.view().loot.choices[0].uid);
+    await page.locator('#screens .choice-cards .icard').first().click(); await idle(page);
+    const rv = await page.evaluate(() => { const v = window.__ui.view(); return { bag: v.player.bag.filter(Boolean).map((x) => x.uid), waiting: !!(v.loot && v.loot.kind === 'loot') }; });
+    const sold = S.room.full[0].take;
+    check('R6-reward', `full bags: the card names the trade ("${card}"), the pick puts the reward in the bags and sells that piece, no Items waiting`, !!card && card.startsWith('Take: sells your') && rv.bag.includes(pick) && !rv.bag.includes(sold.item) && !rv.waiting, JSON.stringify({ card, rv, sold }));
+    await load(page, S.gold);
+    const g1 = await page.evaluate(() => window.__ui.view().player.gold);
+    const card2 = await page.evaluate(() => { const c = document.querySelector('#screens .choice-cards .icard .roomline'); return c ? c.textContent : null; });
+    await page.locator('#screens .choice-cards .icard').first().click(); await idle(page);
+    const g2 = await page.evaluate(() => ({ gold: window.__ui.view().player.gold, waiting: !!(window.__ui.view().loot && window.__ui.view().loot.kind === 'loot') }));
+    check('R6-reward', `nothing to sell: the card says "${card2}" and the pick pays its price`, !!card2 && card2.startsWith('Bags full: take it as') && g2.gold - g1 === S.room.gold[0].take.value && !g2.waiting, JSON.stringify({ card2, g1, g2 }));
+  } catch (e) { await shot(page, 'R6-error'); check('R6', 'part R6 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+  check('R6', 'part R6: no console errors', errors.length === 0, errors.join(' | '));
+  await context.close();
 }
 
 /**
@@ -8677,6 +8835,7 @@ for (const [W, H] of SIZES) {
   if (PARTS.includes('AUT')) await partAUT(browser, W, H);
   if (PARTS.includes('AX')) await partAX(browser, W, H);
   if (PARTS.includes('AJ')) await partAJ(browser, W, H);
+  if (PARTS.includes('R6')) await partR6(browser, W, H);
 }
 await browser.close();
 const bad = results.filter((r) => !r.ok);

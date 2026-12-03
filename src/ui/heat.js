@@ -172,9 +172,11 @@ export function arrivalLine(hv) {
  * inside, from heatPreview `dims` of the move that enters it: "The Dimming takes 6 places while you are inside."; '' for a
  * move that does not enter, a Grind whose waves are chosen inside (perWave), none taken, or no Dimming clock (dims null).
  */
-export function dimsLine(p) {
+export function dimsLine(p, hub = null) {
   if (!p || !p.pays || p.perWave || !Array.isArray(p.dims) || !p.dims.length) return '';
   const n = p.dims.length;
+  // R6-5 (design 5.4, draft; blind round 6: the Dimming took the hub while he was in the dungeon): the hub (node 0) is named
+  if (hub && p.dims.includes(0)) return `The Dimming takes ${n} ${n === 1 ? 'place' : 'places'} while you are inside, ${hub} among them.`;
   return `The Dimming takes ${n} ${n === 1 ? 'place' : 'places'} while you are inside.`;
 }
 /** Whether the meter still reads the arrival figure (no tolls spent since arriving): arrivalLine holds while it does. */

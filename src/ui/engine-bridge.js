@@ -2247,6 +2247,50 @@ function engineBackend(seedOpt, runOpts = {}) {
       } catch { return null; }
     },
     /**
+     * R6-5 (design-2026-12-03-r6.md 5.2, draft): the path to a place more than one step away, for the map's far click or a
+     * hover: the shortest path over known places (seen or seen from afar; not Dimmed, not barred; the hub only as the goal),
+     * breadth first on mapView's own nodes and edges. Every step but the last is walked (a cleared place) or passed through
+     * (PASS_THROUGH, which costs the walk); the last is the MOVE that enters the goal or walks onto it, its tolls the engine's
+     * own preview (R.heatPreview on a copy that has walked the steps before it; R.step is pure). Returns { path (node ids,
+     * the goal last), steps, time (tolls), fights [{ id, type, level, title }] (unresolved fight places on the way, the goal
+     * not counted), dimFirst (the first place on the path the Dimming reaches before the hero would, by its dimsIn, or null),
+     * walk (every step but the last is cleared: the walk can be sent), enter (the last step enters the goal) } or null.
+     */
+    pathPlan(id) {
+      try {
+        const z = st.zone; if (!st.exp || !z || st.phase !== 'MAP' || st.fight || st.node || (st.loot || []).length) return null;
+        const mv = R.mapView(st); const goal = mv.nodes[id];
+        if (!goal || goal.dimmed || goal.barred || id === z.pos || mv.nodes[z.pos].nb.includes(id)) return null;
+        const open = (n) => !!n && n.know !== 'none' && !n.dimmed && !n.barred && !n.hub;
+        const prev = new Map([[z.pos, null]]); const q = [z.pos];
+        while (q.length && !prev.has(id)) {
+          const a = q.shift();
+          for (const b of mv.nodes[a].nb) { if (prev.has(b) || (b !== id && !open(mv.nodes[b]))) continue; prev.set(b, a); q.push(b); }
+        }
+        if (!prev.has(id)) return null;
+        const path = []; for (let x = id; x !== z.pos; x = prev.get(x)) path.unshift(x);
+        const enterable = (n) => n.know === 'full' && !n.done && !n.hub && !n.dimmed && !n.lost;
+        const FIGHT = new Set(['quest', 'grind', 'elite', 'dungeon']);
+        let c = st; let time = 0; let dimFirst = null; const fights = []; let walk = true;
+        for (const [i, nodeId] of path.entries()) {
+          const n = mv.nodes[nodeId]; const last = i === path.length - 1;
+          let cost = mv.walkTime;
+          if (last) {
+            const a = { type: 'MOVE', nodeId };
+            const hp = c && R.isLegal(c, a) && R.heatPreview ? R.heatPreview(c, a) : null;
+            cost = hp && Number.isFinite(hp.time) ? hp.time : enterable(n) ? cost : mv.walkTime;
+          } else {
+            if (enterable(n)) { walk = false; if (FIGHT.has(n.type) || (n.type === 'treasure' && n.guarded)) fights.push({ id: nodeId, type: n.type, level: n.type === 'elite' && n.level ? n.level : n.cl, title: n.title || n.name || null }); }
+            const a = enterable(n) ? { type: 'PASS_THROUGH', nodeId } : { type: 'MOVE', nodeId };
+            if (c && R.isLegal(c, a)) { const nx = R.step(c, a).state; c = nx.phase === 'MAP' && !nx.fight && !nx.node ? nx : null; } else c = null;
+          }
+          time += cost;
+          if (dimFirst === null && Number.isFinite(n.dimsIn) && n.dimsIn <= time) dimFirst = nodeId;
+        }
+        return { path, steps: path.length, time: Math.round(time * 1000) / 1000, fights, dimFirst, walk, enter: enterable(goal) };
+      } catch { return null; }
+    },
+    /**
      * The fight a RING_BELL starts first (demo blind round 2 R2-4, returning player item 1: the Bell in the Dimming killed
      * the run with nothing shown): the engine's own step on a copy (R.step is pure; the run is not changed), read back.
      * { level, enemies: [{ name, level, kind }], hero (the hero's level) } or null when the Bell starts no fight.
@@ -2384,6 +2428,8 @@ export class Bridge {
   hardWarm(cb) { return this.backend.hardWarm ? this.backend.hardWarm(cb) : 0; }
   /** R4-3 (draft): the one-click walk to a cleared place, { path, time }, or null (engine mode only). */
   travelPlan(id) { return this.backend.travelPlan ? this.backend.travelPlan(id) : null; }
+  /** R6-5 (draft): the path to a far place with its steps, tolls, fights on the way and the Dimming's warning (engine mode only). */
+  pathPlan(id) { return this.backend.pathPlan ? this.backend.pathPlan(id) : null; }
   /** The upgrade arrow of a gear item against the piece worn in its slot now (upgradeInfo). */
   upgrade(item) {
     const p = this._view && this._view.player;

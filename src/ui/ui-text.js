@@ -141,6 +141,34 @@ export const HEAT_WORDS = {
   state: { clear: 'Calm', warm: 'Smouldering', hot: 'Burning', scorched: 'Infernal' },
   unit: 'toll', units: 'tolls', Units: 'Tolls',
 };
+/**
+ * R6-5 (design-2026-12-03-r6.md 5, draft): the map's marks in words. Each Key row names one mark, drawn beside it by the map's
+ * own code (screens.js MARKS). The unit word ("toll") stays HEAT_WORDS.unit: "hour" for the demo is an owner question.
+ */
+export const MAP_KEY = {
+  falls: 'Falls to the Dimming next', dims: 'Dims soon: shown where you stand and next to you', lvl: 'Fight level, coloured against yours',
+  hrs: 'Time to walk there', foes: 'How many enemies', hard: 'Hard fight', site: 'Marked for your contract',
+  lamp: 'Kept from the Dimming for now', pin: 'You are here', heat: 'Entered while the Furnace ran hot', marks: 'Marks',
+};
+/** R6-5 (draft): the tag over a place the Dimming reaches soon, the hero's own and those next to him: "Dims in 2 tolls" ("!" on his own at 2 or less). */
+export const dimsTag = (n, urgent = false) => `Dims in ${tolls(n)}${urgent ? '!' : ''}`;
+/** R6-5 (draft): a Road sign's second line, where it leads: "→ Greywater Fens". */
+export const roadToLine = (to) => `→ ${to}`;
+/** R6-5 (draft): a closed Road's line on its sign: "Closed until Gorrak's fight is over" (who: the elite holding it, else "Closed for now"). */
+export const roadClosedLine = (who) => (who ? `Closed until ${who}'s fight is over` : 'Closed for now');
+/** R6-5 (draft): the far place's path tag and its parts. */
+export const PATH_TEXT = { dimFirst: 'The Dimming gets there first.', walk: 'Walk there', none: 'No known way there yet: walk closer first.' };
+/**
+ * R6-5 (draft): "3 steps · 5 tolls · 1 fight on the way (Quest, level 3)"; fights: [{ name, level }] (level null: unknown).
+ * More than two fights: the first two, then "and N more".
+ */
+export function pathLine(steps, time, fights) {
+  const f = fights.length;
+  const list = fights.slice(0, 2).map((x) => (x.level != null ? `${x.name}, level ${x.level}` : x.name)).join('; ') + (f > 2 ? `; and ${f - 2} more` : '');
+  return `${steps} ${steps === 1 ? 'step' : 'steps'} · ${tolls(time)} · ${f ? `${f} ${f === 1 ? 'fight' : 'fights'} on the way (${list})` : 'no fight on the way'}`;
+}
+/** R6-5 (design 5.4, draft): the Dimming panel's line when it reaches the hub soon: "The Dimming will take Millbrook Rest in 3 tolls". */
+export const hubDimLine = (hub, n) => `The Dimming will take ${hub} in ${tolls(n)}`;
 /** A whole number of tolls in words: "1 toll", "3 tolls" (rounded; never a decimal, never "h"). */
 export function tolls(n) { const k = Math.round(Math.abs(n || 0)); return `${k} ${k === 1 ? HEAT_WORDS.unit : HEAT_WORDS.units}`; }
 

@@ -26,8 +26,8 @@ import { spellIcon, itemIcon, nodeIcon, icon, named, consumableIcon, roleIcon, d
 import { drawPortrait, petLook } from './looks.js';
 import { tip, itemTip, spellTip, hide as hideTip, STAT_NAMES, told } from './tooltip.js';
 import { conColor, heroPortrait, travelState } from './hud.js';
-import { numWord, plural, contractDoneLine, pct1, ROLE_INFO, humanize, tolls, HEAT_WORDS, trainerWaitingShort, econLine, BAGS_FULL, carryLine, reachCount, junkRowText, spareLabel, SPARE_TIP, SPARE_OLD, spareOldLabel, roomLine, AUTO_MAP_LINE, AUTO_WALK_LINE, AUTO_MODE, GUIDE_OFF_LINE, ELITE_ASK, perilLine } from './ui-text.js';
-import { EXIT_WORDS, bellLabel, bellLine, bellCharges, roadLine, roadSignWord, leaveFightLine, bellFightInfo, BELL_FIGHT_PAUSE, hardLine } from './ui-text.js';
+import { numWord, plural, contractDoneLine, pct1, ROLE_INFO, humanize, tolls, HEAT_WORDS, trainerWaitingShort, econLine, BAGS_FULL, carryLine, reachCount, junkRowText, spareLabel, SPARE_TIP, SPARE_OLD, spareOldLabel, roomLine, MAP_KEY, dimsTag, roadToLine, roadClosedLine, PATH_TEXT, pathLine, hubDimLine, AUTO_MAP_LINE, AUTO_WALK_LINE, AUTO_MODE, GUIDE_OFF_LINE, ELITE_ASK, perilLine } from './ui-text.js';
+import { EXIT_WORDS, bellLabel, bellLine, bellCharges, roadLine, leaveFightLine, bellFightInfo, BELL_FIGHT_PAUSE, hardLine } from './ui-text.js';
 import { createMeta, buildOaths, echoAmt } from './meta.js';
 import { heatKey, previewBlock, costText, heatBadge, buildHeatSummary, fmtTime, HEAT_NAME, dimsLine, arrivalLine, atArrival } from './heat.js';
 import { createPrepScreen, buildHubOffer, siteBadge, siteLines, contractTip, kindIcon } from './prep.js';
@@ -35,7 +35,7 @@ import { contractTitle, keptLine } from './ui-text.js';
 import { gateLine, closedRoadLine } from './onboarding.js';
 import { token, artStyle } from './theme.js';
 import * as FXL from './fx-lantern.js'; // art overhaul A5 (Lantern only): panel entrances, Legacy points flying to the total
-import { DEMO_TEXT, fill as demoFill, buildDemoBlock, atDemoExit, leaveLine as demoLeaveLine, capLevelText, demoOn, demoEarly, bellLabelDemo, demoProgress, buildLeftHead, demoExitOf, bellLeft, nearestGate, finaleOpen, finaleOf, shortName } from './demo.js';
+import { DEMO_TEXT, fill as demoFill, buildDemoBlock, atDemoExit, leaveLine as demoLeaveLine, capLevelText, demoOn, demoEarly, bellLabelDemo, demoProgress, buildLeftHead, demoExitOf, bellLeft, nearestGate, finaleOpen, finaleOf, shortName, demoSignLines } from './demo.js';
 /** A5: the screens whose panels make no entrance (class select and the start camp have their own, A3; a fight has none). */
 const ENTER_SKIP = new Set(['create', 'prep', 'overlay', 'none', 'combat']);
 
@@ -102,6 +102,31 @@ const enemies = (k) => `${k} ${k === 1 ? 'enemy' : 'enemies'}`;
 export const foeCount = (n) => (n.archetypes ? n.archetypes.length : 0) + (n.calls ? n.calls.count : 0);
 export const callsText = (c, who = null) => (c ? `${who ? `${who} calls` : 'Calls'} ${c.count} more in round ${c.round} unless stopped.` : '');
 const foesWord = (k) => `${k} ${k === 1 ? 'foe' : 'foes'}`;
+/** R6-5 (draft): the small hourglass of a time label (drawn in code). */
+function hourglass() {
+  const i = h('i.hg', { 'aria-hidden': 'true' });
+  i.innerHTML = '<svg viewBox="0 0 10 14" width="100%" height="100%"><path d="M1.5 1 H8.5 M1.5 13 H8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M2.5 1.8 C2.5 5 5 6 5 7 C5 8 2.5 9 2.5 12.2 H7.5 C7.5 9 5 8 5 7 C5 6 7.5 5 7.5 1.8 Z" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M3.6 11.6 C4 10.2 5 9.6 5 9.6 C5 9.6 6 10.2 6.4 11.6 Z" fill="currentColor"/></svg>';
+  return i;
+}
+/**
+ * R6-5 (design-2026-12-03-r6.md 5.1, draft): every mark the fog map draws on a place, one function each. The map and its Key
+ * call the same function, so a Key row always looks like the mark it names (qa: ui-regress part R6 checks every mark on the
+ * map against the Key's rows).
+ */
+export const MARKS = {
+  /** a place that falls at the Dimming's next spread: a violet dashed rim round its ring */
+  falls: () => h('div.xfalls', { 'aria-hidden': 'true' }),
+  /** "Dims in 2 tolls" over the hero's place and the places next to it ("!" on his own at 2 or less) */
+  dims: (n, urgent = false) => h('div.xclock' + (urgent ? '.urgent' : '.tag') + (n <= 2 ? '.soon' : ''), { dataset: { dimsIn: n } }, dimsTag(n, urgent)),
+  /** a fight's level, coloured against the hero's */
+  lvl: (text, color) => h('div.cl.lvl', { style: { color } }, text),
+  /** the time a step there takes */
+  hrs: (time, suffix = '') => h('div.mhrs', hourglass(), `${tolls(time)}${suffix}`),
+  /** how many enemies */
+  foes: (k, calls = null) => h('div.xfoes', { dataset: { foes: k, ...(calls ? { calls } : {}) } }, foesWord(k)),
+  /** the danger cue (a madder "!" disc) */
+  hard: (r = null) => h('div.xhard', { dataset: r ? { lost: r.lost, tries: r.tries } : {} }),
+};
 /** A dungeon fight's head: "Fight 1: 3 enemies, calls 1 more in round 4". */
 const fightHead = (i, k, c) => `Fight ${i + 1}: ${enemies(k)}${c ? `, calls ${c.count} more in round ${c.round}` : ''}`;
 /** What a node holds, in words; counts and offsets from the rules table (ctx.data.rules, the engine's constants). */
@@ -223,6 +248,12 @@ const leave = { armed: null };
 const innAsk = { armed: null };
 /** R4-3 (draft): the rest place asked about on the map (its node id), or null. */
 const restAsk = { armed: null };
+/** R6-5 (design 5.2, draft): the far place whose path is drawn on the map (pinned by a click, else by a hover). */
+const pathShown = { id: null, pinned: false };
+/** R6-5 (design 5.2 and 11, draft): how long the pointer rests on a far place before its path is drawn, in ms. */
+export const PATH_HOVER_MS = 500;
+/** R6-5 (design 5.1, draft): the hero's place and the places next to it say "Dims in N tolls" from this many tolls before they dim. */
+export const DIMS_TAG_TOLLS = 3;
 /** R6-6 (draft): the vendor's old-gear list open (the list's uids, so a changed bag closes it), or null. */
 const spareAsk = { armed: null };
 /** R5-1 item 12 (draft): the dangerous elite asked about on the map (its node id), or null. */
@@ -242,7 +273,7 @@ export function elitePeril(level, pLevel, hard = null) {
 export const INN_ASK_SHARE = 0.9;
 export const nearlyFull = (p) => !!p && p.hp >= INN_ASK_SHARE * p.maxHp && (p.res.kind !== 'mana' || p.res.cur >= INN_ASK_SHARE * p.res.max);
 /** Esc or a new screen disarms the Spyglass and puts away the leave prompt and the Inn's ask; true when one was armed. */
-export function disarmSpyglass() { const was = spy.armed || !!leave.armed || innAsk.armed != null || restAsk.armed != null || eliteAsk.armed != null; spy.armed = false; leave.armed = null; innAsk.armed = null; restAsk.armed = null; eliteAsk.armed = null; return was; }
+export function disarmSpyglass() { const was = spy.armed || !!leave.armed || innAsk.armed != null || restAsk.armed != null || eliteAsk.armed != null || pathShown.pinned; pathShown.pinned = false; spy.armed = false; leave.armed = null; innAsk.armed = null; restAsk.armed = null; eliteAsk.armed = null; return was; }
 /** The held contracts of this zone that leaving it expires (contractView status 'active'). */
 export function expiringHere(v) { return v.contracts ? v.contracts.contracts.filter((c) => c.status === 'active' && !c.lost) : []; } // a contract the Dimming made impossible (R3-5, draft) has nothing left to lose
 /** "2 contracts here will expire: Cull reedfolk (1 / 3 sites); Delve: The Harrow Cellars (0 / 1 site)". */
@@ -706,6 +737,7 @@ function fogState(n, mv) { return n.hub ? 'seen' : n.know === 'full' ? (n.hops <
  */
 function buildExpMap(v, ctx, readOnly) {
   const z = v.zone; const mv = z.exp; const p = v.player;
+  pathShown.id = null; pathShown.pinned = false; // R6-5: a new map shows no path until a far place is clicked or rested on
   const win = h('div.mapwin.panel.expmap' + (spy.armed && !readOnly ? '.spying' : ''));
   const acts = [];
   // demo blind round 1 C (draft): the Bell's button says where it takes you and what its number is
@@ -735,7 +767,7 @@ function buildExpMap(v, ctx, readOnly) {
     const bell = a.type === 'RING_BELL';
     tip(b, () => {
       if (leave.armed === a.type) return null; // R3-6 (draft): the open question says all of it (tolls, fight, charges); no second copy beside it
-      const p = heatOf(ctx.view, a); const where = bell ? bellLine(ek, roadTo(v, ctx)) : roadLine(ek, roadTo(v, ctx));
+      const p = heatOf(ctx.view, a); const where = bell ? (fin ? demoFill('bellFinaleWhere', { short: shortName(fin.boss) }) : bellLine(ek, roadTo(v, ctx))) : roadLine(ek, roadTo(v, ctx)); // R6-5: the Bell with the finale open
       const fl = bell ? leaveFightLine(p, !!(meNode && meNode.dimmed)) : '';
       return h('div', h('div.tt-name', bell ? EXIT_WORDS.bellTitle : EXIT_WORDS.roadTitle),
         demoExit && told(ctx, 'demoLeave', a.type) ? h('div.tt-line.demo-leave', demoLeaveLine(ctx, v)) : null, where ? h('div.tt-line.lw-where', where) : null,
@@ -761,7 +793,9 @@ function buildExpMap(v, ctx, readOnly) {
   // R5-2c E1 (draft): the line names the mode, and its button switches it (settings autoWalk, kept between runs)
   const walk = !!ctx.settings.get('autoWalk');
   const modeBtn = () => { const b = btn(walk ? AUTO_MODE.fights : AUTO_MODE.walk, () => { ctx.settings.set('autoWalk', !walk); }, '.small.mauto-mode'); tip(b, () => h('div', h('div.tt-name', walk ? AUTO_MODE.fights : AUTO_MODE.walk), h('div.tt-line', walk ? 'Autoplay plays the fights; you pick each place.' : AUTO_WALK_LINE))); return b; };
-  const autoLine = !readOnly && v.autoplay ? h('div.mauto', { role: 'note' }, walk ? AUTO_WALK_LINE : AUTO_MAP_LINE, ' ', modeBtn()) : null;
+  // R6-5 (design 5.4, draft; blind round 6: the map moved about 20 px when the line came, a missed click): the line has a slot
+  // of its own height whether Autoplay is on or not, so the map never moves
+  const autoLine = readOnly ? null : v.autoplay ? h('div.mauto', { role: 'note' }, walk ? AUTO_WALK_LINE : AUTO_MAP_LINE, ' ', modeBtn()) : h('div.mauto.empty', { 'aria-hidden': 'true' });
   win.appendChild(h('div.mhead', h('div', h('div.title', z.name), h('div.subtitle', `Levels ${lv(z.band[0])}–${lv(z.band[1])}`), readOnly ? null : demoProgress(v, ctx), autoLine), h('div.row', readOnly ? closeBtn(ctx, 'map') : null, ...btns)));
   if (leave.armed) {
     const a = { type: leave.armed }; const road = a.type === 'TAKE_ROAD';
@@ -910,7 +944,7 @@ function buildExpMap(v, ctx, readOnly) {
     const known = na.know !== 'none' && nb.know !== 'none';
     const d = edgeD(na, nb);
     if (lanEdges && near) svgEl('path', { d, fill: 'none', stroke: '#f4e8c9', 'stroke-width': 10, 'stroke-linecap': 'round', opacity: 0.75, class: 'xedge-case' }, svg);
-    svgEl('path', { d, fill: 'none', stroke: near ? '#f2c25a' : '#5a3c1c', 'stroke-width': near ? 5 : known ? 3.2 : 2.4, 'stroke-dasharray': near ? '3 9' : known ? '11 9' : '4 10', 'stroke-linecap': 'round', opacity: near ? 0.95 : known ? 0.62 : 0.4, class: near ? 'xedge near' : lanEdges ? (known ? 'xedge known' : 'xedge unk') : 'xedge' }, svg);
+    svgEl('path', { d, fill: 'none', stroke: near ? '#f2c25a' : '#5a3c1c', 'stroke-width': near ? 5 : known ? 3.2 : 2.4, 'stroke-dasharray': near ? '3 9' : known ? '11 9' : '4 10', 'stroke-linecap': 'round', opacity: near ? 0.95 : known ? 0.8 : 0.55, class: near ? 'xedge near' : lanEdges ? (known ? 'xedge known' : 'xedge unk') : 'xedge' }, svg);
   }
   // R4-4 (draft): the route to the nearest Road, a gold line over the paths, drawn under the nodes and the Shardfall
   if (gateNow && gateNow.path.length > 1) {
@@ -937,7 +971,12 @@ function buildExpMap(v, ctx, readOnly) {
   const to = roadTo(v, ctx);
   // demo blind round 1 C (draft): the sign names the goal, "Next zone »" (zone 2 of the demo: "End of the demo »"; the last
   // zone: the Camp's name); the zone's name is on the sign's tooltip. A closed Road shows it too, with its Closed tag
-  const signWord = roadSignWord(ek, to, DEMO_TEXT.roadSign);
+  // R6-5 (design 5.3, draft; blind round 6: "all three rim exits say End of the demo"): a sign's head is its Road's own name;
+  // its second line says where it leads ("→ Greywater Fens"), or on a closed Road what holds it, and in the demo's last zone
+  // what leaving does now (demoSignLines: win N fights first, then the finale's causeway or the way round to it)
+  const closer = (mv.nodes.find((x) => x.type === 'elite' && x.name && !x.done) || {}).name || null;
+  const roadNames = (mv.roads || []).map((rid, i) => (mv.roadNames && mv.roadNames[i]) || 'Road');
+  const causeway = Math.max(0, roadNames.findIndex((x) => /causeway/i.test(x))); // [assumption] the finale's Road is the zone's causeway (content z2 roads)
   (mv.roads || []).forEach((rid, i) => {
     const n = mv.nodes[rid]; if (!n) return;
     const side = Math.abs(Math.cos((n.angle * Math.PI) / 180)) > 0.6; // at the left or right edge: the board stands above its post
@@ -947,8 +986,9 @@ function buildExpMap(v, ctx, readOnly) {
     // newcomer check 2026-11-15: a side sign in the lower half hangs under its post (outside the rim), so the board does not
     // cover the post line and the Road's node
     const down = side && Math.sin((n.angle * Math.PI) / 180) > 0.05;
+    const lines = n.closed ? null : demoSignLines(v, ctx, i === causeway) || [roadToLine(to)];
     const sign = h('div.xroad' + (side ? '.side' : right ? '.r' : '.l') + (down ? '.down' : '') + (n.dimmed ? '.dimmed' : '') + (n.id === mv.pos ? '.on' : '') + (n.closed ? '.rclosed' : '') + (gateMark === rid ? '.gate' : ''), { style: { left: `${x / 10}%`, top: `${y / 10}%` }, dataset: { road: rid, angle: n.angle, ...(gateMark === rid ? { gate: '1' } : {}) } },
-      h('span.xpost'), h('span.xsign', h('b', side ? signWord : `${right ? '' : '« '}${signWord}${right ? ' »' : ''}`), n.closed ? h('i.xshut', 'Closed') : null));
+      h('span.xpost'), h('span.xsign', h('b', name), n.closed ? h('i.xshut', roadClosedLine(closer)) : lines.map((t) => h('i.xto', t))));
     // blind round 2 (casual re-run s0235-s0237: a click on the sign did nothing): standing on the Road, the sign takes it
     // (the Take the Road button, with its ask); elsewhere a short line says what to do
     if (!readOnly) {
@@ -973,6 +1013,7 @@ function buildExpMap(v, ctx, readOnly) {
   const sfHops = sf ? hopsFrom(mv, mv.shardfall) : mv.nodes.map(() => Infinity);
   const moves = new Map(mv.moves.map((m) => [m.nodeId, m]));
   const hardEls = [];
+  const nodeEls = new Map();
   const finite = (x) => x != null && Number.isFinite(x);
   for (const n of mv.nodes) {
     const [x, y] = XY(n); const m = readOnly ? null : moves.get(n.id);
@@ -991,12 +1032,14 @@ function buildExpMap(v, ctx, readOnly) {
     const el = h(`button.mnode.x-${fog}` + (m ? '.reach' : '') + (n.done && !n.hub ? '.visited' : '') + (here ? '.here' : '') + (n.dimmed ? '.dimmed' : '') + (n.lost ? '.lost' : '') + (type ? '' : '.fog') + (n.hub ? '.xhub' : '') + (n.shardfall ? '.xsf' : '') + (n.road ? '.xrd' : '') + (n.road && n.id === gateMark ? '.gate' : '') + (routeIds.has(n.id) && n.id !== gateMark ? '.onroute' : '') + (n.barred ? '.barred' : '') + (idleTrainer(n, v) ? '.idle' : '') + (n.road && n.closed ? '.rclosed' : '') + (loud ? '' : '.quiet'),
       { style: { left: `${x / 10}%`, top: `${y / 10}%` }, 'aria-label': `${n.name && (n.type === 'elite' || !type) ? n.name : type ? NODE_NAME[type] || 'Hub' : 'Unknown'} place ${n.id}`, dataset: { node: n.id, fog } },
       h('div.ring', type ? h('img', { src: nodeIcon(type), alt: '' }) : h('span.fogq', '?')),
-      h('div.cl' + (n.know === 'type' ? '.band' : '') + (fightLvl ? '.lvl' : ''), { style: { color: fightLvl ? conColor(shownLvl, p.level) : NEUTRAL } }, label));
+      // R6-5 (draft; blind round 6: "green and yellow dots" the Key never named): a quiet place shows no level at all (its
+      // level and enemies are on hover); a loud fight place its level, coloured against the hero's (MARKS.lvl)
+      fightLvl ? (loud ? MARKS.lvl(label, conColor(shownLvl, p.level)) : null) : h('div.cl' + (n.know === 'type' ? '.band' : ''), { style: { color: NEUTRAL } }, label));
     if (here) el.appendChild(flagSvg());
     // enemy count on a seen fight node (BUG-QA-02); blind demo round 1 (A): in words, those the fight calls in later
     // included (mapView `calls`), on a neutral chip (red is danger's alone, D120; the level's colour says the danger)
     const foes = full && !n.hub && !n.done && !n.lost ? (n.type === 'dungeon' ? null : n.archetypes && n.archetypes.length ? foeCount(n) : null) : null;
-    if (foes) el.appendChild(h('div.xfoes', { dataset: { foes, ...(n.calls ? { calls: n.calls.count } : {}) } }, foesWord(foes)));
+    if (foes) el.appendChild(MARKS.foes(foes, n.calls ? n.calls.count : null));
     hardEls.push({ n, el }); // danger cue (ui-2026-11-28, draft): painted below, and again as the estimates come in
     const marks = siteBadge(n, v); // contract site marks (prep): only the ones the player sees; a hidden node stays unnamed
     if (marks) el.appendChild(marks);
@@ -1010,11 +1053,17 @@ function buildExpMap(v, ctx, readOnly) {
     // newcomer check 2026-11-15 (s0134: "dims in 2" labels floated between nodes): every clock is a small badge with the
     // number, pinned to its node's lower left and never moved by the label declutter (the other labels keep off it); the
     // map's Key names it ("Dims in 3 tolls"); the player's own at 2 or less stays the "Dims in N!" tag over the node
-    const urgent = here && n.dimsIn <= 2;
-    if (near || (here && !off && !n.dimmed && finite(n.dimsIn) && n.dimsIn <= 2)) el.appendChild(h('div.xclock' + (urgent ? '.urgent' : '.mini') + (n.dimsIn <= 2 ? '.soon' : '') + (fullClock && !urgent ? '.full' : ''), { dataset: { dimsIn: n.dimsIn } }, urgent ? `Dims in ${n.dimsIn}!` : String(n.dimsIn)));
+    // R6-5 (design 5.1, draft; blind round 6: purple numbered badges the Key did not explain): the bare numbers on far places
+    // go. A place that falls at the Dimming's next spread gets a violet dashed rim (MARKS.falls); the hero's own place and the
+    // places next to it keep the words, "Dims in 2 tolls" (MARKS.dims), on his own with "!" at 2 or less
+    const live = !off && !n.dimmed && !n.held && finite(n.dimsIn);
+    if (live && n.dimsIn > 0 && finite(dm.nextIn) && n.dimsIn === dm.nextIn) { el.appendChild(MARKS.falls()); el.classList.add('falls'); }
+    const urgent = here && live && n.dimsIn <= 2;
+    if (urgent) el.appendChild(MARKS.dims(n.dimsIn, true));
+    else if (live && near && fullClock && n.dimsIn <= DIMS_TAG_TOLLS) el.appendChild(MARKS.dims(n.dimsIn));
     const act = { type: 'MOVE', nodeId: n.id };
     const hp = m ? heatOf(v, act) : null;
-    if (hp) el.appendChild(tollLabel(h('div.mhrs', tolls(hp.time)), hp));
+    if (hp) el.appendChild(tollLabel(MARKS.hrs(hp.time), hp)); // R6-5: the step's time with its unit and an hourglass
     if (n.done && n.heat && ctx.data.rules.heat && (ctx.data.rules.heat.gain[n.heat] > 0 || ctx.data.rules.heat.rarityUp[n.heat] > 0)) el.appendChild(h('div.mheat', { dataset: { hs: n.heat } }));
     const look = { type: 'USE_SPYGLASS', nodeId: n.id };
     if (!readOnly) {
@@ -1033,6 +1082,9 @@ function buildExpMap(v, ctx, readOnly) {
         // R4-3 (draft): a cleared place farther away, reached over cleared places, is one click: the same MOVEs, step by step
         const plan = ctx.bridge.travelPlan ? ctx.bridge.travelPlan(n.id) : null;
         if (plan) { walkPlan(ctx, plan); return; }
+        // R6-5 (design 5.2, draft; blind round 6: "Not next to you (4 steps away)" did not show the way): a far click draws the
+        // path, its steps, time, fights on the way and the Dimming's warning; it stays until another click
+        if (ctx.bridge.pathPlan && ctx.bridge.pathPlan(n.id)) { showPath(n.id, true); return; }
         // R5-1 item 13 (draft; blind round 5 returning: a click on a far elite seemed to do nothing): the reason also shows at the
         // place clicked, a short tag for two seconds, where the eyes are
         farTag(el, n.hops);
@@ -1040,11 +1092,51 @@ function buildExpMap(v, ctx, readOnly) {
       });
     }
     if (m) ghostOn(el, ctx, act);
+    nodeEls.set(n.id, el);
+    // R6-5 (design 5.2, draft): resting on a place more than one step away for PATH_HOVER_MS draws its path (showPath)
+    if (!readOnly && !m && !here) {
+      let t = null;
+      el.addEventListener('pointerenter', () => { clearTimeout(t); t = setTimeout(() => { if (el.isConnected && !(pathShown.pinned && pathShown.id !== n.id)) showPath(n.id, false); }, PATH_HOVER_MS); });
+      el.addEventListener('pointerleave', () => { clearTimeout(t); if (pathShown.id === n.id && !pathShown.pinned) clearPath(); });
+    }
     tip(el, () => expNodeTip(n, mv, v, ctx, m, here, readOnly, act), { avoid: '.xpass.on, .expmap .xside .xpanel, .expmap .xroad.rclosed' }); // R4-4 (draft): a node's tip also keeps off the side panels (Regions, Key, the Dimming) and a Closed sign
     disc.appendChild(el);
     // D150 item 9 (the Moves panel is gone): a node that can be walked through offers it on itself, "Pass through (1 toll)",
     // while the node or the button is hovered or has the focus (the button follows the node in the tab order)
     if (m && m.passTime != null && !(m.barred || n.barred)) disc.appendChild(passButton(n, m, el, v, ctx));
+  }
+
+  // ---- R6-5 (design-2026-12-03-r6.md 5.2, draft): the path to a far place (the bridge's pathPlan): a dashed gold line on its
+  // connections (svg g.xpath), its step number on each place (.xstep) and a tag on the goal (.xpathtag): "3 steps · 5 tolls ·
+  // 1 fight on the way (Quest, level 3)", in danger red "The Dimming gets there first." when it would, and "Walk there" when
+  // every step but the last is a cleared place
+  function clearPath() {
+    pathShown.id = null; pathShown.pinned = false;
+    for (const x of disc.querySelectorAll('.xstep, .xpathtag')) x.remove();
+    const g = svg.querySelector('g.xpath'); if (g) g.remove();
+    for (const e of disc.querySelectorAll('.mnode.onpath')) e.classList.remove('onpath');
+  }
+  function showPath(id, pinned) {
+    const plan = ctx.bridge.pathPlan ? ctx.bridge.pathPlan(id) : null;
+    clearPath();
+    if (!plan) return null;
+    pathShown.id = id; pathShown.pinned = pinned;
+    const ids = [mv.pos, ...plan.path];
+    const g = svgEl('g', { class: 'xpath', 'data-steps': String(plan.steps), 'data-to': String(id) });
+    svg.insertBefore(g, svg.querySelector('g.xshard') || null);
+    for (let i = 0; i + 1 < ids.length; i++) {
+      const d = edgeD(mv.nodes[ids[i]], mv.nodes[ids[i + 1]]);
+      svgEl('path', { d, fill: 'none', stroke: '#2a1808', 'stroke-width': 10, 'stroke-linecap': 'round', opacity: 0.4, class: 'xpath-case' }, g);
+      svgEl('path', { d, fill: 'none', stroke: '#e8b040', 'stroke-width': 5, 'stroke-dasharray': '10 7', 'stroke-linecap': 'round', class: 'xpath-line', 'data-from': String(ids[i]), 'data-to': String(ids[i + 1]) }, g);
+    }
+    plan.path.forEach((nid, i) => { const e = nodeEls.get(nid); if (!e) return; e.classList.add('onpath'); e.appendChild(h('div.xstep' + (nid === plan.dimFirst ? '.dimfirst' : ''), { 'aria-hidden': 'true' }, String(i + 1))); });
+    const goal = nodeEls.get(id);
+    const fights = plan.fights.map((f) => ({ name: f.title || NODE_NAME[f.type] || 'A fight', level: f.level != null ? lv(f.level) : null }));
+    const walkBtn = plan.walk && plan.path.length > 1 ? btn(PATH_TEXT.walk, (e) => { e.stopPropagation(); clearPath(); walkPath(ctx, plan, id); }, '.small.primary.xwalkthere') : null;
+    const tag = h('div.xpathtag' + (goal && parseFloat(goal.style.top) < 50 ? '.below' : ''), { role: 'status', style: goal ? { left: goal.style.left, top: goal.style.top } : {}, dataset: { steps: String(plan.steps), time: String(plan.time), fights: String(plan.fights.length), ...(plan.dimFirst != null ? { dimFirst: String(plan.dimFirst) } : {}) } },
+      h('div.xp-line', pathLine(plan.steps, plan.time, fights)), plan.dimFirst != null ? h('div.xp-warn.danger', PATH_TEXT.dimFirst) : null, walkBtn);
+    disc.appendChild(tag); // beside the place, not in it: the place is a button and the tag holds one
+    return plan;
   }
 
   // ---- danger cue (ui-2026-11-28, draft): a madder-red mark on a fight node autoplay is likely to lose at the hero's level.
@@ -1054,7 +1146,7 @@ function buildExpMap(v, ctx, readOnly) {
     for (const { n, el } of hardEls) {
       const r = ctx.bridge.hardFight && !n.hub && !n.done && !n.lost && !n.dimmed ? ctx.bridge.hardFight(n.id) : undefined;
       const mark = el.querySelector(':scope > .xhard');
-      if (r && r.hard) { if (!mark) el.appendChild(h('div.xhard', { dataset: { lost: r.lost, tries: r.tries } })); el.classList.add('hard'); }
+      if (r && r.hard) { if (!mark) el.appendChild(MARKS.hard(r)); el.classList.add('hard'); }
       else { if (mark) mark.remove(); el.classList.remove('hard'); }
     }
   };
@@ -1077,6 +1169,9 @@ function buildExpMap(v, ctx, readOnly) {
     if (me) dimBox.appendChild(h('div.xpl.xmine', { dataset: { dimsIn: me.dimmed ? 0 : me.dimsIn } }, me.dimmed ? 'You stand in the Dimming!' : `Your place dims in ${tolls(me.dimsIn)}`));
     dimBox.appendChild(h('div.xpl.muted', `${mv.nodes.filter((n) => n.dimmed).length} of ${mv.nodes.length} nodes Dimmed`));
   }
+  // R6-5 (design 5.4, draft; blind round 6: the Dimming took the hub unnoticed): the hub named when the Dimming reaches it soon
+  const hubN = mv.nodes.find((x) => x.hub);
+  if (!off && hubN && hubN.id !== mv.pos && !hubN.dimmed && !hubN.held && finite(hubN.dimsIn) && sfHops[hubN.id] <= front + 2) dimBox.insertBefore(h('div.xpl.xhubdim', hubDimLine(z.hubName, hubN.dimsIn)), dimBox.lastChild);
   const pace = dm.steady && mv.texts && mv.texts.dimming_pace ? mv.texts.dimming_pace.replace('{maxPerToll}', String(dm.maxPerToll)).replace('{grace}', String(dm.grace)) : null;
   tip(dimBox, () => h('div', h('div.tt-name', 'The Dimming'), mv.texts && mv.texts.dimming ? h('div.tt-line', mv.texts.dimming) : null,
     h('div.tt-line.xpace', pace || `It spreads ${dm.frontHops} steps every ${tolls(dm.frontTime)} from the Shardfall, after ${tolls(dm.grace)} in the zone.`),
@@ -1084,17 +1179,23 @@ function buildExpMap(v, ctx, readOnly) {
   // blind round 2 (casual re-run s0014: the Key panel looked empty at rest, its rows only on hover): the node icons stay in
   // view as a row of pictures (no words, D150's budget), each named under the pointer; the fog rows on hover as before
   const kinds = ['quest', 'grind', 'elite', 'dungeon', 'treasure', 'shrine', 'rest', 'vendor', 'trainer'];
-  const key = h('div.xpanel.xkey', h('div.xph', 'Key'),
-    h('div.xkicons', kinds.map((k) => h('span.xki', { dataset: { kind: k } }, h('img', { src: nodeIcon(k), alt: NODE_NAME[k] }), h('b', NODE_NAME[k])))),
-    h('div.xk', h('i.xk-seen'), 'In sight'), h('div.xk', h('i.xk-rem'), 'Remembered'), h('div.xk', h('i.xk-typed'), 'Seen from afar'), h('div.xk', h('i.xk-unk'), 'Unknown'),
-    h('div.xk', h('i.xk-dim'), 'Dimmed'), h('div.xk', h('i.xk-clock', '3'), 'Dims in 3 tolls'), h('div.xk', h('i.xk-shard'), 'Shardfall'),
-    // blind demo round 1 (A, draft): the node badges, so the level and the enemy count read with hints off
-    h('div.xk.xk-badges', h('i.xk-lvl', { style: { color: conColor(p.level, p.level) } }, String(lv(p.level))), 'Fight level'), h('div.xk.xk-badges', h('i.xk-foes', '3 foes'), 'Every enemy'),
-    h('div.xk.xk-badges', h('i.xk-hard'), 'Hard fight'));
-  tip(key, () => h('div', h('div.tt-name', 'What you see'),
-    h('div.tt-line.xk-lvltip', 'A fight\'s level is coloured against yours: green easier, yellow about your level, orange harder, red deadly.'), h('div.tt-line', `Places up to ${mv.vision.radius} ${plural(mv.vision.radius, 'step')} away are in full view; a place once seen stays on the map.`),
-    mv.vision.typeRadius ? h('div.tt-line', `Pathfinder: place types up to ${mv.vision.typeRadius} steps away.`) : null, mv.vision.regions ? h('div.tt-line', 'Your charts show every region.') : h('div.tt-line', 'A region shows where you have seen its land.')),
-    { self: true }); // newcomer check 2026-11-15 (s0054): the tip beside the Key, not over half of it
+  // R6-5 (design 5.1, draft): the rows open beside the Key, over the chart, while it is pointed at or has the focus (a fly-out
+  // with two columns: the places' states, then every mark this map can show, each drawn by the map's own code); the lines of
+  // the old tip close it. At rest the Key keeps its nine icons (D150's word budget).
+  const fly = h('div.xk-fly', { role: 'note' },
+      h('div.xk-col', h('div.tt-name', 'What you see'), h('div.xk', h('i.xk-seen'), 'In sight'), h('div.xk', h('i.xk-rem'), 'Remembered'), h('div.xk', h('i.xk-typed'), 'Seen from afar'), h('div.xk', h('i.xk-unk'), 'Unknown'),
+        h('div.xk', h('i.xk-dim'), 'Dimmed'), h('div.xk', h('i.xk-shard'), 'Shardfall'),
+        h('div.xk-note.xk-lvltip', 'A fight\'s level is coloured against yours: green easier, yellow about your level, orange harder, red deadly.'), h('div.xk-note', `Places up to ${mv.vision.radius} ${plural(mv.vision.radius, 'step')} away are in full view; a place once seen stays on the map.`),
+        mv.vision.typeRadius ? h('div.xk-note', `Pathfinder: place types up to ${mv.vision.typeRadius} steps away.`) : null, h('div.xk-note', mv.vision.regions ? 'Your charts show every region.' : 'A region shows where you have seen its land.')),
+      h('div.xk-col.xk-marks', h('div.tt-name', MAP_KEY.marks), ...keyMarks(v, mv, ctx, off)));
+  const key = h('div.xpanel.xkey', { tabIndex: 0 }, h('div.xph', 'Key'),
+    h('div.xkicons', kinds.map((k) => h('span.xki', { dataset: { kind: k } }, h('img', { src: nodeIcon(k), alt: NODE_NAME[k] }), h('b', NODE_NAME[k])))));
+  // the side columns clip what overflows them, so the fly-out stands in the map's window, placed beside the Key
+  let flyT = null;
+  const flyOn = () => { clearTimeout(flyT); const W = win.getBoundingClientRect(); const K = key.getBoundingClientRect(); const k = W.width / (win.offsetWidth || W.width || 1) || 1; fly.style.left = `${(K.right - W.left) / k + 6}px`; fly.style.top = `${(K.top - W.top) / k}px`; fly.classList.add('on'); key.classList.add('open'); };
+  const flyOff = () => { clearTimeout(flyT); flyT = setTimeout(() => { if (!key.matches(':hover, :focus-within') && !fly.matches(':hover')) { fly.classList.remove('on'); key.classList.remove('open'); } }, 120); };
+  for (const [e, f] of [['pointerenter', flyOn], ['focus', flyOn], ['pointerleave', flyOff], ['blur', flyOff]]) key.addEventListener(e, f);
+  fly.addEventListener('pointerenter', () => clearTimeout(flyT)); fly.addEventListener('pointerleave', flyOff);
   left.append(dimBox, key);
   const right = h('div.xside.xright');
   // R2-6 (draft): Region Charts show plainly what they do: every region painted and the dungeon marked from the start
@@ -1107,7 +1208,7 @@ function buildExpMap(v, ctx, readOnly) {
   });
   right.appendChild(scrollCue(regBox));
   const body = h('div.mbody.parchment.xbody', left, disc, right);
-  win.append(body);
+  win.append(body, fly);
   if (readOnly) win.id = 'win-map';
   // labels of neighbouring nodes (levels, toll labels, Dimming clocks) step aside once the disc has its size
   // (again when the web fonts are in, which changes the labels' widths, and once the window's opening animation is over)
@@ -1115,6 +1216,26 @@ function buildExpMap(v, ctx, readOnly) {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { declutterRoads(disc); declutterLabels(disc); declutterRegionNames(disc); });
   setTimeout(() => { declutterRoads(disc); declutterLabels(disc); declutterRegionNames(disc); }, 400);
   return win;
+}
+/**
+ * R6-5 (design-2026-12-03-r6.md 5.1, draft): the Key's mark rows. Each sample is the map's own mark (MARKS, lampMark, flagSvg,
+ * siteBadge) in a small place of the map's kind (`.mnode.xk-sample`, so the map's styles apply), and a row is listed only when
+ * this map can show the mark: the Dimming's two when it runs, the lamp when a place is held from it, the contract mark with a
+ * contract held, the danger cue with the engine's estimates, the Furnace's mark outside the demo. data-mark names the class.
+ */
+function keyMarks(v, mv, ctx, off) {
+  const p = v.player;
+  const row = (mark, el, text, ring = false) => h('div.xk.xk-mark', { dataset: { mark } }, h('span.mnode.xk-sample', ring ? h('div.ring') : null, el), text);
+  const out = [row('flagm', flagSvg(), MAP_KEY.pin)];
+  if (!off) out.push(row('xfalls', MARKS.falls(), MAP_KEY.falls, true), row('xclock', MARKS.dims(2), MAP_KEY.dims));
+  out.push(row('lvl', MARKS.lvl(String(lv(p.level)), conColor(p.level, p.level)), MAP_KEY.lvl), row('mhrs', MARKS.hrs(1), MAP_KEY.hrs), row('xfoes', MARKS.foes(3), MAP_KEY.foes));
+  if (ctx.bridge.backend && ctx.bridge.backend.hardFight) out.push(row('xhard', MARKS.hard(), MAP_KEY.hard)); // the engine's estimates (not the mock)
+  const held = v.contracts ? v.contracts.contracts.find((c) => c.status === 'active') : null;
+  if (held) { const b = siteBadge({ sites: [held.id] }, v); if (b) out.push(row('xsite', b, MAP_KEY.site)); }
+  if (!off && mv.nodes.some((n) => n.held)) out.push(row('xheld', lampMark(), MAP_KEY.lamp));
+  const H = ctx.data.rules.heat;
+  if (dimFights(mv) && H && mv.nodes.some((n) => n.done && n.heat && (H.gain[n.heat] > 0 || H.rarityUp[n.heat] > 0))) out.push(row('mheat', h('div.mheat', { dataset: { hs: 'hot' } }), MAP_KEY.heat));
+  return out;
 }
 /**
  * D150 item 9: the "Pass through (N tolls)" button of a node (PASS_THROUGH, its tolls from the engine's preview), placed at
@@ -1259,6 +1380,15 @@ function declutterRoads(disc) {
     }
     if (best) sign.style.translate = `${(best[0] / k).toFixed(1)}px ${(best[1] / k).toFixed(1)}px`;
   }
+  // R6-5 (draft): a sign of two or three lines (its Road's name, where it leads) is kept inside the map's panel, which clips
+  for (const sign of disc.querySelectorAll(':scope > .xroad')) {
+    const r = sign.getBoundingClientRect(); if (!r.width) continue;
+    const dx = r.left < P.left + 2 ? P.left + 2 - r.left : r.right > P.right - 2 ? P.right - 2 - r.right : 0;
+    const dy = r.top < P.top + 2 ? P.top + 2 - r.top : r.bottom > P.bottom - 2 ? P.bottom - 2 - r.bottom : 0;
+    if (!dx && !dy) continue;
+    const [tx, ty] = (sign.style.translate || '0px 0px').split(' ').map((x) => parseFloat(x) || 0);
+    sign.style.translate = `${(tx + dx / k).toFixed(1)}px ${(ty + dy / k).toFixed(1)}px`;
+  }
 }
 /** Degrees kept between two region names on the rim. */
 const RIM_GAP_DEG = 4;
@@ -1306,7 +1436,7 @@ function declutterLabels(disc) {
   if (!disc.isConnected) return;
   const nodes = [...disc.querySelectorAll(':scope > .mnode')];
   const labs = [];
-  for (const n of nodes) for (const el of n.querySelectorAll(':scope > .cl, :scope > .mhrs')) { el.style.translate = ''; labs.push({ el, n }); }
+  for (const n of nodes) for (const el of n.querySelectorAll(':scope > .cl, :scope > .mhrs, :scope > .xclock.tag')) { el.style.translate = ''; labs.push({ el, n }); } // R6-5: the Dimming's word tags step aside too
   const shown = labs.filter(({ el }) => el.getClientRects().length > 0);
   // in the disc's own pixels: the window may still be scaling in (its opening animation), which moves and scales every rect
   const D = disc.getBoundingClientRect(); const k = D.width / (disc.offsetWidth || D.width || 1) || 1;
@@ -1317,9 +1447,9 @@ function declutterLabels(disc) {
   // tags already placed. Placed first, so the clocks and toll labels below keep off it.
   declutterFoes(disc, nodes, ring, box);
   // newcomer check 2026-11-15: the Dimming's clocks stay pinned to their nodes; the other labels keep off them
-  const fixed = nodes.flatMap((n) => [...n.querySelectorAll(':scope > .xfoes, :scope > .xsite, :scope > .xclock')].map((x) => ({ n, b: box(x.getBoundingClientRect()) })));
+  const fixed = nodes.flatMap((n) => [...n.querySelectorAll(':scope > .xfoes, :scope > .xsite, :scope > .xclock:not(.tag)')].map((x) => ({ n, b: box(x.getBoundingClientRect()) })));
   for (const sg of disc.querySelectorAll(':scope > .xroad')) fixed.push({ n: null, b: box(sg.getBoundingClientRect()) }); // blind round 2: not over a Road's sign
-  const rank = ({ el }) => (el.classList.contains('cl') ? 0 : el.classList.contains('urgent') ? 1 : el.classList.contains('mhrs') ? 2 : 3);
+  const rank = ({ el }) => (el.classList.contains('cl') ? 0 : el.classList.contains('urgent') || el.classList.contains('tag') ? 1 : el.classList.contains('mhrs') ? 2 : 3);
   shown.sort((a, b) => rank(a) - rank(b));
   const area = (a, b) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
   // candidate spots of each label: around its own node first, then any spot near it, nearest first (at most one and a half
@@ -1480,7 +1610,7 @@ function expNodeTip(n, mv, v, ctx, m, here, readOnly, act) {
     const hp = heatOf(ctx.view, act);
     const pb = previewBlock(hp, ctx, { tag: true }); // D150 item 6: "Costs 3 tolls." and a bonus line when there is one; the tag's colour
     if (pb) box.appendChild(pb);
-    const dl = m.via === 'enter' ? dimsLine(hp) : ''; // D163 (draft): the places the Dimming takes while inside
+    const dl = m.via === 'enter' ? dimsLine(hp, z.hubName) : ''; // D163 (draft): the places the Dimming takes while inside
     if (dl) box.appendChild(h('div.tt-line.xdims', dl));
   } else if (m && !gl) box.appendChild(h('div.tt-hint', 'Not here yet.')); // D150 item 23 (the gate line, when there is one, says more)
   else if (here) box.appendChild(h('div.tt-hint', 'You are here'));
@@ -1522,6 +1652,22 @@ function walkPlan(ctx, plan) {
       return ctx.bridge.why && ctx.bridge.why(a) ? null : a;
     });
   }
+}
+/**
+ * R6-5 (design 5.2, draft): "Walk there" on a far place's path: the cleared steps one after another (walkPlan), then the last
+ * step into the place itself, unless it asks first (a dangerous elite, a rest at nearly full health): then the walk stops next
+ * to it and a click on it asks as usual.
+ */
+function walkPath(ctx, plan, id) {
+  walkPlan(ctx, { path: plan.path.slice(0, -1) });
+  ctx.act(() => {
+    const v = ctx.bridge.view; const mv = v && v.zone && v.zone.exp;
+    if (!mv || v.phase !== 'MAP' || v.loot || (v.combat && !v.combat.over)) return null;
+    const n = mv.nodes[id]; const m = mv.moves.find((x) => x.nodeId === id);
+    if (!n || !m || m.barred || eliteAsks(n, m, v.player, ctx) || restAsks(n, m, v.player)) return null;
+    const a = { type: 'MOVE', nodeId: id };
+    return ctx.bridge.why && ctx.bridge.why(a) ? null : a;
+  });
 }
 /**
  * R4-3 (skipper s0338: a rest place rested for 4 tolls at 410/445 health; draft): a rest place the player can enter asks

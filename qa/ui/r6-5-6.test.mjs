@@ -88,3 +88,54 @@ test('R6-6: the vendor view carries the list rows and the old-gear flag (demo); 
     assert.equal(sp.rows[0].value, sp.gold);
   } finally { R.setGates(old); }
 });
+
+// ---------------------------------------------------------------- R6-5 (design 5, draft)
+const { demoSignLines } = await import('../../src/ui/demo.js');
+const { dimsLine } = await import('../../src/ui/heat.js');
+
+test('R6-5: the map words take the unit from HEAT_WORDS (one constant), and the path line reads steps, time and fights', () => {
+  assert.equal(T.dimsTag(2), `Dims in 2 ${T.HEAT_WORDS.units}`);
+  assert.equal(T.dimsTag(1, true), `Dims in 1 ${T.HEAT_WORDS.unit}!`);
+  assert.equal(T.pathLine(3, 5, [{ name: 'Quest', level: 3 }]), '3 steps · 5 tolls · 1 fight on the way (Quest, level 3)');
+  assert.equal(T.pathLine(2, 2, []), '2 steps · 2 tolls · no fight on the way');
+  assert.match(T.pathLine(4, 6, [{ name: 'A', level: 1 }, { name: 'B', level: 2 }, { name: 'C', level: null }]), /3 fights on the way \(A, level 1; B, level 2; and 1 more\)$/);
+  assert.equal(T.roadToLine('Greywater Fens'), '→ Greywater Fens');
+  assert.equal(T.roadClosedLine('Gorrak'), "Closed until Gorrak's fight is over");
+  assert.equal(T.hubDimLine('Millbrook Rest', 3), 'The Dimming will take Millbrook Rest in 3 tolls');
+  assert.equal(dimsLine({ pays: true, dims: [4, 0, 7] }, 'Millbrook Rest'), 'The Dimming takes 3 places while you are inside, Millbrook Rest among them.');
+  assert.equal(dimsLine({ pays: true, dims: [4] }, 'Millbrook Rest'), 'The Dimming takes 1 place while you are inside.');
+});
+
+test('R6-5: zone 2 signs: win N fights first, then the causeway to the finale or the way round to it', () => {
+  const ctx = { data: { demo: { lastZone: 2 } } };
+  const v = (de) => ({ zone: { idx: 2, exp: { demoExit: de } } });
+  const fin = (open, wins) => ({ wins, need: 2, done: wins >= 2, finale: { boss: 'Gulmar the Lampdrinker', open, opensAt: 2 } });
+  assert.deepEqual(demoSignLines(v(fin(false, 0)), ctx, true), ['Ends this run early.', 'Win 2 fights here to open the causeway.']);
+  assert.deepEqual(demoSignLines(v(fin(false, 1)), ctx, false), ['Ends this run early.', 'Win 1 fight here to open the causeway.']);
+  assert.deepEqual(demoSignLines(v(fin(true, 2)), ctx, true), ['→ Gulmar the Lampdrinker, the last fight']);
+  assert.deepEqual(demoSignLines(v(fin(true, 2)), ctx, false), ['→ round to the causeway: Gulmar, the last fight']);
+  assert.equal(demoSignLines({ zone: { idx: 1, exp: {} } }, ctx, false), null, 'zone 1: the sign says where it leads');
+});
+
+test('R6-5: the bridge\'s pathPlan: a shortest path over known places, its steps and tolls, the Dimming first', withDemo(() => {
+  let s = R.newRun({ classId: 'mage', seed: 8, content: CONTENT, profile: PROFILE(), mapMode: 'expedition', prep: true });
+  s = R.step(s, { type: 'START_RUN' }).state; s = R.step(s, { type: 'SET_OUT' }).state;
+  let moves = 0;
+  for (let i = 0; i < 3000; i++) { if (s.phase === 'MAP' && !s.loot.length && ++moves >= 5) break; s = R.step(s, R.autoAction(s)).state; }
+  const b = createBridge({ seed: 8 }); b.testLoad(R.serialize(s));
+  const mv = R.mapView(s);
+  let seen = 0;
+  for (const n of mv.nodes.filter((x) => x.hops >= 2)) {
+    const p = b.pathPlan(n.id);
+    if (!p) continue;
+    seen += 1;
+    assert.equal(p.steps, p.path.length); assert.equal(p.path[p.path.length - 1], n.id);
+    assert.ok(p.steps >= n.hops);
+    let prev = mv.pos; for (const x of p.path) { assert.ok(mv.nodes[prev].nb.includes(x), 'each step to a neighbour'); prev = x; }
+    for (const x of p.path.slice(0, -1)) { const k = mv.nodes[x]; assert.ok(k.know !== 'none' && !k.dimmed && !k.hub, 'over known places only'); }
+    assert.ok(p.time >= p.steps * mv.walkTime - 1e-9);
+    if (p.dimFirst != null) assert.ok(p.path.includes(p.dimFirst));
+  }
+  assert.ok(seen >= 3, `paths found: ${seen}`);
+  assert.equal(b.pathPlan(mv.moves[0].nodeId), null, 'a place next to the hero has no path (it is a move)');
+}));

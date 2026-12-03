@@ -68,6 +68,13 @@ export const DEMO_TEXT = {
   finaleBanner: 'The last fight of the demo',
   epilogue: 'The causeway lamps burn again. Past them the road climbs to {next}.',
   nextStep: 'Level {level} brings {what}.',
+  // R6-5 (design-2026-12-03-r6.md 5.3, draft): each zone 2 Road sign names its road (the sign's head) and where it leads
+  signEarly: 'Ends this run early.',
+  signWins: 'Win {more} {fights} here to open the causeway.',
+  signWinsEnd: 'Win {more} {fights} here to finish the demo.',
+  signFinale: '→ {boss}, the last fight',
+  signRound: '→ round to the causeway: {short}, the last fight',
+  bellFinaleWhere: "Ring the Bell → {short}'s causeway from here",
 };
 
 /** A line with its placeholders filled. */
@@ -103,6 +110,23 @@ export function leaveLine(ctx, v = null) {
   if (de && de.finale && !de.finale.open && !de.done) { const more = Math.max(1, de.finale.opensAt - de.wins); return fill('finaleEarly', { more: numWord(more), fights: more === 1 ? 'fight' : 'fights', last: lastName(ctx), boss: de.finale.boss }); } // R5-2c (draft)
   if (de && !de.done) { const more = de.need - de.wins; return fill('earlyLine', { more: numWord(more), fights: more === 1 ? 'fight' : 'fights', last: lastName(ctx) }); }
   return fill('leaveLine', { last: lastName(ctx) });
+}
+/**
+ * R6-5 (design 5.3, draft): the second lines of a Road sign in the demo's last zone, or null elsewhere (the sign then says
+ * where the Road leads). Before the finale opens: the run ends early, and how many fights open the way; with the finale open:
+ * the causeway's Road (`causeway`) names the boss and the last fight, the others go round to it; once the demo end is reached
+ * with no finale: the demo's end.
+ */
+export function demoSignLines(v, ctx, causeway) {
+  if (!atDemoExit(v, ctx)) return null;
+  const de = demoExitOf(v); if (!de) return [fill('roadSign')];
+  const fin = de.finale;
+  if (fin && fin.open) return [causeway ? fill('signFinale', { boss: fin.boss }) : fill('signRound', { short: shortName(fin.boss) })];
+  if (!de.done) {
+    const more = Math.max(1, (fin ? fin.opensAt : de.need) - de.wins);
+    return [DEMO_TEXT.signEarly, fill(fin ? 'signWins' : 'signWinsEnd', { more: String(more), fights: more === 1 ? 'fight' : 'fights' })];
+  }
+  return [`→ ${DEMO_TEXT.roadSign}`];
 }
 /** demo.md 1.2a: the zone 2 Bell's button ("End the demo run" / "End this run early"), null outside the demo's last zone. */
 export const bellLabelDemo = (v, ctx) => (!atDemoExit(v, ctx) || !demoExitOf(v) ? null

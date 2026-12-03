@@ -22,6 +22,7 @@ This is every player-facing line, name and number a demo player can see, grouped
 | R5-1 (D190) and R5-2 (D188), 2026-12-02 | **56** new rows: R5-1.1 to R5-1.16, GR59, FT9 (R5-1) and R5-2.1 to R5-2.38 (parts A and D built: R5-2.10-12, 21-24, 35-38; R5-2b, 2026-12-03, built parts C and B: R5-2.1-9, 14-20, 26-30, 32-34; not built: R5-2.13, 25, 31). **24 Furnace rows and 5 part-rows are marked hidden in the demo (D186).** All draft |
 | R5-2b (2026-12-03), the finale and the demo hall as built | **30** new rows (R5-2b.1 to R5-2b.30): lines the build added beside the design's. All draft |
 | R5-2c (2026-12-03), the Lead's tuning calls (D195) and part E | **14** new rows (R5-2c.1 to R5-2c.14); R5-2.32's Wile half replaced by R5-2c.1. All draft |
+| Blind round 6, R6-5 and R6-6 (2026-12-03, ui-2026-12-03-r6-5-6) | **14** new rows (R6-5.1 to R6-5.10, R6-6.1 to R6-6.4). All draft |
 | Blind round 4, R4-4 (2026-11-29, ui-2026-11-29d) | **20** new rows (R4-4.1 to R4-4.20), covering about 45 reworded lines. All draft |
 | Blind round 3, R3-6 (2026-11-29, ui-2026-11-29b) | **10** new rows (R3-1 to R3-10). All draft |
 | Blind round 2, R2-6 (2026-11-26, ui-2026-11-26e) | **34** earlier rows reworded ("place" for a map location, N27, and the rows named in the section R2), **8** new rows (R2-1 to R2-8). All draft |
@@ -769,6 +770,27 @@ All rows are draft. Hand-off docs/handoffs/engine-2026-12-02-r5-1.md; feedback d
 | R5-1.14 | Ask before an elite well above the hero: Fight this elite? · Deadly for you: level {L}, {n} levels above you (level {H}). It can kill you in one fight. (hard: A hard fight for you: level {L}, ... Go in with full health and potions.) · Going in costs {n} tolls. · Not now / Pass through · {n} tolls / Fight it anyway | draft | new (item 12) | ui/ui-text.js, screens.js |
 | R5-1.15 | Elite intro panel, the same fight: Threat: the line above; buttons Flee now ({n} % chance) and Fight it anyway (danger red, no Space) | draft | new (item 12) | ui/screens.js |
 | R5-1.16 | A far place clicked: tag at the place {n} steps away: walk next to it first; its tooltip: Not next to you ({n} steps away): walk next to it first. | draft | new (item 13) | ui/screens.js |
+
+## R6-5 and R6-6 Blind round 6: map marks, paths, exits and bags (draft)
+
+Built in docs/handoffs/ui-2026-12-03-r6-5-6.md. Every line is a draft for the owner.
+
+| Id | Line | Status | Note | Source |
+|---|---|---|---|---|
+| R6-5.1 | Key fly-out heading and the mark rows: Marks / You are here / Falls to the Dimming next / Dims soon: shown where you stand and next to you / Fight level, coloured against yours / Time to walk there / How many enemies / Hard fight / Marked for your contract / Kept from the Dimming for now | draft | new (R6-5 5.1); each row drawn with the map's own mark | ui/ui-text.js MAP_KEY |
+| R6-5.2 | Tag over the hero's place and the places next to it: Dims in 2 tolls (the hero's own at 2 or less: Dims in 2 tolls!). Replaces the bare purple numbers and "Dims in 2!". The unit word stays "toll" (owner question: "hour") | draft | changed (R6-5 5.1) | ui/ui-text.js dimsTag |
+| R6-5.3 | Step time label on a place next to you: [hourglass] 1 toll / 4 tolls (was the number and word without the mark) | draft | changed (R6-5 5.1) | ui/screens.js MARKS.hrs |
+| R6-5.4 | Far place's path tag: 3 steps · 5 tolls · 1 fight on the way (Quest, level 3) / no fight on the way / and N more; warning: The Dimming gets there first.; button: Walk there | draft | new (R6-5 5.2) | ui/ui-text.js pathLine, PATH_TEXT |
+| R6-5.5 | Road sign, second line: → Greywater Fens (the zone it leads to; the sign's head is the Road's own name, e.g. Harrow Lane). Replaces "Next zone »" | draft | changed (R6-5 5.3) | ui/ui-text.js roadToLine |
+| R6-5.6 | Closed Road sign: Closed until Gorrak's fight is over (was "Closed") | draft | changed (R6-5 5.3) | ui/ui-text.js roadClosedLine |
+| R6-5.7 | Zone 2 sign before two wins: Ends this run early. / Win 2 fights here to open the causeway. (without the finale: Win 2 fights here to finish the demo.) | draft | new (R6-5 5.3); replaces "End of the demo »" | ui/demo.js signEarly, signWins, signWinsEnd |
+| R6-5.8 | Zone 2 signs with the finale open: → Gulmar the Lampdrinker, the last fight (the causeway) / → round to the causeway: Gulmar, the last fight (the other two); after the demo end with no finale: → End of the demo | draft | new (R6-5 5.3) | ui/demo.js signFinale, signRound |
+| R6-5.9 | Bell tooltip with the finale open: Ring the Bell → Gulmar's causeway from here | draft | new (R6-5 5.3); the button keeps "Face Gulmar" | ui/demo.js bellFinaleWhere |
+| R6-5.10 | Dimming panel: The Dimming will take Millbrook Rest in 3 tolls; a place's tooltip: The Dimming takes 6 places while you are inside, Millbrook Rest among them. | draft | new (R6-5 5.4) | ui/ui-text.js hubDimLine; ui/heat.js dimsLine |
+| R6-6.1 | Vendor button (demo): Sell old gear and junk: 9 items · 1 s 20 c; its tooltip: Sells your junk, gear made for another class and gear no better than what you wear in its slot. What you wear, upgrades and potions stay. | draft | new (R6-6 6.1); the full game keeps "Sell junk and unusable gear" | ui/ui-text.js SPARE_OLD, spareOldLabel |
+| R6-6.2 | Vendor list before the sale: These will be sold: (each item and its price) / Keep them / Sell · 1 s 20 c | draft | new (R6-6 6.1) | ui/ui-text.js SPARE_OLD |
+| R6-6.3 | Reward card with full bags: Take: sells your junk (3 items, 42 c) to make room / Take: sells your Frayed Cord Belt (14 c) to make room / Bags full: take it as 1 s 4 c; Equip now's tooltip: ...; sells your Frayed Cord Belt (14 c) | draft | new (R6-6 6.2); "Not an upgrade" stays as information | ui/ui-text.js roomLine |
+| R6-6.4 | Log line of the room made: Your junk is sold to make room (42 c). / Your Frayed Cord Belt is sold to make room (14 c). / Bags full: Copper Tally Ring is taken as 1 s 4 c. | draft | new (R6-6 6.2) | ui/ui-text.js roomLog |
 
 ## Method and limits
 
