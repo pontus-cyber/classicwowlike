@@ -11,7 +11,7 @@
 import {
   SPELL, CLASS, TALENT, PET, CP_MAX, ENGINE_ASSUMPTION as EA, CHILL_PCT, CONSUMABLE, POTION_CD,
   UNIQUE_PROC_CHANCE, UNIQUE_PROC_BASE, UNIQUE_PROC_PER_LEVEL, UNIQUE_POTION_PCT, FLEE_BASE,
-  FLEE_PER_EXTRA_ENEMY, MIN_HIT_DAMAGE, OFFBAL_DURATION, FREE_POTION_MULT, GATES, KEEN_RICOCHET, LESSON_MAGE_THAW,
+  FLEE_PER_EXTRA_ENEMY, MIN_HIT_DAMAGE, OFFBAL_DURATION, FREE_POTION_MULT, GATES, KEEN_RICOCHET, LESSON_MAGE_THAW, THAW_BASE,
 } from '../constants.js';
 import { nextFloat } from '../rng.js';
 import { rnd } from './util.js';
@@ -24,6 +24,7 @@ import { interruptBoss } from './boss.js';
 import { defaultTarget, allSapped } from './combat.js';
 import { countConsumable, takeConsumable } from './items.js';
 import { engageAction, keepsStealth } from './engage.js';
+import { rotationDemo } from './legacy.js';
 import { turnOf } from './track.js';
 
 // ---------------- Spell facts ----------------
@@ -450,12 +451,15 @@ export function cast(s, ev, id, tgt, opts = {}) {
       const critBonus = id === 'pyre_comet' && hasSt(e.st, 'BURN') ? sp.critVsBurn : 0;
       // R5-2b B2 Thawfire (draft; Finer Training, s.meta.lesson): Ember Bolt on a Chilled or Frozen target deals
       // LESSON_MAGE_THAW more and, if it hits, ends the Chill and the freeze (event `lesson` thawfire)
-      const thaw = id === 'ember_bolt' && !!(s.meta && s.meta.lesson) && (hasSt(e.st, 'CHILLED') || hasSt(e.st, 'FROZEN'));
-      const res = pHit(s, ev, tgt, base(s, sp, tl), { school: 'fire', spell: id, isSpell: true, critBonus, ...(thaw ? { multi: 1 + LESSON_MAGE_THAW } : {}) });
+      // R6-2 (D201, draft): with the rotation every demo Mage has Thawfire at THAW_BASE (event `thaw`); Finer Training's is LESSON_MAGE_THAW
+      const lesson = !!(s.meta && s.meta.lesson);
+      const thaw = id === 'ember_bolt' && (lesson || rotationDemo(s)) && (hasSt(e.st, 'CHILLED') || hasSt(e.st, 'FROZEN'));
+      const thawPct = lesson ? LESSON_MAGE_THAW : THAW_BASE;
+      const res = pHit(s, ev, tgt, base(s, sp, tl), { school: 'fire', spell: id, isSpell: true, critBonus, ...(thaw ? { multi: 1 + thawPct } : {}) });
       if (thaw && res && res.hit && f.enemies[tgt].alive) {
         removeStatus(s, ev, tgt, 'CHILLED');
         removeStatus(s, ev, tgt, 'FROZEN');
-        ev.push({ t: 'lesson', id: 'thawfire', u: tgt });
+        ev.push(lesson ? { t: 'lesson', id: 'thawfire', u: tgt } : { t: 'thaw', u: tgt, pct: thawPct });
       }
       break;
     }

@@ -152,6 +152,8 @@ export { econV2, xpRef };
  * ('deathblow', 'crushing', 'curse', 'restore', 'barrier' or 'windup'; null for no wind-up), the front end's name for it.
  */
 export { dangerDemo, windupWord };
+// R6-2 (D201, draft): rotationDemo(state): the demo rotation (cooldowns, Thawfire, autoplay's Mage order) applies to the run
+export { rotationDemo } from './engine/legacy.js';
 /**
  * R5-2b B (docs/handoffs/design-2026-12-02-r5.md 3, D188, draft; the demo hall, GATES.hallDemo): demoHall() the demo hall's
  * entry ids in order (DEMO_HALL with the switch on, else DEMO_HALL_R4); hallDemo(state) the run plays it; bearingView(state)

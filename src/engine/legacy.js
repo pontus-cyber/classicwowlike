@@ -51,6 +51,11 @@ export const dangerDemo = (s) => isDemo(s) && !!GATES.dangerDemo;
  */
 export const finaleDemo = (s) => isDemo(s) && !!GATES.finaleDemo;
 /**
+ * R6-2 (docs/handoffs/design-2026-12-03-r6.md 2, D201, draft): the rotation plays in run s: a demo run with GATES.rotationDemo
+ * (DEMO_GATES). Thawfire for every Mage (spells.js), autoplay's Mage rotation (autoplay.js); the cooldowns are DEMO_SPELL's.
+ */
+export const rotationDemo = (s) => isDemo(s) && !!GATES.rotationDemo;
+/**
  * R5-2b B (docs/handoffs/design-2026-12-02-r5.md 3, D188, draft): the demo hall that changes play is sold and played in run
  * s: a demo run with GATES.hallDemo on (DEMO_GATES). The run reads META_DEMO's effects (Stillchime, Finer Training, Style
  * Token) from the profile (nodes.js metaFromProfile). Read at each use.

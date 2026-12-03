@@ -10,11 +10,12 @@ import { createTacticianBot } from './tactician.mjs';
 import { createMasherBot } from './masher.mjs';
 import { createOpenerBot } from './opener.mjs';
 import { createOneButtonBot } from './onebutton.mjs';
+import { createKeyhumanBot } from './keyhuman.mjs';
 
-export const BOT_NAMES = ['random', 'greedy', 'planner', 'speedrunner', 'tactician', 'masher', 'opener', 'onebutton'];
+export const BOT_NAMES = ['random', 'greedy', 'planner', 'speedrunner', 'tactician', 'masher', 'opener', 'onebutton', 'keyhuman'];
 
 /** Time profile of each bot for estSeconds (balance.md 1 table, last column). */
-export const TIME_PROFILE = { random: 'manual', greedy: 'manual', planner: 'manual', speedrunner: 'autoplay', tactician: 'manual', masher: 'manual', opener: 'manual', onebutton: 'manual' };
+export const TIME_PROFILE = { random: 'manual', greedy: 'manual', planner: 'manual', speedrunner: 'autoplay', tactician: 'manual', masher: 'manual', opener: 'manual', onebutton: 'manual', keyhuman: 'manual' };
 
 /**
  * opts: { classId, seed, risk (lookup table, default RISK_PRIOR), tree (0-2), style, variant (onebutton: 'nopot', no
@@ -36,6 +37,7 @@ export function createBot(name, opts) {
     case 'masher': return createMasherBot(o);
     case 'opener': return createOpenerBot(o);
     case 'onebutton': return createOneButtonBot(o);
+    case 'keyhuman': return createKeyhumanBot(o); // R6-2 (design-2026-12-03-r6.md 2.1); opts.dot: the DoT reading
     default: throw new Error(`unknown bot ${name} (known: ${BOT_NAMES.join(', ')})`);
   }
 }

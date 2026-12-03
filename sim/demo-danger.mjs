@@ -16,7 +16,9 @@
 //   DM9   special fights at hero 3-7 whose special enemy reaches its turn 5 (>= 50 %; else A5 goes to the owner)
 //   DM10  runs at hero 3-7 whose health falls under half at least once (50-80 %)
 //   DM11  one-button bot: special fights lost (died or fled) at hero 3-7 (>= 25 %)
-//   DM13  the Mage's top spell's share of his damage in special fights (<= 75 %; with Finer Training owned)
+//   DM13  R6-2: per class, the top spell's share of the hero's own damage over all fights at hero 3-7 (<= DM13_TOP 60 %;
+//         planner, greedy, keyhuman; keyhuman --dot: a DoT counted by its whole ticks). R5's Mage-in-specials column stays.
+//   DM10_HIGH  R6-3: runs from hero 5 where the finale or a dungeon boss takes the hero under half (30-70 %)
 //   DM12  (R5-2b C) the finale won on its first try: run 1 >= FINALE_FIRST_WIN_MIN (85 %) planner and greedy; runs 2+ greedy
 //         60-85 %, planner >= 80 %; one-button <= 50 %
 //   DM1   pace minutes to the cap (HERO_MAX_DEMO), 60-90 (DEMO_CAP_MIN_LO-HI 65-90)
@@ -29,7 +31,7 @@
 // (Stillchime: Deathblows landed; Finer Training: the Mage's Frost Lance share of casts, the Rogue's Throat Jab casts that
 // stop a wind-up, the Hunter's pet damage share; a Bearing: its option chosen in the engage round, Deathblows stopped).
 //
-//   node sim/demo-danger.mjs --arm base|a14|r5 --bot planner|greedy|onebutton|walk (R6-1: R.walkAction, autoplay clock) [--campaigns 40] [--runs 7] [--seed 9000]
+//   node sim/demo-danger.mjs --arm base|a14|r5|rot|r6 --bot planner|greedy|onebutton|walk (R6-1: R.walkAction, autoplay clock) [--campaigns 40] [--runs 7] [--seed 9000]
 //        [--classes rogue,mage,hunter] --out file.json
 //   node sim/demo-danger.mjs --single none|hushbell|lesson|bearing_a|bearing_b --hero 3|5 [--campaigns 40] [--bot planner]
 //        [--seed 9200] [--chime eager] --out file.json
@@ -59,7 +61,7 @@ const { setGates, followsGuide, cellPet } = await import('./lib/runner.mjs');
 const { buildTable } = await import('./lib/risk.mjs');
 
 const ARM = args.single ? 'r5' : args.arm || 'r5';
-if (!['base', 'a14', 'r5'].includes(ARM)) throw new Error(`--arm base|a14|r5, not ${ARM}`);
+if (!['base', 'a14', 'r5', 'rot', 'r6'].includes(ARM)) throw new Error(`--arm base|a14|r5|rot|r6, not ${ARM}`); // R6-2/3: rot (the rotation alone), r6 (as built: rotation and the finale from hero 5)
 const SINGLE = args.single || null;
 if (SINGLE && !['none', 'hushbell', 'lesson', 'bearing_a', 'bearing_b'].includes(SINGLE)) throw new Error(`--single none|hushbell|lesson|bearing_a|bearing_b, not ${SINGLE}`);
 const HERO = Number(args.hero || 3);
@@ -82,7 +84,7 @@ function eagerChime(s) {
   return null;
 }
 /** The arm's switches: the R5 demo switches each arm plays (base none, a14 dangerDemo, r5 all three). */
-const ARM_GATES = { base: { dangerDemo: false, finaleDemo: false, hallDemo: false }, a14: { dangerDemo: true, finaleDemo: false, hallDemo: false }, r5: { dangerDemo: true, finaleDemo: true, hallDemo: true } };
+const ARM_GATES = { base: { dangerDemo: false, finaleDemo: false, hallDemo: false }, a14: { dangerDemo: true, finaleDemo: false, hallDemo: false }, r5: { dangerDemo: true, finaleDemo: true, hallDemo: true, rotationDemo: false, finaleLevelDemo: false }, rot: { dangerDemo: true, finaleDemo: true, hallDemo: true, rotationDemo: true, finaleLevelDemo: false }, r6: { dangerDemo: true, finaleDemo: true, hallDemo: true, rotationDemo: true, finaleLevelDemo: true } }; // R6-2/3: r5 as built before, rot the rotation alone, r6 both
 
 const BOT = args.bot || 'planner';
 const CAMPAIGNS = Number(args.campaigns || 40);
@@ -109,7 +111,7 @@ function playRun(cls, seed, profile, guided) {
   const H = profile.heroes && profile.heroes[cls] ? profile.heroes[cls].level : 1;
   const cell = { bot: BOT, cls, tree: TREES[cls], guided };
   // R6-1: --bot walk plays the UI's Autoplay "fights and walking" (R.walkAction; its pace on the autoplay clock)
-  const bot = BOT === 'walk' ? { choose: (st) => R.walkAction(st) } : createBot(BOT, { classId: cls, seed, risk: risk(cls, H), tree: TREES[cls] });
+  const bot = BOT === 'walk' ? { choose: (st) => R.walkAction(st) } : createBot(BOT, { classId: cls, seed, risk: risk(cls, H), tree: TREES[cls], dot: !!args.dot });
   const s = newRunFor({ classId: cls, petId: cellPet(cell), seed, profile, mapMode: 'expedition', prep: true, tutorial: guided });
   const fights = [];
   let cur = null; let n = 0; let err = null; let minHp = 1; let potions = 0; let potionsFight = 0;
@@ -267,6 +269,17 @@ function report(files) {
       const stops = {}; for (const x of spc) for (const [k, v] of Object.entries(x.stop)) stops[k] = (stops[k] || 0) + v;
       detail.push(`${arm} ${bot} ${cls}: ${cells.join(' · ')} · specials h3-7 ${spc.length}, to turn 5 ${pct(spc.filter((x) => x.turns >= 5).length, spc.length)}, lost ${pct(spc.filter((x) => x.out === 'died' || x.out === 'fled').length, spc.length)}, DB seen ${spc.reduce((a, x) => a + x.db, 0)} stopped ${JSON.stringify(stops)} landed ${spc.reduce((a, x) => a + x.land, 0)}`);
     }
+    // R6-2 (design-2026-12-03-r6.md 7.1, D201): DM13 per class, the top spell's share of the hero's own damage (pet apart) over
+    // all fights at hero 3-7, pooled, and by cell; R6-3 (design 3.4): DM10_HIGH, runs from hero 5 where the finale or a
+    // dungeon boss takes the hero under half
+    const dm13 = (fs) => { const d = {}; for (const x of fs) for (const [k, v] of Object.entries(x.dmg)) d[k] = (d[k] || 0) + v; const tt = Object.values(d).reduce((a, b) => a + b, 0); const tp = Object.entries(d).sort((a, b) => b[1] - a[1])[0]; return tp ? `${tp[0]} ${pct(tp[1], tt)}` : '-'; };
+    for (const cls of ['rogue', 'mage', 'hunter']) {
+      const cf = fights.filter((x) => x.cls === cls);
+      detail.push(`${arm} ${bot} DM13 ${cls}: h3-7 ${dm13(cf.filter((x) => hi(x.h)))} · h3-4 ${dm13(cf.filter((x) => x.h >= 3 && x.h <= 4))} · h5-7 ${dm13(cf.filter((x) => x.h >= 5))}`);
+    }
+    const r5 = runs.filter((r) => (r.h0 || 1) >= 5);
+    const hard = r5.filter((r) => r.fights.some((x) => (x.kind === 'finale' || x.kind === 'dboss') && x.min < 0.5));
+    detail.push(`${arm} ${bot} DM10_HIGH (runs from hero 5 where the finale or a dungeon boss takes the hero under half): ${pct(hard.length, r5.length)} (${r5.length} runs); DM8 mean h3-7 ${(mean(up.map((r) => r.potions)) || 0).toFixed(2)}`);
     const deathsByKind = {}; for (const x of fights.filter((y) => y.out === 'died')) { const k = `${x.spk || x.kind} z${x.z} h${x.h}`; deathsByKind[k] = (deathsByKind[k] || 0) + 1; }
     detail.push(`${arm} ${bot} deaths by fight: ${JSON.stringify(deathsByKind)}; pace minutes a run (mean) ${(mean(runs.map((r) => r.pace)) || 0).toFixed(1)}; errors ${runs.filter((r) => r.err).length}`);
   }

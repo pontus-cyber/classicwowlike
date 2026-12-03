@@ -484,7 +484,8 @@ describe('R5-2b B2: Finer Training (Cut Short, Thawfire, Pounce)', () => {
     // the same seed: the same rolls; with the lesson the hit is × (1 + LESSON_MAGE_THAW) before rounding
     const a = hit(HALL3); const b = hit({});
     const da = a.events.find((e) => e.t === 'damage' && e.spell === 'ember_bolt'); const db = b.events.find((e) => e.t === 'damage' && e.spell === 'ember_bolt');
-    if (da && db && !da.crit && !db.crit) assert.ok(Math.abs(da.amount / db.amount - (1 + C.LESSON_MAGE_THAW)) < 0.05, `${da.amount} / ${db.amount}`);
+    // R6-2 (D201): without the entry every demo Mage has Thawfire at THAW_BASE (rotationDemo); the entry raises it to LESSON_MAGE_THAW
+    if (da && db && !da.crit && !db.crit) assert.ok(Math.abs(da.amount / db.amount - (1 + C.LESSON_MAGE_THAW) / (1 + C.THAW_BASE)) < 0.05, `${da.amount} / ${db.amount}`);
     if (da) {
       assert.ok(a.events.some((e) => e.t === 'lesson' && e.id === 'thawfire'));
       assert.ok(!a.state.fight.enemies[0].st.some((x) => x.id === 'CHILLED'));

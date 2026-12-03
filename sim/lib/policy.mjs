@@ -204,8 +204,11 @@ export function templateBar(s, { camp = false, exclude = null } = {}) {
       take(rest.find((x) => val.get(x) >= top * (1 - SIM.BAR_TIE_BAND)));
     }
   } else for (const id of known.filter((x) => !pick.includes(x)).sort(byVal)) take(id);
-  const cond = pick.filter((id) => !ALWAYS_CAST.has(id));
-  const always = pick.filter((id) => ALWAYS_CAST.has(id)).sort(byVal);
+  // R6-2 (design-2026-12-03-r6.md 2.5, D201): with the demo rotation Ember Bolt is conditional (a Chilled or Frozen target, the
+  // engine's autoTarget), so it stays in template order with the conditional spells, before Frost Lance
+  const always1 = (id) => ALWAYS_CAST.has(id) && !(id === 'ember_bolt' && R.rotationDemo(s));
+  const cond = pick.filter((id) => !always1(id));
+  const always = pick.filter((id) => always1(id)).sort(byVal);
   const bar = [...cond, ...always];
   while (bar.length < C.SPELL_BAR_SLOTS) bar.push(null);
   return bar;

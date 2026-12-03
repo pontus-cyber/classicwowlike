@@ -24,7 +24,7 @@ import {
   SPELL, TALENT, CONSUMABLE, AUTO_POTION_HP, AUTO_TONIC_STACKS, AUTO_MANA_POTION, AUTO_FOOD_HP,
   ENGINE_ASSUMPTION as EA, SPELL_BAR_SLOTS, ITEM_BAR_SLOTS, MAX_LEVEL, PET, ENGAGE_OPTION, ENGAGE_OPTIONS,
   ENGAGE_AUTO_LOOK, TIME_WALK, TIME_REST, TIME_VENDOR, TIME_TRAINER, EXPED_TIME_QUEST, GATES, PREP_OPTION,
-  HUSHBELL_SLOT, BEARING, DEMO_LAST_ZONE, WALK_SPECIAL_GAP,
+  HUSHBELL_SLOT, BEARING, DEMO_LAST_ZONE, WALK_SPECIAL_GAP, ROTATION_BAR_ORDER,
 } from '../constants.js';
 import { hasSt, findSt, debuffStacks, isEliteOrBoss, petAlive } from './damage.js';
 import { defaultTarget, breaksOnHit, allSapped } from './combat.js';
@@ -39,7 +39,7 @@ import { canTravel, exitLevel, trainerSpells, learnCost, trainerUseful, availabl
 import { isExpedition, grindMaxWaves, nodeTime, zoneTime, dimmedAt, outwardStep, dimFightTime, bellHidden, leanFirst, ringRule, zoneTop } from './expedition.js';
 import { takeContractError, buyPrepError, hubContractError, prepLeft } from './contracts.js';
 import { closedRoadsGoal } from './tutorial.js';
-import { isLegacy, oruvathRules, heatLayer, zoneBand } from './legacy.js';
+import { isLegacy, oruvathRules, heatLayer, zoneBand, rotationDemo } from './legacy.js';
 
 /**
  * Whether autoplay casts Living Flame or Barbed Arrow on e (rules 7.9): target HP at least autoTargetHp. D156 (legacy.md
@@ -94,6 +94,14 @@ function autoTarget(s, id, foc) {
   const ok = (c, t = self) => (c ? t : undefined);
   switch (id) {
     case 'ember_bolt':
+      // R6-2 (D201, draft; the rotation): Ember Bolt only on a Chilled or Frozen target (Thawfire), never ending a freeze that
+      // holds back a wind-up; else Frost Lance first (its case below)
+      if (rotationDemo(s)) {
+        const cold = (x) => x && x.alive && (hasSt(x.st, 'CHILLED') || hasSt(x.st, 'FROZEN')) && !thawBreaks(x);
+        if (cold(e)) return foc;
+        if (e && thawBreaks(e)) { const o = f.enemies.find((x) => x.idx !== e.idx && cold(x)); return o ? o.idx : undefined; }
+        return undefined;
+      }
       // R5-2b B2 (draft; Thawfire): Ember Bolt would end a freeze that holds back a wind-up: another target, else none
       if (s.meta && s.meta.lesson && e && thawBreaks(e)) {
         const o = f.enemies.find((x) => x.alive && x.idx !== e.idx && !thawBreaks(x));
@@ -120,7 +128,8 @@ function autoTarget(s, id, foc) {
     case 'ghostblade_rush': return ok(cp <= sp.autoCpMax);
     case 'rupture_venom': return ok(cp >= EA.AUTO_RUPTURE_CP);
     case 'bloodprice_gambit': return ok(hpF > sp.autoHp && elite);
-    case 'frost_lance': return ok(!hasSt(e.st, 'CHILLED'));
+    // R6-2 (draft; the rotation): also while Ember Bolt is not ready (its cooldown, its mana)
+    case 'frost_lance': return ok(!hasSt(e.st, 'CHILLED') || (rotationDemo(s) && !!castError(s, 'ember_bolt', foc)));
     case 'arcane_ward': return ok(!hasSt(f.p.st, 'WARD'));
     case 'living_flame': return ok(dotTarget(s, e, tgtHp, sp) && !findSt(e.st, 'BURN', 'living_flame'));
     case 'barbed_arrow': return ok(dotTarget(s, e, tgtHp, sp) && !findSt(e.st, 'BLEED', 'barbed_arrow'));
@@ -357,6 +366,12 @@ function nextTalent(s) {
   return null;
 }
 
+/** R6-2 (draft): autoplay's bar order for the run's class: ROTATION_BAR_ORDER with the demo rotation, else AUTO_BAR_ORDER. */
+export function autoBarOrder(s) {
+  const c = s.player.classId;
+  return (rotationDemo(s) && ROTATION_BAR_ORDER[c]) || EA.AUTO_BAR_ORDER[c] || [];
+}
+
 function desiredBar(s) {
   const p = s.player;
   let pick = EA.AUTO_PICK[p.classId];
@@ -366,7 +381,7 @@ function desiredBar(s) {
     pick = [...key, ...pick.filter((id) => !key.includes(id))];
   }
   const known = pick.filter((id) => p.spells[id]).slice(0, SPELL_BAR_SLOTS);
-  const ordered = EA.AUTO_BAR_ORDER[p.classId].filter((id) => known.includes(id));
+  const ordered = autoBarOrder(s).filter((id) => known.includes(id));
   while (ordered.length < SPELL_BAR_SLOTS) ordered.push(null);
   return ordered;
 }

@@ -32,10 +32,10 @@ import {
   RESPEC_V, CONSUMABLE, ELIXIR_NODES, RES_META_CHARGES, BOSS_LEVEL, UNIQUE_POTION_PCT, TIME_WALK, DIM_PACK_SIZE,
   DIM_LEVEL_PER_DEPTH, BELL_START_CHARGES, BELL_MAX_CHARGES, BELL_CHANNEL_TIME, TRACKER_RADIUS, ROAD_SWIFT_TOLLS,
   ONB_RESCUE_TOLLS, GATES, DIM_FRONT_HOPS, DIM_RESCUE_MAX_SHARE, START_GOLD_V, KIT_RARITY, KIT_MAIN_SHARE, META_HERO, KEEN_RICOCHET,
-  DEMO_LAST_ZONE, DEMO_END_WINS, DEMO_FINALE_OPEN_WINS, FINALE_HP_MULT, FINALE_HP_FIRST, FINALE_HP_ROGUE, FINALE_XP_AS, MAWGRIM_HP_MAGE, MAWGRIM_MAGE_HEROES, FINALE_WEIR_STAGGER, META_DEMO, HUSHBELL_CHARGES,
-  HUSHBELL_SLOT, BEARING, BEARINGS, ENGINE_ASSUMPTION,
+  DEMO_LAST_ZONE, DEMO_END_WINS, DEMO_FINALE_OPEN_WINS, FINALE_HP_MULT, FINALE_HP_FIRST, FINALE_HP_ROGUE, FINALE_XP_AS, FINALE_LEVEL_FROM_HERO, FINALE_ADD_LAG, FINALE_HP_MAGE_HIGH, MAWGRIM_HP_MAGE, MAWGRIM_MAGE_HEROES, FINALE_WEIR_STAGGER, META_DEMO, HUSHBELL_CHARGES,
+  HUSHBELL_SLOT, BEARING, BEARINGS,
 } from '../constants.js';
-const EA_BAR = ENGINE_ASSUMPTION.AUTO_BAR_ORDER; // R6-1 item 5: a demo hero's first bar order
+import { autoBarOrder } from './autoplay.js'; // R6-1 item 5, R6-2: a demo hero's first bar order
 import { STREAM, nextFloat, nextInt } from '../rng.js';
 import { rnd, frac6, deepClone } from './util.js';
 import { refreshDerived, hasEffect } from './stats.js';
@@ -247,7 +247,7 @@ function startHero(s, txt) {
   // R6-1 item 5 (blind round 6: the hub's 1 and 2 were the fight's 2 and 1): a demo hero without a bar of its own starts
   // with its spells in autoplay's bar order (ENGINE_ASSUMPTION.AUTO_BAR_ORDER), so Autoplay never swaps them at the hub
   else if (isDemo(s)) {
-    const order = (EA_BAR[p.classId] || []).filter((id) => p.bar.includes(id));
+    const order = autoBarOrder(s).filter((id) => p.bar.includes(id)); // R6-2: the rotation's order with rotationDemo
     const rest = p.bar.filter((id) => id && !order.includes(id));
     p.bar = [...order, ...rest, ...new Array(SPELL_BAR_SLOTS).fill(null)].slice(0, SPELL_BAR_SLOTS);
   }
@@ -868,8 +868,12 @@ function finaleLevels(s) {
   const d = s.zone.nodes ? s.zone.nodes.find((n) => n.type === 'dungeon' && n.bossLevel) : null;
   // R5-2c (D195 call 1, draft): never above the hero's power level
   const P = s.player.level;
+  // R6-3 (D201, draft): from hero FINALE_LEVEL_FROM_HERO the boss at the hero's power level, the adds FINALE_ADD_LAG below
+  if (finaleHigh(s)) return { boss: P, adds: Math.max(1, P - FINALE_ADD_LAG), high: true };
   return d ? { boss: Math.min(d.bossLevel, P), adds: Math.min(d.trashLevel, P) } : { boss: P, adds: P };
 }
+/** R6-3 (draft): the finale's rule from hero FINALE_LEVEL_FROM_HERO applies in run s now (GATES.finaleLevelDemo). */
+const finaleHigh = (s) => finaleDemo(s) && !!GATES.finaleLevelDemo && (s.player.heroLevel || 0) >= FINALE_LEVEL_FROM_HERO;
 /**
  * R5-2b C1-C3: TAKE_ROAD or RING_BELL while the finale is due (`by` 'road' or 'bell'): no toll and no Bell charge now (the exit
  * is paid when the finale is won, finaleOver); event `finale` { by, node (where the hero stands), tries (this one counted),
@@ -894,7 +898,7 @@ export function startFinale(s, ev, by) {
   ev.push({ t: 'finale', by, node: zone.pos, tries: s.finale.tries, ...(s.finale.weir ? { weir: true } : {}) });
   const first = !!(s.profile && (s.profile.runs || 0) === 0); // R5-2b C2 lever (DM12): a profile's first run
   startFight(s, ev, {
-    kind: 'finale', k: n, z, rng: STREAM.finale(seed, z, n, 0), enemies: [{ tid: zn.finale, level: lv.boss, variant: 'dboss', hpMult: FINALE_HP_MULT * (first ? FINALE_HP_FIRST : 1) * (s.player.classId === 'rogue' ? FINALE_HP_ROGUE : 1), xpAs: FINALE_XP_AS }],
+    kind: 'finale', k: n, z, rng: STREAM.finale(seed, z, n, 0), enemies: [{ tid: zn.finale, level: lv.boss, variant: 'dboss', hpMult: FINALE_HP_MULT * (first ? FINALE_HP_FIRST : 1) * (s.player.classId === 'rogue' ? FINALE_HP_ROGUE : 1) * (lv.high && s.player.classId === 'mage' ? FINALE_HP_MAGE_HIGH : 1), xpAs: FINALE_XP_AS }],
     addLevel: lv.adds, addPool: zoneAddPool(zn), canFlee: true, noStealth: true, heat: null,
     ...(s.finale.weir ? { stagger: [{ u: 0, stacks: FINALE_WEIR_STAGGER, why: 'weir' }] } : {}),
   });

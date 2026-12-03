@@ -522,8 +522,15 @@ export const RARE_HP_MULT_Z1 = 3.0;
  * demo run only (legacy.js bagsDemo): the vendor's SELL_SPARE also sells old gear (items.js oldGear: a bag piece the upgrade
  * arrow does not mark, never worn), and a chosen reward always reaches the bags (nodes.js makeRoom: junk sold, else the
  * lowest-scoring old piece, else the reward is taken as gold); it never goes to the loot window.
+ * R6-2 (docs/handoffs/design-2026-12-03-r6.md 2, D201, draft): rotationDemo. **Off** by default; DEMO_GATES turns it on. On,
+ * in a demo run only (legacy.js rotationDemo): Ember Bolt and Keen Shot have a cooldown (EMBER_CD_DEMO, KEEN_CD_DEMO;
+ * DEMO_SPELL), every Mage has Thawfire at THAW_BASE (LESSON_MAGE_THAW with Finer Training), and autoplay's Mage plays
+ * Frost Lance, then Ember Bolt on the Chilled target (autoplay.js; ROTATION_BAR_ORDER).
+ * R6-3 (design-2026-12-03-r6.md 3.2, D201, draft): finaleLevelDemo. **Off** by default; DEMO_GATES turns it on. On, with
+ * finaleDemo, a hero at FINALE_LEVEL_FROM_HERO or more meets Gulmar at his power level and the Mudlings FINALE_ADD_LAG below it
+ * (nodes.js finaleLevels); below it R5-2c's rule (at most the hero's power level, at the dungeon's levels).
  */
-export const GATES = { rareHpMultZ1: true, firstMeetWindup: true, sapHold: true, passStealth: true, swiftRoad: false, campReroll: false, boardAcrossRun: true, autoEmberFirst: true, rewardPrimary: true, zone2InnerCap: true, z1Dmg: true, firstRunLean: true, gorrakBounty: true, guidedHold: true, steadyDim: true, rescueDim: true, gorrakLevel: true, bountyRoad: true, legacy: false, oruvathLegacy: false, economyV2: false, eliteSpread: false, demo: false, dangerDemo: false, finaleDemo: false, hallDemo: false, bagsDemo: false };
+export const GATES = { rareHpMultZ1: true, firstMeetWindup: true, sapHold: true, passStealth: true, swiftRoad: false, campReroll: false, boardAcrossRun: true, autoEmberFirst: true, rewardPrimary: true, zone2InnerCap: true, z1Dmg: true, firstRunLean: true, gorrakBounty: true, guidedHold: true, steadyDim: true, rescueDim: true, gorrakLevel: true, bountyRoad: true, legacy: false, oruvathLegacy: false, economyV2: false, eliteSpread: false, demo: false, dangerDemo: false, finaleDemo: false, hallDemo: false, bagsDemo: false, rotationDemo: false, finaleLevelDemo: false };
 // ---------------- The demo build (docs/specs/demo.md 1-4, 10; D170-D171, draft for the owner) ----------------
 /**
  * demo.md 2.2: the switches R.applyDemo() sets (src/rules.js): every switch at its main default, plus legacy, oruvathLegacy
@@ -534,7 +541,7 @@ export const GATES = { rareHpMultZ1: true, firstMeetWindup: true, sapHold: true,
  * Deathblow naming rules of the R5-2 design (A1-A4, D1), demo runs only; R5-2b (D188, draft): plus finaleDemo (the zone 2
  * finale, part C) and hallDemo (the demo hall that changes play, part B).
  */
-export const DEMO_GATES = Object.freeze({ ...GATES, legacy: true, oruvathLegacy: true, economyV2: true, eliteSpread: true, demo: true, dangerDemo: true, finaleDemo: true, hallDemo: true, bagsDemo: true });
+export const DEMO_GATES = Object.freeze({ ...GATES, legacy: true, oruvathLegacy: true, economyV2: true, eliteSpread: true, demo: true, dangerDemo: true, finaleDemo: true, hallDemo: true, bagsDemo: true, rotationDemo: true, finaleLevelDemo: true });
 /** demo.md 1.2: leaving this zone (a Road or the Bell) ends a demo run (event demoEnd, outcome 'demo'); zone 3 is never made. */
 export const DEMO_LAST_ZONE = 2;
 /** demo.md 3.1 [inference; DM1]: the hero level cap in a demo run (in place of HERO_MAX_LEVEL). */
@@ -1456,6 +1463,14 @@ export const ENGINE_ASSUMPTION = {
   },
   AUTO_BOON_ORDER: ['return', 'fury', 'insight', 'mending', 'clarity', 'plenty'],
 };
+/**
+ * R6-2 (design-2026-12-03-r6.md 2.5, D201, draft; GATES.rotationDemo): autoplay's bar order in a demo run with the rotation:
+ * the Mage's Ember Bolt before Frost Lance (autoTarget then casts it only on a Chilled or Frozen target); other classes as
+ * ENGINE_ASSUMPTION.AUTO_BAR_ORDER.
+ */
+export const ROTATION_BAR_ORDER = {
+  mage: ENGINE_ASSUMPTION.AUTO_BAR_ORDER.mage.filter((id) => id !== 'ember_bolt').flatMap((id) => (id === 'frost_lance' ? ['ember_bolt', 'frost_lance'] : [id])),
+};
 
 // ---------------------------------------------------------------------------------------------
 // Part 4. DEV: defaults of the dev tools (docs/specs/engine-api.md 12; owner feedback 2026-11-11). Not game rules:
@@ -1704,8 +1719,20 @@ export const KEEN_RICOCHET = { id: 'keen_ricochet', meta: 'sp_h1', spell: 'keen_
  * Bolt and Frost Lance (the start camp trains every spell the level allows, legacy.md 1.7): a third choice before the first
  * elite of the guided run. The full game keeps learn level 4 (hero 3).
  */
+/**
+ * R6-2 (design-2026-12-03-r6.md 2.2-2.3, D201, draft; GATES.rotationDemo, owner question with default yes): Ember Bolt
+ * rekindles and Keen Shot reloads for this many rounds in a demo run (cast in round r, ready in round r + 3). 0 turns one off.
+ * Measured on the keyhuman bot (design 2.2): at 3 the Mage's top spell falls from 95.6 % to 56.8 %, at 2 only to 66-74 %.
+ */
+export const EMBER_CD_DEMO = 3;
+export const KEEN_CD_DEMO = 3;
+/** R6-2 (design 2.2, draft): Thawfire for every demo Mage: Ember Bolt on a Chilled or Frozen target deals this much more (Finer Training: LESSON_MAGE_THAW). */
+export const THAW_BASE = 0.25;
 export const DEMO_SPELL = {
   arcane_ward: { lvl: 1 },
+  // R6-2 (draft; with GATES.rotationDemo, DEMO_SPELL_GATE): the rotation's cooldowns (0: off)
+  ember_bolt: { cd: EMBER_CD_DEMO },
+  keen_shot: { cd: KEEN_CD_DEMO },
   // demo.md 3.5 (R4-2 item 4, draft): Rime Burst from power level 6 (hero 3; full game 10, hero 5), so the demo Mage gets a
   // new spell at hero 3 as the Rogue and the Hunter do (two each), and a wind-up answer that stops it
   rime_burst: { lvl: 6 },
@@ -1714,7 +1741,7 @@ export const DEMO_SPELL = {
   muzzle_shot: { lvl: 6 },
 };
 /** R5-2 A3 (draft): the switch a DEMO_SPELL entry needs besides GATES.demo (an entry not named here needs GATES.demo only). */
-export const DEMO_SPELL_GATE = { muzzle_shot: 'dangerDemo' };
+export const DEMO_SPELL_GATE = { muzzle_shot: 'dangerDemo', ember_bolt: 'rotationDemo', keen_shot: 'rotationDemo' };
 (function gateDemoNumbers() {
   for (const [id, now] of Object.entries(DEMO_SPELL)) {
     const extra = DEMO_SPELL_GATE[id] || null;
@@ -1788,6 +1815,15 @@ export const MAWGRIM_MAGE_HEROES = [3, 4];
 export const WALK_SPECIAL_GAP = 1;
 /** C2 (R5-2c, D195 call 2, draft): the finale's kill XP is that of this enemy kind (an elite's), not a dungeon boss's. */
 export const FINALE_XP_AS = 'elite';
+/** R6-3 (design-2026-12-03-r6.md 3.2, D201, draft; GATES.finaleLevelDemo): from this hero level Gulmar plays at the hero's power level. */
+export const FINALE_LEVEL_FROM_HERO = 5;
+/** R6-3 (draft): the Mudlings then play this many power levels below the hero. */
+export const FINALE_ADD_LAG = 1;
+/**
+ * R6-3 Mage lever (design 3.2, draft): × Gulmar's HP for a Mage under the rule above. 1: not applied (the Lead's condition: only
+ * if greedy's Mage cell at hero 3-4 stays over DM4's 12 % once built; docs/reports/demo-r5-2b-2026-12-03.md, R6-2/3).
+ */
+export const FINALE_HP_MAGE_HIGH = 1;
 /** C2: Legacy points of a won finale (the summary's line `finale`, "Finale won"). */
 export const FINALE_LEGACY = 10;
 /** C3: STAGGERED stacks the finale boss starts with when the zone's dungeon (the Sunken Weir) was cleared in this run. */

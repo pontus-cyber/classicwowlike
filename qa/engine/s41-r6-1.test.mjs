@@ -16,7 +16,7 @@ describe('R6-1 item 5 (demo gates)', () => {
     for (const cls of ['rogue', 'mage', 'hunter']) {
       let s = start(cls, { ...R.newProfile(), guide: 'skipped' });
       const bar = s.player.bar.filter(Boolean);
-      const order = C.ENGINE_ASSUMPTION.AUTO_BAR_ORDER[cls].filter((id) => bar.includes(id));
+      const order = ((C.GATES.rotationDemo && C.ROTATION_BAR_ORDER[cls]) || C.ENGINE_ASSUMPTION.AUTO_BAR_ORDER[cls]).filter((id) => bar.includes(id)); // R6-2: the rotation's order
       assert.deepEqual(bar, order, cls);
       for (let i = 0; i < 200 && !s.fight; i++) { const a = R.autoAction(s); assert.notEqual(a.type, 'SET_BAR', `${cls}: ${JSON.stringify(a)}`); s = R.step(s, a).state; }
     }

@@ -502,7 +502,7 @@ export function chimeLog(e) {
 export function lessonLog(e, H) {
   const n = H ? H.lesson : {};
   if (e.id === 'cut_short') return `${e.name}: +${e.cp ?? n.cp} combo points, and the cooldown is ${roundsWord(e.cd ?? n.cd)} shorter.`;
-  if (e.id === 'thawfire') return `${e.name}: ${e.who ? `${e.who} thaws` : 'the target thaws'}; the hit dealt ${pct(n.thaw)} more.`;
+  if (e.id === 'thawfire') return `${e.name}: ${e.who ? `${e.who} thaws` : 'the target thaws'}; the hit dealt ${pct(e.pct != null ? e.pct : n.thaw)} more.`; // R6-2: the base Thawfire's own share
   if (e.id === 'pounce') return `${e.name}: your companion's next attack deals ${pct(n.pounce)} more.`;
   return `${e.name}.`;
 }

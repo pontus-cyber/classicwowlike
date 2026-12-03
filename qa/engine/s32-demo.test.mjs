@@ -47,14 +47,16 @@ function inZone2(classId, seed, H = 3) {
 }
 
 describe('demo.md 2.1-2.2, 10 (A6): applyDemo and the constants', () => {
-  test('the switch is off by default; DEMO_GATES is every main default plus legacy, oruvathLegacy, economyV2, eliteSpread, demo, dangerDemo (D188), finaleDemo (R5-2b C), hallDemo (R5-2b B) and bagsDemo (R6-6)', () => {
+  test('the switch is off by default; DEMO_GATES is every main default plus legacy, oruvathLegacy, economyV2, eliteSpread, demo, dangerDemo (D188), finaleDemo (R5-2b C), hallDemo (R5-2b B), bagsDemo (R6-6), rotationDemo (R6-2) and finaleLevelDemo (R6-3)', () => {
     assert.equal(C.GATES.demo, false);
     assert.equal(C.GATES.dangerDemo, false);
     assert.equal(C.GATES.finaleDemo, false);
     assert.equal(C.GATES.hallDemo, false);
     assert.equal(C.GATES.bagsDemo, false);
+    assert.equal(C.GATES.rotationDemo, false);
+    assert.equal(C.GATES.finaleLevelDemo, false);
     const main = { ...C.GATES };
-    const want = { ...main, legacy: true, oruvathLegacy: true, economyV2: true, eliteSpread: true, demo: true, dangerDemo: true, finaleDemo: true, hallDemo: true, bagsDemo: true };
+    const want = { ...main, legacy: true, oruvathLegacy: true, economyV2: true, eliteSpread: true, demo: true, dangerDemo: true, finaleDemo: true, hallDemo: true, bagsDemo: true, rotationDemo: true, finaleLevelDemo: true };
     assert.deepEqual({ ...C.DEMO_GATES }, want);
     assert.ok(Object.isFrozen(C.DEMO_GATES));
     for (const k of ['swiftRoad', 'campReroll']) assert.equal(C.DEMO_GATES[k], false, k);

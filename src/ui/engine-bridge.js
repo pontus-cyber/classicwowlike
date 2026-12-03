@@ -1529,6 +1529,8 @@ function engineBackend(seedOpt, runOpts = {}) {
         // R5-2b B (draft; the demo hall): Stillchime rung (`now`: the wind-up of this turn; else a later one, stopped when its
         // turn comes), a Finer Training lesson that fired (Cut Short, Thawfire, Pounce), the run's Bearing at Set out
         case 'chime': out.push({ t: 'chime', dst: ref(e.u), who: enemyName(e.u), name: e.name, now: !!e.now, round: e.round, left: e.left, item: (C.CONSUMABLE.hushbell || {}).name || 'Stillchime' }); break;
+        // R6-2 (draft): Thawfire without Finer Training (every demo Mage with the rotation): shown as the lesson's float and log
+        case 'thaw': out.push({ t: 'lesson', id: 'thawfire', name: 'Thawfire', dst: ref(e.u), who: e.u != null ? enemyName(e.u) : null, pct: e.pct, base: true }); break;
         case 'lesson': { const l = Object.values(C.LESSON || {}).find((x) => x.id === e.id) || { name: e.id };
           out.push({ t: 'lesson', id: e.id, name: l.name, dst: ref(e.u), who: e.u != null ? enemyName(e.u) : null, cp: e.cp ?? null, cd: e.cd ?? null }); break; }
         case 'bearing': out.push({ t: 'msg', text: TXT.bearingSetOut((C.BEARING[e.id] || {}).name || e.id), kind: 'info', quiet: true }); break;
