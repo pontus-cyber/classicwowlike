@@ -21,7 +21,7 @@ This is every player-facing line, name and number a demo player can see, grouped
 | Still flagged (open) | **7** (the owner-name rows) |
 | R5-1 (D190) and R5-2 (D188), 2026-12-02 | **56** new rows: R5-1.1 to R5-1.16, GR59, FT9 (R5-1) and R5-2.1 to R5-2.38 (parts A and D built: R5-2.10-12, 21-24, 35-38; R5-2b, 2026-12-03, built parts C and B: R5-2.1-9, 14-20, 26-30, 32-34; not built: R5-2.13, 25, 31). **24 Furnace rows and 5 part-rows are marked hidden in the demo (D186).** All draft |
 | R5-2b (2026-12-03), the finale and the demo hall as built | **30** new rows (R5-2b.1 to R5-2b.30): lines the build added beside the design's. All draft |
-| R5-2c (2026-12-03), the Lead's tuning calls (D195) and part E | **13** new rows (R5-2c.1 to R5-2c.13); R5-2.32's Wile half replaced by R5-2c.1. All draft |
+| R5-2c (2026-12-03), the Lead's tuning calls (D195) and part E | **14** new rows (R5-2c.1 to R5-2c.14); R5-2.32's Wile half replaced by R5-2c.1. All draft |
 | Blind round 4, R4-4 (2026-11-29, ui-2026-11-29d) | **20** new rows (R4-4.1 to R4-4.20), covering about 45 reworded lines. All draft |
 | Blind round 3, R3-6 (2026-11-29, ui-2026-11-29b) | **10** new rows (R3-1 to R3-10). All draft |
 | Blind round 2, R2-6 (2026-11-26, ui-2026-11-26e) | **34** earlier rows reworded ("place" for a map location, N27, and the rows named in the section R2), **8** new rows (R2-1 to R2-8). All draft |
@@ -867,4 +867,5 @@ All rows are draft (D188). Names are the clash-free names on the owner page. Han
 | R5-2c.11 | Walking stop: Autoplay stopped: two of these rewards are upgrades. Your pick. | draft | new (R5-2c E1) | AUTO_HOLD.walkReward |
 | R5-2c.12 | Walking stop: Autoplay stopped: the next step ends this demo run. Your move. | draft | new (R5-2c E1) | AUTO_HOLD.walkEnd |
 | R5-2c.13 | Fight recap (loot or reward window and log, 4x or Instant): Won in 6 rounds · took 34 damage · Ember Bolt ×5, Frost Lance ×1 · 1 wind-up stopped | draft | new (R5-2c E2) | ui/ui-text.js recapLine |
+| R5-2c.14 | Early-leave summary head with the finale on (replaces "The demo ends after three fights won in Greywater Fens"): The demo ends when you win two fights in Greywater Fens, then beat Gulmar the Lampdrinker. This run won none there. | draft | new (R5-2c, matches R5-2c.3) | ui/demo.js leftFinale |
 

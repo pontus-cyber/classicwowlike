@@ -1192,7 +1192,7 @@ function engineBackend(seedOpt, runOpts = {}) {
       // R5-2b C4 (draft): a demo end by the won finale carries `finale` and the hero's next step (`next`) for the epilogue
       demo: sm.demo ? { lastZone: sm.demo.lastZone, zones: CONTENT.zones.slice(0, sm.demo.lastZone).map((zz) => zz.name), ...(sm.demo.finale ? { finale: true, next: sm.demo.next ? { ...sm.demo.next, spells: [...(sm.demo.next.spells || [])] } : null } : {}) } : null,
       // demo.md 1.2a (R2-1, draft): a demo run that left its last zone early (outcome 'left'): { zone, wins, need, welcome }
-      demoLeft: sm.demoLeft ? { ...sm.demoLeft } : null,
+      demoLeft: sm.demoLeft ? { ...sm.demoLeft, ...(sm.demoLeft.finale ? { finale: { ...sm.demoLeft.finale } } : {}) } : null,
       cap: sm.hero && sm.hero.cap ? sm.hero.cap : null,
     };
   }

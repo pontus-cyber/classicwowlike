@@ -16,15 +16,22 @@ import {
   PACE_CREATE_S, PACE_DECIDE_S, PACE_TRAVEL_NODE_S, PACE_ZONE_TRAVEL_S, PACE_QUEST_TEXT_S, PACE_FIGHT_OVERHEAD_S,
   PACE_MANUAL_ROUND_S, PACE_AUTO_ROUND_S, PACE_LOOT_S, PACE_LEVELUP_S, PACE_TALENT_S, PACE_REST_S, PACE_SHRINE_S,
   PACE_TREASURE_S, PACE_VENDOR_S, PACE_VENDOR_TX_S, PACE_TRAINER_S, PACE_TRAINER_TX_S, PACE_BOSS_INTRO_S,
-  PACE_ENGAGE_S, PACE_BELL_S, PACE_PREP_S, PACE_HUB_CONTRACT_S, SLOT_IDS, TALENT, CLASS, ONB_BEATS, DEMO_LAST_ZONE, DEMO_END_WINS, SPELL,
+  PACE_ENGAGE_S, PACE_BELL_S, PACE_PREP_S, PACE_HUB_CONTRACT_S, SLOT_IDS, TALENT, CLASS, ONB_BEATS, DEMO_LAST_ZONE, DEMO_END_WINS, DEMO_FINALE_OPEN_WINS, SPELL,
 } from '../constants.js';
 import { contractSummary } from './contracts.js';
 import { leanFirst } from './expedition.js';
 import { echoes, profileHash, welcomeDue, welcomePartOf } from './meta.js';
 import { deepClone } from './util.js';
 import { heatSummary } from './heat.js';
-import { isLegacy, heroView, heroRecord, econV2, heroCap, powerOf } from './legacy.js';
+import { isLegacy, heroView, heroRecord, econV2, heroCap, powerOf, finaleDemo } from './legacy.js';
+import { zoneContent } from './content.js';
 import { talentPointsEarned } from './progress.js';
+
+/** R5-2c (demo.md 1.2c, draft): the zone 2 finale for a demo run's early-leave summary ({ finale: { boss, opensAt } }), or {}. */
+function leftFinale(s) {
+  const id = finaleDemo(s) && s.finale ? zoneContent(s.content, DEMO_LAST_ZONE).finale : null;
+  return id && s.content.enemies[id] ? { finale: { boss: s.content.enemies[id].name, opensAt: DEMO_FINALE_OPEN_WINS } } : {};
+}
 
 /**
  * estSeconds (rules 3): sum of pace terms; rounds at the manual or autoplay rate. The manual profile also reads the
@@ -119,7 +126,8 @@ export function summary(s) {
     // R5-2b C4 (draft): a demo end by the won finale adds `finale` and the hero's next step (`next`, demoNextStep) for the epilogue
     ...(s.demo && s.outcome === 'demo' ? { demo: { lastZone: DEMO_LAST_ZONE, wins: s.demoWins || 0, ...(s.finale && s.finale.won ? { finale: true, next: demoNextStep(s) } : {}) } } : {}),
     // demo.md 1.2a (R2-1, draft): a demo run that left its last zone before DEMO_END_WINS fights won there
-    ...(s.demo && s.outcome === 'left' ? { demoLeft: { zone: DEMO_LAST_ZONE, wins: s.demoWins || 0, need: DEMO_END_WINS, welcome: welcomeDue(s.profile) } } : {}),
+    // R5-2c (draft): with the finale on, `finale` { boss, opensAt } (the early-leave head names the two wins, then the boss)
+    ...(s.demo && s.outcome === 'left' ? { demoLeft: { zone: DEMO_LAST_ZONE, wins: s.demoWins || 0, need: DEMO_END_WINS, welcome: welcomeDue(s.profile), ...leftFinale(s) } } : {}),
   });
 }
 

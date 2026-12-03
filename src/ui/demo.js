@@ -44,6 +44,8 @@ export const DEMO_TEXT = {
   earlyLine: 'Leaving now ends this run early. Win {more} more {fights} in {last} to finish the demo; an early leave earns nothing for {last}.',
   leftHeading: '{who} left {last} early',
   leftLine: 'The demo ends after {need} fights won in {last}. This run won {wins} there.',
+  // R5-2c (draft): with the finale on (summary demoLeft.finale)
+  leftFinale: 'The demo ends when you win {open} fights in {last}, then beat {boss}. This run won {wins} there.',
   // R4-4 (draft): a contract of this zone still open when the demo end is reached; leaving now pays nothing for it
   openContracts: 'Still open: {list}. Leaving earns nothing for {them}.',
   welcomeWaits: 'Your welcome bonus waits for a run that is not left early.',
@@ -160,7 +162,7 @@ export function buildLeftHead(s, ctx) {
   return h('div.demoleft', { dataset: { demo: 'left' } },
     h('div.t1.subtitle', 'The run has ended'),
     h('div.t2', fill('leftHeading', { who: named, last: lastName(ctx) })),
-    h('div.dl-line', fill('leftLine', { need: numWord(d.need), last: lastName(ctx), wins: d.wins > 0 ? numWord(d.wins) : 'none' })),
+    h('div.dl-line', d.finale ? fill('leftFinale', { open: numWord(d.finale.opensAt), boss: d.finale.boss, last: lastName(ctx), wins: d.wins > 0 ? numWord(d.wins) : 'none' }) : fill('leftLine', { need: numWord(d.need), last: lastName(ctx), wins: d.wins > 0 ? numWord(d.wins) : 'none' })),
     d.welcome ? h('div.dl-welcome', DEMO_TEXT.welcomeWaits) : null);
 }
 /** "Vex, Rogue" or "Rogue" (a hero without a name of its own). */

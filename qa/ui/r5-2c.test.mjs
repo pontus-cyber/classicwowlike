@@ -91,3 +91,15 @@ test('R5-2c E2: recapLine and noteRecap (a won fight autoplay played at 4x or In
   assert.equal(run(2)[0], null, '2x: no recap');
   assert.equal(run(4, true)[0], null, 'a fight the player played (autoplay off on a step)');
 });
+
+test('R5-2c: the early-leave head names the two wins, then the finale boss (summary demoLeft.finale; draft)', async () => {
+  const { DEMO_TEXT, fill } = await import('../../src/ui/demo.js');
+  assert.equal(fill('leftFinale', { open: 'two', last: 'Greywater Fens', boss: 'Gulmar the Lampdrinker', wins: 'none' }), 'The demo ends when you win two fights in Greywater Fens, then beat Gulmar the Lampdrinker. This run won none there.');
+  assert.ok(DEMO_TEXT.leftLine, 'the line without the finale stays');
+  const R = await import('../../src/rules.js'); const { CONTENT } = await import('../../src/content/index.js');
+  R.applyDemo();
+  let s = R.step(R.newRun({ classId: 'mage', seed: 5, content: CONTENT, profile: R.debug.setHero({ ...R.newProfile(), runs: 2, welcome: true, guide: 'done' }, 'mage', { level: 3, xp: 0 }) }), { type: 'START_RUN' }).state;
+  for (let i = 0; i < 5000 && !(s.zone && s.zone.z === 2); i++) s = R.step(s, R.autoAction(s)).state;
+  const x = JSON.parse(R.serialize(s)); x.outcome = 'left';
+  assert.deepEqual(R.summary(R.deserialize(JSON.stringify(x), CONTENT)).demoLeft.finale, { boss: 'Gulmar the Lampdrinker', opensAt: 2 });
+});

@@ -1329,7 +1329,7 @@ Read at each use, as `oruvathLegacy` (legacy.js `econV2(state)`: `state.legacy` 
   zone with `demoWins` >= `C.DEMO_END_WINS` (3) is the demo's end as above (`demoEnd` adds `wins`, `need`; summary `demo`
   { lastZone, wins }). With fewer it ends early: `demoEnd` { zone, by, wins, need, early: true }, `runEnd` { outcome:
   'left' }, zone 2 not counted in `stats.zonesLeft` (no zone line for it), the welcome line not paid and END_RUN leaving
-  `profile.welcome` false; summary `demoLeft` { zone, wins, need, welcome (the welcome waits) }. `R.demoExit(state)` and the
+  `profile.welcome` false; summary `demoLeft` { zone, wins, need, welcome (the welcome waits), finale? { boss, opensAt } (R5-2c, draft: with GATES.finaleDemo on) }. `R.demoExit(state)` and the
   map view's `demoExit` in the demo's last zone: { wins (at most need), need, done }; null / absent elsewhere and in the
   full game.
 - The cap (demo.md 3.1): in a demo run the hero stops at `C.HERO_MAX_DEMO` (7). The `levelUp` event to it carries
