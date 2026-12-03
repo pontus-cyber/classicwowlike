@@ -3405,9 +3405,10 @@ function fogDiff(d, mv, nextZone) {
     const live = !mv.dim.off && !n.dimmed && !n.held && Number.isFinite(n.dimsIn);
     const mine = n.id === mv.pos || moves.has(n.id);
     const urgent = n.id === mv.pos && live && n.dimsIn <= 2;
-    const clock = urgent || (live && mine && hs[n.id] <= front + 2 && n.dimsIn <= DIMS_TAG_TOLLS) ? n.dimsIn : null;
-    if (e.clock !== clock) out.push(`node ${n.id} clock ${e.clock} (view ${clock}: dimsIn ${n.dimsIn}, ${hs[n.id]} hops from the Shardfall, front ${front})`);
     const falls = live && n.dimsIn > 0 && Number.isFinite(mv.dim.nextIn) && n.dimsIn === mv.dim.nextIn;
+    // R6-4 (the crowding near the front): a neighbour that already has the falls-next rim carries no word tag
+    const clock = urgent || (live && mine && hs[n.id] <= front + 2 && n.dimsIn <= DIMS_TAG_TOLLS && (n.id === mv.pos || !falls)) ? n.dimsIn : null;
+    if (e.clock !== clock) out.push(`node ${n.id} clock ${e.clock} (view ${clock}: dimsIn ${n.dimsIn}, ${hs[n.id]} hops from the Shardfall, front ${front})`);
     if (e.falls !== falls) out.push(`node ${n.id} falls-next rim ${e.falls} (view ${falls}: dimsIn ${n.dimsIn}, next spread in ${mv.dim.nextIn})`);
     if (e.reach !== moves.has(n.id)) out.push(`node ${n.id} reachable ${e.reach}`);
     if (e.here !== (n.id === mv.pos)) out.push(`node ${n.id} here ${e.here}`);
@@ -8710,7 +8711,7 @@ async function partAXin(browser, W, H) {
       const t = await page.evaluate(() => { const tp = document.querySelector('.tooltip.on'); const r = tp ? tp.getBoundingClientRect() : null; const panels = [...document.querySelectorAll('#screens .expmap .xside .xpanel')].map((p) => p.getBoundingClientRect()); const hit = !!r && panels.some((p) => Math.min(r.right, p.right) > Math.max(r.left, p.left) && Math.min(r.bottom, p.bottom) > Math.max(r.top, p.top)); return { text: tp ? tp.innerText.replace(/ /g, ' ') : '', hit, hasRoad: !!(tp && tp.querySelector('.tt-road')) }; });
       await shot(page, 'AX2-road-rest-tip');
       const iEnter = t.text.indexOf('Click to enter'); const iRoad = t.text.indexOf('Road: '); const iLeave = t.text.indexOf('Leaving Greywater Fens ends this demo run');
-      check('AX-2', 'a Road that is also a Rest place: the place first ("Rest", "Click to enter", "Costs N tolls"), then its own Road block with the demo leave line and the second step', /^Rest\b/.test(t.text) && iEnter > 0 && iRoad > iEnter && iLeave > iRoad && /Costs \d tolls?\./.test(t.text.slice(iEnter, iRoad)) && /To leave: reach this place, then use Take the Road\./.test(t.text) && t.hasRoad, JSON.stringify(t.text.slice(0, 400)));
+      check('AX-2', 'a Road that is also a Rest place: the place first ("Rest", "Click to enter", "Costs N tolls"), then its own Road block with the demo leave line and the second step', /^Rest\b/.test(t.text) && iEnter > 0 && iRoad > iEnter && iLeave > iRoad && /Costs \d (tolls?|hours?)\./.test(t.text.slice(iEnter, iRoad)) && /To leave: reach this place, then use Take the Road\./.test(t.text) && t.hasRoad, JSON.stringify(t.text.slice(0, 400)));
       check('AX-2', 'the node\'s tooltip does not cover the Regions legend or the other side panels', !t.hit, JSON.stringify(t));
     } catch (e) { await shot(page, 'AX1-error'); check('AX-1', 'part AX1/2 ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
     check('AX-2', 'part AX1/2: no console errors', errors.length === 0, errors.join(' | '));
@@ -8747,7 +8748,7 @@ async function partAXin(browser, W, H) {
       await page.getByText('Vendor', { exact: true }).first().click(); await idle(page); await page.mouse.move(2, 2); await page.waitForTimeout(250);
       const v = await page.evaluate(() => { const list = document.querySelector('.vendor-cols .list'); const L = list.getBoundingClientRect(); const rows = [...list.querySelectorAll('.trow')].map((r) => r.getBoundingClientRect()); const cue = parseFloat(getComputedStyle(document.documentElement).fontSize) * 2.4; const whole = rows.filter((r) => r.bottom <= L.bottom + 0.5 && r.top >= L.top - 0.5); return { sub: (document.querySelector('.svc .wtitle .subtitle') || {}).textContent, rows: rows.length, whole: whole.length, clear: whole.every((r) => r.bottom <= L.bottom - cue + 1), more: list.classList.contains('more-below') }; });
       await shot(page, 'AX4-vendor');
-      check('AX-4', `the vendor says what the visit cost; every whole row is clear of the fade at the foot (${v.whole} of ${v.rows} rows whole, more below ${v.more})`, /^Buy and sell\. The visit cost 1 toll\.$/.test(v.sub) && v.whole >= 4 && v.clear, JSON.stringify(v));
+      check('AX-4', `the vendor says what the visit cost; every whole row is clear of the fade at the foot (${v.whole} of ${v.rows} rows whole, more below ${v.more})`, /^Buy and sell\. The visit cost 1 (toll|hour)\.$/.test(v.sub) && v.whole >= 4 && v.clear, JSON.stringify(v));
       await page.getByRole('button', { name: 'Done' }).click(); await idle(page);
       await page.getByText('Trainer', { exact: true }).first().click({ timeout: 3000 }).catch(() => {}); await idle(page);
       const tsub = await page.evaluate(() => { const x = document.querySelector('.svc .wtitle .subtitle'); return x ? x.textContent : null; });

@@ -67,6 +67,14 @@ Sources: the owner's goal [stated: docs/OWNER.md 2026-11-25 14:18, "we need to w
 - **UI (draft):** zone 2's header names him while he holds the way out ("Gulmar the Lampdrinker holds the causeway out. Beat him to finish the demo."); the Bell reads "Face Gulmar", the leave question "Face Gulmar the Lampdrinker?", the exit tooltips (R5-1 item 8) "both lead to Gulmar the Lampdrinker on the causeway out"; autoplay waits for the player for the whole fight, at 1x, as for a dungeon boss; the fight opens with a banner ("The last fight of the demo"). Until the art draws his figure the UI draws the Mire Brute's at the boss size (content `look`).
 - **Lever (applied, R5-2b measure, docs/reports/demo-r5-2b-2026-12-03.md):** FINALE_HP_FIRST (0.80 × his HP in a profile's first run, its `runs` 0): the greedy bot's first-run win rate was 45 %, under FINALE_FIRST_WIN_MIN (85 %); with it 75 %. Not met yet; the next lever is the Lead's (the report's options).
 
+### 1.2d The first ten minutes (R6-4; docs/handoffs/design-2026-12-03-r6.md 4; D201, draft)
+- A fresh profile's first run has no start camp (`GATES.firstCampDemo`): the camp's defaults (the Ember of Return, then Field Draughts) are bought for the player and the run starts at zone 1's hub. Camp points and the board come from run 2. [assumption, open with the owner: D152's lean first run keeps no contract in run 1; Gorrak's bounty pays the Cull's reward, so the design's step 12 (the contract card) comes in run 2.]
+- The demo counts time in hours (owner question 2, default yes; D203): every time word of the UI comes from one constant (ui-text.js `HEAT_WORDS`, set by `setTimeWords`); map labels read "2 h". The engine's word stays "toll".
+- One new term per screen in the guided first run (FIRST_RUN_TERMS_PER_SCREEN 1): the visit and step times wait for fight 3 (or the first spread), the Dimming's panel and marks for its first spread, a map after the hours; no regions in run 1; the Road signs show when the Roads open; fight 1 has no opener panel (the first bar key or A plays the class's strike opener).
+- At most FIRST_RUN_CARDS (5) "Got it" cards in run 1 (the Deathblow, the time card, the contract, the Roads, the Legacy hall); every other line is an inline prompt that clears itself, or is dropped (merged, or said by a panel, tooltip or sign).
+- The opener panel reads one line per option, at most ENGAGE_LINE_WORDS (8) words, and its title "Round 1 is yours."
+- QA: qa/browser/first-run.mjs.
+
 ### 1.3 Before the exit: one line
 Zone 2's existing zone-leave confirmation (Road and Bell) gets one more line, only in the demo: "Leaving Greywater Fens ends this demo run. You keep your levels and Legacy points." (draft; the zone name from content). It replaces nothing and adds no second dialog.
 

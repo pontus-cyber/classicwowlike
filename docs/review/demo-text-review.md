@@ -22,6 +22,7 @@ This is every player-facing line, name and number a demo player can see, grouped
 | R5-1 (D190) and R5-2 (D188), 2026-12-02 | **56** new rows: R5-1.1 to R5-1.16, GR59, FT9 (R5-1) and R5-2.1 to R5-2.38 (parts A and D built: R5-2.10-12, 21-24, 35-38; R5-2b, 2026-12-03, built parts C and B: R5-2.1-9, 14-20, 26-30, 32-34; not built: R5-2.13, 25, 31). **24 Furnace rows and 5 part-rows are marked hidden in the demo (D186).** All draft |
 | R5-2b (2026-12-03), the finale and the demo hall as built | **30** new rows (R5-2b.1 to R5-2b.30): lines the build added beside the design's. All draft |
 | R5-2c (2026-12-03), the Lead's tuning calls (D195) and part E | **14** new rows (R5-2c.1 to R5-2c.14); R5-2.32's Wile half replaced by R5-2c.1. All draft |
+| R6-4, the first ten minutes (2026-12-03, ui-2026-12-03-r6-4) | **10** new rows (R6-4.1 to R6-4.10). All draft |
 | Blind round 6, R6-5 and R6-6 (2026-12-03, ui-2026-12-03-r6-5-6) | **14** new rows (R6-5.1 to R6-5.10, R6-6.1 to R6-6.4). All draft |
 | Blind round 4, R4-4 (2026-11-29, ui-2026-11-29d) | **20** new rows (R4-4.1 to R4-4.20), covering about 45 reworded lines. All draft |
 | Blind round 3, R3-6 (2026-11-29, ui-2026-11-29b) | **10** new rows (R3-1 to R3-10). All draft |
@@ -791,6 +792,23 @@ Built in docs/handoffs/ui-2026-12-03-r6-5-6.md. Every line is a draft for the ow
 | R6-6.2 | Vendor list before the sale: These will be sold: (each item and its price) / Keep them / Sell · 1 s 20 c | draft | new (R6-6 6.1) | ui/ui-text.js SPARE_OLD |
 | R6-6.3 | Reward card with full bags: Take: sells your junk (3 items, 42 c) to make room / Take: sells your Frayed Cord Belt (14 c) to make room / Bags full: take it as 1 s 4 c; Equip now's tooltip: ...; sells your Frayed Cord Belt (14 c) | draft | new (R6-6 6.2); "Not an upgrade" stays as information | ui/ui-text.js roomLine |
 | R6-6.4 | Log line of the room made: Your junk is sold to make room (42 c). / Your Frayed Cord Belt is sold to make room (14 c). / Bags full: Copper Tally Ring is taken as 1 s 4 c. | draft | new (R6-6 6.2) | ui/ui-text.js roomLog |
+
+## R6-4 The first ten minutes (draft)
+
+Built in docs/handoffs/ui-2026-12-03-r6-4.md. Every line is a draft for the owner.
+
+| Id | Line | Status | Note | Source |
+|---|---|---|---|---|
+| R6-4.1 | The time word in the demo: hour / hours ("Costs 3 hours.", "Your place dims in 9 hours", "The visit cost 1 hour."); on the map short: ⌛ 2 h, Dims in 2 h. The full game keeps toll / tolls | draft | changed (R6-4, owner question 2, default yes, D203) | ui/ui-text.js TIME_WORDS, setTimeWords, tollsShort |
+| R6-4.2 | The time card (first spread, run 1): The dark spreads every few hours. Places it reaches are lost. (G12 and H18; G5 and H16 merged into it) | draft | changed (R6-4 4.4) | content/tutorial.js demo.beats.G12, demo.hints.H18 |
+| R6-4.3 | The Dimming's one sentence elsewhere (meter tip, hub, later runs): Every move takes time, and the Dimming spreads as the hours pass. | draft | changed (R6-4, hours) | content/tutorial.js demo G5, H16; ui/demo.js furnaceLine |
+| R6-4.4 | Contract site: Marked place: win here for your contract. (G10, H20; H21 merged) | draft | changed (R6-4 4.4) | content/tutorial.js demo.beats.G10, demo.hints.H20 |
+| R6-4.5 | Roads card: Take a Road to the next zone. (G12.road) | draft | changed (R6-4 4.2 step 13) | content/tutorial.js demo.beats.G12.alt.road |
+| R6-4.6 | Rest place: Rest: back to full health, for a few hours. (H29) / Rescue: The Bellwrights ring you back to safety (N hours). | draft | changed (R6-4, hours) | content/tutorial.js demo.hints.H29, demo.guide.rescueLine |
+| R6-4.7 | Fight 1 prompt (no opener panel): Press [2] to cast your first spell. | draft | new (R6-4 4.2 step 5) | ui/ui-text.js UI_HINTS.U03 |
+| R6-4.8 | First map with times: Each step takes time: the hourglass shows how many hours. | draft | new (R6-4 4.2 step 9) | ui/ui-text.js UI_HINTS.U04 |
+| R6-4.9 | Opener panel title: Round 1 is yours. They act from round 2. (replaces "Free first move." in the demo) | draft | new (R6-4 4.3, 4.4) | ui/ui-text.js ENGAGE_DEMO |
+| R6-4.10 | Opener lines: Big first hit, +2 combo points. / One enemy sleeps 4 turns. Damage wakes it. / +5 combo points before the fight. / Cast one bar spell free, before they act. / Freeze one enemy for 2 turns. / Next 3 spells free, sure to crit. / Strong first shot. Marks the target. / Stops its first big move. / Pet charges first and holds them 2 turns. / Disrupt: A trap stops its first wind-up. Mark: Stops it | draft | new (R6-4 4.3, numbers from the engine) | ui/ui-text.js engageLine; ui/tracks.js |
 
 ## Method and limits
 

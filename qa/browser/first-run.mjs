@@ -90,7 +90,7 @@ async function readScreen(label) {
   if (fresh.length > TERMS_PER_SCREEN) check(false, `screen ${label}: ${fresh.length} new terms (${fresh.join(', ')}) - want at most ${TERMS_PER_SCREEN}: "${text.slice(0, 300)}"`);
   return fresh;
 }
-async function shotIf(name) { if (SHOTS && shots < shotNames.length && shotNames[shots] === name) { await page.screenshot({ path: path.join(SHOTS, `${String(shots + 1).padStart(2, '0')}-${name}.png`) }); shots += 1; } }
+async function shotIf(name) { if (SHOTS && shots < shotNames.length && shotNames[shots] === name) { await page.mouse.move(2, 2); await page.waitForTimeout(500); await page.screenshot({ path: path.join(SHOTS, `${String(shots + 1).padStart(2, '0')}-${name}.png`) }); shots += 1; } }
 
 // ---- hero select
 await page.waitForSelector(`#create .ccard[data-cls="${CLS}"]`);
@@ -116,7 +116,7 @@ for (let i = 0; i < STEPS; i++) {
       const panel = await page.evaluate(() => { const e = document.querySelector('#engage'); return e && !e.classList.contains('hidden') ? [...e.querySelectorAll('.eg-txt')].map((x) => x.textContent.trim()) : null; });
       if (!fight1Seen) { fight1Seen = true; fight1 = panel; if (shots === 3) await shotIf('fight-1'); } else if (panel) engageLines.push(...panel);
     }
-    if (v.loot === 'loot' && !lootShot && shots === 4) { lootShot = true; await shotIf('loot'); }
+    if (v.loot && !lootShot && shots === 4) { lootShot = true; await shotIf('loot'); } // the first spoils or reward after fight 1
   }
   await page.evaluate(() => window.__ui.act({ type: 'AUTO' })); await idle();
 }
