@@ -562,7 +562,7 @@ export class App {
     const te = el.querySelector('.ah-t');
     if (te.textContent !== t) te.textContent = t;
     if (!was || was.key !== hold.key) { clearTimeout(this.autoTimer); if (hold.kind !== 'bell') this.hud.log(t, 'lg-sys'); }
-    requestAnimationFrame(() => this.placeHold()); clearTimeout(this.holdPlaceT); this.holdPlaceT = setTimeout(() => this.placeHold(), 450);
+    requestAnimationFrame(() => this.placeHold());
   }
   /**
    * A6b (Lantern; blind round 6: the boss's warning box hid under the banner): Lantern's figures stand tall, so a boss's
@@ -576,6 +576,10 @@ export class App {
     const rects = [...document.querySelectorAll('#nameplates .np, #nameplates .tk, #target-frame:not(.hidden), #engage:not(.hidden), #minimap, #turnprompt:not(.hidden)')]
       .map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
     const hit = (a) => rects.some((b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top);
+    // checked again every 0.6 s while it shows: nameplates come and move as the fight goes (cheap: a few rects)
+    clearTimeout(this.holdPlaceT); this.holdPlaceT = setTimeout(() => this.placeHold(), 600);
+    const cur = el.dataset.place;
+    if (cur && !hit(el.getBoundingClientRect())) return;
     for (const p of ['top', 'right', 'left', 'low']) { el.dataset.place = p; if (!hit(el.getBoundingClientRect())) return; }
     el.dataset.place = 'right';
   }
@@ -812,7 +816,13 @@ export class App {
     if (artStyle() !== 'lantern' || !v) return null;
     if (v.phase === 'CREATE') return 'select';
     if (v.phase === 'PREP') return 'camp';
-    if (v.phase === 'SUMMARY') return v.summary && v.summary.demo && this.data.demo ? 'roadsend' : null;
+    // A6b (blind round 6): the run's end over a death keeps the place the hero fell in (a dungeon room stays a room)
+    if (v.phase === 'SUMMARY') return v.summary && v.summary.demo && this.data.demo ? 'roadsend' : (this.placeHeld || null);
+    const place = this.placeOf(v);
+    this.placeHeld = place;
+    return place;
+  }
+  placeOf(v) {
     const dun = { farmland: 'cellars', wetlands: 'weir' }[v.zone && v.zone.theme];
     const c = v.combat; const n = v.node;
     if (!dun || (n && n.step === 'intro')) return null;

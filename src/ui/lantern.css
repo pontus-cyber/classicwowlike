@@ -606,12 +606,13 @@
 :root[data-art="lantern"] { --fs-micro-1: 1.1rem; --fs-micro-2: 1.1rem; --fs-micro-3: 1.1rem; --fs-micro-4: 1.1rem; --fs-micro-5: 1.1rem; --fs-micro-6: 1.1rem; --fs-micro-7: 1.1rem; --fs-micro-8: 1.1rem; --fs-micro-9: 1.1rem; --fs-micro-10: 1.1rem; --fs-micro-11: 1.1rem; --fs-micro-12: 1.1rem; --fs-micro-13: 1.1rem; --fs-micro-14: 1.1rem; --fs-micro-15: 1.1rem; --fs-small-1: 1.1rem; --fs-small-2: 1.1rem; --fs-small-3: 1.1rem; --fs-small-4: 1.1rem; --fs-small-5: 1.1rem; --fs-small-6: 1.1rem; }
 :root[data-art="lantern"] .tk.big .tv b { font-size: 1.6rem; line-height: 1; }
 :root[data-art="lantern"] .xbtn { font-size: 1.1rem !important; } /* the combat log's fold button sets 1rem inline (hud.js) */
-/* the intent tiles grow to hold the 16 px number and the 11 px name; the Deathblow tag stands over the tile's right side, so
+/* the intent tiles grow to hold the 16 px number and the 11 px name; the Deathblow tag stands above the tile, so
    the round badge on its left corner stays clear */
 :root[data-art="lantern"] .tk.big { height: 4.4rem; max-width: 11.4rem; }
 :root[data-art="lantern"] #nameplates.tight .tk.big { max-width: 9.6rem; }
 :root[data-art="lantern"] #nameplates.tight .tk.big .tn { max-width: 6.2rem; }
-:root[data-art="lantern"] .tk .b-wu { left: auto; right: .2rem; transform: none; top: -1.25rem; }
+:root[data-art="lantern"] .tk .b-wu { top: -1.75rem; } /* above the round badge, not over it */
 /* A6b (D198): a contract's pay line may wrap to a second line in the narrower Lantern board; it is never cut (ui-regress M-prep) */
 :root[data-art="lantern"] .pp-card .pc-reward { flex-wrap: wrap; white-space: normal; overflow: visible; row-gap: var(--sp-20); }
 :root[data-art="lantern"] .pp-card .pc-reward > * { white-space: nowrap; }
+:root[data-art="lantern"] .np .wub { margin-bottom: 1.3rem; } /* room for the Deathblow tag above its intent tile */

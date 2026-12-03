@@ -126,7 +126,10 @@ export function createMeta(ctx) {
       const head = h('div.mg-h', h('span.t', `From hero level ${D.wing.level}`), h('span.c', 'soon'));
       cols[2].appendChild(h('div.mgroup.wing', { dataset: { kind: 'wing' } }, head, cards));
     }
-    win.appendChild(h('div.mbody', cols));
+    // A6b (blind round 6, the demo hall): a column with no group is left out and the rest share the width (the demo's hall has
+    // no item, resurrect or challenge entries); the full hall keeps its four
+    const used = cols.filter((c) => c.childElementCount);
+    win.appendChild(used.length && used.length < COLUMNS ? h('div.mbody', { style: { gridTemplateColumns: `repeat(${used.length}, minmax(0, 1fr))` } }, used) : h('div.mbody', cols));
     // the next run, from the engine's dry START_RUN
     const n = m.next;
     const chip = (l) => {
