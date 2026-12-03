@@ -482,6 +482,8 @@ Finishers need CP >= 1 and consume all CP. Rogue starts every fight in STEALTH e
 | pyre_comet | Pyre Comet | 38 | 20%M | 3 | fire 12 + 4.2tl + 2.1P; +0.25 crit chance if target has BURN | nuke | always | (M2 v2: 3.0tl + 1.5P -> 4.2tl + 2.1P)
 | starlance_barrage | Starlance Barrage | 46 | 25%M | 4 | arcane 3 hits of 4 + 1.2tl + 0.6P (each rolls hit/crit) | nuke | always | (M2 v2: 1.0tl + 0.5P -> 1.2tl + 0.6P)
 
+- **Demo (R6-2, D201, draft; GATES.rotationDemo):** Ember Bolt has a cooldown of EMBER_CD_DEMO (3) rounds, and every demo Mage has Thawfire: Ember Bolt on a Chilled or Frozen target deals THAW_BASE (+25 %) more and ends the Chill and the freeze (LESSON_MAGE_THAW with Finer Training). Autoplay's Mage plays Frost Lance, then Ember Bolt on the Chilled target (demo.md 3.9).
+
 ### 5.5 Hunter spells and pets
 | id | Name | Lvl | Cost | CD | Effect | Tags | Autoplay condition |
 |---|---|---|---|---|---|---|---|
@@ -520,6 +522,8 @@ Pets: chosen at creation, level = hunter level. Pet acts after the hunter each r
 | beastcall_horn | Hunter | Beastcall Horn | 40 | 0 | 12 | pet healed to full (revived if dead); pet TAUNT 2 rounds | HP < 40 % | (M2b v11 row 8, D98: CD is BEASTCALL_HORN_CD; M2b v12, D100: row 8 void, stays 12, the gated switch removed)
 
 ---
+
+- **Demo (R6-2, D201, draft; GATES.rotationDemo):** Keen Shot has a cooldown of KEEN_CD_DEMO (3) rounds (demo.md 3.9).
 
 ## 6. Talents
 
