@@ -163,7 +163,9 @@ async function oneRun(n, cls) {
     }
     if ((v.phase === 'ZONE_HUB' || v.phase === 'MAP') && !zline) zline = await page.evaluate(() => /The zone matches your level/.test(document.body.innerText) || !!document.querySelector('.zmatch'));
     // demo blind round 1 C (draft): the Roads' signs name the goal: "Next zone" in zone 1, "End of the demo" in zone 2
-    if (v.phase === 'MAP' && !signs[v.z]) {
+    // A6: the last chart seen in each zone counts. With Lantern on, one run read zone 1's signs at zone 2's first MAP step
+    // (a chart not yet built again); zone 2's chart itself reads "End of the demo" in both looks
+    if (v.phase === 'MAP') {
       const ws = await page.evaluate(() => [...document.querySelectorAll('#screens .expmap .xroad .xsign b')].map((b) => b.textContent.replace(/[«»]/g, '').trim()));
       if (ws.length) signs[v.z] = ws;
     }

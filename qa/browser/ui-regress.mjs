@@ -303,7 +303,14 @@ async function open(browser, W, H, query, profile = null, opts = {}) {
   await page.waitForFunction(() => window.__ui);
   return { context, page, errors };
 }
-const idle = (page) => page.evaluate(async () => { await window.__ui.idle(); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); });
+// A6: with Lantern on, a screen makes its entrance (lantern.css section 18: the chart unrolls, panels rise) for up to 1.4 s;
+// idle also waits (at most 2 s) until no finite CSS animation runs in #screens, so positions are read where they settle
+const idle = (page) => page.evaluate(async () => {
+  await window.__ui.idle(); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  if (document.documentElement.dataset.art !== 'lantern' || !document.getAnimations) return;
+  const busy = () => document.getAnimations().some((a) => a.playState === 'running' && a.effect && a.effect.getTiming().iterations !== Infinity && a.effect.target && a.effect.target.closest && a.effect.target.closest('#screens'));
+  for (let i = 0; i < 40 && busy(); i++) await new Promise((r) => setTimeout(r, 50));
+});
 /**
  * page.reload() that keeps the page's storage. Headless Chromium now and then (about 1 reload in 100 on this machine,
  * 2026-11-19, docs/handoffs/qa-2026-11-19.md) starts the reloaded page with empty localStorage and sessionStorage, as a
@@ -8528,7 +8535,7 @@ async function partAXin(browser, W, H) {
       await shot(page, 'AX1-route');
       check('AX-1', `after the demo end, no Bell charge, three steps from a Road: the route is drawn (${r0.segs} segments, ${r0.ringed} places ringed besides the Road), the chip says three steps`, r0.has && r0.segs === 3 && r0.steps === 3 && r0.ringed === 2 && r0.gate.length === 1 && r0.gate[0] === r0.to && /follow the gold path to the nearest Road \(three steps away\)\./.test(r0.chip), JSON.stringify(r0));
       const draws = await page.evaluate(() => { const l = document.querySelector('#screens .expmap .xroute-line'); const cs = getComputedStyle(l); return { stroke: cs.stroke, w: parseFloat(cs.strokeWidth) }; });
-      check('AX-1', 'the route is a gold line wider than the paths', /255, 212, 90/.test(draws.stroke) && draws.w >= 5, JSON.stringify(draws));
+      check('AX-1', 'the route is a gold line wider than the paths', /255, 212, 90|224, 168, 60/.test(draws.stroke) && draws.w >= 5, JSON.stringify(draws)); // A6: Lantern's route is deep ochre (#e0a83c)
       await load(page, zone2(5, 3, 1)); const r1 = await route();
       check('AX-1', 'with a Bell charge left no route is drawn', !r1.has && r1.ringed === 0, JSON.stringify(r1));
       const early = zone2(5, 1, 0); early.zone.pos = at; await load(page, early); const r2 = await route();
