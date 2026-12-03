@@ -7889,6 +7889,7 @@ async function partAHin(browser, W, H, GATES0) {
     let st = R.debug.build({ content: CONTENT, classId: 'rogue', zone: 2, level, seed: 3 }).state;
     st = R.step(st, { type: 'LEAVE_HUB' }).state;
     st.demoWins = wins; st.exp.bell = bell;
+    delete st.finale; // R5-2b C: the demo end of 1.2a as written (a run without the zone 2 finale; the finale's own screens: demo-campaign, qa/ui r5-2b)
     if (onRoad) st.zone.pos = R.mapView(st).roads[0];
     return st;
   };
@@ -8501,6 +8502,7 @@ async function partAXin(browser, W, H) {
     if (opts.contract) st = R.step(st, { type: 'TAKE_HUB_CONTRACT', mode: 'reserve' }).state;
     st = R.step(st, { type: 'LEAVE_HUB' }).state;
     st.demoWins = wins; st.exp.bell = bell;
+    delete st.finale; // R5-2b C: the demo end of 1.2a as written (a run without the zone 2 finale; the finale's own screens: demo-campaign, qa/ui r5-2b)
     return st;
   };
   /** The place of this zone `hops` steps from its first Road (ring above 0), and that Road's id. */
