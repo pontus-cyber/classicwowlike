@@ -514,8 +514,12 @@ export const RARE_HP_MULT_Z1 = 3.0;
  * R5-2b C (design-2026-12-02-r5.md 4, D188, draft): finaleDemo. **Off** by default; DEMO_GATES turns it on. On, in a demo run
  * only (legacy.js finaleDemo): after DEMO_FINALE_OPEN_WINS fights won in zone DEMO_LAST_ZONE every way out (a Road, the
  * Bell) starts the finale fight first (the zone's content `finale`, FINALE_*); its win ends the demo (nodes.js).
+ * R5-2b B (design 3, D188, draft): hallDemo. **Off** by default; DEMO_GATES turns it on. On, the demo hall is DEMO_HALL
+ * (Stillchime, Finer Training and Style Token, META_DEMO, in place of Vigor I, Edge I and Deeper Pockets; off: DEMO_HALL_R4)
+ * and a demo run plays what the profile owns of them (HUSHBELL_*, LESSON_*, BEARING_*; legacy.js hallDemo). The full game's
+ * hall (META_HERO) never lists them.
  */
-export const GATES = { rareHpMultZ1: true, firstMeetWindup: true, sapHold: true, passStealth: true, swiftRoad: false, campReroll: false, boardAcrossRun: true, autoEmberFirst: true, rewardPrimary: true, zone2InnerCap: true, z1Dmg: true, firstRunLean: true, gorrakBounty: true, guidedHold: true, steadyDim: true, rescueDim: true, gorrakLevel: true, bountyRoad: true, legacy: false, oruvathLegacy: false, economyV2: false, eliteSpread: false, demo: false, dangerDemo: false, finaleDemo: false };
+export const GATES = { rareHpMultZ1: true, firstMeetWindup: true, sapHold: true, passStealth: true, swiftRoad: false, campReroll: false, boardAcrossRun: true, autoEmberFirst: true, rewardPrimary: true, zone2InnerCap: true, z1Dmg: true, firstRunLean: true, gorrakBounty: true, guidedHold: true, steadyDim: true, rescueDim: true, gorrakLevel: true, bountyRoad: true, legacy: false, oruvathLegacy: false, economyV2: false, eliteSpread: false, demo: false, dangerDemo: false, finaleDemo: false, hallDemo: false };
 // ---------------- The demo build (docs/specs/demo.md 1-4, 10; D170-D171, draft for the owner) ----------------
 /**
  * demo.md 2.2: the switches R.applyDemo() sets (src/rules.js): every switch at its main default, plus legacy, oruvathLegacy
@@ -524,15 +528,21 @@ export const GATES = { rareHpMultZ1: true, firstMeetWindup: true, sapHold: true,
  * hero stops at HERO_MAX_DEMO, the hall sells DEMO_HALL at rank DEMO_HALL_MAX_RANK and the board draws from
  * CONTRACT_BOARD_BANDS_DEMO. Off (the default), nothing of it is read. R5-2 (D188, draft): plus dangerDemo, the danger and
  * Deathblow naming rules of the R5-2 design (A1-A4, D1), demo runs only; R5-2b (D188, draft): plus finaleDemo (the zone 2
- * finale, part C).
+ * finale, part C) and hallDemo (the demo hall that changes play, part B).
  */
-export const DEMO_GATES = Object.freeze({ ...GATES, legacy: true, oruvathLegacy: true, economyV2: true, eliteSpread: true, demo: true, dangerDemo: true, finaleDemo: true });
+export const DEMO_GATES = Object.freeze({ ...GATES, legacy: true, oruvathLegacy: true, economyV2: true, eliteSpread: true, demo: true, dangerDemo: true, finaleDemo: true, hallDemo: true });
 /** demo.md 1.2: leaving this zone (a Road or the Bell) ends a demo run (event demoEnd, outcome 'demo'); zone 3 is never made. */
 export const DEMO_LAST_ZONE = 2;
 /** demo.md 3.1 [inference; DM1]: the hero level cap in a demo run (in place of HERO_MAX_LEVEL). */
 export const HERO_MAX_DEMO = 7;
-/** demo.md 3.2: the hall entries sold in the demo (META_HERO ids, hall v3d prices), in the planner's buying order. */
-export const DEMO_HALL = Object.freeze(['satchel', 'vigor', 'edge', 'quick_study', 'pockets', 'cartographer', 'quartermaster']);
+/**
+ * demo.md 3.2 (R5-2b B0, design 3 and 12, D188, draft): the hall entries sold in the demo with GATES.hallDemo (META_HERO and
+ * META_DEMO ids), in the planner's buying order: Packed Satchel, Stillchime, Finer Training, Style Token, Quartermaster I,
+ * Cartographer, Quick Study I (470 points). meta.js demoHall() gives the list a page sells now.
+ */
+export const DEMO_HALL = Object.freeze(['satchel', 'hushbell', 'lesson', 'bearing', 'quartermaster', 'cartographer', 'quick_study']);
+/** demo.md 3.2: the demo hall before R5-2b B (hall v3d prices, 450 points), sold while GATES.hallDemo is off. */
+export const DEMO_HALL_R4 = Object.freeze(['satchel', 'vigor', 'edge', 'quick_study', 'pockets', 'cartographer', 'quartermaster']);
 /** demo.md 3.2: the highest rank of each DEMO_HALL entry sold in the demo. */
 export const DEMO_HALL_MAX_RANK = 1;
 /**
@@ -1238,6 +1248,9 @@ export const CONSUMABLE = {
   elixir_ferocity: { id: 'elixir_ferocity', name: 'Elixir of Ferocity', use: 'out', dmgPct: ELIXIR_DMG_PCT, nodes: ELIXIR_NODES, priceV: PRICE_ELIXIR_V, stack: STACK_ELIXIR },
   ember_of_return: { id: 'ember_of_return', name: 'Ember of Return', use: 'passive', priceV: EMBER_V, stack: 1, max: EMBER_MAX_CARRIED },
   greater_healing_draught: { id: 'greater_healing_draught', name: 'Greater Healing Draught', use: 'any', heal: GREATER_HEAL_PCT, potion: true, priceV: PRICE_GHEAL_V, stack: STACK_POTION, meta: 'alchemist' },
+  // R5-2b B1 (design 3, D188, draft; the demo hall's Stillchime, hallDemo): rung in a fight it stops the target's next wind-up;
+  // HUSHBELL_CHARGES a zone, never used up (`chime`); it stays in the bags all run: not sold or dropped (`keep`)
+  hushbell: { id: 'hushbell', name: 'Stillchime', use: 'combat', chime: true, keep: true, priceV: 0, stack: 1 },
 };
 /** The VENDOR_CONSUMABLES types every vendor sells (rules 2.6). */
 export const VENDOR_STOCK_CONSUMABLES = ['healing_draught', 'mana_draught', 'trail_rations', 'purifying_tonic', 'spark_flask', 'elixir_ferocity'];
@@ -1755,6 +1768,66 @@ export const FINALE_LEGACY = 10;
 export const FINALE_WEIR_STAGGER = 1;
 /** DM12 (design 7.1): the finale's first-run win rate, planner and greedy, at least (the measure's target; read by the sim). */
 export const FINALE_FIRST_WIN_MIN = 0.85;
+// ---------------- R5-2b B: a demo hall that changes play (docs/handoffs/design-2026-12-02-r5.md 3 and 12, D188, draft) ----------------
+// Demo runs with GATES.hallDemo only (legacy.js hallDemo); the full game's hall (META_HERO) never lists these entries. Ids and
+// constants keep the design's working names (Hushbell, Second Lesson, Bearing Stone; design section 12 allows it); shown names
+// are the content review's: Stillchime, Finer Training (Cut Short, Thawfire, Pounce), Style Token and its six Bearings.
+/** B0: the three new demo hall entries (rank I only); `item`: the consumable a run starts with; prices 60 / 70 / 80. */
+export const META_DEMO = {
+  hushbell: { id: 'hushbell', name: 'Stillchime', kind: 'start kit', ranks: 1, costs: [60], req: [], item: 'hushbell' },
+  lesson: { id: 'lesson', name: 'Finer Training', kind: 'skill', ranks: 1, costs: [70], req: [] },
+  bearing: { id: 'bearing', name: 'Style Token', kind: 'skill', ranks: 1, costs: [80], req: [] },
+};
+/** B1: Stillchime rings this many times a zone (refilled on each zone's arrival). */
+export const HUSHBELL_CHARGES = 1;
+/** B1: the item bar slot Stillchime starts a run on (index; the bar's keys are 8, 9, 0: slot 1 is key 9). */
+export const HUSHBELL_SLOT = 1;
+/** B1: autoplay rings it, when no bar answer is ready, for a Deathblow that would kill or while health is under this share. */
+export const AUTO_HUSH_HP = 0.60;
+/** B2 Cut Short (Rogue, Finer Training): Throat Jab that stops a wind-up gives this many combo points ... */
+export const LESSON_ROGUE_CP = 2;
+/** ... and its cooldown restarts this many rounds shorter. */
+export const LESSON_ROGUE_CD = 2;
+/** B2 Thawfire (Mage): Ember Bolt on a Chilled or Frozen target deals this much more and ends the Chill and the freeze. */
+export const LESSON_MAGE_THAW = 0.50;
+/** B2 Pounce (Hunter): when Muzzle Shot or Lay Trap stops a wind-up, the companion's next attack deals this much more. */
+export const LESSON_HUNTER_POUNCE = 1.00;
+/** B3 Bearing of the Fleet Hand (Rogue): × Ambush's damage. */
+export const BEARING_KNIFE_MULT = 1.5;
+/** B3 Bearing of the Wile (Rogue): Sap holds this many more turns ... */
+export const BEARING_VEIL_SAP = 1;
+/** ... and Premeditate gives this many more combo points (capped at CP_MAX, which PREMED_CP already reaches: no effect today). */
+export const BEARING_VEIL_CP = 1;
+/** B3 Bearing of the Flare (Mage): Gathered Power holds this many more spells. */
+export const BEARING_PYRE_SPELLS = 1;
+/** B3 Bearing of the Glaze (Mage): Binding Glyph also Chills every enemy for this many of its turns. */
+export const BEARING_RIME_CHILL = 2;
+/** B3 Bearing of the Leash (Hunter): Send the Pet leads this many more turns ... */
+export const BEARING_PACK_TURNS = 1;
+/** ... and the companion deals this much more for the rest of that fight. */
+export const BEARING_PACK_DMG = 0.10;
+/** B3 Bearing of the Pitfall (Hunter): Lay Trap stuns this many more turns. */
+export const BEARING_SNARE_STUN = 1;
+/** B3: the six Bearings: class, the engage option each changes, attack- or control-first. */
+export const BEARING = {
+  knife: { id: 'knife', cls: 'rogue', name: 'Bearing of the Fleet Hand', option: 'ambush', kind: 'attack' },
+  veil: { id: 'veil', cls: 'rogue', name: 'Bearing of the Wile', option: 'sap', kind: 'control' },
+  pyre: { id: 'pyre', cls: 'mage', name: 'Bearing of the Flare', option: 'gather_power', kind: 'attack' },
+  rime: { id: 'rime', cls: 'mage', name: 'Bearing of the Glaze', option: 'binding_glyph', kind: 'control' },
+  pack: { id: 'pack', cls: 'hunter', name: 'Bearing of the Leash', option: 'send_pet', kind: 'attack' },
+  snare: { id: 'snare', cls: 'hunter', name: 'Bearing of the Pitfall', option: 'lay_trap', kind: 'control' },
+};
+/** B3: each class's two Bearings, attack-first then control-first; the control one is autoplay's pick and the first default. */
+export const BEARINGS = { rogue: ['knife', 'veil'], mage: ['pyre', 'rime'], hunter: ['pack', 'snare'] };
+/**
+ * B2: each class's Finer Training lesson (names by the content review, design section 12): its event id (`lesson` events),
+ * name, the spell it changes, and for Pounce the engage option that also triggers it (Lay Trap; its Disrupt too).
+ */
+export const LESSON = {
+  rogue: { id: 'cut_short', name: 'Cut Short', spell: 'throat_jab' },
+  mage: { id: 'thawfire', name: 'Thawfire', spell: 'ember_bolt' },
+  hunter: { id: 'pounce', name: 'Pounce', spell: 'muzzle_shot', option: 'lay_trap' },
+};
 
 // ---------------------------------------------------------------------------------------------
 // Part 7. Legacy Economy v2 (D159; docs/specs/legacy.md 4.7 and its section 10 rows marked 4.7, draft), played only while

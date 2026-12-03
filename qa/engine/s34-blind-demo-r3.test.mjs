@@ -25,7 +25,8 @@ describe('demo.md 3.3 (R3-2): since last run', () => {
   test('a demo run writes the hero at its start as `last`; the next run\'s heroView carries `since`', () => {
     const s1 = start('mage', 21, later('mage', 2));
     assert.equal(R.heroView(s1).since, undefined, 'no last run: no line');
-    assert.deepEqual(s1.hero.snap, { level: 2, maxHp: s1.player.d.maxHp, spells: s1.player.spellOrder });
+    // R5-2b B4 (draft): with the demo hall that changes play (hallDemo) the snapshot also holds its entries owned (`hall`)
+    assert.deepEqual(s1.hero.snap, { level: 2, maxHp: s1.player.d.maxHp, spells: s1.player.spellOrder, hall: [] });
     const end = autoRun(s1);
     const p = R.step(end, { type: 'END_RUN' }).state.result.profile;
     assert.deepEqual(p.heroes.mage.last, s1.hero.snap, 'the start of the run just played');

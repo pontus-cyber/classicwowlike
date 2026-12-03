@@ -51,6 +51,12 @@ export const dangerDemo = (s) => isDemo(s) && !!GATES.dangerDemo;
  */
 export const finaleDemo = (s) => isDemo(s) && !!GATES.finaleDemo;
 /**
+ * R5-2b B (docs/handoffs/design-2026-12-02-r5.md 3, D188, draft): the demo hall that changes play is sold and played in run
+ * s: a demo run with GATES.hallDemo on (DEMO_GATES). The run reads META_DEMO's effects (Stillchime, Finer Training, Style
+ * Token) from the profile (nodes.js metaFromProfile). Read at each use.
+ */
+export const hallDemo = (s) => isDemo(s) && !!GATES.hallDemo;
+/**
  * The hero level cap of run s (demo.md 3.1): HERO_MAX_DEMO in a demo run, else HERO_MAX_LEVEL. At the demo's cap the hero's
  * XP stays 0 and further XP is not counted (progress.js gainXp: `xp` events with `capped`); no HERO_XP_AT_MAX line.
  */
@@ -132,6 +138,8 @@ export function heroRecord(s) {
     ...(isDemo(s) && s.hero && s.hero.snap ? { last: deepClone(s.hero.snap) } : {}),
     // R4-3 (draft): a demo run writes the quests it completed (`quests`), offered last in the hero's next demo run
     ...(isDemo(s) && s.hero && s.hero.quests ? { quests: s.hero.quests.slice() } : {}),
+    // R5-2b B3 (draft): the Bearing picked this run (Style Token), preselected at the next start camp
+    ...(s.bearing ? { bearing: s.bearing } : {}),
   };
 }
 
@@ -141,7 +149,9 @@ export function heroRecord(s) {
  */
 export function startSnap(s) {
   const p = s.player;
-  return { level: p.heroLevel, maxHp: p.d.maxHp, spells: p.spellOrder.slice() };
+  // R5-2b B4 (draft): with the demo hall that changes play, the play-changing entries owned at this start (`hall`)
+  const hall = hallDemo(s) && s.meta ? ['hushbell', 'lesson', 'bearing'].filter((id) => s.meta[id]) : null;
+  return { level: p.heroLevel, maxHp: p.d.maxHp, spells: p.spellOrder.slice(), ...(hall ? { hall } : {}) };
 }
 /**
  * demo.md 3.3 (R3-2, draft): this run's start against the last run's (`last`, a startSnap): { levels, maxHp (differences,
@@ -150,7 +160,10 @@ export function startSnap(s) {
 export function sinceLast(last, now) {
   if (!last || !now) return null;
   const had = new Set(last.spells || []);
-  return { levels: now.level - (last.level || 0), maxHp: now.maxHp - (last.maxHp || 0), spells: now.spells.filter((id) => !had.has(id)) };
+  const out = { levels: now.level - (last.level || 0), maxHp: now.maxHp - (last.maxHp || 0), spells: now.spells.filter((id) => !had.has(id)) };
+  // R5-2b B4 (draft): the play-changing hall entries owned now and not at the last start ("New: Finer Training. ...")
+  if (now.hall) { const was = new Set(last.hall || []); out.hall = now.hall.filter((id) => !was.has(id)); }
+  return out;
 }
 
 /**

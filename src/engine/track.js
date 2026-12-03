@@ -21,6 +21,8 @@
 // its target's maximum health at the fight's start (`dbScale`); from hero DEATHBLOW_REPEAT_HERO the signature comes back
 // as a Deathblow every DEATHBLOW_REPEAT_TURNS turns after SIGNATURE_TURN (`repeat`; its ability's cooldown does not hold
 // it back); windupWord, the badge word of a wind-up.
+// R5-2b B1 (design 3, D188, draft; the demo hall): an entry Stillchime marked (`hushed`) is cancelled at its turn's start (by
+// 'HUSH', the intent "Stilled") and answered (why 'hush'), and its cancel is predicted.
 import {
   ARCHETYPE, ABILITY_TEMPLATE, PET, INTENT_TRACK_LEN, OPENING_TURNS, SIGNATURE_TURN, SIGNATURE_TURN_2,
   HEAVY_SCRIPT_MULT, CAST_SCRIPT_MULT, OPENING_SCRIPT, SCRIPT_ACTION, OFFBAL_DURATION, DEATHBLOW_MULT, DMG_VARIANCE, CRIT_MULT,
@@ -50,6 +52,7 @@ const CONTROL = ['STUN', 'FROZEN', 'HEXED', 'SAPPED'];
 const CONTROL_INTENT = {
   STUN: { id: 'stunned', name: 'Stunned' }, FROZEN: { id: 'stunned', name: 'Stunned' },
   HEXED: { id: 'hexed', name: 'Hexed' }, SAPPED: { id: 'sapped', name: 'Sapped' },
+  HUSH: { id: 'stilled', name: 'Stilled' }, // R5-2b B1 (draft): an entry Stillchime marked
 };
 /** The control status that cancels the enemy's action now, or null. */
 export function controlOf(st) {
@@ -485,6 +488,18 @@ export function nowIntent(s, ev, e) {
     ev.push(sprung.disrupt ? { t: 'trapSprung', u: e.idx, turn: T, disrupt: true } : { t: 'trapSprung', u: e.idx, turn: T });
     addStatus(s, ev, e.idx, { id: 'STUN', dur: sprung.stun });
   }
+  // R5-2b B1 (draft): an entry Stillchime marked (`hushed`) is cancelled at its turn's start like control, any enemy
+  if (head.hushed && !controlOf(e.st)) {
+    const big = !!(head.cast || head.heavy);
+    const cancelled = { by: 'HUSH', id: head.id, name: head.name, cast: head.cast, heavy: head.heavy };
+    if (head.windup) cancelled.windup = true;
+    if (head.deathblow) cancelled.deathblow = true;
+    e.intent = { ...CONTROL_INTENT.HUSH, kind: 'none', est: 0, turn: T, cancelled };
+    ev.push({ t: 'cancel', u: e.idx, id: head.id, name: head.name, by: 'HUSH', turn: T, offBalance: big });
+    if (big) gainOffBalance(s, ev, e.idx, OFFBAL_DURATION - 1, 'control', head);
+    answerWindup(s, ev, e.idx, head, 'hush', 'hushbell');
+    return;
+  }
   const ctl = controlOf(e.st);
   if (ctl) {
     const big = !!(head.cast || head.heavy);
@@ -541,6 +556,7 @@ function cancelOf(s, e, x) {
   }
   const trap = findSt(e.st, 'TRAP');
   if (trap && x.turn >= trap.turn && x.turn < trap.turn + (trap.stun || 1)) return { by: 'TRAP', offBalance: big, stagger, breaks: false, done: false };
+  if (x.hushed) return { by: 'HUSH', offBalance: big, stagger, breaks: false, done: false }; // R5-2b B1 (draft): Stillchime
   for (const id of CONTROL) if (activeIn(e.st, id, k)) return { by: id, offBalance: big, stagger, breaks: id === 'HEXED' || id === 'SAPPED', done: false };
   return null;
 }

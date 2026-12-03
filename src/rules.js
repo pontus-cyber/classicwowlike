@@ -33,6 +33,7 @@
 // docs/specs/legacy.md, phase 1, draft; engine-api.md 15): while C.GATES.legacy is on, newRun makes a Legacy run
 // (state.legacy) and profiles are version 3; heroView, heroesView, shownLevel, powerOfLevel, heroXpToNext; the action
 // ABANDON_RUN; debug.setHero. R5-1 (blind round 5, draft): spareView (what SELL_SPARE sells at a vendor, and its total).
+// R5-2b B (draft; the demo hall, GATES.hallDemo): demoHall, hallDemo, bearingView, chimeTarget.
 import * as C from './constants.js';
 import { normaliseSeed } from './rng.js';
 import { cloneState, deepFreeze, IllegalActionError } from './engine/util.js';
@@ -40,14 +41,14 @@ import { validateContent, zoneContent } from './engine/content.js';
 import { checkAction, applyAction, legalActions as legal } from './engine/actions.js';
 import { autoAction as auto } from './engine/autoplay.js';
 import { summary as sum } from './engine/summary.js';
-import { newProfile, metaOffers, buyMeta, applyRunToProfile, parTime, migrateProfile, setGuide, noDeathblowMet } from './engine/meta.js';
+import { newProfile, metaOffers, buyMeta, applyRunToProfile, parTime, migrateProfile, setGuide, noDeathblowMet, demoHall } from './engine/meta.js';
 import { tutorialView as guidedView } from './engine/tutorial.js';
 import { zoneDanger, defaultTarget as defaultTgt, pendingTicks as previewTicks } from './engine/combat.js';
-import { availablePets, metaFromProfile, travelLevel as travelAt, trainerOffer, demoExitView } from './engine/nodes.js';
+import { availablePets, metaFromProfile, travelLevel as travelAt, trainerOffer, demoExitView, bearingView } from './engine/nodes.js';
 import { nextLanes } from './engine/map.js';
 import { xpToNext, xpCurve, diffMod, talentPointsFree as freePoints } from './engine/progress.js';
 import { itemScore, V, bagCapacity as bagCap, countConsumable, spareItems, sellValue } from './engine/items.js';
-import { spellCost as cost, spellCd, spellAmount, spellTl, fleeChance as flee, castError, itemAmount, spellHitChance, mainHitEstimate, spellHitEstimate, bigHitReady } from './engine/spells.js';
+import { spellCost as cost, spellCd, spellAmount, spellTl, fleeChance as flee, castError, itemAmount, spellHitChance, mainHitEstimate, spellHitEstimate, bigHitReady, chimeTarget } from './engine/spells.js';
 import { resurrectOrder, offBalanceOpen, findSt, maimedHeal } from './engine/damage.js';
 import { engageOptions as engageList, engagePreview as previewEngage } from './engine/engage.js';
 import { isEngageRound as engageRound } from './engine/track.js';
@@ -58,7 +59,7 @@ import { createDebug } from './engine/debug.js';
 import { windupView as windups, autoplayEngage as autoEngage } from './engine/answers.js';
 import { deathblowOf, deathblowType, signalPlan, fightSignal as fightSignalOf, hitWorst, windupWord } from './engine/track.js';
 import { damageView as dmgView } from './engine/damageview.js';
-import { heroView as heroNow, heroesView as heroList, shownLevelOf, powerOf, heroXpToNext, learnHeroLevel, zoneTierDmg as tierDmgOf, econV2, xpRef, dangerDemo } from './engine/legacy.js';
+import { heroView as heroNow, heroesView as heroList, shownLevelOf, powerOf, heroXpToNext, learnHeroLevel, zoneTierDmg as tierDmgOf, econV2, xpRef, dangerDemo, hallDemo } from './engine/legacy.js';
 
 /**
  * 3 (M2b v7): the run's time is `state.time` in whole tolls (was `hours`), with `stats.timeAtBoss`,
@@ -147,6 +148,14 @@ export { econV2, xpRef };
  * ('deathblow', 'crushing', 'curse', 'restore', 'barrier' or 'windup'; null for no wind-up), the front end's name for it.
  */
 export { dangerDemo, windupWord };
+/**
+ * R5-2b B (docs/handoffs/design-2026-12-02-r5.md 3, D188, draft; the demo hall, GATES.hallDemo): demoHall() the demo hall's
+ * entry ids in order (DEMO_HALL with the switch on, else DEMO_HALL_R4); hallDemo(state) the run plays it; bearingView(state)
+ * the start camp's two Bearings and the pick ({ options: [{ id, name, kind, option }], pick }; null without Style Token);
+ * chimeTarget(state, target = null) the wind-up a ring of Stillchime at `target` (null: the one that comes first) stops now
+ * ({ u, now, turn, round, name }) or null.
+ */
+export { demoHall, hallDemo, bearingView, chimeTarget };
 
 /**
  * Boss time par in tolls (rules 1.7, 11.5): BOSS_TIME_PAR, OATH_HASTE_TIME less under the Oath of Haste. Ascendancy

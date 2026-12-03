@@ -6,12 +6,14 @@
 // profile, the level line LEGACY_PER_LEVEL a hero level gained, and the hero written back at the run's end. The lines are
 // the LEGACY_* constants (the Echo lines renamed, same values). Economy v2 (D159, legacy.md 4.7 E1 and E5, draft;
 // GATES.economyV2): a Legacy run's camp points kept pay nothing (no line `reserve`) and a zone left pays
-// LEGACY_PER_ZONE_HERO; a version 3 profile is sold the hall of META_HERO (legacy.js hallOf).
+// LEGACY_PER_ZONE_HERO; a version 3 profile is sold the hall of META_HERO (legacy.js hallOf). R5-2b B (draft): the demo hall
+// with GATES.hallDemo (demoHall, hallTable: META_DEMO's Stillchime, Finer Training and Style Token).
 import {
   META, CLASS_IDS, ECHO_PER_LEVEL, LEGACY_PER_ZONE, LEGACY_PER_DUNGEON, LEGACY_PER_ELITE, LEGACY_PER_RARE, LEGACY_PER_QUEST,
   LEGACY_BOSS_REACHED, LEGACY_BOSS_PHASE, LEGACY_BOSS_KILL, LEGACY_SPEED_BONUS, LEGACY_FIRST_KILL_CLASS, LEGACY_OATH_BONUS,
   BOSS_TIME_PAR, OATH_HASTE_TIME, LEGACY_PER_HEAT_FIGHT, LEGACY_CONTRACT_MULT, LEGACY_PER_PREP_POINT, LEGACY_WELCOME,
-  ONB_GUIDE_STATES, LEGACY_PER_LEVEL, LEGACY_PER_ZONE_HERO, GATES, DEMO_HALL, DEMO_HALL_MAX_RANK, DEMO_WELCOME_PARTS, FINALE_LEGACY,
+  ONB_GUIDE_STATES, LEGACY_PER_LEVEL, LEGACY_PER_ZONE_HERO, GATES, DEMO_HALL, DEMO_HALL_R4, DEMO_HALL_MAX_RANK, DEMO_WELCOME_PARTS,
+  FINALE_LEGACY, META_HERO, META_DEMO,
 } from '../constants.js';
 import { IllegalActionError, deepClone, rnd } from './util.js';
 import { hash32 } from '../rng.js';
@@ -113,19 +115,32 @@ export function metaOffers(profile) {
 }
 
 /**
- * The entries a profile is sold, in order: the hall of hallOf; in the demo (GATES.demo; demo.md 3.2) only DEMO_HALL, in
- * its order, each with at most DEMO_HALL_MAX_RANK ranks (an entry left out is not listed at all).
+ * R5-2b B0 (draft): the demo hall's ids this page sells, in order: DEMO_HALL with GATES.hallDemo on (Stillchime, Finer
+ * Training and Style Token in place of Vigor I, Edge I and Deeper Pockets), else DEMO_HALL_R4. Exported as R.demoHall.
+ */
+export const demoHall = () => (GATES.hallDemo ? DEMO_HALL : DEMO_HALL_R4);
+/**
+ * The catalogue a profile is sold from: the hall of hallOf, with META_DEMO's entries in the demo with GATES.hallDemo (on
+ * a version 3 profile's hall, META_HERO). The full game never lists them.
+ */
+export function hallTable(profile) {
+  const hall = hallOf(profile, META);
+  return GATES.demo && GATES.hallDemo && hall === META_HERO ? { ...hall, ...META_DEMO } : hall;
+}
+/**
+ * The entries a profile is sold, in order: the hall of hallOf; in the demo (GATES.demo; demo.md 3.2) only the demo hall
+ * (demoHall), in its order, each with at most DEMO_HALL_MAX_RANK ranks (an entry left out is not listed at all).
  */
 function hallEntries(profile) {
-  const hall = hallOf(profile, META);
+  const hall = hallTable(profile);
   if (!GATES.demo) return Object.values(hall);
-  return DEMO_HALL.filter((id) => hall[id]).map((id) => ({ ...hall[id], ranks: Math.min(hall[id].ranks, DEMO_HALL_MAX_RANK) }));
+  return demoHall().filter((id) => hall[id]).map((id) => ({ ...hall[id], ranks: Math.min(hall[id].ranks, DEMO_HALL_MAX_RANK) }));
 }
 
 /** Buy one rank (Echoes, or Legacy points on a version 3 profile). Returns a new profile; throws IllegalActionError when not allowed. */
 export function buyMeta(profile, id) {
   const m = hallEntries(profile).find((x) => x.id === id);
-  if (!m && GATES.demo && hallOf(profile, META)[id]) throw new IllegalActionError(`meta unlock ${id}: not in the demo`); // demo.md 3.2
+  if (!m && GATES.demo && hallTable(profile)[id]) throw new IllegalActionError(`meta unlock ${id}: not in the demo`); // demo.md 3.2
   if (!m) throw new IllegalActionError(`unknown meta unlock ${id}`);
   const offer = metaOffers(profile).find((o) => o.id === id);
   if (!offer.available) throw new IllegalActionError(`meta unlock ${id} is not available (rank ${offer.rank}/${m.ranks}, requires ${m.req.join(', ') || 'nothing'})`);

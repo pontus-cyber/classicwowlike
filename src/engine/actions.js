@@ -11,16 +11,19 @@
 // Demo blind round 2 R2-3 (draft): CASH_JUNK sells the junk in the bags and the loot window out of a fight, anywhere (the
 // client's auto-sale; not listed by legalActions).
 // R5-2b C (draft): in a finale demo run with the finale due, TAKE_ROAD and RING_BELL start the finale fight (nodes.js startFinale).
+// R5-2b B (draft; the demo hall, GATES.hallDemo): SET_OUT carries the run's Bearing (`bearing`, Style Token); USE_ITEM on
+// Stillchime's slot rings it at `target` (null: the wind-up that comes first) and is listed once per enemy with a wind-up to
+// stop; an item kept all run (CONSUMABLE `keep`: Stillchime) is not sold or discarded, and goes on the item bar only from the bags.
 import {
   CLASS, CLASS_IDS, PET, SPELL, TALENT, TALENT_TIER_GATE, SPELL_BAR_SLOTS, ITEM_BAR_SLOTS, CONSUMABLE, OATH_IDS,
-  SLOT_IDS, ENGAGE_OPTION, ENGAGE_OPTIONS, PREP_OPTION_IDS,
+  SLOT_IDS, ENGAGE_OPTION, ENGAGE_OPTIONS, PREP_OPTION_IDS, BEARINGS,
 } from '../constants.js';
 import { normaliseSeed } from '../rng.js';
 import { refreshDerived } from './stats.js';
 import { talentPointsFree } from './progress.js';
 import { addToBag, canAdd, bagIndex, countConsumable, spareItems } from './items.js';
 import { nextLanes } from './map.js';
-import { castError, itemUsableInCombat } from './spells.js';
+import { castError, itemUsableInCombat, chimeError, chimeTarget } from './spells.js';
 import { resolveRound } from './combat.js';
 import { isEngageRound } from './track.js';
 import { engageError, engageAct } from './engage.js';
@@ -49,6 +52,18 @@ const oocAllowed = (s) => !s.fight && ['ZONE_HUB', 'MAP', 'NODE', 'CAMP'].includ
 const lootOpen = (s) => !!(s.loot && s.loot.length);
 const svc = (s, kind) => (s.service && s.service.kind === kind ? null : `no ${kind} is open`);
 const isInt = (x) => Number.isInteger(x);
+/** R5-2b B1 (draft): an item kept all run (CONSUMABLE `keep`: Stillchime) is not sold or discarded. */
+function keptError(s, uid) {
+  const it = s.player.bag[bagIndex(s, uid)];
+  const c = it && it.kind === 'cons' ? CONSUMABLE[it.id] : null;
+  return c && c.keep ? `${c.name} stays with you all run` : null;
+}
+/** R5-2b B3 (draft): SET_OUT's `bearing`: none (the hero's last pick, else the control one), or a Bearing of the class with Style Token owned. */
+function bearingError(s, id) {
+  if (id === undefined || id === null) return null;
+  if (!s.meta || !s.meta.bearing) return 'no Style Token: there is no Bearing to pick';
+  return (BEARINGS[s.player.classId] || []).includes(id) ? null : `${id} is not a Bearing of the ${s.player.classId}`;
+}
 
 /**
  * Why item `it` cannot go into the bags now (rules 8.7), or null when it fits: a consumable's carry limit (CONSUMABLE
@@ -164,8 +179,8 @@ const A = {
   SELL_PREP: { check: (s, a) => sellPrepError(s, a.id), apply: (s, ev, a) => sellPrep(s, ev, a.id) },
   REROLL_BOARD: { check: (s) => rerollError(s), apply: (s, ev) => rerollBoard(s, ev) },
   SET_OUT: {
-    check: (s) => (s.phase !== 'PREP' || !s.prep || s.prep.done ? 'only at the start camp (PREP)' : null),
-    apply: (s, ev) => setOut(s, ev),
+    check: (s, a) => (s.phase !== 'PREP' || !s.prep || s.prep.done ? 'only at the start camp (PREP)' : bearingError(s, a.bearing)),
+    apply: (s, ev, a) => setOut(s, ev, { bearing: a.bearing || null }),
   },
   TAKE_HUB_CONTRACT: {
     check: (s, a) => (!isExpedition(s) ? 'an expedition-map action' : hubContractError(s, a)),
@@ -229,7 +244,7 @@ const A = {
     apply: (s, ev, a) => buy(s, ev, a.index),
   },
   SELL: {
-    check: (s, a) => svc(s, 'vendor') || (bagIndex(s, a.itemId) < 0 ? 'item not in bag' : null),
+    check: (s, a) => svc(s, 'vendor') || (bagIndex(s, a.itemId) < 0 ? 'item not in bag' : keptError(s, a.itemId)),
     apply: (s, ev, a) => sell(s, ev, a.itemId),
   },
   SELL_JUNK: {
@@ -379,7 +394,7 @@ const A = {
     },
   },
   DISCARD: {
-    check: (s, a) => (!oocAllowed(s) ? 'not during a fight' : bagIndex(s, a.itemId) < 0 ? 'item not in bag' : null),
+    check: (s, a) => (!oocAllowed(s) ? 'not during a fight' : bagIndex(s, a.itemId) < 0 ? 'item not in bag' : keptError(s, a.itemId)),
     apply: (s, ev, a) => {
       const i = bagIndex(s, a.itemId);
       s.player.bag.splice(i, 1);
@@ -403,7 +418,8 @@ const A = {
       if (!isInt(a.slot) || a.slot < 0 || a.slot >= ITEM_BAR_SLOTS) return `slot must be 0-${ITEM_BAR_SLOTS - 1}`;
       if (a.itemId === null) return null;
       const c = CONSUMABLE[a.itemId];
-      return !c || !(c.use === 'any' || c.use === 'combat') ? `${a.itemId} cannot be used in combat` : null;
+      if (!c || !(c.use === 'any' || c.use === 'combat')) return `${a.itemId} cannot be used in combat`;
+      return c.keep && countConsumable(s, a.itemId) < 1 ? `no ${c.name} in the bags` : null; // R5-2b B1: Stillchime from the bags only
     },
     apply: (s, ev, a) => {
       const bar = s.player.itemBar;
@@ -448,6 +464,8 @@ const A = {
         if (e) return e;
         if (!isInt(a.slot) || a.slot < 0 || a.slot >= ITEM_BAR_SLOTS) return `slot must be 0-${ITEM_BAR_SLOTS - 1}`;
         const id = s.player.itemBar[a.slot];
+        // R5-2b B1 (draft): Stillchime: a charge left this zone and a wind-up to stop on the target (or on any enemy)
+        if (id && CONSUMABLE[id] && CONSUMABLE[id].chime) return countConsumable(s, id) < 1 ? `no ${CONSUMABLE[id].name} in the bags` : chimeError(s, a.target === undefined ? null : a.target);
         return !id ? 'item bar slot is empty' : !itemUsableInCombat(s, id) ? `${id} cannot be used now` : null;
       }
       if (!oocAllowed(s)) return 'not now';
@@ -540,6 +558,7 @@ export function legalActions(s) {
     for (const id of PREP_OPTION_IDS) { push({ type: 'BUY_PREP', id }); push({ type: 'SELL_PREP', id }); }
     push({ type: 'REROLL_BOARD' });
     push({ type: 'SET_OUT' });
+    if (s.meta && s.meta.bearing) for (const b of BEARINGS[s.player.classId] || []) push({ type: 'SET_OUT', bearing: b }); // R5-2b B3
   } else if (s.phase === 'CREATE') {
     for (const c of CLASS_IDS) push({ type: 'SELECT_CLASS', classId: c });
     if (s.create.classId === 'hunter') for (const p of Object.keys(PET)) push({ type: 'SELECT_PET', petId: p });
@@ -557,7 +576,12 @@ export function legalActions(s) {
       if (SPELL[id].target === 'enemy') for (const e of f.enemies) { if (e.alive) push({ type: 'CAST', spellId: id, target: e.idx }); }
       else push({ type: 'CAST', spellId: id, target: null });
     }
-    for (let i = 0; i < ITEM_BAR_SLOTS; i++) push({ type: 'USE_ITEM', slot: i, target: null });
+    for (let i = 0; i < ITEM_BAR_SLOTS; i++) {
+      push({ type: 'USE_ITEM', slot: i, target: null });
+      // R5-2b B1 (draft): Stillchime also at each enemy with a wind-up to stop
+      const c = CONSUMABLE[p.itemBar[i]];
+      if (c && c.chime) for (const e of f.enemies) if (e.alive && chimeTarget(s, e.idx)) push({ type: 'USE_ITEM', slot: i, target: e.idx });
+    }
     push({ type: 'FLEE' });
     if (isEngageRound(f)) {
       // Engage options (rules 7.10): each option on each valid target; Pre-cast on each bar spell and its targets.

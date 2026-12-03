@@ -32,7 +32,8 @@ import {
   RESPEC_V, CONSUMABLE, ELIXIR_NODES, RES_META_CHARGES, BOSS_LEVEL, UNIQUE_POTION_PCT, TIME_WALK, DIM_PACK_SIZE,
   DIM_LEVEL_PER_DEPTH, BELL_START_CHARGES, BELL_MAX_CHARGES, BELL_CHANNEL_TIME, TRACKER_RADIUS, ROAD_SWIFT_TOLLS,
   ONB_RESCUE_TOLLS, GATES, DIM_FRONT_HOPS, DIM_RESCUE_MAX_SHARE, START_GOLD_V, KIT_RARITY, KIT_MAIN_SHARE, META_HERO, KEEN_RICOCHET,
-  DEMO_LAST_ZONE, DEMO_END_WINS, DEMO_FINALE_OPEN_WINS, FINALE_HP_MULT, FINALE_WEIR_STAGGER,
+  DEMO_LAST_ZONE, DEMO_END_WINS, DEMO_FINALE_OPEN_WINS, FINALE_HP_MULT, FINALE_WEIR_STAGGER, META_DEMO, HUSHBELL_CHARGES,
+  HUSHBELL_SLOT, BEARING, BEARINGS,
 } from '../constants.js';
 import { STREAM, nextFloat, nextInt } from '../rng.js';
 import { rnd, frac6, deepClone } from './util.js';
@@ -46,7 +47,7 @@ import { zoneContent, campEnemies, CAMP_Z } from './content.js';
 import { startFight, endFight, zoneDanger } from './combat.js';
 import {
   isLegacy, heroOf, newHero, powerOf, checkpointHero, campLevelNow, clMax, oruvathScale, zoneBand, econV2, oruvathRules,
-  startSnap, sinceLast, isDemo, heatLayer, finaleDemo,
+  startSnap, sinceLast, isDemo, heatLayer, finaleDemo, hallDemo,
 } from './legacy.js';
 import { parTime } from './meta.js';
 import { makeBoss } from './boss.js';
@@ -98,6 +99,8 @@ export function metaFromProfile(profile, classId, cat = META) {
     talentPoints: per('talent_pt', 'points'),
     resCharges: r('second_breath') > 0 ? RES_META_CHARGES : 0,
     oaths: r('oaths') > 0,
+    // R5-2b B (draft): the demo hall's play-changing entries, read only from a catalogue that holds them (META_DEMO, hallDemo)
+    ...(cat.hushbell ? { hushbell: r('hushbell') > 0, lesson: r('lesson') > 0, bearing: r('bearing') > 0 } : {}),
   };
 }
 
@@ -124,8 +127,9 @@ export function startRun(s, ev) {
   const c = s.create;
   const cls = CLASS[c.classId];
   s.seed = c.seed;
-  // Economy v2 (legacy.md 4.7 E5): a Legacy run reads the hall's effects (META_HERO), a level-60 run META
-  s.meta = metaFromProfile(s.profile, c.classId, econV2(s) ? META_HERO : META);
+  // Economy v2 (legacy.md 4.7 E5): a Legacy run reads the hall's effects (META_HERO), a level-60 run META; R5-2b B (draft):
+  // a demo run with hallDemo reads the demo hall's new entries as well (META_DEMO)
+  s.meta = metaFromProfile(s.profile, c.classId, econV2(s) ? (hallDemo(s) ? { ...META_HERO, ...META_DEMO } : META_HERO) : META);
   // D169 (legacy.md 2.4.3 item 2, draft): in a Legacy run with the D157 numbers (oruvathRules) Lost Technique I (Hunter)
   // teaches no Ricochet Bolt; s.meta.keenRicochet marks its Keen Shot passive (spells.js keenRicochet). The field exists only
   // then, so every other run's state is as before.
@@ -170,6 +174,12 @@ export function startRun(s, ev) {
   }
   addToBag(s, makeConsumable(s, 'trail_rations', START_RATIONS));
   if (s.meta.satchel) addToBag(s, makeConsumable(s, 'healing_draught', META.satchel.potions));
+  // R5-2b B1 (draft): Stillchime in the bags and on item slot HUSHBELL_SLOT (key 9), HUSHBELL_CHARGES rings this zone
+  if (s.meta.hushbell) {
+    addToBag(s, makeConsumable(s, META_DEMO.hushbell.item, 1));
+    p.itemBar[HUSHBELL_SLOT] = META_DEMO.hushbell.item;
+    p.hush = HUSHBELL_CHARGES;
+  }
   p.hp = p.d.maxHp;
   p.mana = p.d.maxMana;
   if (p.pet) p.pet.hp = p.d.petMaxHp;
@@ -242,10 +252,34 @@ function startHero(s, txt) {
   p.gold = rnd(START_GOLD_V * V(P));
 }
 
-/** SET_OUT (expedition.md 2; prep): the purchases take effect, unspent points become Reserve, then zone 1's hub. */
-export function setOut(s, ev, { enter = true } = {}) {
+/**
+ * SET_OUT (expedition.md 2; prep): the purchases take effect, unspent points become Reserve, then zone 1's hub. R5-2b B3
+ * (draft): with Style Token owned the run's Bearing is `bearing` (one of BEARINGS[class]), else the hero's last pick, else
+ * the class's control Bearing (state.bearing; event `bearing` { id }).
+ */
+export function setOut(s, ev, { enter = true, bearing = null } = {}) {
   applySetOut(s, ev);
+  if (s.meta && s.meta.bearing) {
+    s.bearing = bearingOf(s, bearing);
+    ev.push({ t: 'bearing', id: s.bearing });
+  }
   if (enter) enterZone(s, ev, 1);
+}
+/**
+ * R5-2b B3 (draft): the Bearing a SET_OUT gives the run: `want` when it is one of the class's, else the hero's last pick
+ * (its record's `bearing`), else the class's control Bearing (BEARINGS[class][1]). Also the start camp's preselection.
+ */
+export function bearingOf(s, want = null) {
+  const list = BEARINGS[s.player.classId] || [];
+  if (want && list.includes(want)) return want;
+  const hero = heroOf(s.profile, s.player.classId);
+  if (hero && list.includes(hero.bearing)) return hero.bearing;
+  return list[1] || list[0] || null;
+}
+/** R5-2b B3 (draft): the start camp's Bearing view: { options: [{ id, name, kind, option }], pick } with Style Token owned, else null. */
+export function bearingView(s) {
+  if (!s.meta || !s.meta.bearing || !s.player) return null;
+  return { options: (BEARINGS[s.player.classId] || []).map((id) => ({ id, name: BEARING[id].name, kind: BEARING[id].kind, option: BEARING[id].option })), pick: s.bearing || bearingOf(s) };
 }
 
 /**
@@ -334,6 +368,7 @@ function setPhase(s, ev, phase) {
  */
 export function enterZone(s, ev, z, { again = false } = {}) {
   if (z > ZONE_COUNT) { enterCamp(s, ev); return; }
+  if (s.player && s.player.hush !== undefined) s.player.hush = HUSHBELL_CHARGES; // R5-2b B1 (draft): Stillchime rings again
   if (isExpedition(s)) {
     // Expedition map (rules 1.9): the zone graph; the player starts on the hub, its neighbours in view.
     s.zone = generateExpZone(s, z);

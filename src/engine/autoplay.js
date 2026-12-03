@@ -16,10 +16,15 @@
 // zone 1 of a lean first run, and its start camp keeps no points back (no hub contract to pay). Legacy (D154, legacy.md
 // 5.8 items 1 and 4; a Legacy run): no zone exit level (explore while a node is worth it), no Camp grind to MAX_LEVEL
 // (on to Oruvath), a dungeon's own trash level.
+// R5-2b B (design-2026-12-02-r5.md 3, D188, draft; the demo hall, GATES.hallDemo): rule S rings Stillchime at a Deathblow
+// that is now when no bar spell answers it and it would kill or health is under AUTO_HUSH_HP; the item bar keeps Stillchime
+// on HUSHBELL_SLOT; with Finer Training (Thawfire) Ember Bolt is not cast on a target whose freeze holds back a wind-up.
+// SET_OUT carries no Bearing: the hero's last pick, else the class's control Bearing (nodes.js bearingOf).
 import {
   SPELL, TALENT, CONSUMABLE, AUTO_POTION_HP, AUTO_TONIC_STACKS, AUTO_MANA_POTION, AUTO_FOOD_HP,
   ENGINE_ASSUMPTION as EA, SPELL_BAR_SLOTS, ITEM_BAR_SLOTS, MAX_LEVEL, PET, ENGAGE_OPTION, ENGAGE_OPTIONS,
   ENGAGE_AUTO_LOOK, TIME_WALK, TIME_REST, TIME_VENDOR, TIME_TRAINER, EXPED_TIME_QUEST, GATES, PREP_OPTION,
+  AUTO_HUSH_HP, HUSHBELL_SLOT,
 } from '../constants.js';
 import { hasSt, findSt, debuffStacks, isEliteOrBoss, petAlive } from './damage.js';
 import { defaultTarget, breaksOnHit, allSapped } from './combat.js';
@@ -88,7 +93,14 @@ function autoTarget(s, id, foc) {
   const self = sp.target === 'enemy' ? foc : null;
   const ok = (c, t = self) => (c ? t : undefined);
   switch (id) {
-    case 'gutting_jab': case 'ember_bolt': case 'keen_shot': case 'pyre_comet': case 'starlance_barrage':
+    case 'ember_bolt':
+      // R5-2b B2 (draft; Thawfire): Ember Bolt would end a freeze that holds back a wind-up: another target, else none
+      if (s.meta && s.meta.lesson && e && thawBreaks(e)) {
+        const o = f.enemies.find((x) => x.alive && x.idx !== e.idx && !thawBreaks(x));
+        return o ? o.idx : undefined;
+      }
+      return ok(true);
+    case 'gutting_jab': case 'keen_shot': case 'pyre_comet': case 'starlance_barrage':
     case 'heartseeker_shot': case 'glacier_spike': case 'starfall_arrow':
       return ok(true);
     case 'severing_flourish': return ok(cp >= sp.autoCp || (cp >= sp.autoCpLow && tgtHp < sp.autoLowHp));
@@ -134,6 +146,34 @@ function autoTarget(s, id, foc) {
     case 'beastcall_horn': return ok(hpF < sp.autoHp);
     default: return undefined;
   }
+}
+
+/** R5-2b B2 (draft): enemy e is FROZEN and its track shows a wind-up the freeze will cancel (Thawfire would end it). */
+const thawBreaks = (e) => hasSt(e.st, 'FROZEN') && !!e.track && e.track.some((x) => x.windup && x.cancel && x.cancel.by === 'FROZEN' && !x.cancel.done);
+
+/**
+ * R5-2b B1 rule S (design-2026-12-02-r5.md 3, D188, draft; Stillchime, the demo hall): Stillchime on the item bar with a ring
+ * left this zone, an enemy whose now-intent is a Deathblow not yet stopped, no interrupt or stun on the bar castable at it
+ * now (rule 3's spells), and the Deathblow would kill (its estimate on the player at least the player's health) or health
+ * is under AUTO_HUSH_HP: ring it at that enemy. null otherwise.
+ */
+function chimeRule(s) {
+  const f = s.fight;
+  const p = s.player;
+  const slot = p.itemBar.findIndex((id) => id && CONSUMABLE[id] && CONSUMABLE[id].chime);
+  if (slot < 0 || !(p.hush > 0)) return null;
+  for (const e of f.enemies) {
+    const it = e.intent;
+    if (!e.alive || !it || !it.deathblow || it.interrupted || it.cancelled || it.skipped || it.turn !== turnOf(f, e)) continue;
+    const bar = p.bar.some((id) => id && (SPELL[id].tags.includes('interrupt') || SPELL[id].tags.includes('stun')) && !castError(s, id, SPELL[id].target === 'enemy' ? e.idx : null));
+    if (bar) continue;
+    const onYou = ['hit', 'rend', 'cleave'].includes(it.kind) && (it.target === 'player' || it.kind === 'cleave');
+    const lethal = onYou && (it.est || 0) >= p.hp;
+    if (!lethal && p.hp >= AUTO_HUSH_HP * p.d.maxHp) continue;
+    const a = { type: 'USE_ITEM', slot, target: e.idx };
+    if (legal(s, a)) return a;
+  }
+  return null;
 }
 
 const PRIORITY = { mender: 0, caster: 1 };
@@ -229,6 +269,9 @@ function combatPolicy(s) {
     const eng = engageAnswer(s) || engagePolicy(s);
     if (eng) return eng;
   }
+  // S (R5-2b B1, draft): Stillchime at a Deathblow no bar spell answers, before a potion (the demo hall only)
+  const ring = chimeRule(s);
+  if (ring) return ring;
   const hpF = p.hp / p.d.maxHp;
   // 1. Healing item
   if (hpF < AUTO_POTION_HP) {
@@ -320,7 +363,10 @@ function desiredBar(s) {
 
 function desiredItemBar(s) {
   const heal = countConsumable(s, 'greater_healing_draught') > 0 ? 'greater_healing_draught' : 'healing_draught';
-  return s.player.classId === 'mage' ? [heal, 'mana_draught', 'purifying_tonic'] : [heal, 'purifying_tonic', 'spark_flask'];
+  const bar = s.player.classId === 'mage' ? [heal, 'mana_draught', 'purifying_tonic'] : [heal, 'purifying_tonic', 'spark_flask'];
+  // R5-2b B1 (draft): Stillchime keeps its slot (HUSHBELL_SLOT, key 9) while it is in the bags; the rest move one slot on
+  if (countConsumable(s, 'hushbell') > 0) { bar.splice(HUSHBELL_SLOT, 0, 'hushbell'); bar.length = ITEM_BAR_SLOTS; }
+  return bar;
 }
 
 function bestUpgrade(s, pool) {

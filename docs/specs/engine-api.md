@@ -1398,5 +1398,25 @@ Read at each use, as `oruvathLegacy` (legacy.js `econV2(state)`: `state.legacy` 
   `finale` { boss (name), open, opensAt, weir, tries }; zone 2's dungeon node (known) carries `weakens: true`. The summary's
   Legacy lines add `finale` (`C.FINALE_LEGACY`) and its `demo` block `finale: true` and `next` ({ level, spells, talentPoints,
   first } of the next hero level, or { cap: true, level } at the cap). A dev encounter fights a `finale` template as `dboss`.
+- The demo hall that changes play (demo.md 3.2 and 3.8, R5-2b B, D188, draft; `C.GATES.hallDemo`, in `C.DEMO_GATES`;
+  `R.hallDemo(state)`): the demo hall is `R.demoHall()` (`C.DEMO_HALL`; with the switch off `C.DEMO_HALL_R4`), its three new
+  entries `C.META_DEMO` (sold and read only with the switch: meta.js `hallTable`; `state.meta.hushbell`, `.lesson`,
+  `.bearing`). **Stillchime** (`C.CONSUMABLE.hushbell`, `chime`, `keep`): in the bags and on item slot `C.HUSHBELL_SLOT` from
+  START_RUN, `state.player.hush` = `C.HUSHBELL_CHARGES` (refilled on zone arrival). `USE_ITEM` { slot, target } on it (target:
+  an enemy index, or null for the wind-up that comes first; `R.chimeTarget(state, target)` names it: { u, now, turn, round,
+  name } or null) costs the turn: event `action` { kind: 'item', item, target }, then `chime` { u, turn, round, name, now,
+  left }; a wind-up that is now is interrupted (`interrupt` { by: 'hushbell' }, `stagger` why 'interrupt'), a later one's
+  entry gets `hushed` and the track's cancel `{ by: 'HUSH' }`, and at its turn's start it is cancelled (`cancel` by 'HUSH',
+  intent id 'stilled', `stagger` why 'hush', by 'hushbell'). Refused with no ring left ("has rung in this zone"), no wind-up
+  to stop, or out of a fight; DISCARD and SELL refuse it ("stays with you all run"); SET_ITEM_BAR takes it only from the bags.
+  legalActions lists USE_ITEM on its slot with target null and once per enemy with a wind-up to stop. `windupView` answers
+  add { via: 'item', id, name, target, slot, how: 'interrupt', sure, now }. Autoplay rule S (autoplay.js `chimeRule`).
+  **Finer Training**: event `lesson` { id: 'cut_short' | 'thawfire' | 'pounce', u, cp?, cd? } (`C.LESSON`); Pounce is the pet
+  status POUNCE { value } (used up by the pet's next attack). **Style Token**: `R.bearingView(state)` at the camp ({ options:
+  [{ id, name, kind, option }], pick }, null without it); SET_OUT { bearing } (one of `C.BEARINGS[class]`; refused without
+  Style Token or for another class's), `state.bearing`, event `bearing` { id }; the hero record's `bearing` (the next pick);
+  `engageOptions` items add `bearing` (the run's, on the option it changes); the Leash's pet status LEASH { value }.
+  heroView's `since` adds `hall` (the play-changing entries owned now and not at the last start). The full game is
+  unchanged (`sim/blindahash.mjs`).
 - The first contract (demo.md 4.3, R4-2 item 5, draft): the one offer of a demo profile's small board (its second run) is a
   Cull (`C.DEMO_FIRST_CONTRACT`): `drawOffer(content, rng, z, only)` makes the kind draw as always, then takes `only`.

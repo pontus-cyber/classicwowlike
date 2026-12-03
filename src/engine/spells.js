@@ -6,10 +6,12 @@
 // D150 (owner text pass, wrong texts): spellHitEstimate (a spell's average direct hit on a target, spellInfo `est`;
 // spellAmount `cp`: a finisher's amount is a total at that many combo points) and bigHitReady (offBalance `bigHit`).
 // D169 (legacy.md 2.4.3, draft): Lost Technique I's Keen Shot passive in a Legacy run (keenRicochet, KEEN_RICOCHET).
+// R5-2b B (design-2026-12-02-r5.md 3, D188, draft; the demo hall, GATES.hallDemo): Stillchime (chimeTarget, chimeError, its
+// ring as a USE_ITEM with a target) and Finer Training's Thawfire on Ember Bolt (LESSON_MAGE_THAW).
 import {
   SPELL, CLASS, TALENT, PET, CP_MAX, ENGINE_ASSUMPTION as EA, CHILL_PCT, CONSUMABLE, POTION_CD,
   UNIQUE_PROC_CHANCE, UNIQUE_PROC_BASE, UNIQUE_PROC_PER_LEVEL, UNIQUE_POTION_PCT, FLEE_BASE,
-  FLEE_PER_EXTRA_ENEMY, MIN_HIT_DAMAGE, OFFBAL_DURATION, FREE_POTION_MULT, GATES, KEEN_RICOCHET,
+  FLEE_PER_EXTRA_ENEMY, MIN_HIT_DAMAGE, OFFBAL_DURATION, FREE_POTION_MULT, GATES, KEEN_RICOCHET, LESSON_MAGE_THAW,
 } from '../constants.js';
 import { nextFloat } from '../rng.js';
 import { rnd } from './util.js';
@@ -22,6 +24,7 @@ import { interruptBoss } from './boss.js';
 import { defaultTarget, allSapped } from './combat.js';
 import { countConsumable, takeConsumable } from './items.js';
 import { engageAction, keepsStealth } from './engage.js';
+import { turnOf } from './track.js';
 
 // ---------------- Spell facts ----------------
 export function knowsSpell(s, id) {
@@ -308,7 +311,8 @@ function finisher(s, ev) {
   return { cp, pct };
 }
 
-function chillValue(s) {
+/** CHILLED's value from the player (Frost Lance; R5-2b B3: the Bearing of the Glaze's chill): CHILL_PCT and Ice Bite. */
+export function chillValue(s) {
   return CHILL_PCT + tr(s, 'm_b3') * TALENT.m_b3.chill;
 }
 
@@ -444,7 +448,15 @@ export function cast(s, ev, id, tgt, opts = {}) {
     case 'ember_bolt':
     case 'pyre_comet': {
       const critBonus = id === 'pyre_comet' && hasSt(e.st, 'BURN') ? sp.critVsBurn : 0;
-      pHit(s, ev, tgt, base(s, sp, tl), { school: 'fire', spell: id, isSpell: true, critBonus });
+      // R5-2b B2 Thawfire (draft; Finer Training, s.meta.lesson): Ember Bolt on a Chilled or Frozen target deals
+      // LESSON_MAGE_THAW more and, if it hits, ends the Chill and the freeze (event `lesson` thawfire)
+      const thaw = id === 'ember_bolt' && !!(s.meta && s.meta.lesson) && (hasSt(e.st, 'CHILLED') || hasSt(e.st, 'FROZEN'));
+      const res = pHit(s, ev, tgt, base(s, sp, tl), { school: 'fire', spell: id, isSpell: true, critBonus, ...(thaw ? { multi: 1 + LESSON_MAGE_THAW } : {}) });
+      if (thaw && res && res.hit && f.enemies[tgt].alive) {
+        removeStatus(s, ev, tgt, 'CHILLED');
+        removeStatus(s, ev, tgt, 'FROZEN');
+        ev.push({ t: 'lesson', id: 'thawfire', u: tgt });
+      }
       break;
     }
     case 'frost_lance': {
@@ -727,10 +739,12 @@ export function itemAmount(s, id, free = false) {
   };
 }
 
-function useItem(s, ev, id, free) {
+function useItem(s, ev, id, free, tgt = null) {
   const f = s.fight;
   const p = s.player;
   const c = CONSUMABLE[id];
+  // R5-2b B1 (draft): Stillchime is rung, not used up (ringChime)
+  if (c.chime) { ev.push({ t: 'action', kind: 'item', item: id, target: tgt }); ringChime(s, ev, tgt); return; }
   takeConsumable(s, id, 1);
   const amt = itemAmount(s, id, free);
   // free: Packed Satchel's free potion (rules 7.5, M2b v6): the event says so, the round goes on (combat.js); M2b v8: it
@@ -758,10 +772,65 @@ function useItem(s, ev, id, free) {
 export function itemUsableInCombat(s, id) {
   const c = CONSUMABLE[id];
   if (!c || !(c.use === 'any' || c.use === 'combat')) return false;
+  if (c.chime) return countConsumable(s, id) > 0 && !chimeError(s, null); // R5-2b B1: a charge and a wind-up to stop
   if (countConsumable(s, id) < 1) return false;
   if (c.potion && s.fight.p.potionReady > s.fight.round) return false;
   if (c.mana && !s.player.d.maxMana) return false;
   return true;
+}
+
+// ---------------- Stillchime (R5-2b B1, design-2026-12-02-r5.md 3, D188, draft; the demo hall, GATES.hallDemo) ----------------
+/**
+ * The wind-up Stillchime would stop on enemy e now: its now-entry this round when that is a wind-up not yet played or
+ * stopped ({ u, now: true, turn, round, name }), else the first wind-up of its track after it that nothing is predicted to
+ * stop (no `hushed`, no sure cancel) ({ now: false, ... }); null for none, a dead enemy or the end boss.
+ */
+function chimeWindup(s, e) {
+  const f = s.fight;
+  if (!e || !e.alive || e.kind === 'boss' || !e.track) return null;
+  const T = turnOf(f, e);
+  const it = e.intent;
+  if (it && it.windup && it.turn === T && !it.interrupted && !it.cancelled && !it.skipped) return { u: e.idx, now: true, turn: T, round: f.round, name: it.name };
+  const x = e.track.find((y) => y.windup && y.turn > T && !y.hushed && !(y.cancel && y.cancel.stagger && !y.cancel.breaks));
+  return x ? { u: e.idx, now: false, turn: x.turn, round: e.turn0 + x.turn - 1, name: x.name } : null;
+}
+/**
+ * The wind-up a ring of Stillchime at `tgt` stops (chimeWindup of that enemy), or with tgt null the one that comes first
+ * (ties: the current target, then the lowest index); null when none.
+ */
+export function chimeTarget(s, tgt = null) {
+  const f = s.fight;
+  if (!f) return null;
+  if (tgt !== null && tgt !== undefined) return chimeWindup(s, f.enemies[tgt]);
+  let best = null;
+  for (const e of f.enemies) {
+    const w = chimeWindup(s, e);
+    if (w && (!best || w.round < best.round || (w.round === best.round && w.u === f.p.target && best.u !== f.p.target))) best = w;
+  }
+  return best;
+}
+/** Why Stillchime cannot be rung at `tgt` now (no charge left this zone, not a living enemy, no wind-up to stop), or null. */
+export function chimeError(s, tgt = null) {
+  if (!(s.player.hush > 0)) return 'Stillchime has rung in this zone; it rings again in the next';
+  if (tgt !== null && tgt !== undefined && !(Number.isInteger(tgt) && s.fight.enemies[tgt] && s.fight.enemies[tgt].alive)) return 'target must be a living enemy';
+  return chimeTarget(s, tgt) ? null : 'no wind-up to stop';
+}
+/**
+ * Ring Stillchime (USE_ITEM on its slot, validated by the caller): one charge (state player.hush), event `chime` { u, turn,
+ * round, name, now, left }; the wind-up is stopped as an interrupt that works on any enemy: now (interrupt, `by` hushbell:
+ * OFF_BALANCE and STAGGERED as any), or later: its track entry is `hushed` and its cancel predicted, so it is cancelled at
+ * its turn's start (track.js nowIntent: answered, why 'hush').
+ */
+function ringChime(s, ev, tgt) {
+  const f = s.fight;
+  const p = s.player;
+  const w = chimeTarget(s, tgt);
+  p.hush -= 1;
+  ev.push({ t: 'chime', u: w.u, turn: w.turn, round: w.round, name: w.name, now: w.now, left: p.hush });
+  if (w.now) { interrupt(s, ev, w.u, 'hushbell'); return; }
+  const x = f.enemies[w.u].track.find((y) => y.turn === w.turn);
+  x.hushed = true;
+  x.cancel = { by: 'HUSH', offBalance: !!(x.cast || x.heavy), stagger: true, breaks: false, done: false };
 }
 
 // ---------------- Player action dispatcher ----------------
@@ -811,7 +880,7 @@ export function playerAction(s, ev, a, free = false) {
   } else if (a.type === 'ENGAGE') {
     engageAction(s, ev, a);
   } else if (a.type === 'USE_ITEM') {
-    useItem(s, ev, p.itemBar[a.slot], free);
+    useItem(s, ev, p.itemBar[a.slot], free, a.target === undefined ? null : a.target);
   } else if (a.type === 'PASS') {
     ev.push({ t: 'action', kind: 'pass' });
   } else if (a.type === 'FLEE') {

@@ -222,7 +222,10 @@ export function learnOrderBar(s) {
 export function desiredItemBar(s, { noTonic = false } = {}) {
   const heal = countCons(s, 'greater_healing_draught') > 0 ? 'greater_healing_draught' : 'healing_draught';
   const tonic = noTonic ? null : 'purifying_tonic';
-  return s.player.classId === 'mage' ? [heal, 'mana_draught', tonic] : [heal, tonic, 'spark_flask'];
+  const bar = s.player.classId === 'mage' ? [heal, 'mana_draught', tonic] : [heal, tonic, 'spark_flask'];
+  // R5-2b B1 (draft; the demo hall): Stillchime keeps its slot while it is in the bags, as the engine's autoplay keeps it
+  if (countCons(s, 'hushbell') > 0) { bar.splice(C.HUSHBELL_SLOT, 0, 'hushbell'); bar.length = C.ITEM_BAR_SLOTS; }
+  return bar;
 }
 
 /** First SET_BAR / SET_ITEM_BAR step towards the wanted bars, or null when they match. */

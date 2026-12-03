@@ -9,13 +9,15 @@
 // R5-2 D1-D2 (design-2026-12-02-r5.md 5, D188, draft; a danger demo run only): each item's badge word (`word`) and, on a
 // Deathblow, `firstEver` (no class on the profile has ended a fight with a Deathblow: the one first-Deathblow line) and
 // `repeat` (it is a return of the Deathblow, A2).
+// R5-2b B1 (design-2026-12-02-r5.md 3, D188, draft; the demo hall): Stillchime on the item bar is an answer (`via` 'item').
 
-import { SPELL, ENGAGE_OPTION, ENGAGE_OPTIONS, DEATHBLOW_EMPOWER, EMPOWER_DMG, STAGGER_DMG, MAIM_HEAL, GATES } from '../constants.js';
+import { SPELL, ENGAGE_OPTION, ENGAGE_OPTIONS, DEATHBLOW_EMPOWER, EMPOWER_DMG, STAGGER_DMG, MAIM_HEAL, GATES, CONSUMABLE } from '../constants.js';
 import { findSt, hasSt, petAlive } from './damage.js';
 import { isEngageRound, isSingle, turnOf, hitWorst, windupWord } from './track.js';
 import { dangerDemo } from './legacy.js';
 import { engageAct, engageError, engagePreview, isDisrupt, windupTurn } from './engage.js';
-import { castError, passKeepsStealth, spellHitChance, wardAmount } from './spells.js';
+import { castError, passKeepsStealth, spellHitChance, wardAmount, chimeTarget, chimeError } from './spells.js';
+import { countConsumable } from './items.js';
 import { allSapped } from './combat.js';
 import { engageAnswer } from './autoplay.js';
 
@@ -122,6 +124,22 @@ function passAnswer(s, e, x) {
   return [{ via: 'pass', id: 'pass', name: 'Pass', target: null, how: 'wait', sure: true, now: true, stealth: passKeepsStealth(s) && hasSt(f.p.st, 'STEALTH') }];
 }
 
+/**
+ * R5-2b B1 (draft; Stillchime, the demo hall): the item answer to wind-up x of enemy e: Stillchime on the item bar, in the
+ * bags, with a ring left this zone, and x is the wind-up a ring at e stops now (spells.js chimeTarget: the now-entry's, else
+ * the first not already stopped). { via 'item', id (the item), name, target, slot (item bar index), how 'interrupt', sure,
+ * now (legal this round) }.
+ */
+function itemAnswers(s, e, x) {
+  const p = s.player;
+  const slot = p.itemBar.findIndex((id) => id && CONSUMABLE[id] && CONSUMABLE[id].chime);
+  if (slot < 0 || !(p.hush > 0) || countConsumable(s, p.itemBar[slot]) < 1) return [];
+  const w = chimeTarget(s, e.idx);
+  if (!w || w.turn !== x.turn) return [];
+  const id = p.itemBar[slot];
+  return [{ via: 'item', id, name: CONSUMABLE[id].name, target: e.idx, slot, how: 'interrupt', sure: true, now: !s.fight.p.skip && !chimeError(s, e.idx) }];
+}
+
 /** Damaging kinds whose estimate is a hit on the player (track.js DAMAGING; a heal or a curse costs no HP). */
 const HITS_PLAYER = ['hit', 'rend', 'cleave'];
 /**
@@ -155,7 +173,8 @@ function savesFrom(s, x, crit, a, R) {
  * target, est, empower, maims, stagger, cancel, answers, ready }. est: its estimated damage now (a Deathblow's includes
  * DEATHBLOW_MULT). empower: the EMPOWERED value it adds if it lands (DEATHBLOW_EMPOWER or EMPOWER_DMG); maims: it would
  * MAIM the player (a Deathblow while the player is not MAIMED); stagger: STAGGER_DMG if answered. cancel: the track's
- * prediction (D52) that it will be cancelled. answers: [{ via ('engage' | 'spell'), id (option or spell id), name ('Disrupt'
+ * prediction (D52) that it will be cancelled. answers: [{ via ('engage' | 'spell' | 'pass' | 'item' (R5-2b B1: Stillchime, with
+ * `slot`)), id (option, spell or item id), name ('Disrupt'
  * on a CC-immune enemy), target, spellId (Pre-cast), how ('disrupt', 'control', 'pet', 'interrupt', 'stun', 'immune',
  * 'ward', 'image', 'dodge', 'stealth', 'wait'), sure (false: a chance, an amount or a hit roll), chance (0-1, only on an
  * answer that lands on a hit, Rime Burst or Deadfall Trap: the hit roll's chance on this enemy now), now (usable this round),
@@ -185,7 +204,7 @@ export function windupView(s) {
     for (const x of e.track) {
       if (!x.windup) continue;
       const R = e.turn0 + x.turn - 1;
-      const answers = [...(acts.length ? engageAnswers(s, e, x, acts) : []), ...passAnswer(s, e, x), ...barAnswers(s, e, x, R)];
+      const answers = [...(acts.length ? engageAnswers(s, e, x, acts) : []), ...passAnswer(s, e, x), ...barAnswers(s, e, x, R), ...itemAnswers(s, e, x)];
       const cancel = x.cancel || null;
       const worst = hitWorst(x.est, x.hits);
       for (const a of answers) a.saves = savesFrom(s, x, worst.crit, a, R);

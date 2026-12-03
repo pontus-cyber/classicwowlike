@@ -108,8 +108,9 @@ Every switch at its main default, plus four on. One exported constant in src/con
 | `swiftRoad`, `campReroll` | off (as main) | |
 | `dangerDemo` (R5-2, D188, draft) | on | the danger and Deathblow naming rules of 3.7 (off in the full game) |
 | `finaleDemo` (R5-2b C, D188, draft) | on | the zone 2 finale of 1.2c (off in the full game) |
+| `hallDemo` (R5-2b B, D188, draft) | on | the demo hall that changes play of 3.2 and 3.8 (off: the hall before it, DEMO_HALL_R4; off in the full game) |
 
-When D.2 turns Legacy on by default, DEMO_GATES equals the main defaults plus `demo`, `dangerDemo` and `finaleDemo`.
+When D.2 turns Legacy on by default, DEMO_GATES equals the main defaults plus `demo`, `dangerDemo`, `finaleDemo` and `hallDemo`.
 
 ### 2.3 Nothing for developers on screen
 In the demo build: no Dev menu (not created; the backquote key does nothing; the Settings toggle for it is not shown), no "Classic map (old)" setting, no mode chip, no Seed field at class select and no Seed row in the summary, no `mock` engine, no debug overlay. Dev runs cannot happen, so every run pays as a real run.
@@ -141,9 +142,24 @@ In the demo build: no Dev menu (not created; the backquote key does nothing; the
 - So the planner meets the cap at about 78 pace minutes in run 6 with one or two hall entries still to buy. A player at 70 % of the planner's rate (legacy.md 4.7 E5's reading) is at about hero 6 after 90 minutes. Lever after DM1: HERO_MAX_DEMO 6 or 8.
 
 ### 3.2 The demo hall: DEMO_HALL, rank I only
-Prices and effects are hall v3d (legacy.md 4.7 E5; `META_HERO`), unchanged.
+Prices and effects are hall v3d (legacy.md 4.7 E5; `META_HERO`), unchanged; the three new entries are `META_DEMO` (3.8).
+
+R5-2b B0 (docs/handoffs/design-2026-12-02-r5.md 3 and 12; D188, draft): with `GATES.hallDemo` (in DEMO_GATES) the hall sells, in this order (the planner's buying order):
 
 | Entry | Price | Why it is in |
+|---|---|---|
+| Packed Satchel | 50 | the first-run nudge (m3-onboarding.md 4); potions matter from fight 1 |
+| **Stillchime** | 60 | a starting item that stops one wind-up a zone (3.8 B1) |
+| **Finer Training** | 70 | one class's answer to a wind-up does more (3.8 B2) |
+| **Style Token** | 80 | a Bearing (opening style) picked at every start camp (3.8 B3) |
+| Quartermaster I | 70 | +2 camp points from the second camp on |
+| Cartographer | 60 | Region Charts work in zones 1-2 |
+| Quick Study I | 80 | levelling is the demo's progress (+5 % XP; D172: no change that slows a buyer's XP) |
+| **Total** | **470** | four of the seven change play; all four fit a planner's first four runs; 1-2 entries are still to want at the cap |
+
+Left out of the demo hall by R5-2b B (each stays in the full game, unchanged): Vigor of the Line I (+3 % max HP), Edge of the Line I (+2 % Power), Deeper Pockets (+8 bag slots; R5-1's sell-all and class gear filter took most of the bag pressure). With `hallDemo` off the hall is the one before it, DEMO_HALL_R4:
+
+| Entry (DEMO_HALL_R4) | Price | Why it was in |
 |---|---|---|
 | Packed Satchel | 50 | the first-run nudge (m3-onboarding.md 4); potions matter from fight 1 |
 | Vigor of the Line I | 70 | felt in every fight (+3 % max HP) |
@@ -154,7 +170,7 @@ Prices and effects are hall v3d (legacy.md 4.7 E5; `META_HERO`), unchanged.
 | Quartermaster I | 70 | +2 camp points from the second camp on |
 | **Total** | **450** | above the about 380 a planner earns to the cap, so the player leaves with something to want |
 
-- `metaOffers` in a demo run lists exactly DEMO_HALL at ranks up to DEMO_HALL_MAX_RANK (1); a `BUY` of anything else is refused ("not in the demo"). Entries not listed are not shown (no locked rows, no teaser).
+- `metaOffers` in a demo run lists exactly the demo hall (`R.demoHall()`: DEMO_HALL, or DEMO_HALL_R4 with `hallDemo` off) at ranks up to DEMO_HALL_MAX_RANK (1); a `BUY` of anything else is refused ("not in the demo"). Entries not listed are not shown (no locked rows, no teaser).
 - Left out, and why: Vigor II, Edge II, Quick Study II, Quartermaster II (second ranks: the demo hall stays one row each); Old Hand and Swift Boots (a second vision entry and a Bell charge pay off over six zones); Second Breath and Oaths (need Oruvath); Lost Techniques (hero 9 and 17); Stormhawk (a Hunter-only purchase would give one class a bigger hall); the level-20 wing.
 - "Next in the hall" (E6.3) names the cheapest affordable demo entry, or none; with all seven owned it reads "You own every unlock in the demo." (draft).
 - The welcome (60) is paid once per demo profile, in three parts (1.2b).
@@ -199,6 +215,15 @@ Prices and effects are hall v3d (legacy.md 4.7 E5; `META_HERO`), unchanged.
 - Not built: A5 (special enemies trail at most SPECIAL_LAG_MAX power levels; owner question 4 of the design).
 
 ---
+
+### 3.8 The demo hall that changes play (R5-2b B1-B4; docs/handoffs/design-2026-12-02-r5.md 3 and 12; D188, draft)
+[source: the design's section 3 (Hushbell, Second Lesson, Bearing Stone), renamed clash-free in its section 12: Stillchime, Finer Training (Cut Short, Thawfire, Pounce), Style Token (the Bearings of the Fleet Hand, Wile, Flare, Glaze, Leash and Pitfall); measured in docs/reports/demo-r5-2b-2026-12-03.md.] Played only in a demo run with `GATES.hallDemo` (legacy.js `hallDemo`); a run reads the three entries from the profile through `META_DEMO` (nodes.js `metaFromProfile`: `hushbell`, `lesson`, `bearing` in `state.meta`).
+
+- **B1 Stillchime (60):** every run starts with Stillchime (`CONSUMABLE.hushbell`: `chime`, `keep`) in the bags and on item slot HUSHBELL_SLOT (key 9), with HUSHBELL_CHARGES (1) rings (`player.hush`), refilled on every zone arrival. In a fight, `USE_ITEM` on its slot rings it at `target` (an enemy; null: the wind-up that comes first): it costs the turn (never Packed Satchel's free action) and stops that enemy's next wind-up, a Deathblow or any other, on a control-immune enemy too (not Oruvath): a wind-up that is now is interrupted (`by` hushbell); a later one is marked (`hushed`, the track's cancel `HUSH`) and cancelled when its turn starts (answered, why `hush`). Legal only with a ring left and a wind-up to stop; never sold, discarded or used out of a fight; on the item bar only from the bags. Autoplay (rule S, before rule 1): rings it at a Deathblow that is now when no interrupt or stun on the bar can be cast at it and the Deathblow would kill (its estimate at least the hero's health) or health is under AUTO_HUSH_HP (0.60); autoplay's item bar keeps it on its slot. `windupView` lists it as an answer (`via` 'item').
+- **B2 Finer Training (70):** each hero gets its class's lesson (event `lesson` { id, u }; a float and a log line; the spell's tooltip names it). Rogue, **Cut Short**: Throat Jab that interrupts a wind-up gives LESSON_ROGUE_CP (2) combo points and its cooldown restarts LESSON_ROGUE_CD (2) rounds shorter. Mage, **Thawfire**: Ember Bolt on a Chilled or Frozen target deals LESSON_MAGE_THAW (+50 %) and, if it hits, ends the Chill and the freeze; autoplay casts no Ember Bolt on a target whose freeze holds back a wind-up (another target, else the next spell). Hunter, **Pounce**: when Muzzle Shot interrupts a wind-up or Lay Trap's trap (its Disrupt too) stops one, the companion gets POUNCE: its next attack deals LESSON_HUNTER_POUNCE (+100 %), hit or miss it is used up.
+- **B3 Style Token (80):** the start camp shows the class's two Bearings (BEARINGS: attack-first, then control-first), one picked: the hero's last pick, else the control one; `SET_OUT` carries the pick (`bearing`; `state.bearing`, event `bearing`; the hero record keeps it). Fleet Hand (Rogue): Ambush × BEARING_KNIFE_MULT (1.5). Wile (Rogue): Sap holds BEARING_VEIL_SAP (1) more turn, and Premeditate gives BEARING_VEIL_CP (1) more combo point (capped at CP_MAX: PREMED_CP is already CP_MAX, so today that half does nothing and the UI does not name it). Flare (Mage): Gathered Power holds BEARING_PYRE_SPELLS (1) more spell. Glaze (Mage): Binding Glyph (its Disrupt too) also Chills every living enemy for BEARING_RIME_CHILL (2) turns. Leash (Hunter): Send the Pet leads BEARING_PACK_TURNS (1) more turn and the companion deals BEARING_PACK_DMG (+10 %) for the fight (pet status LEASH). Pitfall (Hunter): Lay Trap stuns BEARING_SNARE_STUN (1) more turn. Autoplay sends `SET_OUT` with no pick (the last pick, else the control one); `engageOptions` names the Bearing on its option (`bearing`).
+- **B4 Visible on return:** the start camp names a play-changing entry owned now and not at the hero's last start once ("New: Finer Training. Thawfire: Ember Bolt on a chilled or frozen target deals 50 % more and ends the chill or the freeze."; heroView `since.hall`), and the Bearing cards are on the camp screen.
+- **Lines (draft, docs/review/demo-text-review.md R5-2b.B*):** the hall cards, Stillchime's item text and log ("Stillchime rung: Gorrak the Fieldbreaker's Threshing Blow stopped."), the lesson floats and log lines, the Bearing cards and the engage card's Bearing line.
 
 ## 4. Hidden or trimmed in the demo
 Rule: a system that pays off only after zone 2 is not shown; nothing is shown that the player cannot use in zones 1-2. The D150 rules hold for every line added here: one word per mechanic ("tolls", "the Dimming", "Oruvath", "Ember of Return", "camp points", "Legacy points"), no "Echoes", "Reserve", "par", "Ascendancy", "Pays", "Spoils", "the Star's line" or "ilvl" in player text, each instruction once on screen.
@@ -344,7 +369,24 @@ Oruvath's B6 does not gate the demo: no demo run meets him. DM4 is the demo's cl
 |---|---|---|
 | DEMO_LAST_ZONE | 2 | leaving this zone ends a demo run (1.2) |
 | HERO_MAX_DEMO | 7 | hero level cap in the demo (3.1) [inference; DM1] |
-| DEMO_HALL | satchel, vigor, edge, quick_study, pockets, cartographer, quartermaster | hall entries sold in the demo (3.2) |
+| DEMO_HALL | satchel, hushbell, lesson, bearing, quartermaster, cartographer, quick_study | hall entries sold in the demo with `hallDemo` (3.2, R5-2b B0, draft) |
+| DEMO_HALL_R4 | satchel, vigor, edge, quick_study, pockets, cartographer, quartermaster | the hall with `hallDemo` off (3.2) |
+| META_DEMO | hushbell 60 (start kit), lesson 70 (skill), bearing 80 (skill) | the demo hall's play-changing entries (3.8, draft) |
+| HUSHBELL_CHARGES | 1 | Stillchime's rings a zone, refilled on arrival (3.8 B1, draft) |
+| HUSHBELL_SLOT | 1 | the item bar slot (key 9) Stillchime starts on (3.8 B1) |
+| AUTO_HUSH_HP | 0.60 | autoplay rings Stillchime under this health share, or at a Deathblow that would kill (3.8 B1, draft) |
+| LESSON_ROGUE_CP / LESSON_ROGUE_CD | 2 / 2 | Cut Short: combo points and cooldown rounds (3.8 B2, draft) |
+| LESSON_MAGE_THAW | 0.50 | Thawfire: Ember Bolt's extra damage on a Chilled or Frozen target (3.8 B2, draft) |
+| LESSON_HUNTER_POUNCE | 1.00 | Pounce: the companion's next attack's extra damage (3.8 B2, draft) |
+| LESSON | rogue cut_short (throat_jab), mage thawfire (ember_bolt), hunter pounce (muzzle_shot, lay_trap) | the lessons' ids, names and spells (3.8 B2) |
+| BEARING, BEARINGS | 3.8 B3 | the six Bearings (class, option, kind) and each class's pair, attack first |
+| BEARING_KNIFE_MULT | 1.5 | Fleet Hand: × Ambush (3.8 B3, draft) |
+| BEARING_VEIL_SAP / BEARING_VEIL_CP | 1 / 1 | Wile: Sap turns, Premeditate combo points (3.8 B3, draft) |
+| BEARING_PYRE_SPELLS | 1 | Flare: Gathered Power's extra spells (3.8 B3, draft) |
+| BEARING_RIME_CHILL | 2 | Glaze: turns of the Glyph's Chill on every enemy (3.8 B3, draft) |
+| BEARING_PACK_TURNS / BEARING_PACK_DMG | 1 / 0.10 | Leash: Send the Pet's extra turns, the companion's extra damage (3.8 B3, draft) |
+| BEARING_SNARE_STUN | 1 | Pitfall: the trap's extra stun turns (3.8 B3, draft) |
+| HALL_POWER_PP | 3 pp | a new hall entry may move win and death rates at most this much (3.8, the design's 7.2; measure only) |
 | DEMO_HALL_MAX_RANK | 1 | highest rank sold of each (3.2) |
 | CONTRACT_BOARD_BANDS_DEMO | [[1, 1], [1, 2], [2, 2]] | board slot bands from the third run (4.3) |
 | DEMO_GATES | 2.2 | the switches `applyDemo()` sets |

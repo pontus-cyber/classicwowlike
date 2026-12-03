@@ -2,15 +2,34 @@
 // setup per class): legality, resolution, and the option list the UI shows. Options need no bar slot, training or
 // resource and use L (tl = L); they are legal only in the engage round, once per fight. Combat v2.1: on a CC-immune
 // enemy every control option is Disrupt (a trap on its first visible wind-up), legal only while one is visible.
+// R5-2b B3 (design 3, D188, draft; Style Token, the demo hall): the run's Bearing changes its options (state.bearing).
 import {
   SPELL, TALENT, ENGAGE_OPTION, ENGAGE_OPTIONS, OPENING_SHOT_MULT, AMBUSH_MULT, PREMED_CP, SAP_TURNS, GLYPH_TURNS,
   GATHER_SPELLS, GATHER_CRIT, OPENING_MARK_ROUNDS, TRAP_STUN, PET_LEAD_TURNS, PET_LEAD_DR, INTENT_TRACK_LEN,
-  ENGINE_ASSUMPTION as EA,
+  ENGINE_ASSUMPTION as EA, BEARING, BEARING_KNIFE_MULT, BEARING_VEIL_SAP, BEARING_VEIL_CP, BEARING_PYRE_SPELLS,
+  BEARING_RIME_CHILL, BEARING_PACK_TURNS, BEARING_PACK_DMG, BEARING_SNARE_STUN,
 } from '../constants.js';
 import { tr } from './stats.js';
 import { addStatus, petAlive } from './damage.js';
 import { isEngageRound, isSingle } from './track.js';
-import { base, pHit, addCp, control, cast, castError, twinFangs, knowsSpell } from './spells.js';
+import { base, pHit, addCp, control, cast, castError, twinFangs, knowsSpell, chillValue } from './spells.js';
+
+/**
+ * R5-2b B3 (design-2026-12-02-r5.md 3, D188, draft; Style Token, the demo hall): the run's Bearing (state.bearing, set at
+ * SET_OUT) is `id`: Fleet Hand (knife) Ambush × BEARING_KNIFE_MULT; Wile (veil) Sap + BEARING_VEIL_SAP turns and Premeditate +
+ * BEARING_VEIL_CP combo points; Flare (pyre) Gathered Power + BEARING_PYRE_SPELLS spells; Glaze (rime) Binding Glyph also
+ * Chills every enemy for BEARING_RIME_CHILL turns; Leash (pack) Send the Pet + BEARING_PACK_TURNS turns and the companion +
+ * BEARING_PACK_DMG for the fight (pet status LEASH); Pitfall (snare) Lay Trap + BEARING_SNARE_STUN stun turns.
+ */
+const bearingIs = (s, id) => s.bearing === id;
+const sapTurns = (s) => SAP_TURNS + (bearingIs(s, 'veil') ? BEARING_VEIL_SAP : 0);
+const trapStun = (s) => TRAP_STUN + (bearingIs(s, 'snare') ? BEARING_SNARE_STUN : 0);
+const petLeadTurns = (s) => PET_LEAD_TURNS + (bearingIs(s, 'pack') ? BEARING_PACK_TURNS : 0);
+/** The Bearing of the Glaze's chill on every living enemy (B3), with the player's chill value. */
+function glazeChill(s, ev) {
+  if (!bearingIs(s, 'rime')) return;
+  for (const e of s.fight.enemies) if (e.alive) addStatus(s, ev, e.idx, { id: 'CHILLED', dur: turnsDur(BEARING_RIME_CHILL), value: chillValue(s) });
+}
 
 /**
  * Options that keep the Rogue in STEALTH (rules 7.10): Sap, Premeditate, and Ambush like a stealth opener (D48: as
@@ -100,6 +119,7 @@ export function engageAction(s, ev, a) {
     ev.push({ t: 'action', kind: 'engage', option: o.id, target: tgt, disrupt: true });
     // stun 1: "STUN for that one turn" (rules 7.10), whatever TRAP_STUN is.
     addStatus(s, ev, tgt, { id: 'TRAP', dur: null, turn: windupTurn(f.enemies[tgt]), stun: 1, disrupt: true });
+    if (o.id === 'binding_glyph') glazeChill(s, ev); // R5-2b B3 (draft): the Glaze's chill comes with the Glyph's Disrupt too
     return;
   }
   ev.push({ t: 'action', kind: 'engage', option: o.id, target: tgt });
@@ -107,13 +127,15 @@ export function engageAction(s, ev, a) {
     case 'ambush': {
       // Shadowstep Strike if learned, else Gutting Jab × AMBUSH_MULT (+2 CP); STEALTH stays like an opener's (D48).
       f.p.target = tgt;
+      // R5-2b B3 (draft): the Bearing of the Fleet Hand, Ambush × BEARING_KNIFE_MULT (either way it strikes)
+      const knife = bearingIs(s, 'knife') ? BEARING_KNIFE_MULT : 1;
       if (knowsSpell(s, 'shadowstep_strike')) {
         const sp = SPELL.shadowstep_strike;
-        const res = pHit(s, ev, tgt, base(s, sp, L), { school: 'phys', spell: sp.id, isSpell: true, pct: tr(s, 'r_b1') * TALENT.r_b1.pct });
+        const res = pHit(s, ev, tgt, base(s, sp, L), { school: 'phys', spell: sp.id, isSpell: true, pct: tr(s, 'r_b1') * TALENT.r_b1.pct, ...(knife !== 1 ? { multi: knife } : {}) });
         if (res && res.hit) addCp(s, sp.cp + tr(s, 'r_b3') * TALENT.r_b3.cp);
       } else {
         const b = base(s, SPELL.gutting_jab, L);
-        const hit = { school: 'phys', spell: 'gutting_jab', isSpell: true, multi: AMBUSH_MULT };
+        const hit = { school: 'phys', spell: 'gutting_jab', isSpell: true, multi: AMBUSH_MULT * knife };
         const res = pHit(s, ev, tgt, b, hit);
         if (res && res.hit) addCp(s, o.cp);
         twinFangs(s, ev, tgt, res, b, hit);
@@ -123,18 +145,19 @@ export function engageAction(s, ev, a) {
     case 'sap':
       // SAPPED for SAP_TURNS turns: cancels those now-entries; breaks on any damage (damage.js). wasSapped keeps
       // autoplay's default target off it while another enemy lives (rules 7.9, D48).
-      addStatus(s, ev, tgt, { id: 'SAPPED', dur: turnsDur(SAP_TURNS) });
+      addStatus(s, ev, tgt, { id: 'SAPPED', dur: turnsDur(sapTurns(s)) }); // R5-2b B3: the Wile's longer Sap
       f.enemies[tgt].wasSapped = true;
       break;
     case 'premeditate':
-      addCp(s, PREMED_CP);
+      addCp(s, PREMED_CP + (bearingIs(s, 'veil') ? BEARING_VEIL_CP : 0)); // R5-2b B3: the Wile (capped at CP_MAX)
       break;
     case 'binding_glyph':
       // FROZEN for GLYPH_TURNS turns, not broken by damage; counts as OFF_BALANCE while FROZEN (rules 7.13).
       control(s, ev, tgt, 'FROZEN', turnsDur(GLYPH_TURNS), o.id);
+      glazeChill(s, ev); // R5-2b B3 (draft): the Bearing of the Glaze
       break;
     case 'gather_power':
-      addStatus(s, ev, 'player', { id: 'GATHER', dur: null, stacks: GATHER_SPELLS, value: GATHER_CRIT });
+      addStatus(s, ev, 'player', { id: 'GATHER', dur: null, stacks: GATHER_SPELLS + (bearingIs(s, 'pyre') ? BEARING_PYRE_SPELLS : 0), value: GATHER_CRIT }); // R5-2b B3: the Flare
       break;
     case 'opening_shot': {
       // Keen Shot × OPENING_SHOT_MULT, then MARKED (Mark Prey's value) for OPENING_MARK_ROUNDS rounds.
@@ -146,14 +169,16 @@ export function engageAction(s, ev, a) {
     case 'lay_trap': {
       // Springs on the first heavy or cast entry of turns 1..INTENT_TRACK_LEN, else on turn 1 (track.js nowIntent).
       const turn = trapTurn(f.enemies[tgt]);
-      addStatus(s, ev, tgt, { id: 'TRAP', dur: null, turn, stun: TRAP_STUN });
+      addStatus(s, ev, tgt, { id: 'TRAP', dur: null, turn, stun: trapStun(s) }); // R5-2b B3: the Pitfall's longer stun
       break;
     }
     case 'send_pet':
       // The pet engages first: TAUNT and -PET_LEAD_DR damage taken for PET_LEAD_TURNS turns; it attacks the target.
       f.p.target = tgt;
-      addStatus(s, ev, 'pet', { id: 'TAUNT', dur: turnsDur(PET_LEAD_TURNS) });
-      addStatus(s, ev, 'pet', { id: 'PET_LEAD', dur: turnsDur(PET_LEAD_TURNS), value: PET_LEAD_DR });
+      addStatus(s, ev, 'pet', { id: 'TAUNT', dur: turnsDur(petLeadTurns(s)) });
+      addStatus(s, ev, 'pet', { id: 'PET_LEAD', dur: turnsDur(petLeadTurns(s)), value: PET_LEAD_DR });
+      // R5-2b B3 (draft): the Bearing of the Leash, the companion + BEARING_PACK_DMG for the rest of the fight
+      if (bearingIs(s, 'pack')) addStatus(s, ev, 'pet', { id: 'LEASH', dur: null, value: BEARING_PACK_DMG });
       break;
     default:
       throw new Error(`no handler for engage option ${o.id}`);
@@ -186,11 +211,11 @@ export function engagePreview(s, a) {
   const cancel = (e, ts, frozen) => out.push(item(e, ts, frozen, [], false));
   const o = ENGAGE_OPTION[a.option];
   if (isDisrupt(s, a)) out.push(item(f.enemies[a.target], [windupTurn(f.enemies[a.target])], false, [], true));
-  else if (o.id === 'sap') cancel(f.enemies[a.target], turns(SAP_TURNS), false);
+  else if (o.id === 'sap') cancel(f.enemies[a.target], turns(sapTurns(s)), false);
   else if (o.id === 'binding_glyph') cancel(f.enemies[a.target], turns(GLYPH_TURNS), true);
-  else if (o.id === 'lay_trap') cancel(f.enemies[a.target], [trapTurn(f.enemies[a.target])], false);
+  else if (o.id === 'lay_trap') { const t0 = trapTurn(f.enemies[a.target]); cancel(f.enemies[a.target], turns(trapStun(s)).map((k) => t0 + k - 1), false); } // R5-2b B3: the Pitfall's stun covers more turns
   else if (o.id === 'send_pet') {
-    for (const e of f.enemies) if (e.alive) out.push(item(e, [], false, turns(PET_LEAD_TURNS).filter((t) => { const x = at(e, t); return x && isSingle(x.kind); }), false));
+    for (const e of f.enemies) if (e.alive) out.push(item(e, [], false, turns(petLeadTurns(s)).filter((t) => { const x = at(e, t); return x && isSingle(x.kind); }), false));
   } else if (o.id === 'precast' && PRECAST_CONTROL[a.spellId]) {
     // A status applied in the engage round covers turns 1..dur-1 (rules 7.4); immune enemies are only interrupted.
     const [id, field] = PRECAST_CONTROL[a.spellId];
@@ -214,6 +239,7 @@ export function engageOptions(s) {
   return ENGAGE_OPTIONS[s.player.classId].map((id) => {
     const o = ENGAGE_OPTION[id];
     const out = { id, kind: o.kind, name: o.name, targets: [], spells: null, disrupt: [], reason: null };
+    if (s.bearing && BEARING[s.bearing] && BEARING[s.bearing].option === id) out.bearing = s.bearing; // R5-2b B3 (draft): the opener panel names it
     if (o.target === 'spell') {
       out.spells = [];
       for (const sid of s.player.bar) {

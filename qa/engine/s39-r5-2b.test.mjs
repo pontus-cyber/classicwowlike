@@ -1,6 +1,8 @@
 // R5-2b (docs/handoffs/design-2026-12-02-r5.md parts B and C, section 12 for the shown names; D188, D193; draft), the engine's
 // side, demo runs only and nothing of it in the full game:
 // item 0 (D193): STAGGERED is held at STAGGER_CAP (-60 %) in a danger demo run (GATES.dangerDemo); the full game sums every stack.
+// C: the zone 2 finale (GATES.finaleDemo). B: the demo hall that changes play (GATES.hallDemo): Stillchime (B1), Finer
+// Training (B2: Cut Short, Thawfire, Pounce), Style Token's Bearings (B3), the "New:" entries at the camp (B4).
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../../src/rules.js';
@@ -296,5 +298,284 @@ describe('R5-2b C: nothing of the finale without its switch', () => {
     const { state, events } = playOut(x.pre);
     assert.ok(!events.some((e) => e.t === 'finale'));
     assert.ok(!(state.result && state.result.summary && state.result.summary.echoes.lines.some((l) => l.id === 'finale')));
+  });
+});
+
+// ---------------------------------------------------------------- B: the demo hall that changes play
+const HALL3 = { hushbell: 1, lesson: 1, bearing: 1 };
+/** A later profile of the class's hero at level H owning `unlocks` (and `bearing`: the hero's last pick). */
+function owner(classId, H, unlocks = HALL3, bearing = null) {
+  const p = later(classId, H);
+  p.unlocks = { ...unlocks };
+  if (bearing) p.heroes[classId].bearing = bearing;
+  return p;
+}
+/** A demo run of the class at its start camp (PREP) with `unlocks` owned. */
+const camp = (classId, H, unlocks = HALL3, seed = 9100, bearing = null) => R.step(R.newRun({ classId, petId: PET(classId), seed, content: CONTENT, profile: owner(classId, H, unlocks, bearing) }), { type: 'START_RUN' }).state;
+/** A fight of the class (hero H, the hall owned) with template tid, at its engage round. */
+const hallFight = (classId, H, tid, opts = {}) => fight(classId, H, tid, { ...opts, profile: opts.profile || owner(classId, H, opts.unlocks || HALL3, opts.bearing || null) });
+/** Step actions from s; returns { state, events }. */
+function play(s0, actions) {
+  let s = s0; const events = [];
+  for (const a of actions) { const r = R.step(s, typeof a === 'function' ? a(s) : a); events.push(...r.events); s = r.state; }
+  return { state: s, events };
+}
+
+describe('R5-2b B0-B1: the demo hall and Stillchime (GATES.hallDemo, in DEMO_GATES)', () => {
+  demoGates();
+  test('the hall: R.demoHall() is DEMO_HALL (470 in all); a run reads hushbell, lesson and bearing from the profile', () => {
+    assert.deepEqual(R.demoHall(), [...C.DEMO_HALL]);
+    const s = camp('rogue', 3);
+    assert.deepEqual([s.meta.hushbell, s.meta.lesson, s.meta.bearing], [true, true, true]);
+    const none = camp('rogue', 3, {});
+    assert.deepEqual([none.meta.hushbell, none.meta.lesson, none.meta.bearing], [false, false, false]);
+    assert.ok(!none.player.bag.some((x) => x.id === 'hushbell'));
+    assert.equal(none.player.hush, undefined);
+  });
+  test('B1: Stillchime starts in the bags and on item slot HUSHBELL_SLOT (key 9) with HUSHBELL_CHARGES rings; it is not sold, dropped or used out of a fight; autoplay keeps its slot', () => {
+    const s0 = camp('hunter', 3);
+    assert.equal(s0.player.itemBar[C.HUSHBELL_SLOT], 'hushbell');
+    assert.equal(s0.player.hush, C.HUSHBELL_CHARGES);
+    const it = s0.player.bag.find((x) => x.id === 'hushbell');
+    assert.ok(it && it.qty === 1);
+    let s = s0;
+    for (let n = 0; n < 50 && (s.phase === 'PREP' || s.phase === 'ZONE_HUB'); n++) s = R.step(s, R.autoAction(s)).state;
+    assert.equal(s.player.itemBar[C.HUSHBELL_SLOT], 'hushbell', 'autoplay\'s item bar keeps it');
+    assert.match(R.whyIllegal(s, { type: 'DISCARD', itemId: it.uid }) || '', /stays with you all run/);
+    assert.match(R.whyIllegal(s, { type: 'USE_ITEM', itemId: 'hushbell' }) || '', /cannot be used out of combat/);
+    assert.ok(!R.legalActions(s).some((a) => (a.type === 'DISCARD' || a.type === 'SELL') && a.itemId === it.uid));
+  });
+  test('B1: rung in the engage round at an elite, it marks its Deathblow (turn 2): cancelled when that turn comes (answered: STAGGERED, why hush); one ring a zone', () => {
+    const s0 = hallFight('rogue', 3, 'z1_gorrak');
+    const ct = R.chimeTarget(s0, 0);
+    assert.deepEqual([ct.u, ct.now, ct.turn], [0, false, C.SIGNATURE_TURN]);
+    assert.ok(R.legalActions(s0).some((a) => a.type === 'USE_ITEM' && a.slot === C.HUSHBELL_SLOT && a.target === 0));
+    let s = R.debug.setGod(s0, true).state;
+    const r = R.step(s, { type: 'USE_ITEM', slot: C.HUSHBELL_SLOT, target: 0 });
+    const ch = r.events.find((e) => e.t === 'chime');
+    assert.deepEqual([ch.u, ch.now, ch.turn, ch.left], [0, false, C.SIGNATURE_TURN, C.HUSHBELL_CHARGES - 1]);
+    s = r.state;
+    assert.equal(s.player.hush, C.HUSHBELL_CHARGES - 1);
+    const x = s.fight.enemies[0].track.find((y) => y.turn === C.SIGNATURE_TURN);
+    assert.ok(x.hushed && x.cancel && x.cancel.by === 'HUSH' && x.cancel.stagger);
+    assert.match(R.whyIllegal(s, { type: 'USE_ITEM', slot: C.HUSHBELL_SLOT, target: null }) || '', /has rung in this zone/);
+    const events = [];
+    for (let n = 0; n < 6 && s.fight && !events.some((e) => e.t === 'cancel' && e.by === 'HUSH'); n++) { const q = R.step(s, { type: 'PASS' }); events.push(...q.events); s = q.state; }
+    const cancel = events.find((e) => e.t === 'cancel' && e.by === 'HUSH');
+    assert.ok(cancel, 'the Deathblow is cancelled at its turn');
+    const st = events.find((e) => e.t === 'stagger');
+    assert.deepEqual([st.why, st.by, !!st.deathblow], ['hush', 'hushbell', true]);
+    assert.ok(!events.some((e) => e.t === 'empower'));
+  });
+  test('B1: rung while the Deathblow is now, it interrupts it (by hushbell), on a control-immune dungeon boss too', () => {
+    for (const tid of ['z1_gorrak', 'z1_belk']) {
+      let s = R.debug.setGod(hallFight('mage', 4, tid), true).state;
+      for (let n = 0; n < 8 && s.fight; n++) {
+        const e = s.fight.enemies[0];
+        if (e.intent && e.intent.deathblow && !R.isEngageRound(s)) break;
+        s = R.step(s, { type: 'PASS' }).state;
+      }
+      assert.ok(s.fight && s.fight.enemies[0].intent.deathblow, `${tid}: its Deathblow is now`);
+      assert.equal(R.chimeTarget(s, 0).now, true);
+      const r = R.step(s, { type: 'USE_ITEM', slot: C.HUSHBELL_SLOT, target: 0 });
+      assert.ok(r.events.some((e) => e.t === 'interrupt' && e.by === 'hushbell'), tid);
+      const st = r.events.find((e) => e.t === 'stagger');
+      assert.deepEqual([st.why, st.by], ['interrupt', 'hushbell'], tid);
+      assert.ok(!r.events.some((e) => e.t === 'empower'), tid);
+    }
+  });
+  test('B1: windupView lists Stillchime as an answer (via item, its slot); without a wind-up to stop it is refused', () => {
+    const s = hallFight('hunter', 3, 'z1_gorrak');
+    const w = R.windupView(s).find((y) => y.deathblow);
+    const a = w.answers.find((y) => y.via === 'item');
+    assert.deepEqual([a.id, a.slot, a.target, a.sure], ['hushbell', C.HUSHBELL_SLOT, 0, true]);
+    const plain = hallFight('hunter', 3, 'z1_hedge_ogre');
+    if (!R.chimeTarget(plain, null)) assert.match(R.whyIllegal(plain, { type: 'USE_ITEM', slot: C.HUSHBELL_SLOT, target: null }) || '', /no wind-up to stop/);
+  });
+  test('B1: autoplay rule S rings it at a Deathblow now when no bar answer is ready and health is under AUTO_HUSH_HP; not at full health against a hit that does not kill', () => {
+    let s = R.debug.setGod(hallFight('mage', 4, 'z1_gorrak'), true).state;
+    for (let n = 0; n < 8 && s.fight; n++) { if (s.fight.enemies[0].intent && s.fight.enemies[0].intent.deathblow && !R.isEngageRound(s)) break; s = R.step(s, { type: 'PASS' }).state; }
+    const low = JSON.parse(R.serialize(s));
+    low.player.hp = Math.floor(low.player.d.maxHp * (C.AUTO_HUSH_HP - 0.05));
+    low.fight.p.cds = Object.fromEntries(low.player.bar.filter(Boolean).map((id) => [id, low.fight.round + 5])); // no bar answer ready
+    const sl = R.deserialize(JSON.stringify(low), CONTENT);
+    assert.deepEqual(R.autoAction(sl), { type: 'USE_ITEM', slot: C.HUSHBELL_SLOT, target: 0 });
+    const high = JSON.parse(JSON.stringify(low));
+    high.player.hp = high.player.d.maxHp;
+    high.player.d.maxHp = high.player.hp; // the hit does not kill at full health (its estimate is under it)
+    const sh = R.deserialize(JSON.stringify(high), CONTENT);
+    if (sh.fight.enemies[0].intent.est < sh.player.hp) assert.notEqual((R.autoAction(sh) || {}).type === 'USE_ITEM' && R.autoAction(sh).slot === C.HUSHBELL_SLOT, true);
+  });
+  test('B1: a new zone rings again (HUSHBELL_CHARGES on arrival)', () => {
+    let s = camp('rogue', 3);
+    let seen = false;
+    for (let n = 0; n < 20000 && !ended(s) && !seen; n++) {
+      const z = s.zone && s.zone.z;
+      if (s.player && s.player.hush === 0 && s.fight == null) { const q = JSON.parse(R.serialize(s)); q.player.hush = 0; s = R.deserialize(JSON.stringify(q), CONTENT); }
+      const r = R.step(s, R.autoAction(s));
+      if (r.state.zone && z && r.state.zone.z === z + 1) { seen = true; assert.equal(r.state.player.hush, C.HUSHBELL_CHARGES); }
+      s = r.state;
+    }
+    assert.ok(seen, 'the run reached zone 2');
+  });
+});
+
+describe('R5-2b B2: Finer Training (Cut Short, Thawfire, Pounce)', () => {
+  demoGates();
+  test('Cut Short: Throat Jab that interrupts a wind-up gives LESSON_ROGUE_CP combo points and its cooldown restarts LESSON_ROGUE_CD rounds shorter; not without the entry', () => {
+    const run = (unlocks) => {
+      let s = R.debug.setGod(hallFight('rogue', 5, 'z1_gorrak', { unlocks }), true).state;
+      for (let n = 0; n < 8 && s.fight; n++) { if (s.fight.enemies[0].intent && s.fight.enemies[0].intent.windup && !R.isEngageRound(s)) break; s = R.step(s, { type: 'PASS' }).state; }
+      if (!s.player.spells.throat_jab) return null;
+      const q = JSON.parse(R.serialize(s)); q.fight.p.cp = 0; q.fight.p.cds = {}; q.fight.p.energy = 100;
+      s = R.deserialize(JSON.stringify(q), CONTENT);
+      const r = R.step(s, { type: 'CAST', spellId: 'throat_jab', target: 0 });
+      return { r, cp: r.state.fight ? r.state.fight.p.cp : null, cd: r.state.fight ? r.state.fight.p.cds.throat_jab : null, round: s.fight.round };
+    };
+    const a = run(HALL3); const b = run({});
+    assert.ok(a && b, 'the rogue knows Throat Jab at hero 5');
+    const ev = a.r.events.find((e) => e.t === 'lesson');
+    assert.deepEqual([ev.id, ev.cp, ev.cd], ['cut_short', C.LESSON_ROGUE_CP, C.LESSON_ROGUE_CD]);
+    assert.ok(!b.r.events.some((e) => e.t === 'lesson'));
+    assert.equal(a.cp - b.cp, C.LESSON_ROGUE_CP);
+    assert.equal(b.cd - a.cd, C.LESSON_ROGUE_CD);
+  });
+  test('Thawfire: Ember Bolt on a Chilled target deals LESSON_MAGE_THAW more and ends the Chill (event lesson thawfire); not without the entry', () => {
+    const hit = (unlocks) => {
+      const s0 = R.debug.setGod(hallFight('mage', 4, 'z1_hedge_ogre', { unlocks }), true).state;
+      const q = JSON.parse(R.serialize(s0));
+      q.fight.enemies[0].st.push({ id: 'CHILLED', dur: 3, value: C.CHILL_PCT });
+      q.fight.enemies[0].hp = q.fight.enemies[0].maxHp = 1e6;
+      q.fight.engage = null; q.fight.round = Math.max(q.fight.round, 2);
+      const s = R.deserialize(JSON.stringify(q), CONTENT);
+      return R.step(s, { type: 'CAST', spellId: 'ember_bolt', target: 0 });
+    };
+    // the same seed: the same rolls; with the lesson the hit is × (1 + LESSON_MAGE_THAW) before rounding
+    const a = hit(HALL3); const b = hit({});
+    const da = a.events.find((e) => e.t === 'damage' && e.spell === 'ember_bolt'); const db = b.events.find((e) => e.t === 'damage' && e.spell === 'ember_bolt');
+    if (da && db && !da.crit && !db.crit) assert.ok(Math.abs(da.amount / db.amount - (1 + C.LESSON_MAGE_THAW)) < 0.05, `${da.amount} / ${db.amount}`);
+    if (da) {
+      assert.ok(a.events.some((e) => e.t === 'lesson' && e.id === 'thawfire'));
+      assert.ok(!a.state.fight.enemies[0].st.some((x) => x.id === 'CHILLED'));
+    }
+    assert.ok(!b.events.some((e) => e.t === 'lesson'));
+  });
+  test('Thawfire: autoplay casts no Ember Bolt on a target whose freeze holds back a wind-up', () => {
+    const s0 = R.debug.setGod(hallFight('mage', 4, 'z1_gorrak'), true).state;
+    const r = R.step(s0, { type: 'ENGAGE', option: 'binding_glyph', target: 0 });
+    let s = r.state;
+    const held = s.fight.enemies[0].track.some((x) => x.windup && x.cancel && x.cancel.by === 'FROZEN');
+    if (held) {
+      const a = R.autoAction(s);
+      assert.ok(!(a.type === 'CAST' && a.spellId === 'ember_bolt' && a.target === 0), JSON.stringify(a));
+    }
+  });
+  test('Pounce: Lay Trap that stops a wind-up puts POUNCE on the companion; its next attack uses it up', () => {
+    let s = R.debug.setGod(hallFight('hunter', 4, 'z1_gorrak'), true).state;
+    s = R.step(s, { type: 'ENGAGE', option: 'lay_trap', target: 0 }).state;
+    const events = [];
+    for (let n = 0; n < 6 && s.fight && !events.some((e) => e.t === 'lesson'); n++) { const q = R.step(s, { type: 'PASS' }); events.push(...q.events); s = q.state; }
+    const ev = events.find((e) => e.t === 'lesson');
+    assert.ok(ev && ev.id === 'pounce', 'Pounce when the trap stops the Deathblow');
+    const pet = (x) => (x.fight && x.fight.pet ? x.fight.pet.st : []);
+    if (s.fight && pet(s).some((x) => x.id === 'POUNCE')) {
+      for (let n = 0; n < 4 && s.fight && pet(s).some((x) => x.id === 'POUNCE'); n++) s = R.step(s, { type: 'PASS' }).state;
+      assert.ok(!s.fight || !pet(s).some((x) => x.id === 'POUNCE'), 'used up by the pet\'s next attack');
+    }
+  });
+});
+
+describe('R5-2b B3: Style Token (the six Bearings)', () => {
+  demoGates();
+  test('the camp shows the class\'s two Bearings, the control one picked first; SET_OUT carries the pick (event bearing), the hero keeps it for the next camp', () => {
+    const s = camp('mage', 3);
+    const bv = R.bearingView(s);
+    assert.deepEqual(bv.options.map((o) => o.id), C.BEARINGS.mage);
+    assert.equal(bv.pick, C.BEARINGS.mage[1]);
+    assert.match(R.whyIllegal(s, { type: 'SET_OUT', bearing: 'knife' }) || '', /not a Bearing of the mage/);
+    assert.ok(R.legalActions(s).some((a) => a.type === 'SET_OUT' && a.bearing === 'pyre'));
+    const r = R.step(s, { type: 'SET_OUT', bearing: 'pyre' });
+    assert.equal(r.state.bearing, 'pyre');
+    assert.ok(r.events.some((e) => e.t === 'bearing' && e.id === 'pyre'));
+    assert.equal(R.bearingView(camp('mage', 3, HALL3, 9101, 'pyre')).pick, 'pyre', 'the last pick preselected');
+    const no = camp('mage', 3, { hushbell: 1 });
+    assert.equal(R.bearingView(no), null);
+    assert.match(R.whyIllegal(no, { type: 'SET_OUT', bearing: 'pyre' }) || '', /no Style Token/);
+    assert.equal(R.step(no, { type: 'SET_OUT' }).state.bearing, undefined);
+  });
+  test('engageOptions names the run\'s Bearing on the option it changes', () => {
+    const s = hallFight('rogue', 3, 'z1_hedge_ogre', { bearing: 'knife' });
+    assert.equal(s.bearing, 'knife');
+    const o = R.engageOptions(s);
+    assert.equal(o.find((x) => x.id === 'ambush').bearing, 'knife');
+    assert.ok(!o.find((x) => x.id === 'sap').bearing);
+  });
+  const opener = (cls, bearing, option, tid = 'z1_hedge_ogre', unlocks = HALL3) => {
+    const s = R.debug.setGod(hallFight(cls, 4, tid, { bearing, unlocks }), true).state;
+    return R.step(s, { type: 'ENGAGE', option, target: ['gather_power'].includes(option) ? null : 0 });
+  };
+  const st = (r, u, id) => (u === 'player' ? r.state.fight.p.st : u === 'pet' ? r.state.fight.pet.st : r.state.fight.enemies[u].st).find((x) => x.id === id);
+  test('the Wile: Sap holds BEARING_VEIL_SAP more; the Pitfall: the trap stuns BEARING_SNARE_STUN more; the Leash: the pet leads BEARING_PACK_TURNS more and LEASH (+BEARING_PACK_DMG)', () => {
+    const sap = (b) => st(opener('rogue', b, 'sap'), 0, 'SAPPED');
+    assert.equal(sap('veil').dur - sap('knife').dur, C.BEARING_VEIL_SAP);
+    const trap = (b) => st(opener('hunter', b, 'lay_trap', 'z1_gorrak'), 0, 'TRAP');
+    assert.equal(trap('snare').stun - trap('pack').stun, C.BEARING_SNARE_STUN);
+    const lead = (b) => opener('hunter', b, 'send_pet');
+    assert.equal(st(lead('pack'), 'pet', 'TAUNT').dur - st(lead('snare'), 'pet', 'TAUNT').dur, C.BEARING_PACK_TURNS);
+    assert.equal(st(lead('pack'), 'pet', 'LEASH').value, C.BEARING_PACK_DMG);
+    assert.equal(st(lead('snare'), 'pet', 'LEASH'), undefined);
+  });
+  test('the Flare: Gathered Power holds BEARING_PYRE_SPELLS more spells; the Glaze: Binding Glyph also Chills every enemy', () => {
+    const g = (b) => st(opener('mage', b, 'gather_power'), 'player', 'GATHER').stacks;
+    assert.equal(g('pyre') - g('rime'), C.BEARING_PYRE_SPELLS);
+    const glyph = (b) => opener('mage', b, 'binding_glyph');
+    assert.ok(st(glyph('rime'), 0, 'CHILLED'));
+    assert.equal(st(glyph('pyre'), 0, 'CHILLED'), undefined);
+  });
+  test('the Fleet Hand: Ambush × BEARING_KNIFE_MULT (the same rolls)', () => {
+    const dmg = (b) => opener('rogue', b, 'ambush').events.find((e) => e.t === 'damage' && e.dst === 0);
+    const a = dmg('knife'); const b = dmg('veil');
+    if (a && b && !a.crit && !b.crit) assert.ok(Math.abs(a.amount / b.amount - C.BEARING_KNIFE_MULT) < 0.05, `${a.amount} / ${b.amount}`);
+    assert.ok(a, 'Ambush hit');
+  });
+  test('the hero record keeps the run\'s Bearing (preselected next time)', () => {
+    const s = R.step(camp('hunter', 3), { type: 'SET_OUT', bearing: 'pack' }).state;
+    const out = R.step(s, { type: 'ABANDON_RUN' }).state;
+    const p = R.step(out, { type: 'END_RUN' }).state.result.profile;
+    assert.equal(p.heroes.hunter.bearing, 'pack');
+  });
+});
+
+describe('R5-2b B4: the start camp names a play-changing entry new since the last run, once', () => {
+  demoGates();
+  test('since.hall: the entries owned now and not at the last start', () => {
+    let p = owner('mage', 3, { hushbell: 1 });
+    let s = R.step(R.newRun({ classId: 'mage', seed: 9120, content: CONTENT, profile: p }), { type: 'START_RUN' }).state;
+    s = R.step(s, { type: 'SET_OUT' }).state;
+    p = R.step(R.step(s, { type: 'ABANDON_RUN' }).state, { type: 'END_RUN' }).state.result.profile;
+    p.unlocks = { ...p.unlocks, lesson: 1 };
+    const s2 = R.step(R.newRun({ classId: 'mage', seed: 9121, content: CONTENT, profile: p }), { type: 'START_RUN' }).state;
+    assert.deepEqual(R.heroView(s2).since.hall, ['lesson']);
+    const p3 = R.step(R.step(R.step(s2, { type: 'SET_OUT' }).state, { type: 'ABANDON_RUN' }).state, { type: 'END_RUN' }).state.result.profile;
+    const s3 = R.step(R.newRun({ classId: 'mage', seed: 9122, content: CONTENT, profile: p3 }), { type: 'START_RUN' }).state;
+    assert.deepEqual(R.heroView(s3).since.hall, [], 'named once');
+  });
+});
+
+describe('R5-2b B: nothing of the new hall without its switch, and nothing in the full game', () => {
+  describe('the demo with hallDemo off', () => {
+    demoGates({ hallDemo: false });
+    test('a profile that owns the three entries gets nothing of them (no Stillchime, no Bearing, no lesson keys)', () => {
+      const s = camp('rogue', 3);
+      assert.equal(s.meta.hushbell, undefined);
+      assert.ok(!s.player.bag.some((x) => x.id === 'hushbell'));
+      assert.equal(R.bearingView(s), null);
+      assert.equal(R.step(s, { type: 'SET_OUT' }).state.bearing, undefined);
+    });
+  });
+  test('the full game: no Stillchime in any legal action list, no SET_OUT with a Bearing', () => {
+    const s = R.step(R.newRun({ classId: 'hunter', petId: 'ridgewolf', seed: 9130, content: CONTENT }), { type: 'START_RUN' }).state;
+    assert.ok(!R.legalActions(s).some((a) => a.bearing || a.itemId === 'hushbell'));
+    assert.equal(R.bearingView(s), null);
   });
 });

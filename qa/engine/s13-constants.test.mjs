@@ -184,14 +184,15 @@ describe('change doc M2b v15 (docs/specs/changes-m2b-v15.md, D123-D125): the eng
     assert.equal(value(maw[1]), 0.95);
     assert.deepEqual(Object.keys(ENEMIES).filter((id) => 'gated' in ENEMIES[id]), []);
   });
-  test('C.GATES: the v14 switches, the v15 swiftRoad (off since D126), campReroll (D128, off), boardAcrossRun (D132, on), autoEmberFirst (D133, on), rewardPrimary (D144, on), zone2InnerCap (D146, on), z1Dmg (D147, on) the five of D152 (on), the two of D153 (on), legacy (D154-D155, off), oruvathLegacy (D156, off), economyV2 (D159, off), eliteSpread (R2-6, off), demo (D171, off), dangerDemo (D188, off) and finaleDemo (R5-2b C, off), nothing else (mawgrimHp removed)', () => {
-    assert.deepEqual(Object.keys(K.GATES).sort(), ['autoEmberFirst', 'boardAcrossRun', 'bountyRoad', 'campReroll', 'dangerDemo', 'demo', 'economyV2', 'eliteSpread', 'finaleDemo', 'firstMeetWindup', 'firstRunLean', 'gorrakBounty', 'gorrakLevel', 'guidedHold', 'legacy', 'oruvathLegacy', 'passStealth', 'rareHpMultZ1', 'rescueDim', 'rewardPrimary', 'sapHold', 'steadyDim', 'swiftRoad', 'z1Dmg', 'zone2InnerCap']);
+  test('C.GATES: the v14 switches, the v15 swiftRoad (off since D126), campReroll (D128, off), boardAcrossRun (D132, on), autoEmberFirst (D133, on), rewardPrimary (D144, on), zone2InnerCap (D146, on), z1Dmg (D147, on) the five of D152 (on), the two of D153 (on), legacy (D154-D155, off), oruvathLegacy (D156, off), economyV2 (D159, off), eliteSpread (R2-6, off), demo (D171, off), dangerDemo (D188, off), finaleDemo (R5-2b C, off) and hallDemo (R5-2b B, off), nothing else (mawgrimHp removed)', () => {
+    assert.deepEqual(Object.keys(K.GATES).sort(), ['autoEmberFirst', 'boardAcrossRun', 'bountyRoad', 'campReroll', 'dangerDemo', 'demo', 'economyV2', 'eliteSpread', 'finaleDemo', 'firstMeetWindup', 'firstRunLean', 'gorrakBounty', 'gorrakLevel', 'guidedHold', 'hallDemo', 'legacy', 'oruvathLegacy', 'passStealth', 'rareHpMultZ1', 'rescueDim', 'rewardPrimary', 'sapHold', 'steadyDim', 'swiftRoad', 'z1Dmg', 'zone2InnerCap']);
     assert.equal(K.GATES.legacy, false); // D155: off until the phase 1 measures pass
     assert.equal(K.GATES.economyV2, false); // D159: off until the owner or Lead switches it on with legacy
     assert.equal(K.GATES.eliteSpread, false); // R2-6: on with ?legacy=1 and in the demo (DEMO_GATES); off keeps every golden hash
     assert.equal(K.GATES.demo, false); // D171: on only in the demo build (R.applyDemo)
     assert.equal(K.GATES.dangerDemo, false); // D188 (R5-2 A and D): on only in DEMO_GATES; read in a demo run only
     assert.equal(K.GATES.finaleDemo, false); // R5-2b C (D188): on only in DEMO_GATES; read in a demo run only
+    assert.equal(K.GATES.hallDemo, false); // R5-2b B (D188): on only in DEMO_GATES; read in a demo run only
     assert.equal(K.GATES.rewardPrimary, true);
     assert.equal(K.GATES.zone2InnerCap, true);
     assert.equal(K.GATES.z1Dmg, true);

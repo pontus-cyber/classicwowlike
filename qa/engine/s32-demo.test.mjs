@@ -47,12 +47,13 @@ function inZone2(classId, seed, H = 3) {
 }
 
 describe('demo.md 2.1-2.2, 10 (A6): applyDemo and the constants', () => {
-  test('the switch is off by default; DEMO_GATES is every main default plus legacy, oruvathLegacy, economyV2, eliteSpread, demo, dangerDemo (D188) and finaleDemo (R5-2b C)', () => {
+  test('the switch is off by default; DEMO_GATES is every main default plus legacy, oruvathLegacy, economyV2, eliteSpread, demo, dangerDemo (D188), finaleDemo (R5-2b C) and hallDemo (R5-2b B)', () => {
     assert.equal(C.GATES.demo, false);
     assert.equal(C.GATES.dangerDemo, false);
     assert.equal(C.GATES.finaleDemo, false);
+    assert.equal(C.GATES.hallDemo, false);
     const main = { ...C.GATES };
-    const want = { ...main, legacy: true, oruvathLegacy: true, economyV2: true, eliteSpread: true, demo: true, dangerDemo: true, finaleDemo: true };
+    const want = { ...main, legacy: true, oruvathLegacy: true, economyV2: true, eliteSpread: true, demo: true, dangerDemo: true, finaleDemo: true, hallDemo: true };
     assert.deepEqual({ ...C.DEMO_GATES }, want);
     assert.ok(Object.isFrozen(C.DEMO_GATES));
     for (const k of ['swiftRoad', 'campReroll']) assert.equal(C.DEMO_GATES[k], false, k);
@@ -73,15 +74,19 @@ describe('demo.md 2.1-2.2, 10 (A6): applyDemo and the constants', () => {
   test('the section 10 constants', () => {
     assert.equal(C.DEMO_LAST_ZONE, 2);
     assert.equal(C.HERO_MAX_DEMO, 7);
-    assert.deepEqual([...C.DEMO_HALL], ['satchel', 'vigor', 'edge', 'quick_study', 'pockets', 'cartographer', 'quartermaster']);
+    // R5-2b B0 (draft): the demo hall that changes play (GATES.hallDemo); DEMO_HALL_R4 is the hall before it
+    assert.deepEqual([...C.DEMO_HALL], ['satchel', 'hushbell', 'lesson', 'bearing', 'quartermaster', 'cartographer', 'quick_study']);
+    assert.deepEqual([...C.DEMO_HALL_R4], ['satchel', 'vigor', 'edge', 'quick_study', 'pockets', 'cartographer', 'quartermaster']);
     assert.equal(C.DEMO_HALL_MAX_RANK, 1);
     assert.deepEqual(C.CONTRACT_BOARD_BANDS_DEMO, [[1, 1], [1, 2], [2, 2]]);
     assert.equal(C.DEMO_STORAGE_PREFIX, 'tbwcr.demo.');
     assert.equal(C.DEMO_END_MAX_WORDS, 80);
     assert.equal(C.DEMO_FUZZ_RUNS, 200);
     assert.equal(C.DEMO_BOARD_SEEDS, 200);
-    // the hall's total (demo.md 3.2: 450) at the v3d prices
-    assert.equal(C.DEMO_HALL.reduce((n, id) => n + C.META_HERO[id].costs[0], 0), 450);
+    // the hall's total (demo.md 3.2: 450 before R5-2b B, 470 with it) at the v3d prices and META_DEMO's
+    const HALL = { ...C.META_HERO, ...C.META_DEMO };
+    assert.equal(C.DEMO_HALL.reduce((n, id) => n + HALL[id].costs[0], 0), 470);
+    assert.equal(C.DEMO_HALL_R4.reduce((n, id) => n + C.META_HERO[id].costs[0], 0), 450);
   });
 });
 
@@ -337,23 +342,37 @@ describe('demo.md 3.1 (A3): the hero cap HERO_MAX_DEMO', () => {
 
 describe('demo.md 3.2 (A4): the demo hall', () => {
   demoGates();
-  test('metaOffers lists exactly DEMO_HALL, rank I only (ranks 1), at the v3d prices', () => {
+  const HALL = { ...C.META_HERO, ...C.META_DEMO };
+  test('metaOffers lists exactly DEMO_HALL (R5-2b B: R.demoHall()), rank I only (ranks 1), at the v3d prices and META_DEMO\'s', () => {
     const p = R.newProfile();
     const o = R.metaOffers(p);
+    assert.deepEqual(R.demoHall(), [...C.DEMO_HALL]);
     assert.deepEqual(o.map((x) => x.id), [...C.DEMO_HALL]);
-    for (const x of o) { assert.equal(x.ranks, 1, x.id); assert.equal(x.nextCost, C.META_HERO[x.id].costs[0], x.id); }
+    for (const x of o) { assert.equal(x.ranks, 1, x.id); assert.equal(x.nextCost, HALL[x.id].costs[0], x.id); }
   });
   test('BUY of an entry outside the demo, or of a second rank, is refused ("not in the demo" / not available)', () => {
     let p = { ...R.newProfile(), legacy: 5000 };
-    for (const id of ['second_breath', 'old_hand', 'swift_boots', 'stormhawk', 'sp_r1', 'oaths']) assert.throws(() => R.buyMeta(p, id), /not in the demo/, id);
-    p = R.buyMeta(p, 'vigor');
-    assert.equal(p.unlocks.vigor, 1);
-    assert.throws(() => R.buyMeta(p, 'vigor'), /not available/);
-    const o = R.metaOffers(p).find((x) => x.id === 'vigor');
+    // R5-2b B0: Vigor I, Edge I and Deeper Pockets left the demo hall (they stay in the full game)
+    for (const id of ['second_breath', 'old_hand', 'swift_boots', 'stormhawk', 'sp_r1', 'oaths', 'vigor', 'edge', 'pockets']) assert.throws(() => R.buyMeta(p, id), /not in the demo/, id);
+    p = R.buyMeta(p, 'hushbell');
+    assert.equal(p.unlocks.hushbell, 1);
+    assert.throws(() => R.buyMeta(p, 'hushbell'), /not available/);
+    const o = R.metaOffers(p).find((x) => x.id === 'hushbell');
     assert.deepEqual([o.rank, o.ranks, o.nextCost, o.available], [1, 1, null, false]);
-    for (const id of C.DEMO_HALL) if (id !== 'vigor') p = R.buyMeta(p, id);
+    for (const id of C.DEMO_HALL) if (id !== 'hushbell') p = R.buyMeta(p, id);
     assert.ok(R.metaOffers(p).every((x) => !x.available));
-    assert.equal(p.spent, 450);
+    assert.equal(p.spent, 470);
+  });
+  describe('the demo hall before R5-2b B (GATES.hallDemo off)', () => {
+    demoGates({ hallDemo: false });
+    test('metaOffers lists DEMO_HALL_R4 (Vigor I, Edge I, Deeper Pockets in), 450 in all; META_DEMO\'s entries are not sold', () => {
+      let p = { ...R.newProfile(), legacy: 5000 };
+      assert.deepEqual(R.demoHall(), [...C.DEMO_HALL_R4]);
+      assert.deepEqual(R.metaOffers(p).map((x) => x.id), [...C.DEMO_HALL_R4]);
+      for (const id of ['hushbell', 'lesson', 'bearing']) assert.throws(() => R.buyMeta(p, id), /unknown meta unlock/, id);
+      for (const id of C.DEMO_HALL_R4) p = R.buyMeta(p, id);
+      assert.equal(p.spent, 450);
+    });
   });
   test('demo.md 1.2b (R3-1): the welcome is paid in DEMO_WELCOME_PARTS by the first runs not left early, then never', () => {
     assert.equal(C.DEMO_WELCOME_PARTS.reduce((a, b) => a + b, 0), C.LEGACY_WELCOME, 'the parts add up to the welcome');
@@ -439,7 +458,7 @@ describe('demo.md 5.1 A1: a demo campaign per class from a fresh profile (autopl
         heroLevel = prof.heroes[cls].level;
         assert.ok(heroLevel <= C.HERO_MAX_DEMO);
         // buy in the planner's order (demo.md 6) what the balance covers
-        for (const id of C.DEMO_HALL) { const o = R.metaOffers(prof).find((x) => x.id === id); if (o.affordable) prof = R.buyMeta(prof, id); }
+        for (const id of R.demoHall()) { const o = R.metaOffers(prof).find((x) => x.id === id); if (o.affordable) prof = R.buyMeta(prof, id); }
         if (heroLevel >= C.HERO_MAX_DEMO) break;
       }
       assert.ok(cut >= 1, 'at least one run reached the cut');

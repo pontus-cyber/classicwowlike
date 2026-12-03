@@ -8,6 +8,8 @@
 // M3 guided run (m3-onboarding.md 2.6, E3): in the guided zone a death is a rescue (tutorial.js; nodes.js rescueEnd).
 // D144 (blind tester pilot): missParts and hitChance, the miss roll of 7.2 step 3 for the views (damage uses the same parts).
 // R5-2b item 0 (D193, draft; rules 7.12 "Demo danger"): in a danger demo run STAGGERED's value is at most STAGGER_CAP.
+// R5-2b B2 (D188, draft; Finer Training, the demo hall): Cut Short and Pounce when a wind-up is stopped (lessonAnswer); the
+// companion's POUNCE and LEASH (the Bearing of the Leash) in petPct.
 // Units: 'player', 'pet', or an enemy index (number) into s.fight.enemies.
 import {
   LVL_DMG_STEP, LVL_DMG_MIN, LVL_DMG_MAX, MISS_BASE, MISS_PER_LEVEL, MISS_CAP, DMG_VARIANCE, ENEMY_CRIT,
@@ -17,7 +19,8 @@ import {
   ELITE_XP_MULT, RARE_XP_MULT, DUNGEON_BOSS_XP_MULT, DUNGEON_MOB_XP_MULT, MOB_COIN_V, ELITE_GOLD_V,
   EMBER_ELITE_DROP_CHANCE, UNIQUE_HEAL_ON_KILL, ABILITY_TEMPLATE, DODGE_CAP, SPELL,
   SHARD_AOE_TAKEN, OFFBAL_TAKEN, OFFBAL_BOSS_TAKEN, OFFBAL_CRIT, BLOODLUST_STEP, BLOODLUST_MAX, DIM_XP_MULT,
-  EMPOWER_DMG, STAGGER_DMG, DEATHBLOW_EMPOWER, MAIM_HEAL, ONB_RESCUE_TOLLS, STAGGER_CAP,
+  EMPOWER_DMG, STAGGER_DMG, DEATHBLOW_EMPOWER, MAIM_HEAL, ONB_RESCUE_TOLLS, STAGGER_CAP, CP_MAX, LESSON_ROGUE_CP, LESSON_ROGUE_CD,
+  LESSON_HUNTER_POUNCE,
 } from '../constants.js';
 import { nextFloat } from '../rng.js';
 import { rnd, clamp } from './util.js';
@@ -254,6 +257,27 @@ export function answerWindup(s, ev, u, x, why, by) {
   const out = { t: 'stagger', u, id: x.id, name: x.name, turn: x.turn, why, by: by === undefined ? null : by, stacks: cur.stacks, value: cur.value };
   if (db) out.deathblow = true; // M2b v13: "Deathblow answered: staggered"
   ev.push(out);
+  lessonAnswer(s, ev, u, why, by);
+}
+
+/**
+ * R5-2b B2 (design-2026-12-02-r5.md 3, D188, draft; Finer Training, s.meta.lesson, the demo hall): a stopped wind-up's class
+ * effect. Cut Short (Rogue): Throat Jab's interrupt gives LESSON_ROGUE_CP combo points and its cooldown restarts
+ * LESSON_ROGUE_CD rounds shorter. Pounce (Hunter): Muzzle Shot's interrupt, Lay Trap's trap or its Disrupt puts POUNCE on the
+ * companion (its next attack deals LESSON_HUNTER_POUNCE more, petPct; used up by that attack, damage). Event `lesson` { id, u }.
+ */
+function lessonAnswer(s, ev, u, why, by) {
+  if (!s.meta || !s.meta.lesson) return;
+  const f = s.fight;
+  const cls = s.player.classId;
+  if (cls === 'rogue' && why === 'interrupt' && by === 'throat_jab') {
+    f.p.cp = Math.min(CP_MAX, f.p.cp + LESSON_ROGUE_CP);
+    if (f.p.cds.throat_jab) f.p.cds.throat_jab = Math.max(f.round, f.p.cds.throat_jab - LESSON_ROGUE_CD);
+    ev.push({ t: 'lesson', id: 'cut_short', u, cp: LESSON_ROGUE_CP, cd: LESSON_ROGUE_CD });
+  } else if (cls === 'hunter' && petAlive(s) && ((why === 'interrupt' && by === 'muzzle_shot') || why === 'trap' || why === 'disrupt')) {
+    addStatus(s, ev, 'pet', { id: 'POUNCE', dur: null, value: LESSON_HUNTER_POUNCE });
+    ev.push({ t: 'lesson', id: 'pounce', u });
+  }
 }
 
 /**
@@ -330,6 +354,11 @@ export function petPct(s) {
   if (p.buffs.elixir && p.buffs.elixir.active) pct += ELIXIR_DMG_PCT;
   const wc = findSt(s.fight.p.st, 'COMMUNION');
   if (wc) pct += wc.value;
+  // R5-2b B (draft; the demo hall): Pounce (Finer Training) for its next attack, the Bearing of the Leash for the fight
+  const po = findSt(s.fight.pet.st, 'POUNCE');
+  if (po) pct += po.value;
+  const lp = findSt(s.fight.pet.st, 'LEASH');
+  if (lp) pct += lp.value;
   return pct;
 }
 
@@ -464,6 +493,8 @@ export function damage(s, ev, src, dst, o) {
   const attL = unitLevel(s, src);
   const base = o.base * (o.multi || 1);
   const pre = snapshot(s, src, dst, 1, o); // multiplier from steps 2 and 6 (applied below in pipeline order)
+  // R5-2b B2 Pounce (draft): the companion's next attack, hit or miss, uses POUNCE up (its snapshot above holds it)
+  if (src === 'pet' && f.pet && findSt(f.pet.st, 'POUNCE')) removeStatus(s, ev, 'pet', 'POUNCE');
   // Step 3: miss (missParts: the level step, a physical hit's dodge, STEALTH)
   const r1 = nextFloat(rng);
   const m = missParts(s, src, dst, o);
