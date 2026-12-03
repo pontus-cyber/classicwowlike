@@ -26,13 +26,13 @@ import { spellIcon, itemIcon, nodeIcon, icon, named, consumableIcon, roleIcon, d
 import { drawPortrait, petLook } from './looks.js';
 import { tip, itemTip, spellTip, hide as hideTip, STAT_NAMES, told } from './tooltip.js';
 import { conColor, heroPortrait, travelState } from './hud.js';
-import { numWord, plural, contractDoneLine, pct1, ROLE_INFO, humanize, tolls, HEAT_WORDS, trainerWaitingShort, econLine, BAGS_FULL, carryLine, reachCount, junkRowText, spareLabel, SPARE_TIP, SPARE_OLD, spareOldLabel, roomLine, MAP_KEY, dimsTag, roadToLine, roadClosedLine, PATH_TEXT, pathLine, hubDimLine, AUTO_MAP_LINE, AUTO_WALK_LINE, AUTO_MODE, GUIDE_OFF_LINE, ELITE_ASK, perilLine } from './ui-text.js';
+import { numWord, plural, contractDoneLine, pct1, ROLE_INFO, humanize, tolls, HEAT_WORDS, trainerWaitingShort, econLine, BAGS_FULL, carryLine, reachCount, junkRowText, spareLabel, SPARE_TIP, SPARE_OLD, spareOldLabel, roomLine, MAP_KEY, dimsTag, tollsShort, roadToLine, roadClosedLine, PATH_TEXT, pathLine, hubDimLine, AUTO_MAP_LINE, AUTO_WALK_LINE, AUTO_MODE, GUIDE_OFF_LINE, ELITE_ASK, perilLine } from './ui-text.js';
 import { EXIT_WORDS, bellLabel, bellLine, bellCharges, roadLine, leaveFightLine, bellFightInfo, BELL_FIGHT_PAUSE, hardLine } from './ui-text.js';
 import { createMeta, buildOaths, echoAmt } from './meta.js';
 import { heatKey, previewBlock, costText, heatBadge, buildHeatSummary, fmtTime, HEAT_NAME, dimsLine, arrivalLine, atArrival } from './heat.js';
 import { createPrepScreen, buildHubOffer, siteBadge, siteLines, contractTip, kindIcon } from './prep.js';
 import { contractTitle, keptLine } from './ui-text.js';
-import { gateLine, closedRoadLine } from './onboarding.js';
+import { gateLine, closedRoadLine, shows as run1Shows } from './onboarding.js'; // R6-4: the first run's terms, one per screen
 import { token, artStyle } from './theme.js';
 import * as FXL from './fx-lantern.js'; // art overhaul A5 (Lantern only): panel entrances, Legacy points flying to the total
 import { DEMO_TEXT, fill as demoFill, buildDemoBlock, atDemoExit, leaveLine as demoLeaveLine, capLevelText, demoOn, demoEarly, bellLabelDemo, demoProgress, buildLeftHead, demoExitOf, bellLeft, nearestGate, finaleOpen, finaleOf, shortName, demoSignLines } from './demo.js';
@@ -121,7 +121,7 @@ export const MARKS = {
   /** a fight's level, coloured against the hero's */
   lvl: (text, color) => h('div.cl.lvl', { style: { color } }, text),
   /** the time a step there takes */
-  hrs: (time, suffix = '') => h('div.mhrs', hourglass(), `${tolls(time)}${suffix}`),
+  hrs: (time, suffix = '') => h('div.mhrs', hourglass(), `${tollsShort(time)}${suffix}`), // R6-4: "2 h" in the demo
   /** how many enemies */
   foes: (k, calls = null) => h('div.xfoes', { dataset: { foes: k, ...(calls ? { calls } : {}) } }, foesWord(k)),
   /** the danger cue (a madder "!" disc) */
@@ -538,7 +538,7 @@ export const idleTrainerLine = (v) => { const m = trainerMeta(v); return /^Nothi
 const hubSwap = { swap: false }; // the hub offer's swap list stays open across the hub screen's rebuilds
 function buildHub(v, ctx) {
   const z = v.zone; const p = v.player; const used = (v.hub && v.hub.used) || {}; const hr = ctx.data.rules.time;
-  const el = h('div.side.panel');
+  const el = h('div.side.panel' + (run1Shows.hours(v, ctx.data) ? '' : '.nohrs')); // R6-4: a demo first run's hub says no times before fight 3
   el.append(h('div.wtitle', h('div', h('div.title', { style: { fontSize: '2.4rem' } }, z.hubName), h('div.subtitle', `${z.name} · levels ${lv(z.band[0])}–${lv(z.band[1])}`))));
   // blind panel 2026-11-13 (item 5): a little tighter, so the offer and the three services fit at 1366x768 (style.css .side)
   const body = h('div.body.col', { style: { padding: '1rem 1.6rem 1.2rem', gap: '.6rem' } });
@@ -738,6 +738,8 @@ function fogState(n, mv) { return n.hub ? 'seen' : n.know === 'full' ? (n.hops <
 function buildExpMap(v, ctx, readOnly) {
   const z = v.zone; const mv = z.exp; const p = v.player;
   pathShown.id = null; pathShown.pinned = false; // R6-5: a new map shows no path until a far place is clicked or rested on
+  // R6-4 (design 4.2, draft): in a demo first run each term shows on its own screen (onboarding.js shows)
+  const stage = { hours: run1Shows.hours(v, ctx.data), dimming: run1Shows.dimming(v, ctx.data), regions: run1Shows.regions(v, ctx.data), roads: run1Shows.roads(v, ctx.data) };
   const win = h('div.mapwin.panel.expmap' + (spy.armed && !readOnly ? '.spying' : ''));
   const acts = [];
   // demo blind round 1 C (draft): the Bell's button says where it takes you and what its number is
@@ -896,7 +898,7 @@ function buildExpMap(v, ctx, readOnly) {
   svgEl('circle', { cx: 500, cy: 500, r: 468, fill: 'none', stroke: '#4a3018', 'stroke-width': 5, opacity: 0.8 }, svg);
   svgEl('circle', { cx: 500, cy: 500, r: 458, fill: 'none', style: 'stroke: var(--map-ring-edge)', 'stroke-width': 1.2, opacity: 0.6 }, svg); // the map's own token (tokens.css .expmap)
   // region names along the rim, at the middle of the region's known nodes (declutterRegionNames moves them apart once drawn)
-  for (const [ri, angs] of regAngles) {
+  for (const [ri, angs] of (run1Shows.regions(v, ctx.data) ? regAngles : [])) {
     const reg = mv.regions[ri]; if (!reg || !reg.name) continue;
     const mid = meanAngle(angs);
     const id = `xr-arc-${ri}`;
@@ -979,6 +981,7 @@ function buildExpMap(v, ctx, readOnly) {
   const causeway = Math.max(0, roadNames.findIndex((x) => /causeway/i.test(x))); // [assumption] the finale's Road is the zone's causeway (content z2 roads)
   (mv.roads || []).forEach((rid, i) => {
     const n = mv.nodes[rid]; if (!n) return;
+    if (!stage.roads && !readOnly) return; // R6-4: the Roads' signs come when the Roads open (first run, step 13)
     const side = Math.abs(Math.cos((n.angle * Math.PI) / 180)) > 0.6; // at the left or right edge: the board stands above its post
     const [x, y] = polar(side ? 484 : 478, n.angle); const right = Math.cos((n.angle * Math.PI) / 180) >= 0;
     const name = mv.roadNames && mv.roadNames[i] ? mv.roadNames[i] : 'Road';
@@ -1056,14 +1059,14 @@ function buildExpMap(v, ctx, readOnly) {
     // R6-5 (design 5.1, draft; blind round 6: purple numbered badges the Key did not explain): the bare numbers on far places
     // go. A place that falls at the Dimming's next spread gets a violet dashed rim (MARKS.falls); the hero's own place and the
     // places next to it keep the words, "Dims in 2 tolls" (MARKS.dims), on his own with "!" at 2 or less
-    const live = !off && !n.dimmed && !n.held && finite(n.dimsIn);
+    const live = stage.dimming && !off && !n.dimmed && !n.held && finite(n.dimsIn); // R6-4: the Dimming's marks from its first spread
     if (live && n.dimsIn > 0 && finite(dm.nextIn) && n.dimsIn === dm.nextIn) { el.appendChild(MARKS.falls()); el.classList.add('falls'); }
     const urgent = here && live && n.dimsIn <= 2;
     if (urgent) el.appendChild(MARKS.dims(n.dimsIn, true));
-    else if (live && near && fullClock && n.dimsIn <= DIMS_TAG_TOLLS) el.appendChild(MARKS.dims(n.dimsIn));
+    else if (live && near && fullClock && n.dimsIn <= DIMS_TAG_TOLLS && (here || !el.classList.contains('falls'))) el.appendChild(MARKS.dims(n.dimsIn)); // R6-4: a neighbour with the rim needs no second mark (the crowding near the front)
     const act = { type: 'MOVE', nodeId: n.id };
     const hp = m ? heatOf(v, act) : null;
-    if (hp) el.appendChild(tollLabel(MARKS.hrs(hp.time), hp)); // R6-5: the step's time with its unit and an hourglass
+    if (hp && stage.hours) el.appendChild(tollLabel(MARKS.hrs(hp.time), hp)); // R6-5: the step's time with its unit and an hourglass; R6-4: from fight 3 of a first run
     if (n.done && n.heat && ctx.data.rules.heat && (ctx.data.rules.heat.gain[n.heat] > 0 || ctx.data.rules.heat.rarityUp[n.heat] > 0)) el.appendChild(h('div.mheat', { dataset: { hs: n.heat } }));
     const look = { type: 'USE_SPYGLASS', nodeId: n.id };
     if (!readOnly) {
@@ -1196,7 +1199,7 @@ function buildExpMap(v, ctx, readOnly) {
   const flyOff = () => { clearTimeout(flyT); flyT = setTimeout(() => { if (!key.matches(':hover, :focus-within') && !fly.matches(':hover')) { fly.classList.remove('on'); key.classList.remove('open'); } }, 120); };
   for (const [e, f] of [['pointerenter', flyOn], ['focus', flyOn], ['pointerleave', flyOff], ['blur', flyOff]]) key.addEventListener(e, f);
   fly.addEventListener('pointerenter', () => clearTimeout(flyT)); fly.addEventListener('pointerleave', flyOff);
-  left.append(dimBox, key);
+  left.append(...(stage.dimming ? [dimBox] : []), key); // R6-4: the Dimming's panel from its first spread
   const right = h('div.xside.xright');
   // R2-6 (draft): Region Charts show plainly what they do: every region painted and the dungeon marked from the start
   const regBox = h('div.xpanel.xregp', h('div.xph', 'Regions'), mv.vision.regions ? h('div.xnote', 'Your Region Charts show every region and the dungeon.') : null); // the line shows only when the Charts are owned: without them the map is as before (part T's word budget)
@@ -1206,7 +1209,7 @@ function buildExpMap(v, ctx, readOnly) {
     tip(row, () => h('div', h('div.tt-name', r.name || r.kind), h('div.tt-line', REGION_FEEL[r.kind] || r.kind), h('div.tt-sub', seen ? (mv.vision.regions ? 'Charted' : 'Seen in part') : 'Not yet found')));
     regBox.appendChild(row);
   });
-  right.appendChild(scrollCue(regBox));
+  if (stage.regions) right.appendChild(scrollCue(regBox)); // R6-4: no regions in a demo first run
   const body = h('div.mbody.parchment.xbody', left, disc, right);
   win.append(body, fly);
   if (readOnly) win.id = 'win-map';

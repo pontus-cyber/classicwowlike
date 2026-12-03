@@ -261,13 +261,24 @@ export const TUTORIAL = {
   // binds `legacy`). Same placeholders as the line each replaces.
   // D186 (R5-1 item 1, draft; demo.md 4.1a): the demo has no Furnace (no heat bar, no heat states, no pay for overspending),
   // so G5 and H16 say only what the clock is (tolls spread the Dimming) and H17 (Burning) has no line in the demo.
+  // R6-4 (docs/handoffs/design-2026-12-03-r6.md 4.2-4.4, draft): the demo counts hours, not tolls (owner question 2, default
+  // yes); the first run teaches one term per screen: G12 is the one "time" card (G5, H16 and H18 merged into it), G10 the contract's merged line, G12.road the Roads' card, H29 the rest place in hours. `guide` binds the
+  // guide's lines the same way.
   demo: {
     beats: {
-      G5: { line: 'Every move costs tolls, and each toll spreads the Dimming a little further.' },
+      G5: { line: 'Every move takes time, and the Dimming spreads as the hours pass.' },
+      G10: { line: 'Marked place: win here for your contract.' },
+      G12: { line: 'The dark spreads every few hours. Places it reaches are lost.', alt: { road: 'Take a Road to the next zone.' } },
     },
     hints: {
-      H16: { line: 'Every move costs tolls, and each toll spreads the Dimming a little further.' },
+      H16: { line: 'Every move takes time, and the Dimming spreads as the hours pass.' },
       H17: { line: null },
+      H18: { line: 'The dark spreads every few hours. Places it reaches are lost.' },
+      H20: { line: 'Marked place: win here for your contract.' },
+      H29: { line: 'Rest: back to full health, for a few hours.' },
+    },
+    guide: {
+      rescueLine: 'The Bellwrights ring you back to safety ({rescueTolls} hours).',
     },
   },
 

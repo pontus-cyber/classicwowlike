@@ -8596,7 +8596,7 @@ async function partR6(browser, W, H) {
     for (const id of cands.slice(0, 8)) { await page.locator(`#screens .expmap .mnode[data-node="${id}"]`).click({ force: true }); await page.waitForTimeout(250); fp = await pathShown(page); if (fp && fp.ok) break; }
     await shot(page, 'R6-path');
     const n1 = (await page.evaluate(() => window.__ui.engineLog())).length;
-    check('R6-path', 'a far click draws the path: the tag\'s steps = its segments = its step marks; "N steps · M tolls"; nothing sent', !!fp && fp.ok && /^\d+ steps · \d+ tolls? · /.test(fp.text) && n1 === n0, JSON.stringify({ fp, n0, n1, cands: cands.length }));
+    check('R6-path', 'a far click draws the path: the tag\'s steps = its segments = its step marks; "N steps · M tolls"; nothing sent', !!fp && fp.ok && /^\d+ steps · \d+ (tolls?|hours?) · /.test(fp.text) && n1 === n0, JSON.stringify({ fp, n0, n1, cands: cands.length }));
     await page.keyboard.press('Escape'); await page.waitForTimeout(300);
     // ---- R6-auto
     const r0 = await page.evaluate(() => document.querySelector('#screens .expmap .xdisc').getBoundingClientRect().top);

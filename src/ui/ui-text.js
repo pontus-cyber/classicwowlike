@@ -151,7 +151,7 @@ export const MAP_KEY = {
   lamp: 'Kept from the Dimming for now', pin: 'You are here', heat: 'Entered while the Furnace ran hot', marks: 'Marks',
 };
 /** R6-5 (draft): the tag over a place the Dimming reaches soon, the hero's own and those next to him: "Dims in 2 tolls" ("!" on his own at 2 or less). */
-export const dimsTag = (n, urgent = false) => `Dims in ${tolls(n)}${urgent ? '!' : ''}`;
+export const dimsTag = (n, urgent = false) => `Dims in ${tollsShort(n)}${urgent ? '!' : ''}`;
 /** R6-5 (draft): a Road sign's second line, where it leads: "→ Greywater Fens". */
 export const roadToLine = (to) => `→ ${to}`;
 /** R6-5 (draft): a closed Road's line on its sign: "Closed until Gorrak's fight" (who: the elite holding it, else "Closed for now"); short, as the first map's words are counted (D150). */
@@ -169,7 +169,16 @@ export function pathLine(steps, time, fights) {
 }
 /** R6-5 (design 5.4, draft): the Dimming panel's line when it reaches the hub soon: "The Dimming will take Millbrook Rest in 3 tolls". */
 export const hubDimLine = (hub, n) => `The Dimming will take ${hub} in ${tolls(n)}`;
-/** A whole number of tolls in words: "1 toll", "3 tolls" (rounded; never a decimal, never "h"). */
+/**
+ * R6-4 (design-2026-12-03-r6.md 4.2, owner question 2, default yes; D203, draft): the time unit's word. The full game counts
+ * tolls; the demo (no Furnace, D186) counts hours. setTimeWords swaps HEAT_WORDS' unit for the page (app.js at boot, from
+ * the bridge's data.demo), so every line built with tolls() reads "2 hours" in the demo. The engine's word stays "toll".
+ */
+export const TIME_WORDS = { full: { unit: 'toll', units: 'tolls', Units: 'Tolls', short: null }, demo: { unit: 'hour', units: 'hours', Units: 'Hours', short: 'h' } };
+export function setTimeWords(demo) { Object.assign(HEAT_WORDS, demo ? TIME_WORDS.demo : TIME_WORDS.full); return HEAT_WORDS.unit; }
+/** A whole number of tolls in words: "1 toll", "3 tolls" (rounded; never a decimal, never "h"); in the demo "1 hour", "3 hours". */
+/** R6-4 (design 4.2: "1 h", "Dims in 2 h"; draft): the map's labels with the short unit where it has one (the demo's "2 h"), else tolls(). */
+export function tollsShort(n) { const k = Math.round(Math.abs(n || 0)); return HEAT_WORDS.short ? `${k} ${HEAT_WORDS.short}` : tolls(n); }
 export function tolls(n) { const k = Math.round(Math.abs(n || 0)); return `${k} ${k === 1 ? HEAT_WORDS.unit : HEAT_WORDS.units}`; }
 
 export const STATUS_INFO = {
@@ -329,6 +338,28 @@ export function engageHint(o, n) {
     default: return '';
   }
 }
+/**
+ * R6-4 (design-2026-12-03-r6.md 4.3, draft): each opener in one line of at most ENGAGE_LINE_WORDS words (the demo's Engage
+ * panel; engageText stays for the tooltip). Numbers from the engine's option (data.v2.options).
+ */
+export const ENGAGE_LINE_WORDS = 8;
+export function engageLine(o, n = {}) {
+  if (!o) return '';
+  switch (o.id) {
+    case 'ambush': return `Big first hit, +${o.cp} combo points.`;
+    case 'sap': return `One enemy sleeps ${o.turns} turns. Damage wakes it.`;
+    case 'premeditate': return `+${o.cp} combo points before the fight.`;
+    case 'precast': return 'Cast one bar spell free, before they act.';
+    case 'binding_glyph': return `Freeze one enemy for ${o.turns} turns.`;
+    case 'gather_power': return `Next ${o.spells} spells free, ${o.crit >= 1 ? 'sure to crit' : 'crit more often'}.`;
+    case 'opening_shot': return 'Strong first shot. Marks the target.';
+    case 'lay_trap': return 'Stops its first big move.';
+    case 'send_pet': return `Pet charges first and holds them ${o.turns} turns.`;
+    default: return '';
+  }
+}
+/** R6-4 (draft): the demo Engage panel's title (it says what G7's and H01's cards said) and the mark of the option that stops a wind-up. */
+export const ENGAGE_DEMO = { title: 'Round 1 is yours.', sub: 'They act from round 2.', stops: 'Stops it' };
 /** Kind of an engage option in words (strike, control, setup). */
 export const ENGAGE_KIND = { strike: 'Strike', control: 'Control', setup: 'Setup' };
 
@@ -1027,6 +1058,9 @@ export function trainerWaitingShort(t) {
 export const UI_HINTS = {
   U01: 'Nearest Road: {hops}, {tolls}.',
   U02: 'Pass through a place for {passTolls} {key_pass}.',
+  // R6-4 (design 4.2 steps 5 and 9, draft): the first fight's one term (your spells) and the hours, when they first show
+  U03: 'Press {key_spell1} to cast your first spell.',
+  U04: 'Each step takes time: the hourglass shows how many hours.',
 };
 export const NEAREST_ROAD_TAIL = 'Nearest: {hops}, {tolls}.';
 /** "2 hops", "1 hop". */

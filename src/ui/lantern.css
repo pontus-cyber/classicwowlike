@@ -466,6 +466,8 @@
 :root[data-art="lantern"] .expmap .xk-clock { color: #f1eaff; background: #3e2d66; box-shadow: 0 0 0 1px var(--lg-ink); }
 :root[data-art="lantern"] .expmap .xk-fly { background: #f3e6c6; box-shadow: 0 0 0 1px var(--lg-ink), 0 .5rem 1.4rem rgba(43, 33, 24, .45); } /* R6-5: the Key's fly-out on paper, as the chart's panels */
 :root[data-art="lantern"] .expmap .xk-fly .xk-note { color: #5a4630; }
+:root[data-art="lantern"] .expmap .xk-fly .xk-sample > .ring { background: #e9dbb8; }
+:root[data-art="lantern"] .expmap .xk-fly .xk-sample > .xfalls { border-color: var(--lg-violet); }
 :root[data-art="lantern"] .expmap .xk-fly .tt-name { color: var(--lg-ink); }
 :root[data-art="lantern"] .expmap .xk-fly .xk-mark { color: #4a3a26; }
 :root[data-art="lantern"] .expmap :is(.mnode, .xk-sample) .xfalls { border-color: var(--lg-violet); box-shadow: 0 0 0 1px var(--lg-ink); }

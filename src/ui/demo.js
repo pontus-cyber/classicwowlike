@@ -28,7 +28,7 @@ export const DEMO_TEXT = {
   // MD D.5 (draft): demo variants of full-game lines that name what the demo never reaches. Wired (L1): heat.js reads
   // furnaceLine in the demo for the meter's tooltip and the hub intro; the tutorial's G5, H16 and H17 read TUTORIAL.demo.
   // D186 (R5-1 item 1, draft): the demo shows no Furnace, so the line says only what the clock is (as G5 and H16 in the demo)
-  furnaceLine: 'Every move costs tolls, and each toll spreads the Dimming a little further.',
+  furnaceLine: 'Every move takes time, and the Dimming spreads as the hours pass.', // R6-4 (draft): the demo counts hours
   // demo.md 1.2a (R2-1, draft): the demo's end needs C.DEMO_END_WINS fights won in its last zone; before that, leaving ends
   // the run early. The zone 2 Bell reads (and looks) unlike zone 1's.
   bellDone: 'End the demo run',

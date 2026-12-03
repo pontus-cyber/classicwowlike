@@ -48,12 +48,18 @@ import { GATES } from '../constants.js';
   };
   for (const [id, f] of Object.entries(D.beats || {})) {
     const beat = (T.beats || []).find((x) => x.id === id);
-    if (beat) for (const [k, text] of Object.entries(f)) bind(beat, k, text);
+    if (beat) for (const [k, text] of Object.entries(f)) if (k !== 'alt') bind(beat, k, text);
   }
   for (const [id, f] of Object.entries(D.hints || {})) {
     const hint = (T.hints || []).find((x) => x.id === id);
     if (hint) for (const [k, text] of Object.entries(f)) bind(hint, k, text);
   }
+  // R6-4 (draft): an alt line (G12.road) and the guide's lines (the rescue in hours) the same way
+  for (const [id, f] of Object.entries(D.beats || {})) {
+    const beat = (T.beats || []).find((x) => x.id === id);
+    if (beat && f.alt && beat.alt) for (const [k, text] of Object.entries(f.alt)) bind(beat.alt, k, text);
+  }
+  if (D.guide && T.guide) for (const [k, text] of Object.entries(D.guide)) bind(T.guide, k, text);
 }(TUTORIAL));
 
 export const CONTENT = {

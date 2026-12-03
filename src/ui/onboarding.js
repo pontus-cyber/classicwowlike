@@ -39,7 +39,9 @@
 // step kept its moment and took the click of the summary's buttons.
 import { h, verbatim } from './util.js'; // verbatim: content lines as written (their own Legacy wording)
 import { settings } from './settings.js';
-import { stoppedNow } from './tracks.js';
+import { stoppedNow, noOpenerPanel } from './tracks.js';
+/** R6-4: the bridge's data for the hint table's tests (set by createOnboarding). */
+const ctx0 = { data: {} };
 import { UI_HINTS, NEAREST_ROAD_TAIL, hopsText, nearestRoad, tolls } from './ui-text.js';
 import { store } from './store.js';
 
@@ -78,6 +80,35 @@ const NO_HINT_LINES = new Set(['G13.closed']);
  * and H03. Learning stays per beat (the engine's `done` events: G7 on any ENGAGE, G8 on the wind-up answered).
  */
 export const LINE_BEATS = { 'G8.withEngage': ['G7', 'G8'] };
+/**
+ * R6-4 (docs/handoffs/design-2026-12-03-r6.md 4.1-4.4, draft): the first run of a demo profile teaches one term per screen.
+ * Of its lines only RUN1_CARDS are "Got it" cards (FIRST_RUN_CARDS 5 at most: the Deathblow, the time card G12, the contract,
+ * the Roads, the Legacy hall H37), RUN1_DROP show nothing (merged into another line, said by a panel, a tooltip or the
+ * sign), and every other line is an inline prompt with no "Got it" that clears when its action is done or its moment ends.
+ * Later runs (and the full game) keep the cards as before.
+ */
+export const RUN1_CARDS = new Set(['G9', 'G9.landed', 'G12', 'G10', 'G10.done', 'G12.road', 'G13', 'G13.onRoad', 'G13.onRoadFirst', 'H19', 'H20', 'H21', 'H37']);
+export const RUN1_DROP = new Set(['G5', 'H16', 'H15', 'H17', 'H18', 'G7', 'H01', 'H05', 'H08', 'H10', 'H13', 'H24', 'H25', 'H26', 'H27', 'H28', 'H29', 'H32', 'G13.closed']);
+export const FIRST_RUN_CARDS = 5;
+/** R6-4: a demo profile's first run (the lean first run under the demo's switches). */
+export const run1Demo = (v, data) => !!(data && data.demo) && leanFirst(v);
+/**
+ * R6-4 (design 4.2, the first-run order, draft): what the screens show of a term before its screen comes, in a demo first run
+ * with the guide on (everything shows otherwise, a skipped guide included). hours: the step and visit times, after fight 3
+ * (step 9); dimming: the Dimming's panel and marks, from its first spread (step 10); regions: not in run 1; roads: the Road
+ * signs once the Roads open (step 13).
+ */
+const guidedRun1 = (v, data) => run1Demo(v, data) && !!(v.tutorial && v.tutorial.on);
+export const shows = {
+  hours: (v, data) => !guidedRun1(v, data) || (v.tutorial.script || 0) >= 3,
+  dimming: (v, data) => {
+    if (!guidedRun1(v, data)) return true;
+    const t = v.tutorial; const mv = v.zone && v.zone.exp;
+    return (t.done || []).includes('G12') || (t.open || []).some((o) => o.id === 'G12') || !!(mv && mv.dim && mv.dim.count > 0);
+  },
+  regions: (v, data) => !run1Demo(v, data),
+  roads: (v, data) => !guidedRun1(v, data) || !(v.tutorial.roads && v.tutorial.roads.closed),
+};
 /** The hints a beat line stands in for (pure; spec 3.2 "Beat"): its beat's hint, both beats' for a joint line, none for a closed line. */
 export function lineHints(id, line = null) {
   if (NO_HINT_LINES.has(line)) return [];
@@ -367,6 +398,10 @@ const HINTS = {
   // newcomer check 2026-11-15 (draft): U01 once the Roads are open (the guided run's G12.road line carries the same numbers,
   // and its showing counts for U01), at the nearest Road's sign; U02 the first time a toll label turns red, at that node,
   // with its "Pass through" button shown beside it (the second marker), so X takes it
+  // R6-4 (draft): the first fight of a demo first run (no opener panel): its one term, your spells; and the first map after
+  // fight 3, where the step times appear: the hours (inline prompts, no "Got it")
+  U03: { ctx: 'fight', once: true, when: (c) => noOpenerPanel(c.v, ctx0.data) && attackSlot(c.v, ctx0.data.spells) >= 0, anchor: (v, d) => q(`#actionbar .ab[data-slot="${Math.max(0, attackSlot(v, d && d.spells))}"]`), done: (c) => c.a === 'ENGAGE' || c.a === 'CAST' || c.a === 'ATTACK' },
+  U04: { ctx: 'map', once: true, when: (c) => run1Demo(c.v, ctx0.data) && onMap(c.v) && !c.v.loot && !!(c.v.tutorial && c.v.tutorial.on) && shows.hours(c.v, ctx0.data) && !!q('#screens .mnode.reach .mhrs'), anchor: () => q('#screens .mnode.reach .mhrs') },
   U01: { ctx: 'map', once: true, when: (c) => onMap(c.v) && !c.v.loot && !(c.ui && c.ui.overlay) && roadsOpen(c.v) && !!roadNum(c.v), anchor: roadSign, num: roadNum },
   U02: { ctx: 'map', once: true, when: (c) => !guidedNow(c.v) && onMap(c.v) && !c.v.loot && !(c.ui && c.ui.overlay) && redPassNode(c.v) != null, num: passNum,
     anchor: (v) => { const id = redPassNode(v); return id == null ? null : q(`#screens .mnode[data-node="${id}"]`); },
@@ -384,6 +419,7 @@ function bellMoment(v) {
 
 // ------------------------------------------------------------------ the coach line
 export function createOnboarding(root, ctx) {
+  ctx0.data = ctx.data;
   const T = ctx.data.tutorial ? ctx.data.tutorial.table : null;
   const num = ctx.data.tutorial ? ctx.data.tutorial.num : {};
   const r = ctx.data.tutorial ? ctx.data.tutorial.rules : { hintMinMs: 1500, hintsPerFight: 2, queueMax: 2, potionHp: 0.5, fleeHp: 0.25, autoplayAfter: 5 };
@@ -436,13 +472,17 @@ export function createOnboarding(root, ctx) {
     document.body.classList.add('coach-up'); // D142 (2): the turn prompt's "Opening move" line gives way (style.css)
     document.body.dataset.coach = x.lineId || x.id; // D150 item 3: a panel saying the same fact gives way (style.css)
     el.dataset.id = x.lineId || x.id; el.dataset.kind = x.kind;
+    // R6-4 (draft): in a demo profile's first run only RUN1_CARDS are cards; the rest are inline prompts with no "Got it"
+    const inline = x.kind !== 'nudge' && run1Demo(lastV, ctx.data) && !RUN1_CARDS.has(x.lineId || x.id);
+    el.classList.toggle('inline', inline); okBtn.classList.toggle('hidden', inline);
+    cur.inline = inline;
     el.classList.toggle('instant', !!settings.reduceMotion);
     // D142 (3): a showing of a hint, or of the beat line that stands in for it, counts towards ONB_HINT_SHOWS (D147: G8's
     // joint line is a showing of H01 and of H03)
     if (x.kind === 'hint' && !leavesUnseen(x)) { hints.noteShown(x.key); if (HINTS[x.id] && HINTS[x.id].once) hints.mark(x.key); }
     else if (x.kind === 'beat') for (const k of beatHintKeys(x.id, x.lineId)) hints.noteShown(k);
     if (x.lineId === 'G12.road' && roadNum(lastV)) hints.mark('U01'); // its numbers were on the line (lineFor)
-    log.push({ id: x.lineId || x.id, key: x.key || null, text: line.text, kind: x.kind, step: stepNo, at: Math.round(performance.now()) });
+    log.push({ id: x.lineId || x.id, key: x.key || null, text: line.text, kind: x.kind, step: stepNo, at: Math.round(performance.now()), card: !inline && x.kind !== 'nudge', run1: run1Demo(lastV, ctx.data) });
     if (log.length > 400) log.shift();
     // D150 item 1: the Furnace's line brings the meter on screen with it (its anchor), before the line is placed
     if (FURNACE_LINES.has(x.id) && ctx.hud && ctx.hud.heat && ctx.view) ctx.hud.heat.update(ctx.view);
@@ -576,7 +616,7 @@ export function createOnboarding(root, ctx) {
     if (!t || !guiding(v) || hints.off || !T) return null;
     // D150 (engine-2026-11-14d UI need 5): "Contract done: choose one reward." waits for the contract's own window (a Grind
     // or Elite site shows the fight's spoils first)
-    const ok = (x) => x && x.line && !x.rest && !dismissed.has(x.line) && (!FIGHT_BEATS.has(x.id) || inFight(v)) && (!MAP_LINES.has(x.line) || (onMap(v) && mapShown(ctx.ui, ctx.view)))
+    const ok = (x) => x && x.line && !x.rest && !dismissed.has(x.line) && !(run1Demo(v, ctx.data) && (RUN1_DROP.has(x.id) || RUN1_DROP.has(x.line) || (x.id === 'G6' && (v.tutorial.script || 0) === 0))) && (!FIGHT_BEATS.has(x.id) || inFight(v)) && (!MAP_LINES.has(x.line) || (onMap(v) && mapShown(ctx.ui, ctx.view)))
       && (x.line !== 'G10.done' || !!(v.loot && v.loot.kind === 'contract'))
       // D150 (engine-2026-11-14d section 7 UI need 4): G17 ("Press Tab ...") waits while the turn prompt says "[Tab] to it"
       && (x.id !== 'G17' || !promptSays(/\bTab\b/));
@@ -685,6 +725,7 @@ export function createOnboarding(root, ctx) {
         const key = keyOf(id);
         if (hints.seen(key) || (cur && cur.key === key) || queue.some((x) => x.key === key)) continue;
         if (guiding(v) && BEAT_OF[id]) continue; // the beat stands in for it
+        if (run1Demo(v, ctx.data) && RUN1_DROP.has(id)) continue; // R6-4: merged into another line or said on screen
         if (!rawLine(T, id, cls())) continue; // D150: a retired hint (content line null: H04, H12, H34) shows nothing and takes no turn
         const spec = HINTS[id];
         const moment = momentOf(spec, v);

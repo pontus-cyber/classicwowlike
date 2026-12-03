@@ -39,7 +39,7 @@
 import { h, add, clear, fmtNum } from './util.js';
 import { abilityIcon, roleIcon, engageIcon, controlIcon, statusIcon, spellIcon, windupIcon, deathblowIcon, consumableIcon, PX } from './icons.js'; // art A1: Lantern icons behind ?art=lantern
 import { tip, spellTip } from './tooltip.js';
-import { ROLE_INFO, CONTROL_WORD, ENGAGE_KIND, engageText, engageHint, numWord, plural, windupAnswers, windupStakes, deathblowStakes, sapWaitText, WINDUP_WORD, MAIMS_PLAIN, MAIMS_PLAIN_PET, DEATHBLOW_FIRST_LINE, CRUSHING_TIP, bearingLine } from './ui-text.js';
+import { ROLE_INFO, CONTROL_WORD, ENGAGE_KIND, engageText, engageHint, engageLine, ENGAGE_DEMO, numWord, plural, windupAnswers, windupStakes, deathblowStakes, sapWaitText, WINDUP_WORD, MAIMS_PLAIN, MAIMS_PLAIN_PET, DEATHBLOW_FIRST_LINE, CRUSHING_TIP, bearingLine } from './ui-text.js';
 import { store } from './store.js';
 import { token } from './theme.js'; // art A4: EMPOWERED and STAGGERED tooltip lines in the art style's paints
 
@@ -706,6 +706,20 @@ export const HINT_KEY = 'tbwcr.hints.v1';
 const loadHints = () => { try { const x = JSON.parse(store.get(HINT_KEY) || '{}'); return x && typeof x === 'object' ? x : {}; } catch { return {}; } };
 const saveHints = (x) => { try { store.set(HINT_KEY, JSON.stringify(x)); } catch { /* storage blocked: shown again next page */ } };
 
+/**
+ * R6-4 (design-2026-12-03-r6.md 4.2 step 5, draft): the first fight of a demo profile's first run (its scripted fight S1, no
+ * fight before it) has no opener panel: round 1 is played with the bar, and the first key pressed is the class's strike
+ * opener (app.js castSlot, attack). True in that fight's engage round.
+ */
+export function noOpenerPanel(v, data) {
+  const t = v && v.tutorial; const c = v && v.combat;
+  if (!data || !data.demo || !t || !t.on || !c || c.over || !c.engage) return false;
+  if (!(v.contracts === null || (v.prep && v.prep.first))) return false; // the lean first run only
+  return (t.script || 0) === 0 && (!t.elite || (t.elite.fights || 0) === 0); // S1 is fight 1: no scripted fight counted yet
+}
+/** R6-4: the demo's Engage panel reads one line per option (engageLine) and its own title. */
+const demoPanel = (data) => !!(data && data.demo);
+
 export function createEngagePanel(root, ctx) {
   const el = h('div#engage.panel.hidden', { 'aria-label': 'Engage' });
   root.appendChild(el);
@@ -771,6 +785,7 @@ export function createEngagePanel(root, ctx) {
     const db = list.some((w) => w.x.deathblow); // M2b v13: an option that answers a Deathblow says so, in its colour
     // D150 item 2: the Deathblow's instruction is the turn prompt's; the card keeps its crimson mark (.db-ans), no words
     if (db) return null;
+    if (demoPanel(ctx.data)) return h('div.eg-ans', h('img', { src: windupIcon(), alt: '' }), ENGAGE_DEMO.stops); // R6-4 (draft): "Stops it"
     return h('div.eg-ans', h('img', { src: windupIcon(), alt: '' }), `Stops ${list.length > 1 ? `${list.length} wind-ups` : 'the wind-up'} (${list.map((w) => `R${w.x.round}`).join(', ')})`);
   };
   const pctOf = (x) => `${Math.round((x || 0) * 100)} %`;
@@ -798,7 +813,7 @@ export function createEngagePanel(root, ctx) {
   };
   function update(v) {
     const c = v.combat; const eg = c && !c.over ? c.engage : null;
-    const show = !!(eg && !ctx.ui.playing && !v.autoplay && !v.loot && v.phase !== 'SUMMARY' && !(v.node && v.node.step === 'intro'));
+    const show = !!(eg && !ctx.ui.playing && !v.autoplay && !v.loot && v.phase !== 'SUMMARY' && !(v.node && v.node.step === 'intro')) && !noOpenerPanel(v, ctx.data);
     el.classList.toggle('hidden', !show);
     document.body.classList.toggle('engage-round', show);
     // M3 (m3-onboarding.md 3.3, U4): the engage hint panel is retired into hint H01 (onboarding.js, one line); its
@@ -809,7 +824,8 @@ export function createEngagePanel(root, ctx) {
     lastKey = key; clear(el);
     const d = ctx.data.v2 || { options: {}, num: {} };
     // D150 item 3: one line says the fact (the UNAWARE badges stay); it gives way while a coach line says it (style.css)
-    el.appendChild(h('div.eg-h', h('div.eg-sub', h('b', 'Free first move.'), ' They act from round 2.')));
+    // R6-4 (draft): in the demo the title says what G7's card said ("Round 1 is yours."), so no card says it
+    el.appendChild(demoPanel(ctx.data) ? h('div.eg-h.eg-demo', h('div.eg-sub', h('b', ENGAGE_DEMO.title), ` ${ENGAGE_DEMO.sub}`)) : h('div.eg-h', h('div.eg-sub', h('b', 'Free first move.'), ' They act from round 2.')));
     // the engage options that answer an open Deathblow (R.windupView answers, via 'engage'): { option id: [answer] }
     const dbAns = {};
     // D153 (engine-2026-11-17 UI need 1): after the class's first Deathblow fight (windupView firstDeathblow false) no crimson mark
@@ -846,11 +862,13 @@ export function createEngagePanel(root, ctx) {
         h('img.eg-ic', { src: engageIcon(o.id), alt: '' }),
         h('div.eg-main', h('div.eg-nm', h('span.eg-name', name), disrupt ? h('span.eg-was', o.name) : null, h('span.eg-kind', ENGAGE_KIND[o.kind] || o.kind), o.key ? h('span.kbd', o.key) : null),
           // D150 items 2, 4: the card says what the option does (the hero's own spells), never how to stop the Deathblow
-          h('div.eg-txt', disrupt ? disruptText(v, here, ans) : engageText(data, d.num, { knows: (id) => !!(v.player && v.player.spells.some((x) => x.id === id)), spells: ctx.data.spells })),
+          // R6-4 (draft): the demo's card says it in one line of at most 8 words (engageLine); the paragraph is its tooltip
+          h('div.eg-txt', disrupt ? disruptText(v, here, ans) : demoPanel(ctx.data) ? engageLine(data, d.num) : engageText(data, d.num, { knows: (id) => !!(v.player && v.player.spells.some((x) => x.id === id)), spells: ctx.data.spells })),
           // R5-2b B3 (draft): the run's Bearing on the option it changes ("Bearing of the Wile: Sap holds one round longer.")
           o.bearing && ctx.data.meta && ctx.data.meta.hallDemo ? h('div.eg-tg.ok.eg-bear', `${o.bearing.name}: ${bearingLine(o.bearing.id, ctx.data.meta.hallDemo)}`) : null,
           tline, answerTag(ans)));
       if (disrupt || notHere) tip(card, () => disruptTip(v, o, here ?? cur, disrupt, notHere));
+      else if (demoPanel(ctx.data)) tip(card, () => h('div.tt-spell', h('div.tt-row', h('div.tt-name', name), h('div.tt-kind', ENGAGE_KIND[o.kind] || o.kind)), h('div.tt-line.desc', engageText(data, d.num, { knows: (id) => !!(v.player && v.player.spells.some((x) => x.id === id)), spells: ctx.data.spells })))); // R6-4: the whole text
       if (o.spells && !off) {
         const row = h('div.eg-spells');
         let any = [];

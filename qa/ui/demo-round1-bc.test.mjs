@@ -15,7 +15,7 @@ const { furnaceLine, FURNACE_LINE, meterText, clockTag, countsLine, insidePlace,
 const { EXIT_WORDS, bellLabel, bellLine, bellCharges, roadLine, roadSignWord, leaveFightLine } = await import('../../src/ui/ui-text.js');
 
 test('B: the Furnace says what overspending costs, in the demo and in the full game, in one wording everywhere', () => {
-  const demo = 'Every move costs tolls, and each toll spreads the Dimming a little further.'; // D186 (R5-1 item 1): no Furnace in the demo, so no pay for overspending
+  const demo = 'Every move takes time, and the Dimming spreads as the hours pass.'; // R6-4: in hours (D186: no Furnace in the demo): no Furnace in the demo, so no pay for overspending
   const full = 'Every move costs tolls. Overspend and fights pay more, but the Dimming spreads with every toll and the final boss gets stronger.';
   assert.equal(DEMO_TEXT.furnaceLine, demo);
   assert.equal(FURNACE_LINE, full);

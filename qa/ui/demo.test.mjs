@@ -101,7 +101,7 @@ test('2.4: the demo keeps every key under tbwcr.demo.; a full-game key is never 
       const b2 = createBridge({ seed: 6, demo: true });
       assert.equal(b2.data.demo.canSave, false);
       b2.dispatch({ type: 'START_RUN' });
-      assert.equal(b2.view.phase, 'PREP');
+      assert.equal(b2.view.phase, 'ZONE_HUB'); // R6-4 (firstCampDemo): a fresh profile's first run sets out at once
     } finally { globalThis.localStorage = saved; }
   } finally { done(); }
 });

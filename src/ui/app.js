@@ -29,6 +29,7 @@ import { Director } from './director.js';
 import { initTooltip, hide as hideTip, refreshTip } from './tooltip.js';
 import { createDevMenu } from './dev-menu.js';
 import { createOnboarding } from './onboarding.js';
+import { noOpenerPanel } from './tracks.js'; // R6-4: fight 1 of a demo first run has no opener panel
 import { createAudio, CLICKABLE } from './audio.js';
 import { settings } from './settings.js';
 import { h, clear, lv } from './util.js'; // lv: Legacy's hero scale (identity off)
@@ -37,7 +38,7 @@ import { enemyLook } from './art-actors.js';
 // (an unknown school: magic's), a wind-up in ember red
 import { TELE, TELE_CAST, artStyle, onTheme } from './theme.js';
 import * as FXL from './fx-lantern.js'; // art overhaul A5 (Lantern only): status marks, a Deathblow's build-up, the page's motion state
-import { HEAT_WORDS, tolls, BAGS_FULL, AUTO_DIM_LINE, BELL_FIGHT_LOG, AUTO_HOLD, autoHoldLine, recapLine, AUTO_MODE } from './ui-text.js';
+import { HEAT_WORDS, setTimeWords, tolls, BAGS_FULL, AUTO_DIM_LINE, BELL_FIGHT_LOG, AUTO_HOLD, autoHoldLine, recapLine, AUTO_MODE } from './ui-text.js';
 /** R5-2c E1 (design-2026-12-02-r5.md 6, D195, draft): the walking mode hands over when the hero's health share is under this. */
 export const AUTO_ROUTE_HP = 0.50;
 /** R5-2c E2 (draft): the recap line follows a fight autoplay played at this speed or faster (0: Instant). */
@@ -52,6 +53,7 @@ export class App {
     // the classic map; ?expedition=1: the expedition without the start camp (a test switch)
     this.bridge = createBridge(settings.get('classicMap') ? { classic: true } : {});
     this.data = this.bridge.data;
+    setTimeWords(!!this.data.demo); // R6-4 (draft): the demo counts hours, the full game tolls (one constant, ui-text.js HEAT_WORDS)
     this.scene = new Scene(document.getElementById('world'));
     this.root = document.getElementById('hud');
     this.shown = this.bridge.view;
@@ -73,10 +75,11 @@ export class App {
       toast: (t, k) => app.toast(t, k), banner: (a, b, k, ms) => app.banner(a, b, k, ms), hideBanner: () => app.hideBanner(),
       levelBanner: (title, lines, ms) => app.levelBanner(title, lines, ms),
       toggleWin: (n) => app.windows.toggle(n), closeWin: (n) => app.windows.close(n), openWin: (n) => app.windows.open(n),
-      attack: () => { if (app.refused(app.bridge.view.legal && app.bridge.view.legal.attack ? null : { type: 'ATTACK', target: app.validTarget(app.bridge.view) })) return; ui.fleeArmed = false; app.combatAct((t) => ({ type: 'ATTACK', target: t }), 'attack', 'Attack'); },
+      attack: () => { if (app.strikeOpener(null, null)) return; if (app.refused(app.bridge.view.legal && app.bridge.view.legal.attack ? null : { type: 'ATTACK', target: app.validTarget(app.bridge.view) })) return; ui.fleeArmed = false; app.combatAct((t) => ({ type: 'ATTACK', target: t }), 'attack', 'Attack'); },
       castSlot: (i) => {
         const id = app.shown.player && app.shown.player.bar[i]; if (!id) return;
         if (ui.precastArmed && app.bridge.view.combat && app.bridge.view.combat.engage) { app.hud.flashSlot(i); app.engageAct('precast', id); return; }
+        if (app.strikeOpener(id, i)) return; // R6-4 (draft): fight 1 of a demo first run, no opener panel
         // blind panel 2026-11-13: a key the engine refuses (energy, mana, a combo point, a cooldown) says why at once, also
         // while a round plays (it used to be queued and refused only when the round ended)
         const why = app.spellRefusal(id);
@@ -323,6 +326,22 @@ export class App {
     const v = this.bridge.view;
     if (!v.combat || v.combat.over || v.phase === 'SUMMARY') return false; // the fight ended: the queued action lapses
     this.act(n.make(this.validTarget(v)));
+    return true;
+  }
+  /**
+   * R6-4 (design-2026-12-03-r6.md 4.2 step 5, draft): in the first fight of a demo first run there is no opener panel
+   * (tracks.js noOpenerPanel); the first bar key or A pressed in its engage round plays the class's strike opener (the
+   * Mage's Pre-cast with that spell, or the first bar spell for A; the Rogue's Ambush; the Hunter's Opening Shot). True when
+   * it was sent (or refused with a reason).
+   */
+  strikeOpener(spellId, slot) {
+    const v = this.bridge.view;
+    if (!noOpenerPanel(v, this.data)) return false;
+    const o = v.combat.engage.options.find((x) => x.kind === 'strike' && !x.reason);
+    if (!o) return false;
+    if (slot != null) this.hud.flashSlot(slot);
+    const id = o.spells ? (spellId && o.spells.some((x) => x.spellId === spellId) ? spellId : (o.spells.find((x) => v.player.bar.includes(x.spellId)) || o.spells[0]).spellId) : null;
+    this.engageAct(o.id, id);
     return true;
   }
   /**
