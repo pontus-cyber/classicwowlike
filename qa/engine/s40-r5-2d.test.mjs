@@ -48,7 +48,10 @@ describe('R5-2d (demo gates)', () => {
     const x = until(s, (st) => st.phase === 'MAP' && st.zone && st.zone.z === 1);
     assert.ok(x);
     assert.equal(R.zoneGoalsDone(x.state), false, 'zone 1 on arrival');
-    assert.deepEqual(R.walkAction(x.state), R.autoAction(x.state));
+    // R6-1 item 8: with a contract held for this zone walking first steps towards its places; otherwise it is autoAction
+    const held = R.contractView(x.state); const here = held && held.contracts.some((c) => c.status === 'active' && !c.lost);
+    if (here) assert.ok(['MOVE', 'PASS_THROUGH', 'USE_ITEM'].includes(R.walkAction(x.state).type));
+    else assert.deepEqual(R.walkAction(x.state), R.autoAction(x.state));
   });
 
   test('item 2 (R6-1): in the demo\'s last zone the goals need the finale due, the quests and the zone\'s top level; then walking heads out', () => {

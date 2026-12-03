@@ -685,13 +685,18 @@ function contractStep(s) {
   const sites = [];
   for (const k of s.exp.contracts || []) {
     if (k.state !== 'held' || k.z !== z || !k.sites || k.progress >= k.need) continue;
-    for (const id of k.sites) if (id !== s.zone.pos && s.zone.nodes[id] && !s.zone.nodes[id].done && canEnter(s, id) && !dimmedAt(s.zone, id, zt)) sites.push(id);
+    for (const id of k.sites) if (id !== s.zone.pos && s.zone.nodes[id] && !s.zone.nodes[id].done && canEnter(s, id) && !dimmedAt(s.zone, id, zt) && !siteTooHigh(s, s.zone.nodes[id])) sites.push(id);
   }
   if (!sites.length) return null;
   const go = escapeRoute(s, s.zone.pos, zt, sites);
   if (!go || go.path.length < 2) return null;
   const step = go.path.length === 2 ? { type: 'MOVE', nodeId: go.path[1] } : stepAction(s, go.path[1]);
   return checkAction(s, step) ? null : step;
+}
+/** R6-1 item 8: a contract site walking leaves alone: a place more than WALK_SPECIAL_GAP above the hero (its boss's, elite's or content level). */
+function siteTooHigh(s, n) {
+  const lvl = n.type === 'dungeon' ? n.bossLevel : n.type === 'elite' ? n.eliteLevel : n.cl;
+  return lvl != null && lvl > s.player.level + WALK_SPECIAL_GAP;
 }
 /** R5-2d: the map steps walkAction may replace with the way out. */
 const WALK_STEPS = new Set(['MOVE', 'PASS_THROUGH', 'TAKE_ROAD', 'RING_BELL']);
