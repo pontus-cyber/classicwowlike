@@ -573,6 +573,6 @@
   --lg-r-uncommon: #3f6e26; --lg-r-rare: #2d5c86; --lg-r-epic: #6d4a96; --lg-r-common: #2b2118; --lg-r-junk: #6f665a;
   --lg-kind-cull: #8a4a26; --lg-kind-bounty: #a8641a; --lg-kind-delve: #3d6d6e; --lg-kind-vision: #3f5f78;
   --lg-xp: #a9bfd4; --lg-xp-ink: #3f5a78;
-  --xp-text: #a9bfd4; --tip-dungeon: #b8c8dc; --tip-elite: #f3b57a; --summary-fell: #e9cdb2; --boon-name: #c4dca0;
+  --xp-text: #a9bfd4; --tip-dungeon: #b8c8dc; --tip-elite: #f3b57a; --summary-fell: #e9cdb2; --boon-name: #3f6e26; /* the boon's name sits on a paper card */
   --rested-text: #a8d0d0; --tip-empowered: #f3b57a; --tip-staggered: #a8dcd6;
 }
