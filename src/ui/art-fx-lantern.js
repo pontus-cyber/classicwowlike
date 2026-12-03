@@ -501,8 +501,39 @@ export function drawLRec(c, r, k, u, t, calm = false) {
     case 'glint': { drawGlint(c, r.x, r.y, r.col, r.size * u, t - r.t0, fade, calm); return; }
     case 'bundle': {
       const g = Math.min(1, k * 2.6); const x = lerp(r.x0, r.x1, g); const hop = calm ? 0 : Math.sin(g * Math.PI) * 60 * u; const y = lerp(r.y0, r.gy - 6 * u, g) - hop;
-      drawBundle(c, x, y, u, r.col, calm ? 0 : (1 - g) * 4);
-      if (g >= 1) drawGlint(c, x + 6 * u, y - 10 * u, r.col, 15 * u, t - r.t0 - r.life * 0.38, fade, calm);
+      drawBundle(c, x, y, u * 1.6, r.col, calm ? 0 : (1 - g) * 4);
+      if (g >= 1) drawGlint(c, x + 10 * u, y - 16 * u, r.col, 26 * u, t - r.t0 - r.life * 0.38, fade, calm);
+      return;
+    }
+    case 'drink': {
+      // Gulmar drinks the lamps: the frame dims as the light goes, and lantern motes stream along curves into his maw
+      const env = k < 0.8 ? ease.in(k / 0.8) : 1 - (k - 0.8) / 0.2;
+      c.fillStyle = rgba(ink(), 0.3 * env); c.fillRect(0, 0, r.W, r.H);
+      const rnd = prng(23); const n = 18;
+      for (let i = 0; i < n; i++) {
+        const sx = rnd() * r.W; const sy = rnd() * r.H * 0.75; const d = (k * 1.25 - (i / n) * 0.5); if (d <= 0 || d >= 1) continue;
+        const e = ease.in(d); const mx = (sx + r.x) / 2 + (rnd() - 0.5) * 200 * u; const my = Math.min(sy, r.y) - 60 * u;
+        const px = (1 - e) * (1 - e) * sx + 2 * e * (1 - e) * mx + e * e * r.x; const py = (1 - e) * (1 - e) * sy + 2 * e * (1 - e) * my + e * e * r.y;
+        light(c, px, py, (7 - 3 * e) * u, lantern(), 0.9 * Math.sin(d * Math.PI));
+        c.fillStyle = rgba(paper(), 0.9 * Math.sin(d * Math.PI)); c.fillRect(px - 1 * u, py - 1 * u, 2 * u, 2 * u);
+      }
+      return;
+    }
+    case 'undertow': {
+      // Black Undertow: a wave of black fen water rolling along the ground toward the hero, foam on its curling crest
+      const g = calm ? 1 : ease.inOut(Math.min(1, k * 1.15)); const x = lerp(r.x0, r.x1, g); const dir = Math.sign(r.x1 - r.x0) || -1;
+      const H = 104 * u * (0.6 + 0.4 * Math.sin(Math.PI * Math.min(1, g * 1.2))); const fadeW = k > 0.85 ? 1 - (k - 0.85) / 0.15 : 1;
+      const dusk = token('--lg-dusk') || '#27313b'; const tail = Math.min(Math.abs(x - r.x0), 260 * u);
+      c.save(); c.globalAlpha *= fadeW;
+      c.fillStyle = rgba(dusk, 0.55); c.beginPath(); c.ellipse(x - dir * tail / 2, r.gy, tail / 2 + 1, 10 * u, 0, 0, TAU); c.fill();
+      c.beginPath(); c.moveTo(x - dir * 70 * u, r.gy + 6 * u); c.quadraticCurveTo(x - dir * 40 * u, r.gy - H * 0.9, x + dir * 6 * u, r.gy - H);
+      c.quadraticCurveTo(x + dir * 30 * u, r.gy - H * 0.92, x + dir * 22 * u, r.gy - H * 0.62); c.quadraticCurveTo(x + dir * 8 * u, r.gy - H * 0.7, x + dir * 4 * u, r.gy - H * 0.45);
+      c.quadraticCurveTo(x + dir * 18 * u, r.gy - H * 0.2, x + dir * 26 * u, r.gy + 6 * u); c.closePath();
+      c.fillStyle = rgba(ink(), 0.92); c.fill(); c.fillStyle = rgba(dusk, 0.85);
+      c.beginPath(); c.moveTo(x - dir * 50 * u, r.gy + 6 * u); c.quadraticCurveTo(x - dir * 26 * u, r.gy - H * 0.6, x + dir * 4 * u, r.gy - H * 0.7); c.quadraticCurveTo(x + dir * 2 * u, r.gy - H * 0.3, x + dir * 14 * u, r.gy + 6 * u); c.closePath(); c.fill();
+      const rnd = prng(31); c.fillStyle = rgba(paper(), 0.85);
+      for (let i = 0; i < 9; i++) { const f = i / 8; const fx = x + dir * lerp(-20, 26, f) * u + (rnd() - 0.5) * 6 * u; const fy = r.gy - H * (0.95 - 0.5 * f * f) + (rnd() - 0.5) * 5 * u; c.beginPath(); c.ellipse(fx, fy, (3 + rnd() * 3) * u, (2 + rnd() * 1.6) * u, rnd(), 0, TAU); c.fill(); }
+      c.restore();
       return;
     }
     case 'bloomL': { light(c, r.x, r.y, (r.size || 1) * 120 * u * (calm ? 1 : 0.6 + 0.4 * ease.out(k)), r.col || lantern(), 0.6 * (1 - k)); return; }
@@ -769,7 +800,7 @@ export function drawLTransition(c, tr, k, W, H, u) {
     const g = c.createRadialGradient(tr.x, tr.y, D * 0.18, tr.x, tr.y, D * 0.62);
     g.addColorStop(0, rgba(inkC, 0)); g.addColorStop(1, rgba(inkC, 0.62 * p)); c.fillStyle = g; c.fillRect(0, 0, W, H); return;
   }
-  if (tr.kind === 'bloom') { light(c, tr.x, tr.y, D * 0.42 * (0.6 + 0.4 * k), lantern(), 0.35 * (1 - k)); return; }
+  if (tr.kind === 'bloom') { light(c, tr.x, tr.y, D * 0.42 * (0.6 + 0.4 * k), lantern(), 0.5 * (1 - k)); return; }
   if (tr.kind === 'wash') {
     // a soft-edged band of umber ink moving left to right; behind it the new screen is already there
     const x = lerp(-W * 0.6, W * 1.6, ease.inOut(k)); const g = c.createLinearGradient(x - W * 0.55, 0, x + W * 0.2, 0);

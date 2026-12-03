@@ -147,6 +147,33 @@ export function slamWave(scene, src, dst, ms, deathblow) {
   const sa = scene.anchor(src); const ta = scene.anchor(dst); if (!sa || !ta || !(ms > 0)) return;
   scene.addFx({ kind: 'groundwave', x0: sa.x - Math.sign(sa.x - ta.x) * sa.w * 0.4, x1: ta.x, gy: ta.feet + 2 * scene.u, col: deathblow ? token('--lg-madder') : token('--tele-windup'), edge: !!deathblow, life: ms / 1000 / scene.fxK() });
 }
+// ------------------------------------------------------------------ Gulmar the Lampdrinker (the demo's finale, z2_gulmar)
+/** Gulmar's figure (art-figures.js FOES gulmar): his abilities have their own effects. */
+export const isGulmar = (scene, id) => /gulmar/.test(((scene.actors.get(id) || {}).look || {}).key || '');
+/**
+ * Drink the Lamps (his Deathblow), over its wind-up of ms: the lamp light of the place streams into his maw and the frame
+ * dims as the light goes; his maw and gullet fill with it (scene.js a.drink); the blow then lands as every Deathblow does.
+ */
+export function drinkLamps(scene, src, ms) {
+  const a = scene.actors.get(src); const an = scene.anchor(src); if (!a || !an || !(ms > 0)) return;
+  a.drink = { t0: scene.time, dur: ms / 1000 };
+  scene.addFx({ kind: 'drink', x: an.x - an.w * 0.35, y: an.top + (an.cy - an.top) * 0.42, W: scene.W, H: scene.H, life: ms / 1000 / scene.fxK() + 0.25 });
+}
+/** Black Undertow (his wind-up on the hero and the pet): black water rolls along the ground through both, foam on its crest. */
+export function undertow(scene, src, ms) {
+  const sa = scene.anchor(src); const hero = scene.anchor('player'); if (!sa || !hero || !(ms > 0)) return;
+  scene.addFx({ kind: 'undertow', x0: sa.x - sa.w * 0.5, x1: hero.x - 150 * scene.u, gy: hero.feet + 4 * scene.u, life: ms / 1000 / scene.fxK() + 0.45 });
+}
+/** Call the Mudlings: each add rises out of the fen in a burst of mud (scene.js rise; the adds wear art-figures.js mudLook). */
+export function mudlings(scene, ids) {
+  const u = scene.u;
+  for (const id of ids) {
+    const an = scene.anchor(id); if (!an) continue;
+    scene.rise(id, 0.8);
+    scene.addFx({ kind: 'splash', x: an.x, y: an.feet - 8 * u, size: 1.5, col: '#5a4630', life: 0.8 });
+    scene.spray(an.x, an.feet - 6 * u, 14, { colors: ['#5a4630', '#4a3b2a', '#7a6a4c'], lk: 'drip', spread: 170, up: 230, g: 720, size: 2.8 });
+  }
+}
 /** A strike from stealth (Shadowstep Strike, Ambush): a puff of smoke where the Rogue stood and where it lands. */
 export function stealthPuff(scene, id) {
   const an = scene.anchor(id); if (!an) return;

@@ -31,7 +31,7 @@
 import { buildBackdrop, drawBackdrop, drawForeground, THEMES, GROUND_Y, oak, pine } from './art-world.js';
 import { buildScene, drawSceneBack, drawSceneFront, drawSceneAmbient, releaseScene } from './art-scenes.js';
 import { drawHumanoid, drawBeast, drawBoss, drawShard } from './art-actors.js';
-import { drawFigure, figureBox, warmPaint, DEFAULT_KEY } from './art-figures.js';
+import { drawFigure, figureBox, warmPaint, DEFAULT_KEY, mudLook } from './art-figures.js';
 import { heroLook, petLook, foeLook, foeBeastLook, isFigure, npcLookFor } from './looks.js';
 import { drawProp as drawSetPiece, drawQuestMark } from './art-props.js';
 import {
@@ -122,6 +122,7 @@ export class Scene {
       if (!a.id.startsWith('enemy:') || !a.lookArgs) continue;
       const [arch, theme, rank, name, alt] = a.lookArgs;
       a.look = arch === 'beast' ? foeBeastLook(theme, name, rank) : foeLook(arch, theme, rank, name, alt);
+      if (a.mud && art === 'lantern') a.look = mudLook(a.look); // A5: a Mudling keeps its mud
     }
   }
 
@@ -219,6 +220,8 @@ export class Scene {
         else if (e.rank === 'shard' || e.arch === 'shard') { a.kind = 'shard'; a.scale = 1.1 * this.u; }
         else if (e.arch === 'beast') { a.kind = 'beast'; a.look = foeBeastLook(theme, e.name, e.rank); a.scale = 1.45 * this.u; a.lookArgs = ['beast', theme, e.rank, e.name]; }
         else { a.kind = 'humanoid'; a.look = foeLook(e.arch, theme, e.rank, e.name, e.look || null); a.scale = 1.42 * this.u; a.lookArgs = [e.arch, theme, e.rank, e.name, e.look || null]; } // R5-2b C: a template's stand-in figure
+        // A5 (Lantern): the adds the demo's finale boss calls are the Mudlings, coated in fen mud (art-figures.js mudLook)
+        if (opts.finale && e.added && e.rank === 'normal' && this.art === 'lantern' && a.look) { a.mud = true; a.look = mudLook(a.look); }
         a.rank = e.rank; a.name = e.name; a.flip = true; a.visible = !e.hidden;
         this.actors.set(id, a);
       }
@@ -684,6 +687,8 @@ export class Scene {
     this.hitFlash(id, 0, answered ? 0.6 : 0.4);
     if (a) a.flashCol = answered ? token('--tele-answer') : token('--tele-windup-hi');
   }
+  /** A5 (Lantern): an actor rises out of the ground over s seconds (the Mudlings Gulmar calls up from the fen). */
+  rise(id, s = 0.7) { const a = this.actors.get(id); if (a) { a.riseT0 = this.time; a.riseDur = Math.max(0.1, s * this.fxK()); } }
   /** The Deathblow stopped (A5): its madder mark snaps in two over its owner, flakes fall, the answer's water ring spreads. */
   deathblowBreak(id) {
     const an = this.anchor(id); if (!an) return;
@@ -788,6 +793,7 @@ export class Scene {
     for (const a of this.actors.values()) {
       if (a.visible === false) continue;
       if (a.act || a.kb || (a.flashT && t - a.flashT < 0.2) || (a.deadT0 && t - a.deadT0 < 0.7)) return true;
+      if (a.riseT0 != null || a.drink) return true; // A5 (Lantern): a Mudling rising, Gulmar drinking
       if (a.tx != null && (a.x == null || Math.abs(a.x - a.tx) > SETTLE_PX)) return true;
       const live = a.alive !== false;
       if (a.tele && !a.teleSpent && live && !a.deadT0) return true;
@@ -904,7 +910,7 @@ export class Scene {
   }
 
   drawActor(ctx, a, moving) {
-    const gy = this.groundY + (a.dy || 0);
+    const gy = this.groundY + (a.dy || 0) + (a.riseT0 != null ? (1 - ease.out(clamp((this.time - a.riseT0) / a.riseDur, 0, 1))) * 46 * this.u : 0); // A5: a Mudling rising
     const t = this.time; const at = this.atime; const u = this.u;
     let act = null;
     let windup = false;
@@ -951,7 +957,10 @@ export class Scene {
     if (a.deadT0) { dead = clamp((t - a.deadT0) / (isFigure(a.look) ? 0.7 / Math.max(1, settings.speedNow || 1) : 0.7), 0, 1); if (dead >= 1) a.dead = 1; }
     const camK = this.camK ?? 1; // A3: the title beat fades the heroes in (1 otherwise)
     if (camK <= 0.01) return;
-    const alpha = (a.alpha ?? 1) * (a.kind === 'humanoid' && a.id === 'player' && this.stealth ? 0.55 : 1) * (dead > 0 && a.id !== 'player' ? 1 - clamp((dead - 0.6) / 0.4, 0, 0.75) : 1) * camK;
+    // A5 (Lantern): an add rising out of the fen (a Mudling: rise()) comes up from the ground and fades in
+    let riseK = 1;
+    if (a.riseT0 != null) { riseK = clamp((t - a.riseT0) / a.riseDur, 0, 1); if (riseK >= 1) a.riseT0 = null; }
+    const alpha = (a.alpha ?? 1) * (a.kind === 'humanoid' && a.id === 'player' && this.stealth ? 0.55 : 1) * (dead > 0 && a.id !== 'player' ? 1 - clamp((dead - 0.6) / 0.4, 0, 0.75) : 1) * camK * riseK;
     const x = a.x + lunge;
     // shadow, the target / hover ring, the rank aura (art-fx.js)
     if (camK < 1) { ctx.save(); ctx.globalAlpha *= camK; drawShadow(ctx, a.kind, x, gy, a.scale, a.look, u); ctx.restore(); } else drawShadow(ctx, a.kind, x, gy, a.scale, a.look, u);
@@ -959,6 +968,8 @@ export class Scene {
     if (a.alive !== false && !a.deadT0) drawRankAura(ctx, a.rank, x, gy, a.scale, t);
     ctx.save(); ctx.globalAlpha *= alpha;
     const anim = { t: at + (a.born || 0) * 0.37 + (a.id.length * 0.9), walk: moving ? 1 : 0, phase: a.phase, act, flash: 0, dead, flip: a.flip, bossPhase: this.bossPhase };
+    // A5 (Lantern): the lamp light Gulmar drinks fills his maw and gullet as he winds up, and fades after (drinkLamps)
+    if (a.drink) { const k = (t - a.drink.t0) / a.drink.dur; anim.glow = k < 1 ? ease.in(clamp(k, 0, 1)) : Math.max(0, 1 - (k - 1) * 2.5); if (k > 1.4) a.drink = null; }
     // Lantern: the painted rig, lit by the backdrop's key light; a see-through actor (stealth, a fading body) is painted
     // flat, one fill per shape, so its layered fills do not show through each other
     const lantern = !!(a.look && a.look.lantern) && a.kind !== 'boss' && a.kind !== 'shard';
@@ -1012,7 +1023,7 @@ export class Scene {
   keyLight(x, rank) {
     const key = (this.bd && this.bd.lantern && this.bd.theme && this.bd.theme.key) || null;
     const kx = key ? key.x * this.W : this.W * 0.85;
-    return { dir: kx >= x ? 1 : -1, lit: (key && key.lit) || DEFAULT_KEY.lit, shade: (key && key.shade) || DEFAULT_KEY.shade, heavy: rank === 'elite' || rank === 'rare' || rank === 'dboss' };
+    return { dir: kx >= x ? 1 : -1, lit: (key && key.lit) || DEFAULT_KEY.lit, shade: (key && key.shade) || DEFAULT_KEY.shade, heavy: rank === 'elite' || rank === 'rare' || rank === 'dboss' || rank === 'finale' };
   }
 
   /**

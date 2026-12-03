@@ -291,6 +291,11 @@ export class Director {
               hitCtx = { side: 'enemy', heavy: !!e.heavy };
               // A5 (Lantern): the blow by the enemy's figure; a Deathblow (its telegraph says so) lands with its slam
               if (L) Object.assign(hitCtx, { fx: FXL.enemyHit(scene, src, !!e.heavy), src, deathblow: !!(actor && actor.tele && actor.tele.deathblow && !actor.teleSpent) });
+              // A5 (Lantern): Gulmar the Lampdrinker (the demo's finale) drinks the lamps before his Deathblow and rolls the Black
+              // Undertow through the hero and the pet (fx-lantern.js); his adds are the Mudlings (the summon below)
+              const gul = L && FXL.isGulmar(scene, src); const under = gul && /undertow/i.test(e.name || '');
+              if (under) { hitCtx.fx = 'splash'; if (live()) FXL.undertow(scene, src, D(tm.windup) + D(tm.travel || 0)); }
+              if (gul && hitCtx.deathblow && live()) FXL.drinkLamps(scene, src, D(tm.windup));
               this.striker = actor || null; // its telegraph stays up through the wind-up and goes at contact
               const glow = e.heavy && tm.style !== 'cast' ? '#ff4a2a' : SCHOOL_GLOW[e.school] || CAST.magic;
               if (tm.style === 'melee') {
@@ -306,11 +311,11 @@ export class Director {
                 // A5: a physical wind-up played as a cast (a heavy blow: wind-ups can be interrupted) sends no bolt in Lantern: a
                 // wave runs along the ground to its target (a Deathblow's in madder, its wedge over the target falling as it comes)
                 const slamWave = L && tm.style === 'cast' && e.heavy && (e.school || 'phys') === 'phys';
-                if (L && tm.style === 'cast') hitCtx.fx = slamWave ? 'heavy' : FXL.BOLT_HIT[look] || 'smoke';
+                if (L && tm.style === 'cast' && !under) hitCtx.fx = slamWave ? 'heavy' : FXL.BOLT_HIT[look] || 'smoke';
                 if (slamWave && live() && dst) FXL.slamWindup(scene, src, dst, D(tm.windup) + D(tm.travel || 0), hitCtx.deathblow);
-                if (live() && !slamWave) scene.charge(src, tm.style === 'support' ? '#9fe0b0' : glow, D(tm.windup), e.heavy || tm.style === 'boss' ? 0.8 : 0.4, L ? { school: tm.style === 'support' ? 'heal' : FXL.BOLT_SCHOOL[look] || 'arcane' } : undefined);
+                if (live() && !slamWave && !under) scene.charge(src, tm.style === 'support' ? '#9fe0b0' : glow, D(tm.windup), e.heavy || tm.style === 'boss' ? 0.8 : 0.4, L ? { school: tm.style === 'support' ? 'heal' : FXL.BOLT_SCHOOL[look] || 'arcane' } : undefined);
                 await W(tm.windup);
-                if (slamWave) { if (dst && dst !== src) { if (live()) FXL.slamWave(scene, src, dst, D(tm.travel || 0), hitCtx.deathblow); await W(tm.travel || 0); } }
+                if (slamWave || under) { if (dst && dst !== src) { if (live() && !under) FXL.slamWave(scene, src, dst, D(tm.travel || 0), hitCtx.deathblow); await W(tm.travel || 0); } }
                 else if (tm.style === 'cast' && dst && dst !== src) await bolt(src, dst, SCHOOL_PROJ[e.school] || 'shadow', tm.travel, { weight: e.heavy ? 0.8 : 0.35, ...(L ? { look } : {}) });
                 if (tm.style === 'support') scene.aura(src, L ? themeToken('--lg-school-heal') : '#9fe0b0');
               }
@@ -472,7 +477,7 @@ export class Director {
           }
           case 'flee': if (e.ok) { scene.float('player', 'Escaped!', { color: themeToken('--accent-pale'), size: 22 }); hud.log('You flee from the fight.', 'lg-warn'); scene.setMode('map'); scene.clearEnemies(); await W(tm.wait); } else { scene.float('player', 'Flee failed', { color: L ? LF.warn() : '#ff9a8a', size: 20 }); hud.log('You fail to escape!', 'lg-warn'); await W(tm.wait); } break;
           case 'bossPhase': scene.bossPhase = e.phase; scene.screenFlash(e.phase === 3 ? '#ff5a2a' : '#8a6aff', 0.35, 0.8); scene.shake(14); ctx.ui.banner(`Phase ${e.phase}: ${e.name}`, e.text, 'phase', 2400); hud.log(`${e.name}: ${e.text}`, 'lg-warn'); await WM(M.bossPhase); break;
-          case 'summon': if (!shown.combat) break; for (const idx of e.idxs) { const en = shown.combat.enemies.find((x) => x.idx === idx); if (en) en.hidden = false; } ctx.syncScene(shown, { enter: true }); push(); hud.log(e.signal ? `${e.names[0]} answers the signal!` : e.finale ? fill('mudlings', { short: shortName(e.by) }) : `${e.names.length} ${e.names[0]}s appear!`, 'lg-warn'); await W(tm.wait); break;
+          case 'summon': if (!shown.combat) break; for (const idx of e.idxs) { const en = shown.combat.enemies.find((x) => x.idx === idx); if (en) en.hidden = false; } ctx.syncScene(shown, { enter: !(L && e.finale) }); push(); if (L && e.finale && live()) FXL.mudlings(scene, e.idxs.map((x) => `enemy:${x}`)); /* A5: the Mudlings rise out of the fen */ hud.log(e.signal ? `${e.names[0]} answers the signal!` : e.finale ? fill('mudlings', { short: shortName(e.by) }) : `${e.names.length} ${e.names[0]}s appear!`, 'lg-warn'); await W(tm.wait); break;
           // R5-2b C3 (draft, text review R5-2.15): the demo's finale boss starts staggered: the Sunken Weir was cleared this run
           case 'weir': { hud.log(fill('weirLine', { short: shortName(e.who) }), 'lg-sys'); if (e.dst) scene.float(ref(e.dst), 'Weakened', { color: '#9fdcff', size: 18 }); await W(tm.wait || 300); break; }
           // combat v2 (engine-api.md 5): what control, traps, Signal and Bolster do to the tracks, in the log (no extra wait)

@@ -609,6 +609,7 @@ function headL(K, P, L, anim) {
   if (H.kind === 'wizard') hatBrimBack(Kh, S, H);
   if (L.face === 'sack') sackHead(Kh, S, L, P);
   else if (L.face === 'stone') stoneHead(Kh, S, L);
+  else if (L.face === 'maw') mawHead(Kh, S, L, P);
   else { faceL(Kh, S, L, P, anim); faceExtra(Kh, S, L, P); }
   if (H.kind === 'hood') hoodFront(Kh, S, H, P, L);
   if (H.kind && !['hood', 'wizard'].includes(H.kind)) hatL(Kh, S, H, P, L);
@@ -872,6 +873,35 @@ function faceExtra(K, S, L, P) {
     mark(K, S().m(2.4, 2.4).q(4.0, 5.6, 6.6, 4.6), rgba(shade(skin, -0.5), 0.5), 1.4);
   }
 }
+/**
+ * A fenbeast's head (art overhaul A5: Gulmar the Lampdrinker, the demo's finale): a broad flat skull with a heavy brow, small
+ * sunk eyes, a snout with two nostrils and a wide lower jaw that hangs open on a throat lit by the lamp light he has drunk
+ * (lantern, flat, brighter while he drinks: P.glow), peg teeth, weed hanging from the jaw.
+ */
+function mawHead(K, S, L, P) {
+  const skin = L.skin; const M = L.maw || {}; const dark = mix(skin, '#2b2118', 0.55); const g = clamp(P.glow || 0, 0, 1);
+  const open = 2.2 + 1.6 * clamp(P.q.mouth || 0, 0, 1) + 2.4 * g;
+  // the lower jaw first (behind the skull's lip), hanging open
+  pShape(K, S().m(-5.6, 3.4).q(3.0, 3.6 + open, 12.6, 3.2 + open).q(14.8, 6.8 + open, 11.4, 10.4 + open).q(2.6, 12.6 + open, -6.4, 8.4).z(), M.jaw || skin, 'part');
+  // the throat: ink, and the swallowed light in it
+  mark(K, S().m(-1.6, 3.2).q(5.6, 3.0, 12.2, 2.8).q(10.6, 3.6 + open * 0.9, 4.4, 3.8 + open * 0.95).q(-0.4, 4.4 + open * 0.6, -1.6, 3.2).z(), '#2b2118');
+  const lamp = M.glow || '#f2c56b';
+  mark(K, S().ell(4.6, 3.6 + open * 0.42, 3.4 + g * 1.4, 0.9 + open * 0.28), rgba(lamp, 0.55 + 0.4 * g));
+  mark(K, S().ell(4.2, 3.5 + open * 0.4, 1.4 + g * 0.8, 0.45 + open * 0.14), rgba('#f1e3c0', 0.6 + 0.35 * g));
+  // peg teeth on the jaw's lip
+  for (const x0 of [3.2, 6.2, 9.2, 11.4]) pShape(K, S().m(x0 - 0.7, 3.4 + open * 0.96).l(x0, 1.9 + open * 0.96).l(x0 + 0.7, 3.4 + open * 0.96).z(), L.tusk || '#d8cfba', 'flat');
+  // the skull: broad and flat, the snout forward, the upper lip over the throat
+  pShape(K, S().m(-9.6, 1.6).q(-10.4, -8.4, -2.2, -9.6).q(5.8, -10.6, 10.4, -6.2).q(13.6, -3.4, 13.8, 0.6).q(13.6, 3.0, 11.6, 3.2).q(4.6, 3.6, -1.6, 3.2).q(-6.2, 4.6, -9.6, 1.6).z(), skin, 'part');
+  // the heavy brow and the sunk eyes (small, never lit)
+  pShape(K, S().m(-1.0, -5.6).q(4.6, -8.6, 10.8, -4.8).l(10.2, -3.4).q(4.8, -5.8, -0.6, -4.0).z(), shade(skin, -0.16), 'part');
+  mark(K, S().ell(4.4, -3.4, 1.15, 0.7), mix(skin, '#f1e3c0', 0.45)); mark(K, S().ell(4.7, -3.4, 0.55, 0.55), '#2b2118');
+  mark(K, S().ell(9.0, -3.0, 0.85, 0.55), mix(skin, '#f1e3c0', 0.4)); mark(K, S().ell(9.2, -3.0, 0.42, 0.42), '#2b2118');
+  // nostrils and the warts of the hide
+  mark(K, S().ell(12.4, -1.2, 0.6, 0.4), dark); mark(K, S().ell(10.8, -0.9, 0.5, 0.35), dark);
+  for (const [x, y, r] of [[-4.6, -5.2, 0.9], [-6.8, -1.6, 0.7], [1.4, -7.6, 0.6], [-2.4, 0.6, 0.6]]) mark(K, S().ell(x, y, r, r), shade(skin, 0.12));
+  // weed hanging from the jaw
+  for (let i = 0; i < 3; i++) { const x0 = 1 + i * 4.2; mark(K, S().m(x0, 10 + open * 0.9 - i).q(x0 - 1 + P.sway * 2, 14 + open, x0 + P.sway * 3, 18 + open - i), M.weed || '#5d7a5a', 0.9); }
+}
 /** A sack for a head (the scarecrows): stitched mouth, two dark buttons, a drawstring at the neck, straw out from under it. */
 function sackHead(K, S, L, P) {
   const c = L.sack;
@@ -1036,7 +1066,25 @@ function gearL(K, P, L, layer) {
     else if (G.kind === 'weed') for (let i = 0; i < 4; i++) { const a = torsoAt(P, -8 + i * 5, -P.lo - P.hi + 2 + (i % 2) * 2); pStroke(K, shape(K).m(a[0], a[1]).q(a[0] - 2 + P.sway * 3, a[1] + 8, a[0] - 1 + P.sway * 5, a[1] + 14 + (i % 2) * 5), 1.4, G.col); }
     else if (G.kind === 'mortar') { pShape(K, shape(K).m(...torsoAt(P, -9.6, -P.lo - P.hi + 3)).l(...torsoAt(P, -1, -P.lo - P.hi - 3)).l(...torsoAt(P, 3, -P.lo - P.hi + 4)).l(...torsoAt(P, -10, -P.lo + 2)).z(), G.col, 'part'); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const a = torsoAt(P, -8 + j * 4 + (i % 2) * 2, -P.lo - P.hi + 4 + i * 3.4); mark(K, shape(K).rect(a[0], a[1], 3.4, 2.6), G.brick || '#8a5f3c'); } }
     else if (G.kind === 'chain') { const a = torsoAt(P, -4, -P.lo - P.hi + 2); const b = torsoAt(P, 6, -P.lo - P.hi + 3); const m = [(a[0] + b[0]) / 2, Math.max(a[1], b[1]) + 7]; for (let i = 0; i <= 6; i++) { const k = i / 6; const pnt = [(1 - k) * (1 - k) * a[0] + 2 * k * (1 - k) * m[0] + k * k * b[0], (1 - k) * (1 - k) * a[1] + 2 * k * (1 - k) * m[1] + k * k * b[1]]; mark(K, shape(K).ell(pnt[0], pnt[1], 1.1, 0.8), G.col || '#d9a441'); } if (G.medal) pShape(K, shape(K).ell(m[0], m[1] + 1.4, 2.2, 2.2), G.medal, 'part'); }
-    else if (G.kind === 'drip') for (let i = 0; i < 3; i++) { const k = ((P.t * 0.7 + i * 0.37) % 1); const a = torsoAt(P, -6 + i * 6, 6 + k * 14); mark(K, shape(K).ell(a[0], a[1], 0.8, 1.4), rgba('#4f8a8b', 0.8 * (1 - k))); }
+    else if (G.kind === 'drip') for (let i = 0; i < 3; i++) { const k = ((P.t * 0.7 + i * 0.37) % 1); const a = torsoAt(P, -6 + i * 6, 6 + k * 14); mark(K, shape(K).ell(a[0], a[1], 0.8, 1.4), rgba(G.col || '#4f8a8b', 0.8 * (1 - k))); }
+    else if (G.kind === 'gullet') { // A5 (Gulmar): the lamp light he has drunk shows through the hide of his belly, brighter while he drinks
+      const g = clamp(P.glow || 0, 0, 1); const c = torsoAt(P, 3, -P.lo * 0.55); const pulse = 0.85 + 0.15 * Math.sin(P.t * 1.7);
+      mark(K, shape(K).ell(c[0], c[1], 10 + 4 * g, 8 + 3 * g), rgba(G.col || '#f2c56b', (0.24 + 0.3 * g) * pulse));
+      mark(K, shape(K).ell(c[0] + 1, c[1] - 1, 5.6 + 2 * g, 4.4 + 1.6 * g), rgba(G.col || '#f2c56b', (0.42 + 0.4 * g) * pulse));
+      mark(K, shape(K).ell(c[0] + 1.6, c[1] - 1.6, 2.4 + g, 1.8 + g * 0.8), rgba('#f1e3c0', (0.4 + 0.4 * g) * pulse));
+    }
+    else if (G.kind === 'lamps') { // A5 (Gulmar): drowned lamp cages on a chain across the chest, their glass dark: he drank their light
+      const a = torsoAt(P, -9, -P.lo - P.hi + 4); const b = torsoAt(P, 9, -P.lo + 4); const m = [(a[0] + b[0]) / 2 + 2, Math.max(a[1], b[1]) + 4];
+      const at = (k) => [(1 - k) * (1 - k) * a[0] + 2 * k * (1 - k) * m[0] + k * k * b[0], (1 - k) * (1 - k) * a[1] + 2 * k * (1 - k) * m[1] + k * k * b[1]];
+      for (let i = 0; i < 9; i++) { const q = at(i / 8); mark(K, shape(K).ell(q[0], q[1], 1.1, 0.8), G.col || '#56504a'); }
+      for (const k of [0.2, 0.5, 0.8]) {
+        const q = at(k); const sw = Math.sin(P.t * 1.6 + k * 5) * 1.2 + P.sway * 2; const x = q[0] + sw; const y = q[1] + 6;
+        mark(K, shape(K).m(q[0], q[1]).l(x, y - 3.4), G.col || '#56504a', 0.7);
+        pShape(K, shape(K).m(x - 2.6, y - 3.2).l(x + 2.6, y - 3.2).l(x + 3, y + 3.4).l(x - 3, y + 3.4).z(), G.glass || '#3d4a44', 'flat');
+        for (const dx of [-2.8, 0, 2.8]) mark(K, shape(K).m(x + dx, y - 3.4).l(x + dx * 1.07, y + 3.6), G.col || '#56504a', 0.6);
+        pShape(K, shape(K).m(x - 3.2, y - 3.2).l(x, y - 5.6).l(x + 3.2, y - 3.2).z(), G.col || '#56504a', 'flat');
+      }
+    }
     else if (G.kind === 'pauldron') { for (const [sh, el, far] of [[P.shF, P.elF, true], [P.shN, P.elN, false]]) { if (far && layer === 'top') continue; const a = angTo(sh, el); const F = limbFrame(sh, a); pShape(K, shape(K, F).m(-5.6, -3).q(0, -6.4, 5.8, -2.6).q(6.6, 4, 4.6, 7).q(0, 8.4, -4.6, 6.6).q(-6.8, 3, -5.6, -3).z(), G.col, far ? 'far' : 'part'); if (!far) mark(K, shape(K, F).m(-4.6, 3).q(0, 5, 5, 3), shade(G.col, -0.3), 0.9); } }
     else if (G.kind === 'spores') for (let i = 0; i < 5; i++) { const k = ((P.t * 0.25 + i * 0.21) % 1); const a = torsoAt(P, -10 + i * 5 + Math.sin(P.t + i) * 2, -P.lo - P.hi - k * 16); mark(K, shape(K).ell(a[0], a[1], 0.9, 0.9), rgba(G.col || '#c9c4b4', 0.7 * (1 - k))); }
   }
@@ -1049,6 +1097,7 @@ function gearL(K, P, L, layer) {
  */
 function drawHuman(ctx, x, y, s, L, anim) {
   const P = humanPose(L, anim); const z = L.size || 1;
+  P.glow = anim.glow || 0; // A5: the light Gulmar drinks (his maw and gullet)
   ctx.save(); ctx.translate(x, y); ctx.scale((anim.flip ? -1 : 1) * s * z, s * z);
   if (P.fall) { ctx.translate(P.pivot[0], P.pivot[1]); ctx.rotate(P.fall); ctx.translate(-P.pivot[0], -P.pivot[1]); }
   const K = paintKit(ctx, anim, 'humanoid', L.prop.w, P.fall);
@@ -1621,6 +1670,16 @@ const FOES = {
     hat: { kind: 'cap', col: '#3d4a44' }, torso: { col: '#56605a', vest: { col: '#4a3a2c' }, belt: { col: '#2f261e', buckle: '#a9a596' }, skirt: { col: '#3d4a44', len: 26, split: true } },
     arms: { sleeve: '#56605a', glove: '#2f261e' }, legs: { col: '#3d4a44', boot: '#2f261e', shaft: 0.7 }, gear: [{ kind: 'drip' }],
     near: { kind: 'hook', wood: '#3d3226', up: 10, down: 3, r: 1.1, steel: '#a9a596' }, far: { kind: 'dagger', steel: '#a9a596', guard: '#3d3226', grip: '#2f261e', len: 12 } }, r),
+  // A5 (draft for the owner): Gulmar the Lampdrinker, the demo's finale (content z2_gulmar): a fenbeast the size of a barge,
+  // hunched low on short legs with long dragging arms, a broad flat head with a lamp-lit maw, the drowned lamps he drank on a
+  // chain across his chest, their light in his gullet; weed and fen water on his hide. Boss scale (1.5x), his own silhouette
+  'gulmar': (r) => foe(BRUTE, { key: 'z2:gulmar', face: 'maw', skin: '#4f5d45', hair: '#2f3a2c', tusk: '#d8cfba', seed: 6.1, top: 128, big: 1.5, moves: 'heavy',
+    maw: { jaw: '#5d6b4f', glow: '#f2c56b', weed: '#5d7a5a' },
+    prop: { w: 1.85, h: 1.0, head: 1.2, arm: 1.55, leg: 0.76, stoop: 0.5, lean: 0.28, neck: 0.6, neckOut: 3.6, crouch: 0.14 },
+    torso: { col: '#4f5d45', belly: 1.7, strap: { col: '#3d3226', from: -7, to: 9, w: 3.4 }, belt: { col: '#2f261e' }, skirt: { col: '#2f3a32', len: 12, split: true } },
+    arms: { sleeve: '#4f5d45', fore: '#4f5d45', bracer: '#2f3a2c', handZ: 2.2 }, legs: { col: '#3a4634', boot: '#2a3226', shaft: 0.8, thick: 1.45, foot: 1.5 },
+    gear: [{ kind: 'weed', col: '#5d7a5a', layer: 'back' }, { kind: 'gullet', col: '#f2c56b' }, { kind: 'lamps', col: '#56504a', glass: '#33403a' }, { kind: 'drip' }],
+    near: null, stance: { n: [17, -4], f: [10, 0] }, build: 1.55 }, r),
   'mawgrim': (r) => foe(BRUTE, { key: 'z2:mawgrim', skin: '#7a8670', hair: '#2f3a36', tusk: '#d8cfba', seed: 2.2, top: 124,
     prop: { w: 1.6, h: 1.05, head: 0.95, stoop: 0.2 }, hat: { kind: 'cap', col: '#3d4a44', badge: '#4f8a8b' },
     torso: { col: '#7a8670', belly: 1.3, strap: { col: '#56504a', from: -7, to: 9, w: 3.6, buckle: '#4f8a8b' }, belt: { col: '#3d3226', buckle: '#56504a' }, skirt: { col: '#3d4a44', len: 18, split: true } },
@@ -1660,6 +1719,27 @@ export function lanternBeastLook(theme, name = '', rank = 'normal') {
   if (/bear|ursine/.test(n)) return q({ kind: 'boar', fur, belly: mix(fur, '#f1e3c0', 0.3), size: 1.3, top: 70 });
   return q({ kind: 'wolf', fur, belly: mix(fur, '#f1e3c0', 0.3), ruff: mix(fur, '#f1e3c0', 0.25), size: 0.92 });
 }
+/**
+ * A5: the Mudlings (the adds Gulmar the Lampdrinker calls out of the fen, drawn from the zone's add pool): the same figure
+ * coated in fen mud: every paint mixed toward mud, the eyes kept, mud dripping. Cached per look.
+ */
+const mudCache = new WeakMap();
+export function mudLook(look) {
+  if (!look) return look;
+  let m = mudCache.get(look); if (m) return m;
+  const MUD = '#4a3b2a';
+  const walk = (o, k) => {
+    if (typeof o === 'string') return /^#[0-9a-f]{6}$/i.test(o) && k !== 'eye' ? mix(o, MUD, 0.5) : o;
+    if (Array.isArray(o)) return o.map((x) => walk(x, k));
+    if (o && typeof o === 'object') { const r = {}; for (const [kk, v] of Object.entries(o)) r[kk] = walk(v, kk); return r; }
+    return o;
+  };
+  m = walk(look, '');
+  m.key = `${look.key || 'look'}:mud`;
+  if (m.rig === 'human') m.gear = [...(m.gear || []), { kind: 'drip', col: '#5a4630' }, { kind: 'weed', col: '#4f5a46' }];
+  mudCache.set(look, m);
+  return m;
+}
 /** The demo's enemies by name and archetype (for the sweep and the line-up). */
 const DEMO_FOES = [
   ['brute', 'farmland', 'normal', 'Hedge Ogre'], ['skulker', 'farmland', 'normal', 'Hedgerow Cutpurse'], ['caster', 'farmland', 'normal', 'Scarecrow Hexer'],
@@ -1672,6 +1752,7 @@ const DEMO_FOES = [
   ['brute', 'wetlands', 'elite', 'Bargh the Drowned King'], ['caster', 'wetlands', 'elite', 'Sisel Mistweaver'], ['beast', 'wetlands', 'rare', 'The Gloam Eel'],
   ['skulker', 'wetlands', 'rare', 'Skerrow Stiltwalker'], ['mender', 'wetlands', 'rare', 'Old Wrenna Marshlight'],
   ['beast', 'wetlands', 'trash', 'Weir Crawler'], ['guardian', 'wetlands', 'trash', 'Drowned Sentry'], ['skulker', 'wetlands', 'trash', 'Sluice Cutthroat'], ['caster', 'wetlands', 'trash', 'Tidecaller Adept'], ['brute', 'wetlands', 'dboss', 'Mawgrim of the Locks'],
+  ['brute', 'wetlands', 'dboss', 'Gulmar the Lampdrinker'],
 ];
 
 /** The NPCs of the nodes: a farmer who gives the quest, a pedlar with his pack (the vendor), an old drillmaster (the trainer). */

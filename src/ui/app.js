@@ -656,7 +656,7 @@ export class App {
     const W = s.W;
     const arrive = (props) => props.map((p) => (opts.arrive ? { ...p, x: W * (p.at || 0.6) + W * 0.75, tx: W * (p.at || 0.6) } : { ...p, x: W * (p.at || 0.6) }));
     if (c && (!c.over || v.loot || c.over === 'victory' || c.over === 'defeat')) {
-      s.setEnemies(c.enemies, theme, { enterFromRight: opts.enter || opts.arrive });
+      s.setEnemies(c.enemies, theme, { enterFromRight: opts.enter || opts.arrive, finale: c.kind === 'finale' }); // A5: the finale's adds are Mudlings (Lantern)
       s.setMode(c.isBoss ? 'boss' : 'combat', { props: [] });
       if (this.ui.target == null && !c.over) this.ui.setTarget(this.validTarget(v));
       this.applyStatusFx(v);

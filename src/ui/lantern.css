@@ -553,10 +553,10 @@
 }
 :root[data-art="lantern"] .dialog.rwd.lg-in > .wtitle::after { animation: lg-stamp calc(.5s * var(--lg-k, 1)) calc(.32s * var(--lg-k, 1)) cubic-bezier(.3, .6, .3, 1) both; }
 :root[data-art="lantern"] .lg-coin, :root[data-art="lantern"] .lg-lp {
-  position: fixed; left: 0; top: 0; width: 1.6rem; height: 1.6rem; margin: -.8rem 0 0 -.8rem; pointer-events: none; z-index: var(--z-toast); will-change: transform;
+  position: fixed; left: 0; top: 0; width: 2.2rem; height: 2.2rem; margin: -1.1rem 0 0 -1.1rem; pointer-events: none; z-index: var(--z-toast); will-change: transform;
   background: var(--lgi-coin-g, radial-gradient(circle at 35% 35%, #fff2a8, #d9a82a 60%, #8a6210)) center / contain no-repeat;
 }
-:root[data-art="lantern"] .lg-lp { width: 1.9rem; height: 1.9rem; margin: -.95rem 0 0 -.95rem; background: var(--lgi-legacy, linear-gradient(135deg, #f1e3c0, #d9a441 60%, #5a3e12)) center / contain no-repeat; }
+:root[data-art="lantern"] .lg-lp { width: 2.4rem; height: 2.4rem; margin: -1.2rem 0 0 -1.2rem; background: var(--lgi-legacy, linear-gradient(135deg, #f1e3c0, #d9a441 60%, #5a3e12)) center / contain no-repeat; }
 :root[data-art="lantern"] .goldline.lg-gain, :root[data-art="lantern"] .echo.total.lg-gain { animation: lg-gain calc(.4s * var(--lg-k, 1)) ease-out; }
 :root[data-art="lantern"] .echo.lg-tick > b { animation: lg-tick calc(.6s * var(--lg-k, 1)) ease-out; }
 :root[data-art="lantern"].lg-still .lg-in, :root[data-art="lantern"].lg-still .lg-in > .wtitle::after, :root[data-art="lantern"].lg-still .lg-gain,
