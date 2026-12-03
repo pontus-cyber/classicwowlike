@@ -675,6 +675,24 @@ function tooHardToWalk(s, n) {
   const lvl = n.type === 'dungeon' ? n.bossLevel : n.type === 'elite' ? n.eliteLevel : null;
   return lvl != null && !n.done && lvl > s.player.level + WALK_SPECIAL_GAP;
 }
+/**
+ * R6-1 item 8 (draft): walking's step towards the nearest open site (not done, not Dimmed, enterable) of a contract held for
+ * this zone, MOVE onto it at the end; null when there is none or no way to one, or the step is not legal.
+ */
+function contractStep(s) {
+  if (!isExpedition(s) || s.phase !== 'MAP' || !s.exp || !s.zone || s.zone.camp) return null;
+  const z = s.zone.z; const zt = zoneTime(s);
+  const sites = [];
+  for (const k of s.exp.contracts || []) {
+    if (k.state !== 'held' || k.z !== z || !k.sites || k.progress >= k.need) continue;
+    for (const id of k.sites) if (id !== s.zone.pos && s.zone.nodes[id] && !s.zone.nodes[id].done && canEnter(s, id) && !dimmedAt(s.zone, id, zt)) sites.push(id);
+  }
+  if (!sites.length) return null;
+  const go = escapeRoute(s, s.zone.pos, zt, sites);
+  if (!go || go.path.length < 2) return null;
+  const step = go.path.length === 2 ? { type: 'MOVE', nodeId: go.path[1] } : stepAction(s, go.path[1]);
+  return checkAction(s, step) ? null : step;
+}
 /** R5-2d: the map steps walkAction may replace with the way out. */
 const WALK_STEPS = new Set(['MOVE', 'PASS_THROUGH', 'TAKE_ROAD', 'RING_BELL']);
 /**
@@ -707,7 +725,11 @@ export function walkAction(s) {
   walkAvoid = tooHardToWalk;
   try { a = autoAction(s); } finally { walkAvoid = null; }
   // only a map step is replaced (loot, talents, rations and the other out-of-fight steps stay autoAction's)
-  if (!a || !WALK_STEPS.has(a.type) || !zoneGoalsDone(s)) return a;
+  if (!a || !WALK_STEPS.has(a.type)) return a;
+  // R6-1 item 8 (blind round 6: a paid contract lost to the Dimming under walking): the held contract's open sites first
+  const site = contractStep(s);
+  if (site) return site;
+  if (!zoneGoalsDone(s)) return a;
   const esc = escapeRoute(s, s.zone.pos, zoneTime(s));
   const go = esc.path.length === 1 ? { type: 'TAKE_ROAD' } : esc.dims > 0 && s.exp.bell > 0 && !bellHidden(s) ? { type: 'RING_BELL' } : esc.path.length > 1 ? stepAction(s, esc.path[1]) : null;
   return go && !checkAction(s, go) ? go : a; // a way out that is not legal now: autoAction's step

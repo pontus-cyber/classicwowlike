@@ -31,7 +31,7 @@ import { zoneContent } from './content.js';
 import { validEncounter, clampCl } from './map.js';
 import { flatXp, gainXp, gainGold } from './progress.js';
 import { V, rollDrop, makeConsumable, addToBag, countConsumable } from './items.js';
-import { zoneRegions, setupExpNode, xpWeight, firstRun, leanFirst, ringRule, canEnter } from './expedition.js';
+import { zoneRegions, setupExpNode, xpWeight, firstRun, leanFirst, ringRule, canEnter, dimAt, zoneTime } from './expedition.js';
 import { fixBoard } from './tutorial.js';
 import { isLegacy, econV2, contractLevelOf, legacyPerPrepPoint } from './legacy.js';
 
@@ -390,6 +390,18 @@ export function prepView(s) {
  * R3-5 (draft): a held contract of this zone the Dimming has made impossible: the sites won plus the sites still open (not
  * done, not Dimmed) fall short of what it needs. View only (contractView `lost`); the contract stays held until its zone is left.
  */
+/**
+ * R6-1 item 8 (draft): tolls until a held contract of this zone is lost to the Dimming (the open sites, by when each dims:
+ * lost once fewer stay open than it still needs), or null (complete, nothing open, or the Dimming off).
+ */
+function lostIn(s, c) {
+  if (!s.zone || s.zone.camp || !s.zone.nodes || c.progress >= c.need || s.zone.dimOff) return null;
+  const left = c.need - c.progress;
+  const at = c.sites.filter((id) => s.zone.nodes[id] && canEnter(s, id)).map((id) => dimAt(s.zone, id)).sort((a, b) => a - b);
+  const spare = at.length - left;
+  if (spare < 0 || !Number.isFinite(at[spare])) return null;
+  return Math.max(0, at[spare] - zoneTime(s));
+}
 function lostToDimming(s, c) {
   if (!s.zone || s.zone.camp || !s.zone.nodes || c.progress >= c.need) return false;
   return c.progress + c.sites.filter((id) => s.zone.nodes[id] && canEnter(s, id)).length < c.need;
@@ -410,6 +422,7 @@ export function contractView(s, legal = () => false) {
     id: k.id, ...offerView(s, k), from: k.from, progress: k.progress,
     status: k.state !== 'held' ? k.state : k.z === z ? 'active' : 'later',
     ...(k.state === 'held' && k.z === z && lostToDimming(s, k) ? { lost: true } : {}),
+    ...(k.state === 'held' && k.z === z && !lostToDimming(s, k) && lostIn(s, k) != null ? { lostIn: lostIn(s, k) } : {}), // R6-1 item 8
   }));
   const offer = z && s.zone.hubOffer && !s.zone.hubOffer.taken ? s.zone.hubOffer : null;
   return {

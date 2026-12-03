@@ -1892,3 +1892,7 @@ body.coach-up #skiphint { visibility: hidden; }
 
 /* demo blind round 2 R2-3: the default reward's button (Space) keeps to one line */
 .dialog .actions .btn.dpick { max-width: 40rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* R6-1 item 8 (draft): a held contract the Dimming takes within CONTRACT_WARN_TOLLS: a warning line under it */
+.tk-c .tk-soon { display: block; flex-basis: 100%; color: #ffb8a0; font-size: var(--fs-micro-11); font-weight: 700; }
+.tk-c.soon .dot { box-shadow: 0 0 0 2px #e0603c; }

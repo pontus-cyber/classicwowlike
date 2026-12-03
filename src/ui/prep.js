@@ -21,7 +21,7 @@ import { icon, named, consumableIcon, lanternOn, engageIcon } from './icons.js';
 import { tip } from './tooltip.js';
 import {
   CONTRACT_KIND, contractTitle, contractSentence, familyName, hubOfferSentence, contractKindText, contractSitesText,
-  contractItemsText, levelsText, xpPayText, prepOptionEffect, prepFlavour, bandText, numWord, plural, econLine, campPoints, sinceLastLine, LOST_TO_DIMMING, LOST_TO_DIMMING_LINE,
+  contractItemsText, levelsText, xpPayText, prepOptionEffect, prepFlavour, bandText, numWord, plural, econLine, campPoints, sinceLastLine, LOST_TO_DIMMING, LOST_TO_DIMMING_LINE, CONTRACT_WARN_TOLLS, lostSoonLine,
   hallNewLine, bearingLine,
 } from './ui-text.js';
 
@@ -425,8 +425,10 @@ export function trackerContracts(v, ctx) {
   const out = [h('div.tk-h.tk-ch', `Contracts: ${cv.held} of ${cv.slots} held`, won ? h('span.tk-done', ` · ${won} done`) : null, h('span.tk-res', ` · ${econShown() ? econ(ctx, 'tracker', { points: cv.reserve }) : `Reserve ${cv.reserve}`}`))];
   if (!here.length) out.push(h('div.tk-l.tk-none', z ? 'None in this zone' : 'None'));
   for (const c of here) {
-    const el = h('div.tk-c' + (c.status === 'complete' ? '.done' : c.status === 'expired' || c.lost ? '.gone' : '') + (c.lost ? '.lost' : ''), { dataset: { contract: c.id, status: c.status }, style: { '--cc': colors.get(c.id) || OFF_COLOR } },
-      h('span.t', h('i.dot'), contractTitle(c, ctx.data.content)), h('span.pr', progressText(c)));
+    // R6-1 item 8 (draft; blind round 6: a paid contract lost with no warning): a few tolls before the Dimming takes it
+    const soon = c.status === 'active' && !c.lost && c.lostIn != null && c.lostIn <= CONTRACT_WARN_TOLLS;
+    const el = h('div.tk-c' + (c.status === 'complete' ? '.done' : c.status === 'expired' || c.lost ? '.gone' : '') + (c.lost ? '.lost' : '') + (soon ? '.soon' : ''), { dataset: { contract: c.id, status: c.status }, style: { '--cc': colors.get(c.id) || OFF_COLOR } },
+      h('span.t', h('i.dot'), contractTitle(c, ctx.data.content)), h('span.pr', progressText(c)), soon ? h('span.tk-soon', lostSoonLine(c.lostIn)) : null);
     tip(el, () => contractTip(c, ctx, { status: statusWord(c), progress: c.status === 'active' && !c.lost ? `Done: ${c.progress} of ${c.need}. The map marks the places you can see.` : null,
       warn: c.lost ? LOST_TO_DIMMING_LINE : c.status === 'active' ? 'Expires when you leave this zone (a Road or the Bell): no reward.' : null }));
     out.push(el);

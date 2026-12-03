@@ -21,4 +21,20 @@ describe('R6-1 item 5 (demo gates)', () => {
       for (let i = 0; i < 200 && !s.fight; i++) { const a = R.autoAction(s); assert.notEqual(a.type, 'SET_BAR', `${cls}: ${JSON.stringify(a)}`); s = R.step(s, a).state; }
     }
   });
+
+  test('item 8: walking goes for the held contract\'s places (most taken contracts complete, few expire); contractView says lostIn', () => {
+    const tot = { taken: 0, completed: 0, expired: 0 }; let seenLostIn = false;
+    for (const cls of ['rogue', 'mage']) for (let k = 0; k < 4; k++) {
+      const profile = R.debug.setHero({ ...R.newProfile(), runs: 2, welcome: true, guide: 'done' }, cls, { level: 3, xp: 0 });
+      let s = R.step(R.newRun({ classId: cls, seed: 9800 + k, content: CONTENT, profile, mapMode: 'expedition', prep: true }), { type: 'START_RUN' }).state;
+      for (let n = 0; n < 30000 && s.phase !== 'ENDED' && s.phase !== 'SUMMARY'; n++) {
+        if (!seenLostIn && s.phase === 'MAP') { const cv = R.contractView(s); if (cv && cv.contracts.some((c) => c.status === 'active' && typeof c.lostIn === 'number' && c.lostIn >= 0)) seenLostIn = true; }
+        s = R.step(s, R.walkAction(s)).state;
+      }
+      const c = R.summary(s).expedition.contracts;
+      tot.taken += c.taken; tot.completed += c.completed; tot.expired += c.expired;
+    }
+    assert.ok(tot.taken > 0 && tot.completed >= 0.8 * tot.taken && tot.expired <= 0.15 * tot.taken, JSON.stringify(tot));
+    assert.ok(seenLostIn, 'an active contract shows the tolls until it is lost');
+  });
 });

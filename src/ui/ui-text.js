@@ -1072,6 +1072,9 @@ export function bellFightInfo(f, lv = (x) => x) {
 export const LOST_TO_DIMMING = 'Lost to the Dimming';
 /** R3-5 (draft): the tracker's and tooltip's line for it. */
 export const LOST_TO_DIMMING_LINE = 'The Dimming swallowed the places this contract needed. It pays nothing now.';
+/** R6-1 item 8 (draft): the tracker warns this many tolls or fewer before a held contract is lost to the Dimming (contractView lostIn). */
+export const CONTRACT_WARN_TOLLS = 3;
+export const lostSoonLine = (n) => (n <= 0 ? 'Lost to the Dimming after your next step' : `Lost to the Dimming in ${n} ${n === 1 ? 'toll' : 'tolls'}`);
 /** R2-4 (draft): the Bell's fight in the Dimming plays at normal speed and without autoplay; said in its confirm and log. */
 export const BELL_FIGHT_PAUSE = 'Autoplay and fast speed pause for this fight.';
 export const BELL_FIGHT_LOG = 'A fight in the Dimming before the Bell takes you: autoplay and fast speed pause for it.';

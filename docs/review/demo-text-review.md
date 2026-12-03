@@ -873,4 +873,5 @@ All rows are draft (D188). Names are the clash-free names on the owner page. Han
 | R6-1.3 | Autoplay switch mode words: fights / fights + walking; toasts: Autoplay: fights only / Autoplay: fights and walking / Autoplay off | draft | new (R6-1 item 7) | ui/ui-text.js AUTO_MODE_SHORT, app.js |
 | R6-1.4 | Settings row: Autoplay picks rewards / Walking takes the best upgrade itself instead of stopping for a choice. | draft | new (R6-1 item 6) | ui/ui-text.js AUTO_PICK_LABEL |
 | R6-1.5 | Skip guide toast (replaces the confirm "Skip the guide for this run? First-time hints stay on."): Guide skipped for this run. First-time hints stay on. | draft | changed (R6-1 item 7) | ui/onboarding.js |
+| R6-1.6 | Tracker warning under a held contract: Lost to the Dimming in 2 tolls / in 1 toll / after your next step | draft | new (R6-1 item 8) | ui/ui-text.js lostSoonLine |
 

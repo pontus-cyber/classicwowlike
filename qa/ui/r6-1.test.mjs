@@ -60,3 +60,15 @@ test('R6-1 items 6-7: "Let autoplay play" beside Autoplay; Z cycles off, fights 
     assert.equal(App.prototype.walkStopOf.call(self, v), null, 'Autoplay picks rewards: no stop');
   } finally { settings.set('autoWalk', false); settings.set('autoPick', false); }
 });
+
+test('R6-1 item 8: the tracker warns CONTRACT_WARN_TOLLS tolls or fewer before a held contract is lost (contractView lostIn; draft)', async () => {
+  const { CONTRACT_WARN_TOLLS, lostSoonLine } = await import('../../src/ui/ui-text.js');
+  assert.equal(CONTRACT_WARN_TOLLS, 3);
+  assert.equal(lostSoonLine(2), 'Lost to the Dimming in 2 tolls');
+  assert.equal(lostSoonLine(1), 'Lost to the Dimming in 1 toll');
+  assert.equal(lostSoonLine(0), 'Lost to the Dimming after your next step');
+  const { readFileSync } = await import('node:fs');
+  const prep = readFileSync(new URL('../../src/ui/prep.js', import.meta.url), 'utf8');
+  assert.match(prep, /const soon = c\.status === 'active' && !c\.lost && c\.lostIn != null && c\.lostIn <= CONTRACT_WARN_TOLLS;/);
+  assert.match(prep, /soon \? h\('span\.tk-soon', lostSoonLine\(c\.lostIn\)\) : null/);
+});
