@@ -49,6 +49,20 @@ export const DEMO_TEXT = {
   welcomeWaits: 'Your welcome bonus waits for a run that is not left early.',
   // demo.md 3.5 (R4-2 item 4, draft): in the demo a level-up teaches its new spells at once (no trainer visit)
   levelNewSpell: 'New spell learned: {spell}.',
+  // R5-2b C (docs/handoffs/design-2026-12-02-r5.md 4 and 12, draft; text review R5-2.14-19): the zone 2 finale. {boss} is the
+  // finale boss's name from the engine's view, {short} its first word, {last} the zone, {next} the next zone's name (content)
+  finaleOpen: '{boss} holds the causeway out. Beat him to finish the demo.',
+  finaleOpenWeir: '{boss} holds the causeway out. Beat him to finish the demo. The Weir is cleared: he is weakened.',
+  bellFinale: 'Face {short}',
+  askFinale: 'Face {boss}?',
+  finaleLeave: 'He holds the causeway out of {last}. Beat him to finish the demo. You can flee and try again.',
+  weirLine: "The Weir's sluices are open: the water under the causeway runs low. {short} is weakened.",
+  weirTip: "Clearing it weakens the causeway's keeper.",
+  roadFinale: 'Taking this Road leads to {boss} first.',
+  mudlings: '{short} calls the Mudlings out of the reeds.',
+  finaleBanner: 'The last fight of the demo',
+  epilogue: 'The causeway lamps burn again. Past them the road climbs to {next}.',
+  nextStep: 'Level {level} brings {what}.',
 };
 
 /** A line with its placeholders filled. */
@@ -61,8 +75,17 @@ export const demoOn = (ctx) => !!(ctx && ctx.data && ctx.data.demo);
 export const atDemoExit = (v, ctx) => demoOn(ctx) && !!(v && v.zone && !v.zone.camp && v.zone.idx >= ctx.data.demo.lastZone);
 /** demo.md 1.2a: the map view's demoExit ({ wins, need, done }) of the demo's last zone, or null. */
 export const demoExitOf = (v) => (v && v.zone && v.zone.exp && v.zone.exp.demoExit) || null;
-/** demo.md 1.2a: leaving the demo's last zone now ends the run early (fewer than need fights won there). */
-export const demoEarly = (v, ctx) => atDemoExit(v, ctx) && !!demoExitOf(v) && !demoExitOf(v).done;
+/**
+ * R5-2b C (draft): the finale of the map view's demoExit ({ boss, open, opensAt, weir, tries }), or null (the full game, the demo
+ * without the finale, another zone).
+ */
+export const finaleOf = (v) => { const de = demoExitOf(v); return (de && de.finale) || null; };
+/** R5-2b C (draft): every way out of the demo's last zone now starts the finale fight (two fights won there, not beaten yet). */
+export const finaleOpen = (v, ctx) => atDemoExit(v, ctx) && !!(finaleOf(v) && finaleOf(v).open);
+/** "Gulmar" of "Gulmar the Lampdrinker": a name's first part, before " the " (the whole name when it has none). */
+export const shortName = (name) => String(name || '').split(' the ')[0];
+/** demo.md 1.2a: leaving the demo's last zone now ends the run early (fewer than need fights won there); R5-2b C: not while the finale is open. */
+export const demoEarly = (v, ctx) => atDemoExit(v, ctx) && !!demoExitOf(v) && !demoExitOf(v).done && !finaleOpen(v, ctx);
 const lastName = (ctx) => ctx.data.demo.zones[ctx.data.demo.lastZone - 1];
 /**
  * The zone 2 leave line (demo.md 1.3), with the zone's name from content; demo.md 1.2a: before the demo end is reached,
@@ -70,15 +93,23 @@ const lastName = (ctx) => ctx.data.demo.zones[ctx.data.demo.lastZone - 1];
  */
 export function leaveLine(ctx, v = null) {
   const de = demoExitOf(v);
+  // R5-2b C (draft): with the finale open the way out leads to its boss first
+  if (de && de.finale && de.finale.open) return fill('finaleLeave', { last: lastName(ctx) });
   if (de && !de.done) { const more = de.need - de.wins; return fill('earlyLine', { more: numWord(more), fights: more === 1 ? 'fight' : 'fights', last: lastName(ctx) }); }
   return fill('leaveLine', { last: lastName(ctx) });
 }
 /** demo.md 1.2a: the zone 2 Bell's button ("End the demo run" / "End this run early"), null outside the demo's last zone. */
-export const bellLabelDemo = (v, ctx) => (atDemoExit(v, ctx) && demoExitOf(v) ? DEMO_TEXT[demoExitOf(v).done ? 'bellDone' : 'bellEarly'] : null);
+export const bellLabelDemo = (v, ctx) => (!atDemoExit(v, ctx) || !demoExitOf(v) ? null
+  : finaleOpen(v, ctx) ? fill('bellFinale', { short: shortName(finaleOf(v).boss) }) : DEMO_TEXT[demoExitOf(v).done ? 'bellDone' : 'bellEarly']); // R5-2b C (draft)
 /** demo.md 1.2a: the map header's progress chip in the demo's last zone, null elsewhere. */
 export function demoProgress(v, ctx) {
   const de = atDemoExit(v, ctx) ? demoExitOf(v) : null;
   if (!de) return null;
+  // R5-2b C (draft, text review R5-2.14): with the finale open the chip names its boss (and that the Weir weakened him)
+  if (de.finale && de.finale.open) {
+    return h('div.demoprog.finale', { dataset: { demoWins: String(de.wins), demoNeed: String(de.need), finale: 'open', ...(de.finale.weir ? { weir: '1' } : {}) } },
+      fill(de.finale.weir ? 'finaleOpenWeir' : 'finaleOpen', { boss: de.finale.boss }));
+  }
   // R3-5 (draft): after the demo end with no Bell charge left, the way out is a Road: the nearest one is named and marked
   const gate = de.done && !bellLeft(v) ? nearestGate(v) : null;
   const text = !de.done ? fill('progress', { wins: de.wins, need: de.need })
@@ -141,14 +172,28 @@ export function buildDemoBlock(s, after, ctx) {
   const d = ctx.data.demo;
   const so = after && after.demo;
   const named = s.name && s.name.toLowerCase() !== String(s.className).toLowerCase() ? s.name : null;
+  // R5-2b C4 (draft, text review R5-2.18-19): a demo end by the won finale opens with the epilogue and the hero's next step
+  const fin = !!s.demo.finale;
   const lines = [
-    h('div.dm-made', fill('madeIt', { zones: andList(s.demo.zones) })),
+    fin ? h('div.dm-made.dm-epilogue', fill('epilogue', { next: d.nextZone || '' })) : h('div.dm-made', fill('madeIt', { zones: andList(s.demo.zones) })),
+    fin && s.demo.next && !s.demo.next.cap && s.cap !== 'demo' ? h('div.dm-next', fill('nextStep', { level: s.demo.next.level, what: nextWhat(s.demo.next, ctx) })) : null,
     so ? h('div.dm-sofar', [fill('runs', { n: fmtNum(so.runs) }), ...so.heroes.map((x) => fill('hero', { who: whoOf(x), level: x.level }))].join(' · ')) : null,
     so ? h('div.dm-hall', fill('hall', { owned: so.owned, total: so.total })) : null,
     s.cap === 'demo' ? h('div.dm-cap', fill('capReached', { who: named || `Your ${s.className}`, cap: d.heroMax })) : null,
     h('div.dm-full', fill('fullGame', { last: d.zones[d.lastZone - 1], more: numWord(d.moreZones), boss: d.boss })),
   ];
   return h('div.demoend', { dataset: { demo: 'end' } }, h('div.dm-h', DEMO_TEXT.heading), ...lines.filter(Boolean));
+}
+
+/**
+ * R5-2b C4 (draft): what the next hero level brings, in words, from the summary's `demo.next` { spells, talentPoints, first }:
+ * "Smoke Veil and your first talent points", "Open Vein and 2 more talent points", "your first talent point".
+ */
+export function nextWhat(n, ctx) {
+  const names = (n.spells || []).map((id) => (ctx.data.spells && ctx.data.spells[id] ? ctx.data.spells[id].name : id));
+  const tp = n.talentPoints > 0 ? (n.first ? `your first talent ${plural(n.talentPoints, 'point')}` : `${numWord(n.talentPoints)} more talent ${plural(n.talentPoints, 'point')}`) : null;
+  const parts = [...names, tp].filter(Boolean);
+  return parts.length ? andList(parts) : 'more health and Power';
 }
 
 /** Words of an element's visible text (demo.md 1.4: the demo block holds at most DEMO_END_MAX_WORDS). */

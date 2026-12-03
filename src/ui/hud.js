@@ -48,6 +48,8 @@ import { capLevelText } from './demo.js';
 const RES_NAME = { energy: 'Energy', mana: 'Mana', focus: 'Focus' };
 /** Combat v2.1: the wind-up stacks, drawn as large badges (stackBadges) instead of small status icons. */
 const WINDUP_STACKS = new Set(['EMPOWERED', 'STAGGERED']);
+/** R5-2b C (draft): the Flee tooltip in the demo's finale (the fight comes back at the next way out). */
+const FINALE_FLEE = 'Try to escape. On success you step back from the causeway; the next Road or Bell brings this fight back.';
 /** M2b v13: MAIMED is drawn as its own large badge on the player frame (maimBadge), not as a small status icon. */
 const PLAYER_BADGES = new Set(['MAIMED']);
 export function conColor(cl, level) {
@@ -183,7 +185,7 @@ function enemyPortrait(e, theme) {
     if (e.rank === 'boss') drawPortrait(c, s, null, 'boss', { bg1: '#2a2048', bg2: '#05040a' });
     else if (e.rank === 'shard' || e.arch === 'shard') drawPortrait(c, s, null, 'shard', { bg1: '#2a2048', bg2: '#05040a' });
     else if (e.arch === 'beast') drawPortrait(c, s, foeBeastLook(theme, e.name, e.rank), 'beast', { bg1: '#4a2a22' });
-    else drawPortrait(c, s, foeLook(e.arch, theme, e.rank, e.name), 'humanoid', { bg1: '#4a2a22' });
+    else drawPortrait(c, s, foeLook(e.arch, theme, e.rank, e.name, e.look || null), 'humanoid', { bg1: '#4a2a22' }); // R5-2b C: a template's stand-in figure
   });
 }
 
@@ -370,7 +372,8 @@ export function createHud(root, ctx) {
   showSpeed();
   els.pass.addEventListener('click', () => ctx.ui.pass());
   els.flee.addEventListener('click', () => ctx.ui.flee());
-  tip(els.flee, () => h('div', h('div.tt-name', 'Flee'), h('div.tt-line.desc', 'Try to escape. On success you leave the place with no further rewards, and it counts as done: no second try.'), ctx.view.legal.fleeChance != null ? h('div.tt-line.num', `Chance: ${Math.round(ctx.view.legal.fleeChance * 100)} %`) : null, h('div.tt-sub', 'Key: F (press twice)')));
+  // R5-2b C (draft): fleeing the demo's finale is not the end of it: the next way out starts his fight again
+  tip(els.flee, () => h('div', h('div.tt-name', 'Flee'), h('div.tt-line.desc', ctx.view.combat && ctx.view.combat.kind === 'finale' ? FINALE_FLEE : 'Try to escape. On success you leave the place with no further rewards, and it counts as done: no second try.'), ctx.view.legal.fleeChance != null ? h('div.tt-line.num', `Chance: ${Math.round(ctx.view.legal.fleeChance * 100)} %`) : null, h('div.tt-sub', 'Key: F (press twice)')));
   tip(els.pass, () => h('div', h('div.tt-name', 'Pass'), h('div.tt-line.desc', 'Do nothing this round. Resources still regenerate.'), h('div.tt-sub', 'Key: X')));
   els.minimap.querySelector('.disc').addEventListener('click', () => ctx.ui.toggleWin('map'));
   tip(els.minimap.querySelector('.disc'), () => {

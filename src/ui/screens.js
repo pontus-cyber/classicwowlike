@@ -34,7 +34,7 @@ import { createPrepScreen, buildHubOffer, siteBadge, siteLines, contractTip, kin
 import { contractTitle, keptLine } from './ui-text.js';
 import { gateLine, closedRoadLine } from './onboarding.js';
 import { token, artStyle } from './theme.js';
-import { DEMO_TEXT, fill as demoFill, buildDemoBlock, atDemoExit, leaveLine as demoLeaveLine, capLevelText, demoOn, demoEarly, bellLabelDemo, demoProgress, buildLeftHead, demoExitOf, bellLeft, nearestGate } from './demo.js';
+import { DEMO_TEXT, fill as demoFill, buildDemoBlock, atDemoExit, leaveLine as demoLeaveLine, capLevelText, demoOn, demoEarly, bellLabelDemo, demoProgress, buildLeftHead, demoExitOf, bellLeft, nearestGate, finaleOpen, finaleOf, shortName } from './demo.js';
 
 /** D186 (R5-1 item 1): the zone has Dimmed encounters (every run but a demo run: mapView dim.fights false there). */
 const dimFights = (mv) => !(mv && mv.dim && mv.dim.fights === false);
@@ -713,6 +713,7 @@ function buildExpMap(v, ctx, readOnly) {
   // the demo (demo.md 1.3): leaving its last zone ends the run, so the Road asks there too (one dialog, with the demo's line)
   const demoExit = atDemoExit(v, ctx);
   const roadEarly = demoEarly(v, ctx); // R3-5: a Road here ends the run early
+  const fin = !readOnly && finaleOpen(v, ctx) ? finaleOf(v) : null; // R5-2b C (draft): every way out leads to the finale's boss first
   const asks = (type) => type === 'RING_BELL' || expiring.length > 0 || demoExit;
   if (leave.armed && (readOnly || !asks(leave.armed) || !acts.some(([, a]) => a.type === leave.armed))) leave.armed = null;
   const btns = acts.map(([label, a]) => {
@@ -731,7 +732,7 @@ function buildExpMap(v, ctx, readOnly) {
       return h('div', h('div.tt-name', bell ? EXIT_WORDS.bellTitle : EXIT_WORDS.roadTitle),
         demoExit && told(ctx, 'demoLeave', a.type) ? h('div.tt-line.demo-leave', demoLeaveLine(ctx, v)) : null, where ? h('div.tt-line.lw-where', where) : null,
         bell && !demoBell ? h('div.tt-sub.lw-charges', bellCharges(mv.bell.charges)) : null, // R5-1 item 8: the Road's "no charge" is in its diff line // demo.md 1.2a: the zone 2 Bell's label has no number to explain
-        h('div.tt-line.lw-diff', demoExit ? EXIT_WORDS.sameDemo : bell ? EXIT_WORDS.bellDiff : EXIT_WORDS.roadDiff), // R5-1 item 8 (draft)
+        h('div.tt-line.lw-diff', demoExit ? (fin ? EXIT_WORDS.sameFinale.replace('{boss}', fin.boss) : EXIT_WORDS.sameDemo) : bell ? EXIT_WORDS.bellDiff : EXIT_WORDS.roadDiff), // R5-1 item 8 (draft); R5-2b C: the finale
         fl ? h('div.tt-warn.lw-fight', fl) : null,
         expiring.length ? h('div.tt-warn', `${expiryText(expiring, ctx.data.content)}. No reward.`) : null, previewBlock(p, ctx),
         asks(a.type) ? h('div.tt-hint', 'Click, then confirm') : null);
@@ -754,7 +755,8 @@ function buildExpMap(v, ctx, readOnly) {
   if (leave.armed) {
     const a = { type: leave.armed }; const road = a.type === 'TAKE_ROAD';
     // demo blind round 1 C (skipper item 22, s0261, s0352): the action the player chose is the highlighted one, not Stay
-    const go = btn(road ? (expiring.length ? 'Take the Road anyway' : 'Take the Road') : demoBell || (expiring.length ? 'Ring the Bell anyway' : 'Ring the Bell'), () => { leave.armed = null; ctx.act(a); }, '.primary');
+    // R5-2b C (draft): with the finale open both ways out go to its boss first: "Face Gulmar"
+    const go = btn(fin ? demoFill('bellFinale', { short: shortName(fin.boss) }) : road ? (expiring.length ? 'Take the Road anyway' : 'Take the Road') : demoBell || (expiring.length ? 'Ring the Bell anyway' : 'Ring the Bell'), () => { leave.armed = null; ctx.act(a); }, '.primary');
     go.dataset.go = a.type;
     const stay = btn('Stay', () => { leave.armed = null; ctx.ui.refreshScreens(); });
     // section 7 (D150): the tolls and the fight that comes first are the engine's preview of the ring (RING_BELL), as on its tooltip
@@ -763,7 +765,7 @@ function buildExpMap(v, ctx, readOnly) {
     // R4-4 (draft): "End the demo run?" has no charge or toll line (the run ends, neither matters); the other Bell asks keep it
     const bell = !road && !demoExit && mv.bell && !mv.bell.hidden ? h('div.lw-l.lw-bell', `The Homeward Bell takes you to the hub of ${roadTo(v, ctx)}. ${bp ? costText(bp) : `Costs ${tolls(mv.bell.channelTime)}.`} ${mv.bell.charges === 1 ? 'This is your last Bell charge.' : `${mv.bell.charges} Bell charges left this run.`} No way back to ${z.name}.`) : null;
     // demo.md 1.2a (R2-1, draft): in the demo's last zone the question names what the leave does
-    const ask = demoExit ? DEMO_TEXT[demoEarly(v, ctx) ? 'askEarly' : 'askDone'] : road ? `Leave ${z.name}?` : 'Ring the Homeward Bell?';
+    const ask = demoExit ? (fin ? demoFill('askFinale', { boss: fin.boss }) : DEMO_TEXT[demoEarly(v, ctx) ? 'askEarly' : 'askDone']) : road ? `Leave ${z.name}?` : 'Ring the Homeward Bell?';
     // demo blind round 2 R2-4 (draft): the fight the Bell starts first, its enemies and threat (the engine's own step on a
     // copy, the bridge's bellFight), and that autoplay and fast speed pause for it
     const bf = !road ? bellFightInfo(ctx.bridge.bellFight ? ctx.bridge.bellFight() : null, lv) : null;
@@ -1422,6 +1424,8 @@ function expNodeTip(n, mv, v, ctx, m, here, readOnly, act) {
   if (full && !n.hub) {
     if (n.type === 'quest' && n.title) box.appendChild(h('div.tt-line', { style: { color: token('--accent-cream'), fontWeight: 700 } }, questMark(ctx, n, 'lg-qobj-s', PX.mark), n.title));
     if (n.type === 'dungeon' && n.name) box.appendChild(h('div.tt-line', { style: { color: token('--tip-dungeon'), fontWeight: 700 } }, n.name));
+    // R5-2b C3 (draft, text review R5-2.16): the dungeon of the demo's finale zone weakens its boss when cleared (mapView `weakens`)
+    if (n.type === 'dungeon' && n.weakens && !n.done && !n.lost) box.appendChild(h('div.tt-line.tt-weakens', DEMO_TEXT.weirTip));
     const dbl = deathblowLine(n.type === 'elite' ? n.deathblow : n.type === 'dungeon' ? n.bossDeathblow : null, n.type === 'dungeon'); // M2b v13 (UI needs 7)
     if (dbl) box.appendChild(dbl);
     // blind demo round 1 (A): a node lost to the Dimming shows only the Dimmed line below (what it held is gone, so its
@@ -1488,8 +1492,9 @@ function roadTipBlock(n, mv, v, ctx, here) {
   const demo = atDemoExit(v, ctx);
   const box = h('div.tt-road', h('div.tt-rh', `Road: ${rn}`));
   if (n.closed) { box.appendChild(h('div.tt-warn.rclosed', closedRoadLine(ctx.data) || 'Closed for now.')); return box; } // D143
+  const fin = demo && finaleOpen(v, ctx) ? finaleOf(v) : null; // R5-2b C (draft): the finale's boss holds the way out
   box.appendChild(demo
-    ? h('div.tt-line.demo-leave', told(ctx, 'demoLeave', n.id) ? demoLeaveLine(ctx, v) : 'Taking this Road ends the demo run.')
+    ? h('div.tt-line.demo-leave', told(ctx, 'demoLeave', n.id) ? demoLeaveLine(ctx, v) : fin ? demoFill('roadFinale', { boss: fin.boss }) : 'Taking this Road ends the demo run.')
     : h('div.tt-line', `Leads to ${roadTo(v, ctx)}.`));
   box.appendChild(h('div.tt-sub.tt-road-step', here ? 'Use Take the Road above to leave.' : 'To leave: reach this place, then use Take the Road.'));
   return box;

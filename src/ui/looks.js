@@ -14,8 +14,16 @@ export const lanternOn = () => artStyle() === 'lantern';
 export function heroLook(classId) { return lanternOn() ? lanternHeroLook(classId) : (HERO_LOOKS[classId] || HERO_LOOKS.rogue); }
 /** The pet's look (undefined for an unknown pet). */
 export function petLook(petId) { return lanternOn() ? lanternPetLook(petId) : PET_LOOKS[petId]; }
-/** A humanoid enemy's look. */
-export function foeLook(arch, theme, rank, name = '') { return lanternOn() ? lanternFoeLook(arch, theme, rank, name) : enemyLook(arch, theme, rank, name); }
+/**
+ * A humanoid enemy's look. R5-2b C (draft): `alt`, the content template's `look` (the name of another template, the bridge's
+ * enemy view): under Lantern a template that has no figure of its own (its archetype's, key arch:...) borrows that template's
+ * figure (the demo's finale boss until the art draws his); today's look is by archetype and rank, so `alt` changes nothing.
+ */
+export function foeLook(arch, theme, rank, name = '', alt = null) {
+  if (!lanternOn()) return enemyLook(arch, theme, rank, name);
+  const l = lanternFoeLook(arch, theme, rank, name);
+  return alt && l && String(l.key || '').startsWith('arch:') ? lanternFoeLook(arch, theme, rank, alt) : l;
+}
 /** A beast enemy's look. */
 export function foeBeastLook(theme, name = '', rank = 'normal') { return lanternOn() ? lanternBeastLook(theme, name, rank) : beastLook(theme, name, rank); }
 /** A node NPC's Lantern figure by role ('giver', 'merchant', 'trainer'), cached per theme and role. */

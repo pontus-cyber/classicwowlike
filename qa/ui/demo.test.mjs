@@ -116,7 +116,9 @@ test('1.2, 1.4: a run that ends at the cut: summary demo { lastZone, zones }, de
       assert.equal(v.summary.demoRun, true);
       if (v.summary.outcome !== 'demo') { assert.equal(v.summary.demo, null); b.dispatch({ type: 'END_RUN' }); continue; }
       found = true;
-      assert.deepEqual(v.summary.demo, { lastZone: 2, zones: CONTENT.zones.slice(0, 2).map((z) => z.name) });
+      // R5-2b C (draft): in the demo build the demo end is the finale won: the block adds `finale` and the hero's `next`
+      assert.deepEqual([v.summary.demo.lastZone, v.summary.demo.zones, v.summary.demo.finale], [2, CONTENT.zones.slice(0, 2).map((z) => z.name), true]);
+      assert.ok(v.summary.demo.next);
       const so = v.meta.after.demo;
       assert.equal(so.runs, v.meta.runs + 1);
       assert.equal(so.total, C.DEMO_HALL.length);
@@ -140,7 +142,10 @@ test('1.2a (R2-1, draft): zone 2 shows the demo end\'s progress; the Bell reads 
     if (v.phase === 'SUMMARY') return; // died in zone 1: the engine tests cover the rule
     const ctx = { data: b.data };
     if (v.phase === 'ZONE_HUB') { b.dispatch({ type: 'LEAVE_HUB' }); v = b.view; }
-    assert.deepEqual(demoExitOf(v), { wins: 0, need: C.DEMO_END_WINS, done: false });
+    // R5-2b C (draft): with the finale (DEMO_GATES) the view adds `finale`, closed before DEMO_FINALE_OPEN_WINS wins
+    const { finale, ...de } = demoExitOf(v);
+    assert.deepEqual(de, { wins: 0, need: C.DEMO_END_WINS, done: false });
+    assert.equal(finale.open, false);
     assert.ok(demoEarly(v, ctx));
     assert.equal(bellLabelDemo(v, ctx), 'End this run early');
     const z2 = CONTENT.zones[1].name;

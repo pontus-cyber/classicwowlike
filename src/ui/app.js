@@ -511,9 +511,10 @@ export class App {
     // the Bell's fight: autoplay is off (noteBellFight); the banner says so until the player turns it on again
     if (this.bellHold) return v.autoplay ? null : { kind: 'bell', key: `bell:${this.fightSeq}` };
     if (!v.autoplay || this.freeFight === this.fightSeq) return null;
-    if (c.kind === 'dboss') {
-      const b = c.enemies.find((e) => e.rank === 'boss' || e.kind === 'dboss') || c.enemies[0] || {};
-      return { kind: 'boss', key: `boss:${this.fightSeq}`, vars: { boss: b.name || (v.node && v.node.bossName) || 'the boss' } };
+    if (c.kind === 'dboss' || c.kind === 'finale') {
+      const b = c.enemies.find((e) => e.rank === 'boss' || e.rank === 'dboss' || e.kind === 'dboss') || c.enemies[0] || {};
+      // R5-2b C (draft): the demo's finale is held at 1× as a dungeon boss is (its own line)
+      return { kind: c.kind === 'finale' ? 'finale' : 'boss', key: `boss:${this.fightSeq}`, vars: { boss: b.name || (v.node && v.node.bossName) || 'the boss' } };
     }
     const w = (c.windups || []).find((q) => q.deathblow && !(q.cancel && q.cancel.stagger && !q.cancel.breaks) && (c.engage || q.inRounds <= 1));
     if (w) return { kind: 'deathblow', key: `db:${this.fightSeq}:${w.u}:${w.turn}`, vars: { enemy: w.enemy, round: w.round } };

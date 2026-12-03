@@ -107,8 +107,8 @@ export class Scene {
     if (hero && hero.classId) this.setHero(hero.classId, this.petId);
     for (const a of this.actors.values()) {
       if (!a.id.startsWith('enemy:') || !a.lookArgs) continue;
-      const [arch, theme, rank, name] = a.lookArgs;
-      a.look = arch === 'beast' ? foeBeastLook(theme, name, rank) : foeLook(arch, theme, rank, name);
+      const [arch, theme, rank, name, alt] = a.lookArgs;
+      a.look = arch === 'beast' ? foeBeastLook(theme, name, rank) : foeLook(arch, theme, rank, name, alt);
     }
   }
 
@@ -201,7 +201,7 @@ export class Scene {
         if (e.rank === 'boss') { a.kind = 'boss'; a.scale = 1.05 * this.u; }
         else if (e.rank === 'shard' || e.arch === 'shard') { a.kind = 'shard'; a.scale = 1.1 * this.u; }
         else if (e.arch === 'beast') { a.kind = 'beast'; a.look = foeBeastLook(theme, e.name, e.rank); a.scale = 1.45 * this.u; a.lookArgs = ['beast', theme, e.rank, e.name]; }
-        else { a.kind = 'humanoid'; a.look = foeLook(e.arch, theme, e.rank, e.name); a.scale = 1.42 * this.u; a.lookArgs = [e.arch, theme, e.rank, e.name]; }
+        else { a.kind = 'humanoid'; a.look = foeLook(e.arch, theme, e.rank, e.name, e.look || null); a.scale = 1.42 * this.u; a.lookArgs = [e.arch, theme, e.rank, e.name, e.look || null]; } // R5-2b C: a template's stand-in figure
         a.rank = e.rank; a.name = e.name; a.flip = true; a.visible = !e.hidden;
         this.actors.set(id, a);
       }

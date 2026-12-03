@@ -350,6 +350,7 @@ export const ECHO_LINE = {
   speed: 'Swift victory', firstKill: 'First kill with this class',
   heat: `Fights won ${HEAT_WORDS.state.hot} or ${HEAT_WORDS.state.scorched}`, // rules 11.1 (heat): fights won in nodes entered Hot or Scorched
   contracts: 'Contracts completed', reserve: 'Reserve kept', // expedition.md 8.1, 11.1 (prep)
+  finale: 'Finale won', // R5-2b C (draft, text review R5-2.20): the demo's zone 2 finale (FINALE_LEGACY)
 };
 /**
  * "N unlocks within reach" (R2-6, draft): how many hall entries the balance buys together, cheapest first, not how many it
@@ -913,6 +914,8 @@ export const EXIT_WORDS = {
   roadDiff: 'Same as clicking this rim exit\'s sign: you stand on it. Free, no Bell charge.',
   signDiff: 'A rim exit is a Road: walk onto it, then Take the Road (or click this sign). Free; the Bell works from anywhere for a charge.',
   sameDemo: 'Here the Bell and a Road do the same: both end this run. The Bell works from any place; a Road only from a rim exit.',
+  // R5-2b C (draft): with the finale open (two fights won in the demo's last zone) both lead to its boss first
+  sameFinale: 'Here the Bell and a Road do the same: both lead to {boss} on the causeway out. Beat him to finish the demo. The Bell works from any place; a Road only from a rim exit.',
 };
 const fillW = (s, vars) => s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? String(vars[k]) : m));
 /** The Bell's button: "Ring the Bell: next zone (1 left)" ("...: end of the demo (1 left)", "...: Camp of ... (1 left)"). */
@@ -975,6 +978,8 @@ export const BELL_FIGHT_LOG = 'A fight in the Dimming before the Bell takes you:
 export const AUTO_HOLD = {
   deathblow: "Autoplay paused: {enemy}'s Deathblow lands in round {round}. Your move. Autoplay goes on once it is over.",
   boss: 'Autoplay paused for {boss}, the dungeon boss: you play this fight at 1×. Autoplay goes on after it.',
+  // R5-2b C (draft): the demo's finale is played at 1× as a dungeon boss is (D183)
+  finale: 'Autoplay paused for {boss}, the last fight of the demo: you play it at 1×. Autoplay goes on after it.',
   bell: 'Autoplay is off for this fight in the Dimming, at 1×. Both come back once you win it.',
   button: 'Let autoplay play',
   resumed: 'Autoplay goes on.',

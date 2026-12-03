@@ -504,6 +504,8 @@ function engineBackend(seedOpt, runOpts = {}) {
     demo: C.GATES.demo ? {
       build: DEMO_BUILD, lastZone: C.DEMO_LAST_ZONE, heroMax: C.HERO_MAX_DEMO, hallSize: C.DEMO_HALL.length, maxWords: C.DEMO_END_MAX_WORDS,
       zones: CONTENT.zones.slice(0, C.DEMO_LAST_ZONE).map((z) => z.name), moreZones: C.ZONE_COUNT - C.DEMO_LAST_ZONE,
+      // R5-2b C4 (draft): the zone past the demo's last, named by the finale's epilogue
+      nextZone: CONTENT.zones[C.DEMO_LAST_ZONE] ? CONTENT.zones[C.DEMO_LAST_ZONE].name : null,
       camp: (CONTENT.camp && CONTENT.camp.name) || null, boss: C.BOSS_TEXT.name, canSave: store.ok(),
     } : null,
   };
@@ -868,6 +870,8 @@ function engineBackend(seedOpt, runOpts = {}) {
         hp: e.hp, maxHp: e.maxHp, alive: e.alive, statuses: statuses(e.st, f, e.shield, e.enraged), intent: e.alive ? convIntent(e.intent, e) : null,
         track, role: e.alive ? convRole(e, f, track) : null, offBalance: ob ? { status: ob.status, taken: ob.taken, crit: ob.crit, rounds: ob.rounds, shield: ob.shield || 0, absorbs: !!ob.absorbs, bigHit: ob.bigHit !== false } : null,
         ccImmune: !!e.ccImmune, firstMeet: !!e.firstMeet, turn: e.turn || 0, added: !!(e.summoned || e.noReward || (e.unscripted && e.kind !== 'boss' && e.kind !== 'shard')),
+        // R5-2b C (draft): the content template's `look`, the template whose figure stands in for it (looks.js foeLook)
+        ...(e.tid && CONTENT.enemies[e.tid] && CONTENT.enemies[e.tid].look ? { look: CONTENT.enemies[e.tid].look } : {}),
         dot: e.alive ? dotOf(s, e.idx) : null }; // the DoT preview (engine-api.md 6.1)
     });
     const cds = {};
@@ -878,6 +882,7 @@ function engineBackend(seedOpt, runOpts = {}) {
     let title = ''; let fights = 1;
     if (n && n.type === 'dungeon') { fights = trashOf(s) + 1; title = (zoneContent(s.zone.z) || { dungeon: { name: 'Dungeon' } }).dungeon.name; }
     if (n && n.type === 'grind') { fights = n.planned || 1; title = `Wave ${(n.wavesDone || 0) + 1} of ${n.planned}`; }
+    if (n && n.type === 'finale' && f.enemies[0]) title = f.enemies[0].name; // R5-2b C (draft): the demo's finale, by its boss
     return { round: f.round, enemies, target: f.p.target != null && enemies[f.p.target] && enemies[f.p.target].alive ? f.p.target : firstAlive ? firstAlive.idx : 0,
       cooldowns: cds, potionCd: Math.max(0, (f.p.potionReady || 0) - f.round), kind: f.kind === 'trash' ? 'dungeon' : f.kind, isBoss: f.kind === 'boss',
       boss: f.boss ? { phase: f.boss.phase, asc: f.boss.asc || 0, telegraph: bossE && bossE.intent ? bossE.intent.telegraph : null, linked: linkedOf(f) } : null,
@@ -1146,7 +1151,8 @@ function engineBackend(seedOpt, runOpts = {}) {
       // the demo (demo.md 1.2, 1.4, 4.1; engine-api.md 16): demoRun in every demo run (no Oruvath line, no play-time
       // estimate); demo { lastZone, zones (the names of zones 1 to lastZone) } when the run ended at the cut
       demoRun: !!sm.demoRun,
-      demo: sm.demo ? { lastZone: sm.demo.lastZone, zones: CONTENT.zones.slice(0, sm.demo.lastZone).map((zz) => zz.name) } : null,
+      // R5-2b C4 (draft): a demo end by the won finale carries `finale` and the hero's next step (`next`) for the epilogue
+      demo: sm.demo ? { lastZone: sm.demo.lastZone, zones: CONTENT.zones.slice(0, sm.demo.lastZone).map((zz) => zz.name), ...(sm.demo.finale ? { finale: true, next: sm.demo.next ? { ...sm.demo.next, spells: [...(sm.demo.next.spells || [])] } : null } : {}) } : null,
       // demo.md 1.2a (R2-1, draft): a demo run that left its last zone early (outcome 'left'): { zone, wins, need, welcome }
       demoLeft: sm.demoLeft ? { ...sm.demoLeft } : null,
       cap: sm.hero && sm.hero.cap ? sm.hero.cap : null,
@@ -1451,7 +1457,10 @@ function engineBackend(seedOpt, runOpts = {}) {
         case 'interrupt': out.push({ t: 'interrupt', dst: ref(e.u), name: (prevIntent(e.u) || {}).name || 'cast' }); break;
         case 'skip': out.push({ t: 'skip', src: ref(e.u), reason: 'Time stopped' }); break;
         case 'channel': out.push({ t: 'channel', src: ref(e.u), name: e.name, step: e.step }); break;
-        case 'summon': hp.set(`e${e.u}`, e.hp); max.set(`e${e.u}`, e.hp); out.push({ t: 'summon', idxs: [e.u], names: [e.name], signal: !!e.signal }); break;
+        // R5-2b C (draft): the demo's finale boss calls his adds (`finale`, `by` his name: the Mudlings line)
+        case 'summon': hp.set(`e${e.u}`, e.hp); max.set(`e${e.u}`, e.hp); out.push({ t: 'summon', idxs: [e.u], names: [e.name], signal: !!e.signal, ...(s.fight && s.fight.kind === 'finale' && e.by === 0 ? { finale: true, by: enemyName(0) } : {}) }); break;
+        // R5-2b C3 (draft): STAGGERED stacks an enemy starts with (the finale boss after the Sunken Weir was cleared)
+        case 'preStagger': out.push({ t: 'weir', dst: ref(e.u), who: enemyName(e.u), stacks: e.stacks, why: e.why || null }); break;
         case 'despawn': out.push({ t: 'death', dst: ref(e.u), name: enemyName(e.u), despawn: true }); break;
         case 'linked': out.push({ t: 'linked', on: !!e.on, n: e.n ?? null }); break;
         case 'shield':

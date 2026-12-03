@@ -21,7 +21,7 @@
 import { wait, SkipToken, fmtNum, deepClone, lv, econShown } from './util.js'; // lv: Legacy's hero scale (identity off)
 import { settings } from './settings.js';
 import { linkedText, dangerBanner, replaceLine, stoppedLine, CONTROL_WORD as CONTROL_LOG, HEAT_WORDS, freeActionText, trainerWaiting, econLine, goldLogLine, sellLogLine } from './ui-text.js';
-import { capLevelText, fill } from './demo.js';
+import { capLevelText, fill, DEMO_TEXT, shortName } from './demo.js';
 import { timeline, roundPace, hitShare, STATUS_LABEL } from './combat-feel.js';
 import { CAST, token as themeToken } from './theme.js'; // not `token`: play() has its own SkipToken of that name
 import { fillLine, rescueLeftLine } from './onboarding.js';
@@ -189,6 +189,14 @@ export class Director {
       // shows at once, with its window's own short fade-in
       if (t === 'LEAVE_HUB') { Object.assign(shown, deepClone(next)); push(); }
       if (t === 'FIGHT_BOSS') await this.bossIntro(next, token);
+      // R5-2b C (draft): a Road or the Bell that starts the demo's finale: its fight's scene and banner, as a dungeon boss's
+      if ((t === 'TAKE_ROAD' || t === 'RING_BELL') && next.combat && next.combat.kind === 'finale' && !(prev && prev.combat)) {
+        ctx.ui.overlay = true; shown.phase = next.phase; shown.node = deepClone(next.node); shown.combat = deepClone(next.combat); push();
+        ctx.syncScene(shown, { enter: true });
+        ctx.ui.banner(DEMO_TEXT.finaleBanner, next.combat.title, 'phase', 1800);
+        await W(750);
+        ctx.ui.overlay = false;
+      }
       if ((t === 'ACCEPT' || t === 'GRIND_SET_WAVES' || t === 'CONTINUE' || t === 'CAMP_GRIND') && next.combat) {
         ctx.ui.overlay = true; shown.phase = next.phase; shown.node = deepClone(next.node); shown.combat = deepClone(next.combat); push();
         ctx.syncScene(shown, { enter: true });
@@ -413,7 +421,9 @@ export class Director {
           }
           case 'flee': if (e.ok) { scene.float('player', 'Escaped!', { color: themeToken('--accent-pale'), size: 22 }); hud.log('You flee from the fight.', 'lg-warn'); scene.setMode('map'); scene.clearEnemies(); await W(tm.wait); } else { scene.float('player', 'Flee failed', { color: '#ff9a8a', size: 20 }); hud.log('You fail to escape!', 'lg-warn'); await W(tm.wait); } break;
           case 'bossPhase': scene.bossPhase = e.phase; scene.screenFlash(e.phase === 3 ? '#ff5a2a' : '#8a6aff', 0.35, 0.8); scene.shake(14); ctx.ui.banner(`Phase ${e.phase}: ${e.name}`, e.text, 'phase', 2400); hud.log(`${e.name}: ${e.text}`, 'lg-warn'); await WM(M.bossPhase); break;
-          case 'summon': if (!shown.combat) break; for (const idx of e.idxs) { const en = shown.combat.enemies.find((x) => x.idx === idx); if (en) en.hidden = false; } ctx.syncScene(shown, { enter: true }); push(); hud.log(e.signal ? `${e.names[0]} answers the signal!` : `${e.names.length} ${e.names[0]}s appear!`, 'lg-warn'); await W(tm.wait); break;
+          case 'summon': if (!shown.combat) break; for (const idx of e.idxs) { const en = shown.combat.enemies.find((x) => x.idx === idx); if (en) en.hidden = false; } ctx.syncScene(shown, { enter: true }); push(); hud.log(e.signal ? `${e.names[0]} answers the signal!` : e.finale ? fill('mudlings', { short: shortName(e.by) }) : `${e.names.length} ${e.names[0]}s appear!`, 'lg-warn'); await W(tm.wait); break;
+          // R5-2b C3 (draft, text review R5-2.15): the demo's finale boss starts staggered: the Sunken Weir was cleared this run
+          case 'weir': { hud.log(fill('weirLine', { short: shortName(e.who) }), 'lg-sys'); if (e.dst) scene.float(ref(e.dst), 'Weakened', { color: '#9fdcff', size: 18 }); await W(tm.wait || 300); break; }
           // combat v2 (engine-api.md 5): what control, traps, Signal and Bolster do to the tracks, in the log (no extra wait)
           case 'cancel': hud.log(stoppedLine(cap(e.who), e.name, e.by, e.offBalance), e.offBalance ? 'lg-loot' : 'lg-you'); break; // R3-6 (draft): a sentence, not "X stopped (frozen)"
           case 'replace': hud.log(replaceLine(cap(e.who), e.fromName, e.toName, e.reason), 'lg-sys'); break; // R3-6 (draft): not "Mend → Strike (no wounded ally)"
