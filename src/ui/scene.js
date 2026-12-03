@@ -38,6 +38,10 @@ import {
   floatFont, drawShadow, drawTargetRing, drawRankAura, drawWard, drawStun, burnSpark, drawFrozen, drawHex, drawSleep, drawOffBalance,
   drawTelegraph, drawCharge, drawBolt, drawCore, drawRays, drawRing, drawSlash, drawPillar, drawParticle, drawFloat, drawMote, drawGrade,
 } from './art-fx.js';
+import {
+  drawLBolt, drawLParticle, drawLRec, drawLCharge, drawLTelegraph, drawDeathblowBuild, drawStatusL, drawLFloat, lfloatFont, drawLTransition,
+  drawTravelStreaks, schoolPaint, MAT, buildRadius,
+} from './art-fx-lantern.js';
 import { clamp, lerp, ease, rgba, shade, mix, prng } from './util.js';
 import { settings } from './settings.js';
 import { IMPACT, token, artStyle, onTheme } from './theme.js';
@@ -61,6 +65,12 @@ const IDLE_FPS = 12;
 /** A3: how far the title beat's camera looks up, in viewport heights (the class select's sky is built taller, art-scenes.js). */
 const TITLE_TILT = 0.3;
 const SETTLE_PX = 0.25; const SETTLE_SPEED = 0.5; const SETTLE_DIM = 0.001;
+/** A5 (Lantern): the light screen shake on crits and kills, at most this many px at 768 high (style guide 8.2). */
+const LIGHT_SHAKE = 5;
+/** A5 (Lantern): a hit's contact style by school when the caller names none (fx-lantern.js names one per spell and weapon). */
+/** A5 (Lantern): the size of a hit's contact against the actors at fight scale (1366x768: a hero stands about 170 px). */
+const LFX_SCALE = 1.3;
+const IMPACT_STYLE = { phys: 'pow', fire: 'bloom', frost: 'icestar', arcane: 'glyph', shadow: 'smoke', nature: 'spore', magic: 'glyph', poison: 'spore' };
 /** A small number per object (sig(): the same look or backdrop object, the same number). */
 const objIds = new WeakMap(); let objNext = 0;
 const objId = (x) => { let n = objIds.get(x); if (n === undefined) { n = ++objNext; objIds.set(x, n); } return n; };
@@ -85,6 +95,9 @@ export class Scene {
     this.ambient = []; this.shakeAmt = 0; this.flash = null; this.pillar = null; this.dim = 0; this.targetDim = 0;
     this.atime = 0; this.freeze = 0; // actor clock and hit-stop (s left)
     this.charges = []; this.cores = []; this.rays = []; this.fstack = new Map();
+    // art overhaul A5 (Lantern only, draft): the Lantern effect records (art-fx-lantern.js drawLRec) and the screen
+    // transition over the frame (drawLTransition); both stay empty with the art switch off
+    this.lfx = []; this.trans = null;
     this.mode = 'create';
     this.target = null; this.hover = null;
     this.desat = 0;
@@ -148,6 +161,10 @@ export class Scene {
     if (theme === this.theme && hub === this.hub && place === this.place && this.bd) return;
     const next = this.getBackdrop(theme, hub, place);
     if (next === this.bd) { this.theme = theme; this.hub = hub; this.place = place; return; }
+    // A5 (Lantern): into a dungeon's interior or its boss room the frame goes dark and opens on the room's lamp
+    if (!instant && this.bd && this.art === 'lantern' && place && place !== this.place && /^(cellars|weir)/.test(place)) {
+      const key = next && next.theme && next.theme.key; this.transition('dark', { x: this.W * ((key && key.x) || 0.45), y: this.H * 0.38, life: 1.3 });
+    }
     if (instant || settings.instant || !this.bd) { this.release(this.bd); this.release(this.prevBd); this.bd = next; this.prevBd = null; this.fade = 1; }
     else { this.release(this.prevBd); this.prevBd = this.bd; this.bd = next; this.fade = 0; }
     const changed = theme !== this.theme || (place !== this.place && !!this.bd.place);
@@ -336,6 +353,8 @@ export class Scene {
     const f = { id, x: an.x + jitter + side + (style.dx || 0), y: an.cy - (an.cy - an.top) * 0.15 + (style.dy || 0) - n * 6 * this.u, text, color: style.color || token('--ink-bright'),
       size: (style.size || 22) * this.u * (small ? 1 : 1 + 0.4 * w), t0: now, life: style.life || (crit ? 2.0 : small ? 1.3 : 1.55), crit, small,
       weight: w, slam: !small && style.slam !== false && !settings.reduceMotion, rise: (crit ? 18 : small ? 34 : 28 - 10 * w) * this.u, outline: style.outline || token('--fx-float-outline') };
+    // A5 (Lantern): a crit's starburst paint and turn, the number's paint on it, a miss's swoosh (art-fx-lantern.js drawLFloat)
+    if (this.art === 'lantern') Object.assign(f, { burst: style.burst || null, critCol: style.critCol || null, miss: !!style.miss, rot: crit ? Math.random() * 0.6 : 0 });
     this.texts.push(f); this.logFloat(f);
   }
   /**
@@ -372,7 +391,7 @@ export class Scene {
   }
   /** The width of a float's text at rest (its font as drawn). */
   textWidth(f) {
-    const c = this.ctx; c.save(); c.font = floatFont(f); // art-fx.js: the font drawFloat draws with
+    const c = this.ctx; c.save(); c.font = this.art === 'lantern' ? lfloatFont(f) : floatFont(f); // art-fx.js / art-fx-lantern.js: the font the float is drawn with
     const w = c.measureText(f.text).width; c.restore();
     return w + Math.max(2, f.size * (f.crit ? 0.2 : 0.16));
   }
@@ -410,6 +429,7 @@ export class Scene {
     const f = { id, x: an.x + (style.dx || 0), y: numY + (WORD_DY0 + r * WORD_ROW) * u, text, color: style.color || token('--ink-bright'),
       size: Math.min(style.size || 20, WORD_MAX) * u, t0: start, life: style.life || (crit ? 1.9 : 1.5), crit, small: !crit, word: true,
       weight: 0, slam: crit && !settings.reduceMotion, rise: WORD_RISE * u, outline: style.outline || token('--fx-float-outline') };
+    if (this.art === 'lantern') f.miss = !!style.miss; // A5: a miss or dodge carries its swoosh (drawLFloat)
     rows[r] = { free: start + WORD_HOLD, f };
     this.texts.push(f); this.logFloat(f);
   }
@@ -418,6 +438,7 @@ export class Scene {
   }
 
   burst(x, y, color, n = 14, spread = 160, opts = {}) {
+    if (this.art === 'lantern') { this.spray(x, y, Math.round(n * 0.7), { color, spread, up: opts.up || 0, lk: 'dab', size: (opts.size || 3) * 0.9 }); return; }
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2; const sp = (0.3 + Math.random()) * spread * this.u;
       this.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (opts.up || 0) * this.u, life: 0.35 + Math.random() * 0.4, t0: this.time,
@@ -431,6 +452,7 @@ export class Scene {
    */
   impact(id, school = 'phys', o = false) {
     const opts = typeof o === 'object' && o ? o : { crit: !!o };
+    if (this.art === 'lantern') { this.impactL(id, school, opts); return; }
     const an = this.anchor(id); if (!an) return;
     const crit = !!opts.crit; const power = clamp(opts.power ?? (crit ? 0.7 : 0.35), 0, 1); const dir = opts.dir || 0; const u = this.u;
     const col = SCHOOL_COL[school] || token('--fx-light');
@@ -448,10 +470,17 @@ export class Scene {
     if (crit) this.rays.push({ x, y, t0: this.time, life: 0.34, r: (64 + 46 * power) * u, color: col, rot: Math.random() * Math.PI });
     this.hitFlash(id, opts.hold || 0);
   }
-  /** Screen shake (px at 768 high); none when shake is off or under Reduce motion. */
-  shake(amt) { if (settings.get('shake') && !settings.reduceMotion) this.shakeAmt = Math.max(this.shakeAmt, amt * this.u); }
+  /**
+   * Screen shake (px at 768 high); none when shake is off or under Reduce motion. A5 (Lantern): a light shake on crits and
+   * kills only (why 'crit' or 'kill'), at most LIGHT_SHAKE px; every other call shakes nothing.
+   */
+  shake(amt, why = null) {
+    if (this.art === 'lantern') { if (why !== 'crit' && why !== 'kill') return; amt = Math.min(amt, LIGHT_SHAKE); }
+    if (settings.get('shake') && !settings.reduceMotion) this.shakeAmt = Math.max(this.shakeAmt, amt * this.u);
+  }
   /** Screen shake for a hit that took `share` of the target's maximum health: none under 3 %, up to 11 px on the hero's side (6 on enemies). */
   shakeHit(share, onPlayerSide, crit = false) {
+    if (this.art === 'lantern') { if (crit) this.shake(2.5 + 2 * clamp(share * 3, 0, 1), 'crit'); return; } // A5: crits only (kills: the death)
     if (share < 0.03) return;
     const k = Math.pow(clamp((share - 0.03) / 0.3, 0, 1), 0.7);
     this.shake(k * (onPlayerSide ? 11 : 6) * (crit ? 1.25 : 1) + 0.6);
@@ -460,12 +489,14 @@ export class Scene {
    * A spell or a heavy shot charging up for ms: an orb at the hands grows and draws sparks in; a heavy one (weight > 0.55)
    * adds a rune circle under the caster.
    */
-  charge(id, color, ms, weight = 0.5) {
+  charge(id, color, ms, weight = 0.5, o = {}) {
     if (!(ms > 0) || !this.actors.get(id)) return;
-    this.charges.push({ id, t0: this.time, dur: ms / 1000, color, w: clamp(weight, 0, 1) });
+    // A5 (Lantern): o.school (the charge's paint) and o.look ('bow': a lantern glint at the arrow's tip)
+    this.charges.push({ id, t0: this.time, dur: ms / 1000, color, w: clamp(weight, 0, 1), school: o.school || null, look: o.look || null });
   }
   screenFlash(color, alpha = 0.35, life = 0.35) { this.flash = { color, alpha, t0: this.time, life }; }
-  heal(id) {
+  heal(id, o = {}) {
+    if (this.art === 'lantern') { this.healL(id, o); return; }
     const an = this.anchor(id); if (!an) return;
     for (let i = 0; i < 16; i++) this.particles.push({ x: an.x + (Math.random() - 0.5) * an.w * 1.4, y: an.feet - Math.random() * 40 * this.u, vx: 0, vy: -(40 + Math.random() * 70) * this.u, life: 0.9 + Math.random() * 0.5, t0: this.time, size: 2.5 * this.u, color: token('--fx-heal-plus'), g: 0, glow: true, plus: true });
   }
@@ -473,7 +504,8 @@ export class Scene {
    * Combat v2.1: the moment a wind-up is answered (a frost-white shatter: core, starburst, a wide ring and shards thrown
    * out) or lands (an ember flare: a red core, a ring at the feet and sparks rising through the body).
    */
-  windupResult(id, answered) {
+  windupResult(id, answered, o = {}) {
+    if (this.art === 'lantern') { this.windupResultL(id, answered, o); return; }
     const an = this.anchor(id); if (!an) return;
     const u = this.u; const col = answered ? token('--fx-answer') : token('--fx-tele-windup'); const x = an.x; const y = an.cy;
     this.cores.push({ x, y, t0: this.time, life: 0.3, r: 64 * u, color: answered ? token('--fx-answer-core') : token('--fx-ember-core') });
@@ -491,10 +523,16 @@ export class Scene {
   }
   aura(id, color, life = 0.9) {
     const an = this.anchor(id); if (!an) return;
+    if (this.art === 'lantern') { // A5: a flat ring with an ink edge and paint dabs rising, no glow
+      const u = this.u; this.addFx({ kind: 'ring', x: an.x, y: an.feet, r0: 10 * u, r1: 64 * u, w: 3 * u, col: color, flat: true, edge: 0.8 * u, life });
+      if (!settings.reduceMotion) for (let i = 0; i < 7; i++) this.particles.push({ x: an.x + (Math.random() - 0.5) * an.w, y: an.feet - Math.random() * 80 * u, vx: (Math.random() - 0.5) * 10 * u, vy: -42 * u, life: 0.8 * this.fxK(), t0: this.time, size: 2 * u, color, g: 0, lk: 'dab', rot: Math.random() * 6, vr: 2 });
+      return;
+    }
     this.rings.push({ x: an.x, y: an.feet, t0: this.time, life, r0: 10 * this.u, r1: 70 * this.u, color, width: 3 * this.u, flat: true });
     for (let i = 0; i < 12; i++) this.particles.push({ x: an.x + (Math.random() - 0.5) * an.w, y: an.feet - Math.random() * 90 * this.u, vx: 0, vy: -50 * this.u, life: 0.8, t0: this.time, size: 2.2 * this.u, color, g: 0, glow: true });
   }
-  levelUp(id = 'player') {
+  levelUp(id = 'player', level = null) {
+    if (this.art === 'lantern') { this.levelUpL(id, level); return; }
     const an = this.anchor(id); if (!an) return;
     this.pillar = { x: an.x, feet: an.feet, t0: this.time, life: 2.2 };
     this.screenFlash(token('--fx-levelup-flash'), 0.25, 0.6);
@@ -512,8 +550,9 @@ export class Scene {
     if (!d) return Promise.resolve();
     return new Promise((resolve) => {
       const from = { x: fa.x + (fa.x < ta.x ? 34 : -34) * this.u, y: fa.cy - 18 * this.u };
+      // A5 (Lantern): opts.look, the projectile's Lantern look (art-fx-lantern.js drawLBolt); opts.arc, its own arc in px
       this.projectiles.push({ from, toId, to: { x: ta.x, y: ta.cy }, t0: this.time, dur: d / 1000, kind, resolve, w: clamp(opts.weight || 0, 0, 1),
-        arc: kind === 'arrow' ? 26 * this.u : kind === 'comet' ? 150 * this.u : 0 });
+        arc: opts.arc != null ? opts.arc * this.u : kind === 'arrow' ? 26 * this.u : kind === 'comet' ? 150 * this.u : 0, look: this.art === 'lantern' ? opts.look || null : null });
     });
   }
   /** Skip one hit: land the projectiles in flight and drop charge-ups at once. */
@@ -526,7 +565,169 @@ export class Scene {
     for (const a of this.actors.values()) { a.act = null; a.kb = null; if (a.deadT0) a.dead = 1; }
   }
   /** Drop floating text, rings, beams and sparks left from a fight (e.g. behind the run summary). */
-  clearFx() { this.finishAll(); this.texts = []; this.wrows.clear(); this.hrows.clear(); this.flog = []; this.rings = []; this.beams = []; this.particles = []; this.cores = []; this.rays = []; this.pillar = null; }
+  clearFx() { this.finishAll(); this.texts = []; this.wrows.clear(); this.hrows.clear(); this.flog = []; this.rings = []; this.beams = []; this.particles = []; this.cores = []; this.rays = []; this.pillar = null; this.lfx = []; } // a screen transition (A5) runs on
+
+  // ------------------------------------------------------------------ A5: Lantern effects (art-fx-lantern.js; draft)
+  // Called only while the Lantern art style is on (fx-lantern.js and the Lantern branches above); today's look never
+  // reaches them. Lifetimes are seconds at 1x, divided by the speed (2x, 4x); reduced motion throws no particles and the
+  // records draw still (style guide 8.4).
+  /** Effect lifetimes at the animation speed: shorter at 2x and 4x (style guide 8.4). */
+  fxK() { return 1 / Math.max(1, settings.speedNow || 1); }
+  /** Add a Lantern effect record (drawLRec); r.life (s at 1x) is scaled by the speed; r.delay (s) starts it later. */
+  addFx(r) {
+    const K = this.fxK(); const rec = { ...r, t0: this.time + (r.delay || 0) * K, life: Math.max(0.06, (r.life || 0.4) * K) };
+    this.lfx.push(rec); return rec;
+  }
+  /** Throw n Lantern particles from (x, y): o { color, colors, spread (px/s at 768 high), up, lk, size, life, g, dir, cone, grow, edge }. */
+  spray(x, y, n, o = {}) {
+    if (settings.reduceMotion || !(n > 0)) return;
+    const u = this.u; const K = this.fxK();
+    for (let i = 0; i < n; i++) {
+      const a = o.dir != null ? o.dir + (Math.random() - 0.5) * (o.cone ?? 1.6) : Math.random() * Math.PI * 2;
+      const sp = (0.35 + Math.random() * 0.9) * (o.spread ?? 140) * u;
+      this.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (o.up || 0) * u, life: (o.life ?? (0.35 + Math.random() * 0.35)) * K, t0: this.time,
+        size: (o.size ?? 2.4) * u * (0.6 + Math.random() * 0.7), color: o.colors ? o.colors[i % o.colors.length] : o.color, g: o.g ?? 300, lk: o.lk || 'dab',
+        rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 10, grow: o.grow ?? 1, edge: !!o.edge });
+    }
+  }
+  /**
+   * A hit's contact in Lantern: its style by weapon or school (o.fx: cut, stab, pow, arrow, bloom, icestar, glyph, smoke,
+   * spore, splash, rake, jaws, gore, talon, heavy), a crit's flat starburst behind it, paint flecks thrown away from the
+   * attacker, and the hit flash in paper tinted by the school. o: { crit, power, dir, hold, fx, n (blades), size, high }.
+   */
+  impactL(id, school, o) {
+    const an = this.anchor(id); if (!an) return;
+    const u = this.u; const crit = !!o.crit; const power = clamp(o.power ?? (crit ? 0.7 : 0.35), 0, 1); const dir = o.dir || 0;
+    const x = an.x - dir * an.w * 0.3; const y = an.cy - (o.high ? (an.cy - an.top) * 0.3 : 0);
+    const P = schoolPaint(school); const paper = token('--lg-paper'); const away = dir >= 0 ? 0 : Math.PI;
+    const fx = o.fx || IMPACT_STYLE[school] || 'pow';
+    const size = (0.8 + 0.45 * power + (crit ? 0.25 : 0)) * (o.size || 1) * LFX_SCALE;
+    const life = 0.26 + 0.14 * power + (crit ? 0.1 : 0);
+    if (crit) this.addFx({ kind: 'star', x, y, size: size * 0.8, col: token('--lg-lantern'), rot: Math.random(), life: life * 1.25 });
+    const rec = { x, y, dir: dir || 1, size, crit, life, seed: Math.random() * 6 };
+    const n = Math.round(4 + 5 * power + (crit ? 4 : 0));
+    switch (fx) {
+      case 'cut': case 'stab':
+        this.addFx({ ...rec, kind: fx, n: o.n || 1, col: paper });
+        this.spray(x, y, n, { colors: [paper, MAT.steel, P.body], dir: away, cone: 1.3, spread: 230, g: 420, size: 2 }); break;
+      case 'arrow':
+        this.addFx({ ...rec, kind: 'pow', size: size * 0.55, col: paper, life: life * 0.8 });
+        this.spray(x, y, Math.max(3, n - 3), { colors: [MAT.lightWood, paper], dir: away, cone: 1.8, spread: 170, g: 480, size: 1.8, lk: 'shard' }); break;
+      case 'bloom':
+        this.addFx({ ...rec, kind: 'bloom', life: life * 1.4 });
+        this.spray(x, y, n + 2, { colors: [MAT.flame, MAT.ember], lk: 'ember', spread: 120, up: 60, g: -40, size: 1.8 });
+        this.spray(x, y - 6 * u, 2, { color: MAT.smoke, lk: 'smoke', spread: 20, up: 24, g: -20, size: 7, life: 0.9, grow: 1.6 }); break;
+      case 'icestar':
+        this.addFx({ ...rec, kind: 'icestar', life: life * 1.3 });
+        this.spray(x, y, n + 2, { colors: [MAT.ice, P.body, paper], lk: 'shard', spread: 210, g: 520, size: 2.4 }); break;
+      case 'glyph':
+        this.addFx({ ...rec, kind: 'glyph', life: life * 1.3 });
+        this.spray(x, y, n, { colors: [MAT.arcaneLight, P.body], lk: 'ember', spread: 150, g: 0, size: 1.6 }); break;
+      case 'smoke':
+        this.addFx({ ...rec, kind: 'ring', r0: 6 * u, r1: 46 * u * size, w: 3 * u, col: P.deep, flat: false, life });
+        this.spray(x, y, 5, { colors: [MAT.smoke, P.body], lk: 'smoke', spread: 60, g: -20, size: 7, life: 0.8, grow: 1.4 }); break;
+      case 'spore':
+        this.addFx({ ...rec, kind: 'spore', col: MAT.venom, life: life * 1.8 });
+        this.spray(x, y, n, { colors: [MAT.venom, schoolPaint('poison').deep], spread: 90, up: 30, g: -10, size: 2 }); break;
+      case 'splash':
+        this.addFx({ ...rec, kind: 'splash', col: token('--lg-water'), life: life * 1.4 });
+        this.spray(x, y, n + 2, { colors: [token('--lg-water'), MAT.glass], lk: 'drip', spread: 200, up: 120, g: 600, size: 1.8 }); break;
+      case 'rake': case 'talon':
+        this.addFx({ ...rec, kind: 'rake', size: size * (fx === 'talon' ? 0.75 : 1), col: paper });
+        this.spray(x, y, n - 1, { colors: fx === 'talon' ? [paper, MAT.fur] : [paper, MAT.fur], lk: fx === 'talon' ? 'feather' : 'dab', dir: away, cone: 1.6, spread: 170, g: 260, size: 2 }); break;
+      case 'jaws': case 'gore':
+        this.addFx({ ...rec, kind: fx, col: paper });
+        this.spray(x, y, n - 1, { colors: [paper, MAT.fur], dir: away, cone: 1.8, spread: 180, g: 360, size: 2 }); break;
+      case 'heavy':
+        this.addFx({ ...rec, kind: 'pow', size: size * 1.3, col: paper, life: life * 1.2 });
+        this.addFx({ kind: 'ring', x: an.x, y: an.feet, r0: 10 * u, r1: 80 * u, w: 4 * u, col: token('--lg-umber'), flat: true, life: 0.5 });
+        this.spray(an.x, an.feet - 4 * u, n + 4, { colors: [token('--lg-umber'), MAT.stone, paper], dir: -Math.PI / 2, cone: 2.8, spread: 200, g: 520, size: 2.6 }); break;
+      default:
+        this.addFx({ ...rec, kind: 'pow', col: paper });
+        this.spray(x, y, n, { colors: [paper, token('--lg-umber'), P.body], spread: 180, g: 380, size: 2.2 }); break;
+    }
+    this.hitFlash(id, o.hold || 0);
+    const a = this.actors.get(id); if (a) a.flashCol = mix(paper, P.body, 0.32);
+  }
+  /** A heal in Lantern: leaves and paper pluses rising, a ring of spring green at the feet; o.big: a column too (Mend Companion). */
+  healL(id, o = {}) {
+    const an = this.anchor(id); if (!an) return;
+    const u = this.u; const P = schoolPaint('heal'); const K = this.fxK();
+    this.addFx({ kind: 'ring', x: an.x, y: an.feet, r0: 12 * u, r1: 58 * u, w: 3 * u, col: P.body, flat: true, edge: 0.8 * u, life: 0.8 });
+    if (o.big) this.addFx({ kind: 'column', x: an.x, feet: an.feet, size: 0.75, col: P.body, life: 1.1 });
+    if (settings.reduceMotion) return;
+    for (let i = 0; i < 9; i++) {
+      const kind = i % 3 === 0 ? 'plus' : 'leaf';
+      this.particles.push({ x: an.x + (Math.random() - 0.5) * an.w * 1.3, y: an.feet - Math.random() * 40 * u, vx: (Math.random() - 0.5) * 16 * u, vy: -(34 + Math.random() * 50) * u,
+        life: (0.9 + Math.random() * 0.5) * K, t0: this.time, size: (kind === 'plus' ? 2.6 : 2.4) * u, color: kind === 'plus' ? token('--lg-paper') : i % 2 ? MAT.leaf : P.body, g: -6, lk: kind, rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 3 });
+    }
+  }
+  /**
+   * A wind-up's moment in Lantern (combat v2.1): stopped, the answer's water ring and shards (a Deathblow's mark snaps:
+   * deathblowBreak); landed, EMPOWERED in burnt orange (a warning; danger stays the Deathblow's). No shake (crits and kills only).
+   */
+  windupResultL(id, answered, o = {}) {
+    const an = this.anchor(id); if (!an) return;
+    const u = this.u; const a = this.actors.get(id);
+    if (answered && o.deathblow) this.deathblowBreak(id);
+    else if (answered) {
+      const col = token('--tele-answer');
+      this.addFx({ kind: 'ring', x: an.x, y: an.feet, r0: 14 * u, r1: 96 * u, w: 4 * u, col, flat: true, edge: 1 * u, life: 0.6 });
+      this.addFx({ kind: 'ring', x: an.x, y: an.cy, r0: 8 * u, r1: 60 * u, w: 2.6 * u, col, flat: false, life: 0.45 });
+      this.spray(an.x, an.cy, 12, { colors: [col, token('--lg-paper')], lk: 'shard', spread: 220, g: 380, size: 2.6 });
+    } else {
+      const col = token('--tele-windup');
+      this.addFx({ kind: 'ring', x: an.x, y: an.feet, r0: 10 * u, r1: 82 * u, w: 3.5 * u, col, flat: true, edge: 0.8 * u, life: 0.7 });
+      if (!settings.reduceMotion) for (let i = 0; i < 14; i++) this.particles.push({ x: an.x + (Math.random() - 0.5) * an.w * 1.2, y: an.feet - Math.random() * 30 * u, vx: (Math.random() - 0.5) * 24 * u, vy: -(90 + Math.random() * 110) * u,
+        life: (0.6 + Math.random() * 0.4) * this.fxK(), t0: this.time, size: 2.4 * u, color: i % 3 ? col : token('--tele-windup-hi'), g: 0, lk: 'flake', rot: Math.random() * 6.3, vr: 3, edge: true });
+    }
+    this.hitFlash(id, 0, answered ? 0.6 : 0.4);
+    if (a) a.flashCol = answered ? token('--tele-answer') : token('--tele-windup-hi');
+  }
+  /** The Deathblow stopped (A5): its madder mark snaps in two over its owner, flakes fall, the answer's water ring spreads. */
+  deathblowBreak(id) {
+    const an = this.anchor(id); if (!an) return;
+    const u = this.u; const a = this.actors.get(id);
+    this.addFx({ kind: 'break', x: an.x, gy: an.feet + 2 * u, w: buildRadius(a ? a.kind : 'humanoid', a ? a.scale : this.u * 1.42), size: 1.2, life: 1.1 });
+    this.spray(an.x, an.feet, 14, { colors: [token('--lg-madder'), token('--lg-madder'), token('--lg-paper'), token('--tele-answer')], lk: 'flake', spread: 250, up: 110, g: 420, size: 3.2, edge: true });
+    if (a) a.db = null; // its build-up is spent
+  }
+  /**
+   * The Deathblow lands (A5): its wedge falls on the struck line at the target's feet, cracks run out along the ground, a
+   * madder ring and flakes fly, and the frame's edge dims for a moment (an ink pulse). No shake: crits and kills only.
+   */
+  deathblowRelease(srcId, dstId) {
+    const an = this.anchor(dstId); if (!an) return;
+    const u = this.u; const s = this.actors.get(srcId);
+    this.addFx({ kind: 'slam', x: an.x, gy: an.feet, size: 1.2, seed: Math.random() * 9, life: 1.1 });
+    this.spray(an.x, an.feet - 6 * u, 16, { colors: [token('--lg-madder'), token('--lg-ink'), token('--lg-umber')], lk: 'flake', spread: 240, up: 170, g: 560, size: 3.2, edge: true, dir: -Math.PI / 2, cone: 2.6 });
+    this.transition('pulse', { x: an.x, y: an.cy, life: 0.6 });
+    if (s) s.db = null;
+  }
+  /** The level-up in Lantern: a column of lantern light, two rings at the feet, motes rising, a short title over the hero. */
+  levelUpL(id, level) {
+    const an = this.anchor(id); if (!an) return;
+    const u = this.u; const L = token('--lg-lantern'); const paper = token('--lg-paper');
+    this.addFx({ kind: 'column', x: an.x, feet: an.feet, size: 1.15, col: L, life: 2.0 });
+    this.addFx({ kind: 'ring', x: an.x, y: an.feet, r0: 10 * u, r1: 118 * u, w: 5 * u, col: L, flat: true, edge: 1.2 * u, life: 1.0 });
+    this.addFx({ kind: 'ring', x: an.x, y: an.feet, r0: 6 * u, r1: 78 * u, w: 3 * u, col: paper, flat: true, edge: 0.8 * u, life: 1.0, delay: 0.2 });
+    this.addFx({ kind: 'bloomL', x: an.x, y: an.cy, size: 1.3, col: L, life: 0.9 });
+    if (level != null) this.addFx({ kind: 'title', x: an.x, y: an.top - 30 * u, text: `Level ${level}`, life: 2.3 });
+    if (settings.reduceMotion) return;
+    for (let i = 0; i < 26; i++) this.particles.push({ x: an.x + (Math.random() - 0.5) * 90 * u, y: an.feet - Math.random() * 30 * u, vx: (Math.random() - 0.5) * 40 * u, vy: -(110 + Math.random() * 210) * u,
+      life: (1 + Math.random() * 1.1) * this.fxK(), t0: this.time, size: (1.6 + Math.random()) * u, color: i % 3 ? L : paper, g: 30, lk: i % 4 ? 'ember' : 'dab', rot: Math.random() * 6.3, vr: 2 });
+  }
+  /**
+   * A screen transition over the frame (A5): 'iris' (map to fight), 'wash' (the start camp to the map), 'dark' (into a
+   * dungeon), 'bloom' (a fight to its reward, an arrival), 'pulse' (an ink pulse at the edges: a Deathblow lands). Reduced
+   * motion: a short dim ('fade'); Instant: none.
+   */
+  transition(kind, o = {}) {
+    if (this.art !== 'lantern' || settings.instant) return;
+    const calm = settings.reduceMotion && kind !== 'bloom' && kind !== 'pulse';
+    this.trans = { kind: calm ? 'fade' : kind, x: o.x ?? this.W / 2, y: o.y ?? this.H / 2, t0: this.time, life: Math.max(0.1, (calm ? 0.45 : o.life || 0.9) * this.fxK()) };
+    this.invalidate();
+  }
 
   seedAmbient() {
     if (this.bd && this.bd.place) { this.ambient = []; return; } // A3: a Lantern scene draws its own motes (art-scenes.js)
@@ -582,14 +783,17 @@ export class Scene {
     if (this.freeze > 0 || this.prevBd || this.shakeAmt > 0 || this.flash || this.pillar) return true;
     if (this.targetSpeed !== 0 || Math.abs(this.speed) > SETTLE_SPEED || Math.abs(this.dim - this.targetDim) > SETTLE_DIM) return true;
     if (this.particles.length || this.texts.length || this.projectiles.length || this.charges.length || this.cores.length || this.rays.length || this.rings.length || this.beams.length) return true;
-    const t = this.time;
+    if (this.lfx.length || this.trans) return true; // A5 (Lantern): effect records and a transition (empty with the switch off)
+    const t = this.time; const lantern = this.art === 'lantern';
     for (const a of this.actors.values()) {
       if (a.visible === false) continue;
       if (a.act || a.kb || (a.flashT && t - a.flashT < 0.2) || (a.deadT0 && t - a.deadT0 < 0.7)) return true;
       if (a.tx != null && (a.x == null || Math.abs(a.x - a.tx) > SETTLE_PX)) return true;
       const live = a.alive !== false;
       if (a.tele && !a.teleSpent && live && !a.deadT0) return true;
-      if (live && (a.fxStun || a.fxBurn || a.fxHex || ((a.fxSap || a.fxOffBal) && !a.deadT0))) return true;
+      // A5: Lantern's status marks and a Deathblow's build-up are drawn from the clock and move at an idle fight's slow
+      // repaint (IDLE_FPS), so they keep nothing busy; today's animated marks still do
+      if (!lantern && live && (a.fxStun || a.fxBurn || a.fxHex || ((a.fxSap || a.fxOffBal) && !a.deadT0))) return true;
     }
     for (const pr of this.props) if (pr.tx != null && (pr.x == null || Math.abs(pr.x - pr.tx) > SETTLE_PX)) return true;
     return false;
@@ -667,6 +871,8 @@ export class Scene {
     if (this.bd.place) drawSceneAmbient(ctx, this.bd, this.scroll, this.time, false, settings.reduceMotion, fadeIn, lite);
     // props (set pieces) scroll with the ground
     for (const pr of this.props) this.drawProp(ctx, pr, still);
+    // A5 (Lantern): dust streaks along the road while the world scrolls (travel), from the clock and the scroll
+    if (this.art === 'lantern' && Math.abs(this.speed) > 5 && !settings.reduceMotion) drawTravelStreaks(ctx, W, this.groundY, this.scroll, this.speed, u, this.time);
 
     // actors sorted by depth
     const walking = Math.abs(this.speed) > 5;
@@ -693,6 +899,8 @@ export class Scene {
       if (k >= 1) this.flash = null; else flash = { color: this.flash.color, alpha: this.flash.alpha * (1 - k) };
     }
     drawGrade(ctx, W, H, th.grade, this.desat, this.dim, flash);
+    // A5 (Lantern): a screen transition over the whole frame (transition())
+    if (this.trans) { const k = (this.time - this.trans.t0) / this.trans.life; if (k >= 1) this.trans = null; else if (k >= 0) drawLTransition(ctx, this.trans, k, W, H, u); }
   }
 
   drawActor(ctx, a, moving) {
@@ -714,9 +922,19 @@ export class Scene {
       const P = SELECT_POSE[a.classId]; const k = settings.reduceMotion ? 1 : clamp((at - (a.poseT0 || 0)) / POSE_IN, 0, 1);
       act = { kind: P.kind, p: P.p * ease.out(k) };
     }
+    const lanternFx = this.art === 'lantern';
+    // A5 (Lantern): a Deathblow building over its turns, under its owner (art-fx-lantern.js drawDeathblowBuild; app.js sets a.db)
+    if (lanternFx && a.db && a.db.level > 0 && a.alive !== false && !a.deadT0 && a.visible !== false) {
+      const an = this.anchor(a.id); if (an) drawDeathblowBuild(ctx, an, gy, a.kind, a.scale, a.db.level, u, t, settings.reduceMotion);
+    }
     if (tele) { // art-fx.js; drawn at the anchor of the last frame (before this frame's lunge), as before R5
       const an = this.anchor(a.id);
-      const spark = an ? drawTelegraph(ctx, an, gy, a.kind, a.scale, tele, u, t) : null; if (spark) this.particles.push(spark);
+      let spark = null;
+      if (an && lanternFx) { // A5: the Lantern telegraph; a Deathblow's stroke runs along the ground to its target
+        const tg = tele.deathblow ? this.anchor(tele.target === 'pet' && this.actors.get('pet') ? 'pet' : 'player') : null;
+        spark = drawLTelegraph(ctx, an, gy, a.kind, a.scale, a.db && a.db.level >= 1 ? { ...tele, built: true } : tele, u, t, tg ? tg.x : null, tg ? tg.feet : null, settings.reduceMotion);
+      } else if (an) spark = drawTelegraph(ctx, an, gy, a.kind, a.scale, tele, u, t);
+      if (spark) this.particles.push(spark);
     }
     let lunge = 0;
     if (act && act.kind === 'melee' && (a.kind === 'humanoid') && a.id === 'player') lunge = Math.sin(clamp(act.p, 0, 1) * Math.PI) * (a.lungeDist || 120) * u;
@@ -766,6 +984,16 @@ export class Scene {
     } else draw(ctx);
     ctx.restore();
     // ward bubble / status visuals (art-fx.js); a burning actor throws an ember now and then
+    if (lanternFx) { // A5: the Lantern marks (art-fx-lantern.js drawStatusL), from the clock
+      const live = a.alive !== false && !a.deadT0;
+      if (!(a.fxWard || a.fxEvasion || (live && (a.fxStun || a.fxBurn || a.fxFrozen || a.fxHex || a.fxSap || a.fxOffBal || a.fxChill || a.fxBleed || a.fxMarked || a.fxSilenced || a.fxTrap)))) return;
+      const an = this.anchor(a.id);
+      const S = { ward: a.fxWard ? (a.id === 'player' || a.id === 'pet' ? schoolPaint('arcane').body : token('--lg-ochre')) : null, evasion: !!a.fxEvasion,
+        stun: live && a.fxStun, frozen: live && a.fxFrozen, chill: live && a.fxChill, burn: live && a.fxBurn, bleed: live && a.fxBleed, marked: live && a.fxMarked,
+        silenced: live && a.fxSilenced, sapped: live && a.fxSap, hexed: live && a.fxHex, offBal: live && a.fxOffBal, trap: live && a.fxTrap };
+      for (const s of drawStatusL(ctx, an, gy, S, u, t, a.kind, a.scale, settings.reduceMotion)) this.particles.push(s);
+      return;
+    }
     if (!(a.fxWard || a.fxStun || a.fxBurn || a.fxFrozen || a.fxHex || a.fxSap || a.fxOffBal)) return;
     const an = this.anchor(a.id); const live = a.alive !== false;
     if (a.fxWard) drawWard(ctx, an, u);
@@ -805,7 +1033,8 @@ export class Scene {
     o.setTransform(1, 0, 0, 1, 0, 0);
     if (flash > 0.02) {
       o.globalCompositeOperation = 'source-atop';
-      o.fillStyle = rgba(token('--fx-light'), 0.85 * clamp(flash, 0, 1)); o.fillRect(0, 0, pw, ph);
+      // A5 (Lantern): the flash is paper tinted by the hit's school (impactL sets a.flashCol), not white
+      o.fillStyle = this.art === 'lantern' ? rgba(a.flashCol || token('--lg-paper'), 0.78 * clamp(flash, 0, 1)) : rgba(token('--fx-light'), 0.85 * clamp(flash, 0, 1)); o.fillRect(0, 0, pw, ph);
       o.globalCompositeOperation = 'source-over';
     }
     ctx.drawImage(oc, 0, 0, pw, ph, left, top, bw, bh);
@@ -847,20 +1076,29 @@ export class Scene {
   /** Effects (art-fx.js draws them): this keeps the records, ends them, moves the particles and lays out the floats. */
   drawFx(ctx, dt) {
     const t = this.time; const u = this.u;
+    const lantern = this.art === 'lantern'; const calm = lantern && settings.reduceMotion;
     // charge-ups: an orb at the caster's hands grows and pulls sparks in; heavy ones draw a rune circle on the ground
     for (const c of [...this.charges]) {
       const k = (t - c.t0) / c.dur; const an = this.anchor(c.id);
       if (k >= 1 || !an) { this.charges.splice(this.charges.indexOf(c), 1); continue; }
-      const spark = drawCharge(ctx, an, an.x < this.W * 0.5 ? 1 : -1, k, c.w, c.color, u, t); if (spark) this.particles.push(spark);
+      const toward = an.x < this.W * 0.5 ? 1 : -1;
+      const spark = lantern ? drawLCharge(ctx, an, toward, k, c.w, c.school || 'arcane', u, t, c.look, calm) : drawCharge(ctx, an, toward, k, c.w, c.color, u, t); if (spark) this.particles.push(spark);
     }
-    // projectiles, with trails: the flight path is here, the shot and its trail in art-fx.js
+    // projectiles, with trails: the flight path is here, the shot and its trail in art-fx.js (A5: a Lantern look in art-fx-lantern.js)
     for (const p of [...this.projectiles]) {
       const k = (t - p.t0) / p.dur;
       const ta = this.anchor(p.toId); if (ta) { p.to.x = ta.x; p.to.y = ta.cy; }
       if (k >= 1) { this.projectiles.splice(this.projectiles.indexOf(p), 1); p.resolve(); continue; }
       const ease1 = (q) => (p.kind === 'arrow' ? q : ease.in(q));
       const at = (q) => { const e = ease1(clamp(q, 0, 1)); return [lerp(p.from.x, p.to.x, e), lerp(p.from.y, p.to.y, e) - Math.sin(e * Math.PI) * p.arc]; };
-      for (const s of drawBolt(ctx, p.kind, p.w, k, at, u, t)) this.particles.push(s);
+      for (const s of (p.look ? drawLBolt(ctx, p.look, p.w, k, at, u, t, calm) : drawBolt(ctx, p.kind, p.w, k, at, u, t))) this.particles.push(s);
+    }
+    // A5 (Lantern): the effect records (impacts, rings, slams, glints, titles; art-fx-lantern.js drawLRec); a record that
+    // starts later (delay) waits
+    for (const r of [...this.lfx]) {
+      const k = (t - r.t0) / r.life;
+      if (k >= 1) { this.lfx.splice(this.lfx.indexOf(r), 1); continue; }
+      if (k >= 0) { ctx.save(); drawLRec(ctx, r, k, u, t, calm); ctx.restore(); }
     }
     // impact cores (a white-hot flash at the contact point), crit starbursts, rings, slashes
     for (const c of [...this.cores]) { const k = (t - c.t0) / c.life; if (k >= 1) { this.cores.splice(this.cores.indexOf(c), 1); continue; } drawCore(ctx, c, k); }
@@ -874,7 +1112,7 @@ export class Scene {
     for (const q of [...this.particles]) {
       const k = (t - q.t0) / q.life; if (k >= 1) { this.particles.splice(this.particles.indexOf(q), 1); continue; }
       q.vy += (q.g || 0) * u * dt; q.x += q.vx * dt; q.y += q.vy * dt;
-      drawParticle(ctx, q, 1 - k);
+      if (q.lk) drawLParticle(ctx, q, 1 - k, t - q.t0, u); else drawParticle(ctx, q, 1 - k); // A5: a Lantern dab (lk) or today's spark
     }
     ctx.restore();
     if (this.particles.length > 900) this.particles.splice(0, this.particles.length - 900);
@@ -892,7 +1130,7 @@ export class Scene {
       const y = f.y - f.rise * ease.out(clamp(age / (f.crit ? 1.25 : 0.9), 0, 1));
       const jx = f.crit && f.slam && age < 0.32 ? Math.sin(age * 95) * 3.2 * u * (1 - age / 0.32) : 0;
       const a = (k < 0.72 ? 1 : 1 - (k - 0.72) / 0.28) * (1 - cutK);
-      drawFloat(ctx, f, f.x + jx, y, sc, a, u);
+      if (lantern) drawLFloat(ctx, f, f.x + jx, y, sc, a, u, age); else drawFloat(ctx, f, f.x + jx, y, sc, a, u);
     }
   }
 

@@ -26,6 +26,9 @@ import { timeline, roundPace, hitShare, STATUS_LABEL } from './combat-feel.js';
 import { CAST, token as themeToken } from './theme.js'; // not `token`: play() has its own SkipToken of that name
 import { fillLine, rescueLeftLine } from './onboarding.js';
 import { arrivalLine } from './heat.js'; // D163: the toll carry-over on arrival (draft)
+// art overhaul A5 (Lantern only, draft): the look of each spell, blow and reward moment (fx-lantern.js); with the art switch
+// off every call below takes today's path
+import * as FXL from './fx-lantern.js';
 
 const SCHOOL_PROJ = { fire: 'fire', frost: 'frost', arcane: 'arcane', shadow: 'shadow', nature: 'nature' };
 const SCHOOL_GLOW = CAST; // theme.js: the --fx-cast-* tokens (frost: --school-frost-text)
@@ -155,6 +158,9 @@ export class Director {
       return Array.isArray(to) ? Promise.all(to.map(([id, k]) => scene.projectile(from, id, kind, d * k, o))) : scene.projectile(from, to, kind, d, o);
     };
     const live = () => !this.beat.skipped && !settings.instant && left() > 0; // effects that only make sense while the beat plays
+    // A5: the Lantern art style is on (its effects, colours and moments); its effects play only while live()
+    const L = FXL.lanternFx(); const LF = FXL.FLOAT; const cls = prev && prev.player ? prev.player.classId : next && next.player ? next.player.classId : null;
+    this.lootNo = 0;
     this.round = budget ? { budget, avg: pace.avgMs, speed, plan, tempo, t0 } : null;
     const fast = () => token.skipped || this.beat.skipped || settings.instant;
     const shown = makeInterim(prev, next);
@@ -172,9 +178,11 @@ export class Director {
       if (t === 'SELECT_CLASS' || t === 'SELECT_PET') { ctx.syncScene(next); scene.act('player', 'cheer', D(900)); }
       if (t === 'START_RUN' || t === 'SET_OUT') {
         // the hub panel shows at once; the world fades in behind it. A run with the start camp (expedition.md 2) opens
-        // the camp first (no zone yet); SET_OUT leaves it for zone 1's hub
-        scene.screenFlash(themeToken('--shade'), 1, 1.1);
+        // the camp first (no zone yet); SET_OUT leaves it for zone 1's hub. A5 (Lantern): the start camp opens from its fire
+        // (an iris), setting out washes across to the zone (the camp-to-map transition)
+        if (!L) scene.screenFlash(themeToken('--shade'), 1, 1.1);
         ctx.syncScene(next, { instant: true });
+        if (L) scene.transition(t === 'SET_OUT' ? 'wash' : 'iris', { x: scene.W * 0.25, y: scene.H * 0.62, life: t === 'SET_OUT' ? 1.1 : 1.0 });
         Object.assign(shown, next); push();
         hud.clearLog();
         if (next.zone) {
@@ -187,7 +195,7 @@ export class Director {
       if (t === 'TRAVEL_ON' || ((t === 'TAKE_ROAD' || t === 'RING_BELL') && prev.zone && next.zone && prev.zone.idx !== next.zone.idx)) await this.zoneTravel(prev, next, token);
       // newcomer check 2026-11-15 (s0013: about 1.5 s of empty screen while the hero walked out of the hub): the zone map
       // shows at once, with its window's own short fade-in
-      if (t === 'LEAVE_HUB') { Object.assign(shown, deepClone(next)); push(); }
+      if (t === 'LEAVE_HUB') { Object.assign(shown, deepClone(next)); push(); if (L) scene.transition('wash', { life: 0.8 }); } // A5: the hub to the chart
       if (t === 'FIGHT_BOSS') await this.bossIntro(next, token);
       // R5-2b C (draft): a Road or the Bell that starts the demo's finale: its fight's scene and banner, as a dungeon boss's
       if ((t === 'TAKE_ROAD' || t === 'RING_BELL') && next.combat && next.combat.kind === 'finale' && !(prev && prev.combat)) {
@@ -200,6 +208,8 @@ export class Director {
       if ((t === 'ACCEPT' || t === 'GRIND_SET_WAVES' || t === 'CONTINUE' || t === 'CAMP_GRIND') && next.combat) {
         ctx.ui.overlay = true; shown.phase = next.phase; shown.node = deepClone(next.node); shown.combat = deepClone(next.combat); push();
         ctx.syncScene(shown, { enter: true });
+        // A5 (Lantern): the map (or a node) to the fight, an ink iris closing on the enemies' side and opening on the fight
+        if (L && t !== 'CONTINUE') scene.transition('iris', { x: scene.W * 0.66, y: scene.groundY - 90 * scene.u, life: 0.8 });
         if (next.combat.kind === 'elite' || next.combat.kind === 'rare' || next.combat.kind === 'dboss') ctx.ui.banner(next.combat.kind === 'dboss' ? 'Dungeon boss' : next.combat.kind === 'rare' ? 'Rare elite' : 'Elite', next.combat.title, 'phase', 1600);
         await W(750);
         ctx.ui.overlay = false;
@@ -241,47 +251,68 @@ export class Director {
               else if (e.kind === 'engage') hud.log(`You open with ${e.name}${e.target ? ` on ${name(e.target)}` : ''}.`, 'lg-you');
               if (e.engage === 'precast') hud.log(`Pre-cast: ${e.name}, no mana.`, 'lg-you');
               const glow = SCHOOL_GLOW[e.school] || CAST.phys;
+              // A5 (Lantern): the action's look (fx-lantern.js SPELL_FX), kept for its hits (hitCtx)
+              const fx = L ? FXL.playerFx(e, cls) : null;
+              if (fx) Object.assign(hitCtx, { fx: fx.hit, n: fx.n, size: fx.size });
               if (tm.style === 'self') {
                 scene.act('player', 'cast', D(tm.act), { contact: tm.windup / tm.act });
+                if (fx && live() && e.kind !== 'item') scene.charge('player', glow, D(tm.windup), 0.3, { school: fx.self === 'smoke' || fx.self === 'shadow' ? 'shadow' : fx.self === 'trap' || fx.self === 'pet' ? 'gold' : e.school });
                 await W(tm.windup);
                 const onPet = e.dst && e.dst.side === 'pet';
-                scene.aura(onPet ? 'pet' : 'player', e.tags && e.tags.includes('defensive') ? '#9fc4ff' : themeToken('--accent-pale'));
+                // an area spell names no target (Rime Burst): its frost wave and the ice under each enemy (fx-lantern.js areaCast)
+                if (fx) { if (live()) { if (fx.area) FXL.areaCast(scene, e, fx, D(240)); else FXL.selfCast(scene, e, fx, onPet); } }
+                else scene.aura(onPet ? 'pet' : 'player', e.tags && e.tags.includes('defensive') ? '#9fc4ff' : themeToken('--accent-pale'));
                 await W(tm.aura);
               } else if (tm.style === 'melee') {
                 { const hero = scene.actors.get('player'); const ta = dst ? scene.anchor(dst) : null; const pa = scene.anchor('player'); if (hero) hero.lungeDist = Math.max(60, ta && pa ? ta.x - pa.x - 70 * scene.u : 120); }
+                if (fx && fx.smoke && live()) FXL.stealthPuff(scene, 'player'); // a strike from stealth leaves a puff where the Rogue stood
                 scene.act('player', 'melee', D(tm.act), { contact: tm.windup / tm.act });
                 await W(tm.windup);
               } else if (tm.style === 'shoot') {
                 scene.act('player', 'shoot', D(tm.act), { contact: tm.windup / tm.act });
-                if (tm.w > 0.45 && live()) scene.charge('player', '#ffd27a', D(tm.windup), tm.w * 0.6);
+                if (fx) { if (live()) scene.charge('player', '#ffd27a', D(tm.windup), Math.max(0.2, tm.w * 0.6), { look: 'bow' }); }
+                else if (tm.w > 0.45 && live()) scene.charge('player', '#ffd27a', D(tm.windup), tm.w * 0.6);
                 await W(tm.windup);
-                if (dst) await this.projectiles(e, src, bolt, tm, 'arrow');
+                if (fx && (fx.sigil || fx.trap || fx.heal)) { if (live()) FXL.areaCast(scene, e, fx, 0); } // Mark Prey, Snare Trap, Mend Companion: no arrow
+                else if (dst) await this.projectiles(e, src, bolt, tm, 'arrow', fx);
               } else {
                 scene.act('player', 'cast', D(tm.act), { contact: tm.windup / tm.act });
-                if (live()) scene.charge('player', glow, D(tm.windup), tm.w);
+                if (live()) scene.charge('player', glow, D(tm.windup), tm.w, fx ? { school: e.school === 'phys' ? 'arcane' : e.school } : undefined);
                 await W(tm.windup);
-                if (dst) await this.projectiles(e, src, bolt, tm);
+                if (fx && (fx.area || fx.sigil)) { if (live()) { const ms = FXL.areaCast(scene, e, fx, D(tm.travel || 0)); if (ms) await W(tm.travel || 0); } }
+                else if (dst) await this.projectiles(e, src, bolt, tm, undefined, fx);
               }
             } else if (e.src.side === 'pet') {
               hitCtx = { side: 'pet' };
+              if (L) hitCtx.fx = FXL.petHit(scene); // A5: the pet's bite, gore, rake or talon
               scene.act('pet', 'melee', D(tm.act), { contact: tm.windup / tm.act }); await W(tm.windup);
             } else if (e.src.side === 'enemy') {
               const en = enemy(e.src.idx); const actor = scene.actors.get(src);
               hitCtx = { side: 'enemy', heavy: !!e.heavy };
+              // A5 (Lantern): the blow by the enemy's figure; a Deathblow (its telegraph says so) lands with its slam
+              if (L) Object.assign(hitCtx, { fx: FXL.enemyHit(scene, src, !!e.heavy), src, deathblow: !!(actor && actor.tele && actor.tele.deathblow && !actor.teleSpent) });
               this.striker = actor || null; // its telegraph stays up through the wind-up and goes at contact
               const glow = e.heavy && tm.style !== 'cast' ? '#ff4a2a' : SCHOOL_GLOW[e.school] || CAST.magic;
               if (tm.style === 'melee') {
                 const kind = e.heavy && actor && actor.kind === 'humanoid' ? 'smash' : 'melee';
                 scene.act(src, kind, D(tm.act), { contact: tm.windup / tm.act, from: actor && actor.tele ? 0.26 : 0, heavy: !!e.heavy });
                 if (e.heavy) hud.log(`${en ? en.name : 'Enemy'} winds up ${e.name}!`, 'lg-warn');
+                if (L && hitCtx.deathblow && live() && dst) FXL.slamWindup(scene, src, dst, D(tm.windup), true); // A5: its wedge over the target
                 await W(tm.windup);
               } else {
                 scene.act(src, 'cast', D(tm.act), { contact: tm.windup / tm.act, from: actor && actor.tele ? 0.42 : 0, heavy: !!e.heavy });
                 hud.log(`${en ? en.name : 'Enemy'} uses ${e.name}.`, 'lg-warn');
-                if (live()) scene.charge(src, tm.style === 'support' ? '#9fe0b0' : glow, D(tm.windup), e.heavy || tm.style === 'boss' ? 0.8 : 0.4);
+                const look = L ? FXL.enemyBolt(scene, src, e.school) : null; // A5: blight, fen water, a candle's flame
+                // A5: a physical wind-up played as a cast (a heavy blow: wind-ups can be interrupted) sends no bolt in Lantern: a
+                // wave runs along the ground to its target (a Deathblow's in madder, its wedge over the target falling as it comes)
+                const slamWave = L && tm.style === 'cast' && e.heavy && (e.school || 'phys') === 'phys';
+                if (L && tm.style === 'cast') hitCtx.fx = slamWave ? 'heavy' : FXL.BOLT_HIT[look] || 'smoke';
+                if (slamWave && live() && dst) FXL.slamWindup(scene, src, dst, D(tm.windup) + D(tm.travel || 0), hitCtx.deathblow);
+                if (live() && !slamWave) scene.charge(src, tm.style === 'support' ? '#9fe0b0' : glow, D(tm.windup), e.heavy || tm.style === 'boss' ? 0.8 : 0.4, L ? { school: tm.style === 'support' ? 'heal' : FXL.BOLT_SCHOOL[look] || 'arcane' } : undefined);
                 await W(tm.windup);
-                if (tm.style === 'cast' && dst && dst !== src) await bolt(src, dst, SCHOOL_PROJ[e.school] || 'shadow', tm.travel, { weight: e.heavy ? 0.8 : 0.35 });
-                if (tm.style === 'support') scene.aura(src, '#9fe0b0');
+                if (slamWave) { if (dst && dst !== src) { if (live()) FXL.slamWave(scene, src, dst, D(tm.travel || 0), hitCtx.deathblow); await W(tm.travel || 0); } }
+                else if (tm.style === 'cast' && dst && dst !== src) await bolt(src, dst, SCHOOL_PROJ[e.school] || 'shadow', tm.travel, { weight: e.heavy ? 0.8 : 0.35, ...(L ? { look } : {}) });
+                if (tm.style === 'support') scene.aura(src, L ? themeToken('--lg-school-heal') : '#9fe0b0');
               }
             }
             break;
@@ -293,10 +324,12 @@ export class Director {
             push();
             const toPlayerSide = e.dst.side === 'player' || e.dst.side === 'pet';
             if (dst) {
-              if (e.immune) scene.float(dst, 'Immune', { color: '#cfe4ff', size: 18, small: true });
-              else if (e.miss) { scene.float(dst, e.dodge ? 'Dodge' : 'Miss', { color: '#c8c0b0', size: 20, small: true }); scene.act(dst, 'hit', D(200)); }
+              if (e.immune) scene.float(dst, 'Immune', { color: L ? LF.ward() : '#cfe4ff', size: 18, small: true });
+              else if (e.miss) { scene.float(dst, e.dodge ? 'Dodge' : 'Miss', { color: L ? LF.miss() : '#c8c0b0', size: 20, small: true, miss: true }); scene.act(dst, 'hit', D(200)); }
               else {
-                const col = toPlayerSide ? '#ff5a4a' : e.tick ? { fire: '#ffb05a', nature: '#a8f070', phys: '#ff9a8a', shadow: '#c8a0ff' }[e.school] || '#ffe0c0' : e.src.side === 'pet' ? '#f0e0c0' : { fire: '#ffb05a', frost: '#a8e4ff', arcane: '#e0b8ff', shadow: '#c8a0ff', nature: '#b0f080' }[e.school] || '#ffffff';
+                // A5 (Lantern): numbers in their paint with an ink edge; taken in burnt orange (red is danger's alone, D120)
+                const col = L ? (toPlayerSide ? LF.taken() : e.tick ? LF.tick(e.school) : e.src.side === 'pet' ? LF.pet() : LF.dealt(e.school))
+                  : toPlayerSide ? '#ff5a4a' : e.tick ? { fire: '#ffb05a', nature: '#a8f070', phys: '#ff9a8a', shadow: '#c8a0ff' }[e.school] || '#ffe0c0' : e.src.side === 'pet' ? '#f0e0c0' : { fire: '#ffb05a', frost: '#a8e4ff', arcane: '#e0b8ff', shadow: '#c8a0ff', nature: '#b0f080' }[e.school] || '#ffffff';
                 const txt = (toPlayerSide ? '-' : '') + fmtNum(e.amount) + (e.crit ? '!' : '');
                 if (e.tick) {
                   scene.float(dst, txt, { color: col, size: 18, small: true });
@@ -305,15 +338,22 @@ export class Director {
                   // contact: hit-stop, flash and sparks at the side facing the attacker, recoil, the number, shake by share of health
                   const power = tm.power ?? 0.3; const dir = toPlayerSide ? -1 : 1; const share = hitShare(e);
                   const stop = live() ? D(tm.stop || 0) : 0;
-                  scene.hitStop(stop);
-                  scene.impact(dst, e.school, { crit: e.crit, power, dir, hold: stop / 1000 });
+                  const hc = hitCtx || {};
+                  const db = L && hc.deathblow && toPlayerSide && !hc.released; // A5: the Deathblow's first hit is its release
+                  scene.hitStop(db && live() ? stop + D(90) : stop);
+                  if (!L) scene.impact(dst, e.school, { crit: e.crit, power, dir, hold: stop / 1000 });
+                  else if (live()) scene.impact(dst, e.school, { crit: e.crit, power: db ? 1 : power, dir, hold: stop / 1000, fx: hc.fx, n: hc.n, size: hc.size });
+                  if (db && live()) { hc.released = true; scene.deathblowRelease(hc.src, dst); }
                   scene.knock(dst, dir, power, D((tm.stop || 0) + (tm.settle || 200)));
                   const actor = scene.actors.get(dst); if (actor && !actor.act) scene.act(dst, 'hit', D(260));
-                  scene.float(dst, txt, { color: col, size: e.crit ? 33 : 25, crit: e.crit, weight: power });
+                  scene.float(dst, txt, { color: col, size: e.crit ? 33 : 25, crit: e.crit, weight: power, ...(L ? { burst: toPlayerSide ? LF.taken() : themeToken('--lg-lantern'), critCol: toPlayerSide ? themeToken('--lg-paper') : themeToken('--lg-paper') } : {}) });
                   scene.shakeHit(share, toPlayerSide, e.crit);
-                  if (e.dst.side === 'player' && share > 0.18) scene.screenFlash('#ff2a1a', Math.min(0.32, 0.12 + share * 0.5), 0.45);
+                  if (e.dst.side === 'player' && share > 0.18) { if (!L) scene.screenFlash('#ff2a1a', Math.min(0.32, 0.12 + share * 0.5), 0.45); else if (!db && live()) scene.transition('pulse', { x: scene.W * 0.3, y: scene.H * 0.55, life: 0.45 }); }
                 }
-                if (e.absorbed) scene.float(dst, `(${fmtNum(e.absorbed)} absorbed)`, { color: '#9fc4ff', size: 14, dy: 24 * scene.u, small: true, under: true });
+                if (e.absorbed) {
+                  scene.float(dst, `(${fmtNum(e.absorbed)} absorbed)`, { color: L ? LF.ward() : '#9fc4ff', size: 14, dy: 24 * scene.u, small: true, under: true });
+                  if (L && live()) { const an = scene.anchor(dst); if (an) scene.addFx({ kind: 'ring', x: an.x, y: an.cy - 8 * scene.u, r0: an.w * 0.6, r1: an.w * 1.25, w: 3 * scene.u, col: themeToken('--lg-school-arcane'), flat: false, life: 0.4 }); } // the ward takes it: a ripple
+                }
               }
             }
             hud.log(logDamage(e, name), e.miss ? 'lg-miss' : e.dst.side === 'player' ? 'lg-taken' : e.crit ? 'lg-crit' : 'lg-hit');
@@ -325,8 +365,10 @@ export class Director {
             const u = unit(e.dst); if (u) { u.hp = e.hpAfter; if (e.dst.side === 'pet') u.alive = true; } push();
             const dst = ref(e.dst);
             if (e.dst.side === 'pet' && e.name === 'Revive') scene.revive('pet');
-            scene.heal(dst); scene.float(dst, `+${fmtNum(e.amount)}`, { color: '#7dff8a', size: 22 });
-            if (e.maimed) scene.float(dst, 'Healing halved', { color: '#ff8a8a', size: 17, small: true }); // M2b v13: a heal cut by MAIMED (engine-api.md 5)
+            // A5 (Lantern): leaves and paper pluses (a column for Mend Companion); the number in spring green
+            if (!L) scene.heal(dst); else if (live()) scene.heal(dst, { big: e.name === 'Mend Companion' || e.name === 'Revive' });
+            scene.float(dst, `+${fmtNum(e.amount)}`, { color: L ? LF.heal() : '#7dff8a', size: 22 });
+            if (e.maimed) scene.float(dst, 'Healing halved', { color: L ? LF.taken() : '#ff8a8a', size: 17, small: true }); // M2b v13: a heal cut by MAIMED (engine-api.md 5)
             hud.log(e.dst.side === 'enemy' ? `${name(e.dst)} is healed for ${fmtNum(e.amount)} (${e.name}).` : `${e.name} heals ${e.dst.side === 'player' ? 'you' : name(e.dst)} for ${fmtNum(e.amount)}.`, e.dst.side === 'enemy' ? 'lg-warn' : 'lg-heal');
             await W(tm.wait);
             break;
@@ -338,24 +380,30 @@ export class Director {
             if (u && nu) { u.statuses = withStacks(u.statuses, nu.statuses, e.id); if (e.dst.side === 'enemy') u.offBalance = deepClone(nu.offBalance); push(); }
             const dst = ref(e.dst);
             const label = e.id === 'BRAND' ? `Brand ×${e.stacks || 1}` : STATUS_LABEL[e.id];
-            if (e.op === 'add' && label) scene.float(dst, label, { color: ['BRAND', 'CURSED', 'ENRAGED'].includes(e.id) ? '#ff9a8a' : themeToken('--accent-pale'), size: 17, dy: -16 * scene.u, small: true });
-            if (e.op === 'add' && e.id === 'WARD') scene.aura(dst, '#9fc4ff');
-            if (e.op === 'add' && e.id === 'STEALTH') scene.aura(dst, '#7a6aa0');
+            if (e.op === 'add' && label) scene.float(dst, label, { color: ['BRAND', 'CURSED', 'ENRAGED'].includes(e.id) ? (L ? LF.warn() : '#ff9a8a') : themeToken('--accent-pale'), size: 17, dy: -16 * scene.u, small: true });
+            // A5 (Lantern): each status's onset (the ward forms, smoke rises, frost, a trap's sigil); the lasting mark is the scene's
+            if (L) { if (e.op === 'add' && live()) FXL.statusOnset(scene, dst, e.id); }
+            else {
+              if (e.op === 'add' && e.id === 'WARD') scene.aura(dst, '#9fc4ff');
+              if (e.op === 'add' && e.id === 'STEALTH') scene.aura(dst, '#7a6aa0');
+            }
             if (e.op === 'add' && label) await W(tm.wait);
             break;
           }
-          case 'interrupt': scene.float(ref(e.dst), 'Interrupted!', { color: '#d0b0ff', size: 24, crit: true }); scene.impact(ref(e.dst), 'arcane', true); { const en = enemy(e.dst.idx); if (en && en.intent) en.intent.interrupted = true; } push(); hud.log(`You interrupt ${name(e.dst)}: ${e.name} is stopped.`, 'lg-you'); await W(tm.wait); break;
-          case 'immune': scene.float(ref(e.dst), 'Immune', { color: '#cfe4ff', size: 18, small: true }); await W(tm.wait); break;
+          case 'interrupt': scene.float(ref(e.dst), 'Interrupted!', { color: L ? LF.arcane() : '#d0b0ff', size: 24, crit: true }); if (!L || live()) scene.impact(ref(e.dst), 'arcane', L ? { crit: true, fx: 'glyph', power: 0.7 } : true); { const en = enemy(e.dst.idx); if (en && en.intent) en.intent.interrupted = true; } push(); hud.log(`You interrupt ${name(e.dst)}: ${e.name} is stopped.`, 'lg-you'); await W(tm.wait); break;
+          case 'immune': scene.float(ref(e.dst), 'Immune', { color: L ? LF.ward() : '#cfe4ff', size: 18, small: true }); await W(tm.wait); break;
           case 'skip': if (e.reason && e.reason !== 'Unaware') scene.float(ref(e.src), e.reason, { color: '#c8c0b0', size: 16, small: true }); await W(tm.wait); break;
           case 'cleanse': scene.aura(ref(e.dst), themeToken('--ink-bright')); scene.float(ref(e.dst), 'Cleansed', { color: themeToken('--ink-bright'), size: 18 }); { const u = unit(e.dst); const nu = statusSource(next, e.dst); if (u && nu) u.statuses = deepClone(nu.statuses); push(); } await W(tm.wait); break;
-          case 'resource': p().res.cur = e.after; push(); scene.float('player', `+${fmtNum(e.amount)} ${p().res.kind}`, { color: '#8fc4ff', size: 16, small: true }); break;
+          case 'resource': p().res.cur = e.after; push(); scene.float('player', `+${fmtNum(e.amount)} ${p().res.kind}`, { color: L ? themeToken('--mana-1') : '#8fc4ff', size: 16, small: true }); break;
           case 'cp': p().cp = e.after; push(); break;
           case 'death': {
             const dst = ref(e.dst); const u = unit(e.dst);
             if (u) { u.alive = false; u.hp = 0; }
             push();
             scene.kill(dst);
-            if (e.dst.side === 'enemy') { hud.log(`${e.name} dies.`, 'lg-death'); const an = scene.anchor(dst); if (!e.despawn && an) scene.burst(an.x, an.cy, '#ffe8c0', 10, 90); if (ctx.ui.target === e.dst.idx) ctx.ui.retarget(shown); }
+            // A5 (Lantern): a puff of dust and a light kill shake; the loot and gold that follow come from this body
+            if (L && e.dst.side === 'enemy') { this.lastKill = dst; if (!e.despawn && live()) FXL.death(scene, dst, true); }
+            if (e.dst.side === 'enemy') { hud.log(`${e.name} dies.`, 'lg-death'); const an = scene.anchor(dst); if (!L && !e.despawn && an) scene.burst(an.x, an.cy, '#ffe8c0', 10, 90); if (ctx.ui.target === e.dst.idx) ctx.ui.retarget(shown); }
             else if (e.dst.side === 'pet') hud.log(`${e.name} has fallen.`, 'lg-death');
             else hud.log('You die.', 'lg-death');
             if (e.dst.side === 'player') await WM(M.playerDeath); else await W(tm.wait);
@@ -379,7 +427,7 @@ export class Director {
           }
           // D150 section 7: a quest's, story's or contract's XP floats on its own window (its "+N XP"), not with the fight's:
           // the fight's floats add up to the spoils window's experience
-          case 'xp': if (e.amount > 0) { if (!OWN_WINDOW_XP.has(e.why)) scene.float('player', `+${fmtNum(e.amount)} XP`, { color: '#d0a8ff', size: 17, dy: -30 * scene.u, small: true }); p().xp = Math.min(p().xpToNext, p().xp + e.amount); p().rested = Math.max(0, (p().rested || 0) - (e.rested || 0)); push();
+          case 'xp': if (e.amount > 0) { if (!OWN_WINDOW_XP.has(e.why)) scene.float('player', `+${fmtNum(e.amount)} XP`, { color: L ? LF.xp() : '#d0a8ff', size: 17, dy: -30 * scene.u, small: true }); // A5: experience in dusk slate (violet is the Dimming's) p().xp = Math.min(p().xpToNext, p().xp + e.amount); p().rested = Math.max(0, (p().rested || 0) - (e.rested || 0)); push();
             // R3-6 (draft; returning s0366, s0205: the loot panel said 274 XP, the log three smaller numbers): the experience of a fight is one
             // log line, with the fight's total (what the spoils window shows), written when the fight is over; a quest's, story's or
             // contract's XP is its own line, as it is its own window
@@ -391,7 +439,7 @@ export class Director {
             Object.assign(p(), { level: e.level, maxHp: e.maxHp, hp: e.hp, xp: 0, xpToNext: e.xpToNext != null ? e.xpToNext : (next.player && next.player.level === e.level) ? next.player.xpToNext : p().xpToNext });
             push();
             if (heroLv && e.heroLevel != null) { lvQ.push(e); hud.log(`You have reached level ${e.heroLevel}!`, 'lg-loot'); break; }
-            scene.levelUp('player');
+            if (!L) scene.levelUp('player'); else if (!fast()) scene.levelUp('player', e.heroLevel ?? e.level); // A5: with its short title
             // blind round 2 (casual re-run s0279): the banner points to the trainer whenever a spell or a rank waits there
             // (R.trainerView after the step), once per level; the mock has no trainer view: the level's new spells. engine-2026-11-15
             // UI need 2: the offer as at this level (the bridge's levelUp `trainer`), so a level 3 banner never names a level 4 spell
@@ -405,7 +453,10 @@ export class Director {
             if (!fast()) await WM(M.levelUp);
             break;
           }
-          case 'victory': hud.log('Victory!', 'lg-sys'); scene.act('player', 'cheer', settings.dur(900)); await WM(M.victory); break;
+          case 'victory': hud.log('Victory!', 'lg-sys'); scene.act('player', 'cheer', settings.dur(900));
+            // A5 (Lantern): the fight gives way to its reward in a lantern bloom over the hero
+            if (L && live()) { const an = scene.anchor('player'); if (an) scene.transition('bloom', { x: an.x, y: an.cy, life: 1.2 }); }
+            await WM(M.victory); break;
           case 'defeat': break;
           // M3 guided run (m3-onboarding.md 2.6, U5): a death in the guided zone is a rescue; the hero rises, a short banner
           // says so with its toll cost (the content's line), the log keeps it, and the fight gives way to the map
@@ -419,7 +470,7 @@ export class Director {
             ctx.ui.banner(line, left, 'rescue', 2200); hud.log(line, 'lg-loot'); if (left) hud.log(left, 'lg-sys');
             scene.setMode('map'); scene.clearEnemies(); await WM(M.resurrect); break;
           }
-          case 'flee': if (e.ok) { scene.float('player', 'Escaped!', { color: themeToken('--accent-pale'), size: 22 }); hud.log('You flee from the fight.', 'lg-warn'); scene.setMode('map'); scene.clearEnemies(); await W(tm.wait); } else { scene.float('player', 'Flee failed', { color: '#ff9a8a', size: 20 }); hud.log('You fail to escape!', 'lg-warn'); await W(tm.wait); } break;
+          case 'flee': if (e.ok) { scene.float('player', 'Escaped!', { color: themeToken('--accent-pale'), size: 22 }); hud.log('You flee from the fight.', 'lg-warn'); scene.setMode('map'); scene.clearEnemies(); await W(tm.wait); } else { scene.float('player', 'Flee failed', { color: L ? LF.warn() : '#ff9a8a', size: 20 }); hud.log('You fail to escape!', 'lg-warn'); await W(tm.wait); } break;
           case 'bossPhase': scene.bossPhase = e.phase; scene.screenFlash(e.phase === 3 ? '#ff5a2a' : '#8a6aff', 0.35, 0.8); scene.shake(14); ctx.ui.banner(`Phase ${e.phase}: ${e.name}`, e.text, 'phase', 2400); hud.log(`${e.name}: ${e.text}`, 'lg-warn'); await WM(M.bossPhase); break;
           case 'summon': if (!shown.combat) break; for (const idx of e.idxs) { const en = shown.combat.enemies.find((x) => x.idx === idx); if (en) en.hidden = false; } ctx.syncScene(shown, { enter: true }); push(); hud.log(e.signal ? `${e.names[0]} answers the signal!` : e.finale ? fill('mudlings', { short: shortName(e.by) }) : `${e.names.length} ${e.names[0]}s appear!`, 'lg-warn'); await W(tm.wait); break;
           // R5-2b C3 (draft, text review R5-2.15): the demo's finale boss starts staggered: the Sunken Weir was cleared this run
@@ -435,7 +486,9 @@ export class Director {
             hud.log(`${cap(e.who)} is off-balance (${why}): ${ob ? `+${Math.round(ob.taken * 100)} % damage taken, +${Math.round(ob.crit * 100)} % crit` : 'hit it now'} for your next action.`, 'lg-loot');
             break;
           }
-          case 'trapSprung': scene.float(ref(e.dst), e.disrupt ? 'Disrupted!' : 'Trap!', { color: themeToken('--accent-pale'), size: 22, crit: true }); hud.log(e.disrupt ? `Your Disrupt springs on ${e.who}!` : `Your trap springs on ${e.who}!`, 'lg-you'); break;
+          case 'trapSprung': scene.float(ref(e.dst), e.disrupt ? 'Disrupted!' : 'Trap!', { color: themeToken('--accent-pale'), size: 22, crit: true });
+            // A5 (Lantern): the trap set before the enemy snaps shut on it
+            if (L && live()) { const an = scene.anchor(ref(e.dst)); if (an) { scene.addFx({ kind: 'trap', x: an.x - an.w * 0.5, gy: an.feet + 4 * scene.u, size: 1, snap: 0, life: 0.9 }); scene.spray(an.x - an.w * 0.5, an.feet, 8, { colors: ['#c9c4b4', themeToken('--lg-paper')], lk: 'shard', spread: 170, up: 90, g: 520, size: 2 }); } } hud.log(e.disrupt ? `Your Disrupt springs on ${e.who}!` : `Your trap springs on ${e.who}!`, 'lg-you'); break;
           // combat v2.1 (rules 7.12): the moment a wind-up is answered (STAGGERED) or lands (EMPOWERED). The stack's status
           // event came first, so the frame's badge is already up; the float, the burst and the log line say what happened,
           // in a beat of the round's own timeline (combat-feel.js BEAT.windup, inside the D47 round budget)
@@ -444,7 +497,7 @@ export class Director {
             const answered = e.result === 'answered';
             if (u && nu) { u.statuses = withStacks(u.statuses, nu.statuses, answered ? 'STAGGERED' : 'EMPOWERED'); push(); }
             const pct = Math.round((e.value || 0) * 100);
-            if (live()) scene.windupResult(dst, answered);
+            if (live()) scene.windupResult(dst, answered, { deathblow: !!e.deathblow }); // A5 (Lantern): a stopped Deathblow's mark snaps (deathblowBreak)
             const how = answered ? windupHow(e) : null;
             if (e.deathblow) {
               // M2b v13 (UI needs 5): a Deathblow's moment says so, in the word lane (spaced from the other floats); landed, the
@@ -454,14 +507,14 @@ export class Director {
               const maim = Math.round(((((next.player && next.player.statuses) || []).find((x) => x.id === 'MAIMED') || {}).value || 0) * 100);
               // QA 2026-11-12: both in the headline lane (scene.headline), clear of the numbers, the pet's numbers and Dodge
               // D150 naming rule: a Deathblow is stopped (one word for it; the line over the enemy says the rest, tracks.js)
-              scene.float(dst, answered ? 'Deathblow stopped' : 'Deathblow landed: empowered', { color: answered ? '#9fdcff' : themeToken('--danger-float'), size: 24, crit: true, life: 2.2, lane: 'head' });
-              if (!answered && e.maimed) { scene.float('player', maim ? `Maimed: healing −${maim} %` : 'Maimed', { color: themeToken('--danger-lethal'), size: 22, crit: true, life: 2.4, lane: 'head' }); if (live()) scene.screenFlash(themeToken('--danger-flash'), 0.3, 0.6); }
+              scene.float(dst, answered ? 'Deathblow stopped' : 'Deathblow landed: empowered', { color: answered ? (L ? LF.answer() : '#9fdcff') : themeToken('--danger-float'), size: 24, crit: true, life: 2.2, lane: 'head' });
+              if (!answered && e.maimed) { scene.float('player', maim ? `Maimed: healing −${maim} %` : 'Maimed', { color: themeToken('--danger-lethal'), size: 22, crit: true, life: 2.4, lane: 'head' }); if (live()) scene.screenFlash(L ? themeToken('--lg-madder') : themeToken('--danger-flash'), L ? 0.18 : 0.3, 0.6); }
               hud.log(answered ? `Deathblow stopped: ${cap(e.who)}'s ${e.name}${how ? ` ${how}` : ''}. Staggered${e.stacks > 1 ? ` ×${e.stacks}` : ''}: −${pct} % damage for the rest of the fight.`
                 : `Deathblow landed: ${cap(e.who)}'s ${e.name}. Empowered: +${add || pct} % damage for the rest of the fight${e.maimed ? `; you are maimed: healing you receive −${maim} % until the fight ends` : ''}.`, answered ? 'lg-loot' : 'lg-warn');
               await W(tm.wait);
               break;
             }
-            scene.float(dst, answered ? 'Stopped!' : 'Empowered!', { color: answered ? '#9fdcff' : '#ff7a5a', size: 26, crit: true, dy: -34 * scene.u });
+            scene.float(dst, answered ? 'Stopped!' : 'Empowered!', { color: answered ? (L ? LF.answer() : '#9fdcff') : L ? LF.warn() : '#ff7a5a', size: 26, crit: true, dy: -34 * scene.u });
             hud.log(answered ? `Wind-up stopped: ${cap(e.who)}'s ${e.name}${how ? ` ${how}` : ''}. Staggered${e.stacks > 1 ? ` ×${e.stacks}` : ''}: −${pct} % damage for the rest of the fight.`
               : `Wind-up landed: ${cap(e.who)}'s ${e.name}. Empowered${e.stacks > 1 ? ` ×${e.stacks}` : ''}: +${pct} % damage for the rest of the fight.`, answered ? 'lg-loot' : 'lg-warn');
             await W(tm.wait);
@@ -475,9 +528,12 @@ export class Director {
             hud.log(lessonLog({ ...e, who: e.who ? cap(e.who) : null }, ctx.data.meta && ctx.data.meta.hallDemo), 'lg-loot');
             break;
           }
-          case 'signal': scene.float(ref(e.src), 'Signal!', { color: '#ffb05a', size: 22, crit: true }); hud.log(`${cap(e.who)} signals for help: ${e.adds === 1 ? 'one more enemy joins' : `${e.adds} more enemies join`} at the end of the round!`, 'lg-warn'); break;
+          case 'signal': scene.float(ref(e.src), 'Signal!', { color: L ? LF.warn() : '#ffb05a', size: 22, crit: true }); hud.log(`${cap(e.who)} signals for help: ${e.adds === 1 ? 'one more enemy joins' : `${e.adds} more enemies join`} at the end of the round!`, 'lg-warn'); break;
           case 'bolster': hud.log(`${cap(e.by)} bolsters ${e.name === e.by ? 'itself' : e.name}: a ${fmtNum(e.amount)} shield.`, 'lg-warn'); break;
-          case 'gotItem': hud.log(`You find ${e.name}${e.heatUp ? ` (${HEAT_WORDS.name} raised it one rarity)` : ''}${e.to === 'window' ? ': it waits in the loot window' : ''}.`, 'lg-loot'); break;
+          case 'gotItem': hud.log(`You find ${e.name}${e.heatUp ? ` (${HEAT_WORDS.name} raised it one rarity)` : ''}${e.to === 'window' ? ': it waits in the loot window' : ''}.`, 'lg-loot');
+            // A5 (Lantern): the loot drops from the last body (or the chest) and lands with its rarity's glint
+            if (L && live() && (shown.combat || (next.node && next.node.type === 'treasure'))) { this.lootNo = (this.lootNo || 0) + 1; FXL.lootDrop(scene, shown.combat ? this.lastKill : null, e.rarity, this.lootNo - 1); }
+            break;
           case 'channel': scene.float(ref(e.src), `${e.name} ${e.step}/2`, { color: '#d0b0ff', size: 22, crit: e.step === 2 }); if (e.step === 2) scene.screenFlash('#6a4aff', 0.3, 0.6); hud.log(`${e.name}: ${e.step === 1 ? 'the channel begins' : 'the channel resolves'}.`, 'lg-warn'); await W(tm.wait); break;
           case 'linked': {
             // n: living Shards when the wave came (engine event); the strength from the rules table
@@ -486,20 +542,23 @@ export class Director {
             if (b) scene.float(`enemy:${b.idx}`, e.on ? (dr ? `Linked −${Math.round(dr * 100)} %` : 'Linked') : 'Link broken', { color: e.on ? '#c8a8ff' : themeToken('--accent-pale'), size: 20 });
             hud.log(e.on ? linkedText(R, 'log') : 'The link is broken.', 'lg-warn'); await W(tm.wait); break;
           }
-          case 'gold': hud.log(goldLogLine(e.amount, e.heat), 'lg-loot'); break;
+          case 'gold': hud.log(goldLogLine(e.amount, e.heat), 'lg-loot');
+            // A5 (Lantern): a fight's or a chest's gold pops out as coins that fly to the gold line
+            if (L && live() && e.amount > 0 && (shown.combat || (next.node && next.node.type === 'treasure'))) FXL.gold(scene, shown.combat ? this.lastKill : null, e.amount);
+            break;
           case 'msg': if (!e.quiet) ctx.ui.toast(e.text, e.kind === 'warn' ? 'err' : e.kind || 'info'); hud.log(e.text, e.kind === 'warn' ? 'lg-warn' : 'lg-sys'); break; // quiet: the log only
-          case 'rest': scene.aura('player', '#ffd8a0', 1.4); scene.float('player', 'Rested', { color: '#9fb8ff', size: 22 }); hud.log(`You rest: health${next.player && next.player.res && next.player.res.kind === 'mana' ? ' and mana' : ''} restored.`, 'lg-sys'); await W(500); break;
+          case 'rest': scene.aura('player', L ? themeToken('--lg-lantern') : '#ffd8a0', 1.4); scene.float('player', 'Rested', { color: L ? LF.rested() : '#9fb8ff', size: 22 }); hud.log(`You rest: health${next.player && next.player.res && next.player.res.kind === 'mana' ? ' and mana' : ''} restored.`, 'lg-sys'); await W(500); break;
           case 'chest': ctx.ui.chestOpen = true; ctx.syncScene(next); scene.burst(scene.W * 0.62, scene.groundY - 40 * scene.u, themeToken('--accent-pale'), 30, 160, { up: 80 }); await W(500); break;
           case 'trap': break;
           case 'buy': hud.log(`You buy ${e.name}.`, 'lg-loot'); break;
           case 'sell': hud.log(sellLogLine(e.name, e.gold), 'lg-loot'); break;
           // demo.md 3.5 (R4-2): a spell the level-up teaches (free) is named in the level-up banner; no second toast
-          case 'learn': scene.aura('player', '#c8a8ff'); if (!e.free) ctx.ui.toast(`Learned ${e.name}`, 'good'); hud.log(`You learn ${e.name}.`, 'lg-sys'); break;
+          case 'learn': scene.aura('player', L ? themeToken('--lg-lantern') : '#c8a8ff'); if (!e.free) ctx.ui.toast(`Learned ${e.name}`, 'good'); hud.log(`You learn ${e.name}.`, 'lg-sys'); break;
           case 'train': hud.log(`${e.name} trained to rank ${e.rank}.`, 'lg-sys'); break;
           case 'equip': hud.log(`Equipped ${e.name}.`, 'lg-sys'); break;
           case 'talent': scene.aura('player', themeToken('--accent-hi')); hud.log(`Talent learned: ${e.name} (rank ${e.rank}).`, 'lg-sys'); break;
           case 'used': hud.log(`You use ${e.name}.`, 'lg-sys'); break;
-          case 'boon': scene.aura('player', '#9fe0b0', 1.2); ctx.ui.toast(e.name, 'good'); hud.log(`The shrine grants ${e.name}.`, 'lg-sys'); break;
+          case 'boon': scene.aura('player', L ? themeToken('--lg-school-heal') : '#9fe0b0', 1.2); ctx.ui.toast(e.name, 'good'); hud.log(`The shrine grants ${e.name}.`, 'lg-sys'); break;
           case 'zone': break;
           default: break;
         }
@@ -525,6 +584,8 @@ export class Director {
         await this.deathScreen(last, deathLine(next));
       }
       if (next.phase === 'SUMMARY' && next.summary && next.summary.outcome === 'victory' && prev.phase !== 'SUMMARY') { ctx.ui.banner('Victory', 'Oruvath is no more.', 'boss', 3000); await WM(2200); }
+      // A5 (Lantern): the demo's end opens in the setting sun's bloom over the road's end (art-scenes.js roadsend, key x 0.8)
+      if (L && next.phase === 'SUMMARY' && prev.phase !== 'SUMMARY' && next.summary && next.summary.demo) scene.transition('bloom', { x: scene.W * 0.8, y: scene.H * 0.42, life: 2.6 });
     } finally {
       ctx.ui.overlay = false;
       this.token = null; this.cursor = null;
@@ -565,17 +626,19 @@ export class Director {
     const title = n > 1 ? E('level_title_multi', { level: z.heroLevel, n }) : E('level_title', { level: z.heroLevel });
     const quick = fastNow || !!(next && next.autoplay) || !!settings.get('speedrun');
     ctx.ui.levelBanner(title, lines.filter(Boolean), quick ? 1200 : 2500);
-    ctx.scene.levelUp('player');
+    // A5 (Lantern): the level-up's column, rings, motes and short title ("Level 7"); at Instant only the banner (the result)
+    if (!FXL.lanternFx()) ctx.scene.levelUp('player'); else if (!settings.instant) ctx.scene.levelUp('player', z.heroLevel);
     ctx.hud.levelFlash(1000);
     if (ctx.audio) ctx.audio.event({ t: 'levelUp', heroLevel: z.heroLevel }, { fast: fastNow });
     if (!quick) await WM(2500);
   }
 
   /** The player's projectiles; bolt(from, to, kind, ms at 1x, opts) fires one at the step's tempo; tm: the action's timing (travel, weight). */
-  async projectiles(e, src, bolt, tm, forceKind) {
+  async projectiles(e, src, bolt, tm, forceKind, fx = null) {
     const scene = this.ctx.scene;
     const kind = forceKind || SCHOOL_PROJ[e.school] || (e.school === 'phys' ? 'arrow' : 'arcane');
     const o = { weight: tm.w || 0 };
+    if (fx && fx.bolt) o.look = fx.bolt; // A5 (Lantern): the projectile's look (fx-lantern.js SPELL_FX)
     if (e.aoe) {
       const ids = [...scene.actors.keys()].filter((k) => k.startsWith('enemy:') && scene.actors.get(k).alive !== false && !scene.actors.get(k).deadT0 && scene.actors.get(k).visible !== false);
       const last = 0.88 + Math.max(0, ids.length - 1) * 0.1;
@@ -605,6 +668,7 @@ export class Director {
       scene.targetSpeed = 300 * scene.u;
       await wait(settings.dur(1300), token);
       ctx.syncScene(next);
+      if (FXL.lanternFx()) scene.transition('wash', { life: 1.3 }); // A5 (Lantern): the next zone washes in across the road
       scene.setMode('travel', { props: [] });
       await wait(settings.dur(1500), token);
       scene.targetSpeed = 0;

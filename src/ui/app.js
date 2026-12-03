@@ -35,7 +35,8 @@ import { h, clear, lv } from './util.js'; // lv: Legacy's hero scale (identity o
 import { enemyLook } from './art-actors.js';
 // telegraph colours (tokens.css --fx-tele-*): a heavy blow in orange (the target ring is red), a cast in its school's colour
 // (an unknown school: magic's), a wind-up in ember red
-import { TELE, TELE_CAST, artStyle } from './theme.js';
+import { TELE, TELE_CAST, artStyle, onTheme } from './theme.js';
+import * as FXL from './fx-lantern.js'; // art overhaul A5 (Lantern only): status marks, a Deathblow's build-up, the page's motion state
 import { HEAT_WORDS, tolls, BAGS_FULL, AUTO_DIM_LINE, BELL_FIGHT_LOG, AUTO_HOLD, autoHoldLine } from './ui-text.js';
 
 export class App {
@@ -175,6 +176,10 @@ export class App {
       if (r.ok) this.toast(classic ? `Classic map (old)${r.now ? '' : ': from the next run'}` : `Expedition map with start camp${r.now ? '' : ': from the next run'}`, 'info');
     });
     window.addEventListener('resize', () => { this.scene.resize(); this.applyScale(); this.syncScene(this.shown, { instant: true }); this.queueRender(); requestAnimationFrame(() => this.coach.place()); });
+    // A5 (Lantern only): the page's motion state for the Lantern CSS (reduced motion or Instant: entrances still; the speed)
+    FXL.syncMotion();
+    settings.on('change', (k) => { if (k === 'speed' || k === 'speedrun' || k === 'hold' || k === 'reduceMotion' || k === 'lanternArt') FXL.syncMotion(); });
+    onTheme(() => FXL.syncMotion());
     this.applyScale();
     this.syncScene(this.shown, { instant: true });
     this.render();
@@ -703,6 +708,13 @@ export class App {
     const hero = s.actors.get('player');
     if (hero) { hero.fxWard = has(p, 'WARD'); }
     s.stealth = has(p, 'STEALTH');
+    // art overhaul A5 (Lantern only, draft): the marks Lantern draws besides today's (frost, bleed, the mark, the hush, smoke,
+    // a set trap) and, from the view's wind-ups (R.windupView), each Deathblow's build-up over its turns (scene.js a.db)
+    const L = artStyle() === 'lantern';
+    if (L) {
+      if (hero) Object.assign(hero, FXL.statusFlags(p && p.statuses));
+      const pet = s.actors.get('pet'); if (pet && p && p.pet) { Object.assign(pet, FXL.statusFlags(p.pet.statuses)); pet.fxWard = has(p.pet, 'WARD'); }
+    }
     if (v.combat) for (const e of v.combat.enemies) {
       const a = s.actors.get(`enemy:${e.idx}`); if (!a) continue;
       a.fxStun = has(e, 'STUN'); a.fxFrozen = has(e, 'FROZEN'); a.fxHex = has(e, 'HEXED'); a.fxBurn = has(e, 'BURN'); a.fxWard = has(e, 'WARD');
@@ -713,6 +725,13 @@ export class App {
       const it = e.intent;
       const tele = e.alive && !v.combat.over && it && !it.interrupted && !(it.support && !it.windup) && (it.heavy || it.cast) && it.id !== 'none' && it.id !== 'unaware';
       a.tele = tele ? (it.windup ? { kind: 'windup', color: TELE.windup } : { kind: it.heavy && !it.cast ? 'heavy' : 'cast', color: it.heavy && !it.cast ? TELE.heavy : TELE_CAST[it.school] || TELE_CAST.magic }) : null;
+      if (L) {
+        Object.assign(a, FXL.statusFlags(e.statuses));
+        if (a.tele && it.deathblow) Object.assign(a.tele, { deathblow: true, target: it.target });
+        // the open Deathblow of this enemy: 3 turns away or less, one segment of its ring for each turn passed (1/3, 2/3, full)
+        const w = (v.combat.windups || []).find((x) => x.u === e.idx && x.deathblow && !x.cancel && x.inRounds >= 0 && x.inRounds <= 2);
+        a.db = w && e.alive && !v.combat.over ? { level: (3 - w.inRounds) / 3, round: w.round } : null;
+      }
     }
   }
 
@@ -1088,6 +1107,8 @@ export class App {
       sceneFrames: () => ({ painted: app.scene.painted, coasted: app.scene.coasted, mode: app.scene.mode, stale: app.scene.stale }),
       /** Paint the scene canvas now if the last frame did not (canvas-shot.mjs reads the canvas after this). */
       paintScene: () => app.scene.paintNow(),
+      /** Art overhaul A5 (Lantern): the effect records on screen ({ kind, x, y, t0, life }), the transition's kind, the particles. */
+      fx: () => ({ lfx: app.scene.lfx.map((r) => ({ kind: r.kind, x: Math.round(r.x ?? r.x0 ?? 0), y: Math.round(r.y ?? r.gy ?? r.cy ?? 0), t0: r.t0, life: r.life })), trans: app.scene.trans ? app.scene.trans.kind : null, particles: app.scene.particles.length, now: app.scene.time }),
     };
   }
 }
