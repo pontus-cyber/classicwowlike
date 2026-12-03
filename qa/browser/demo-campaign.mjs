@@ -27,9 +27,13 @@
  *     its confirm: outcome left, the early-leave head ("left ... early", no demo block, no "made it through")
  *   - demo.md 3.3 (R3-2, draft): a hero's first run on the profile shows no "Since last run" line at the start camp; a later
  *     run of a hero that gained levels shows "Since last run: +N level(s)..."; no hub or map shows the retired zone line
+ *   - R5-2b C (draft): with two fights won in zone 2 the header chip names the finale's boss and the Bell reads "Face <boss>";
+ *     a run that reaches the demo end fights the finale (combat kind finale, autoplay paused for it at 1x) and its demo-end
+ *     screen opens with the epilogue ("The causeway lamps burn again ..."), not "made it through", and the Legacy line
+ *     "Finale won"
  *   - storage: every key the page wrote starts with tbwcr.demo.
  *   - no request besides the file, no console error or page error; the file holds no <a href> and no window.open
- * Screenshots (--shots): the demo-end screen and the Legacy hall. Exit 1 on any failure.
+ * Screenshots (--shots): the demo-end screen, the Legacy hall, and (R5-2b C) the finale fight's first round. Exit 1 on any failure.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -107,7 +111,9 @@ check(!devOp || devOp.ok === false, 'a dev op ran in the demo');
 check(!(await page.evaluate(() => /\bSeed\b/.test(document.body.innerText))), 'hero select shows the word Seed');
 
 const CLASSES = ['rogue', 'mage', 'hunter'];
-let shotEnd = false; let shotHall = false; let hubTip = null; let hubSaid = false; const signs = {}; const z2bell = [];
+let shotEnd = false; let shotHall = false; let shotFinale = false; let hubTip = null; let hubSaid = false; const signs = {}; const z2bell = [];
+const finales = []; // R5-2b C: per run that met the finale: { held (autoplay paused for it), kind, title }
+const finChips = []; // R5-2b C: zone 2's header and Bell while the finale is open
 let heroPrev = {}; // R3-2: per class, the hero's level at the start and the end of its last run on this profile
 /**
  * D186 (R5-1 item 1, draft): the demo shows no Furnace: the meter (#heat) and its first-map note are never visible. Returns
@@ -122,19 +128,25 @@ async function oneRun(n, cls) {
   await page.locator(`#create .ccard[data-cls="${cls}"]`).click(); await idle();
   if (cls === 'hunter') check(!(await page.evaluate(() => [...document.querySelectorAll('#create .pets .pet .pn')].some((x) => /stormhawk/i.test(x.textContent)))), 'hero select offers Stormhawk');
   await page.getByRole('button', { name: 'Enter the world' }).click(); await idle();
-  let maxZone = 0; let steps = 0; let since; let zline = false;
+  let maxZone = 0; let steps = 0; let since; let zline = false; let finale = null;
   for (; steps < 6000; steps++) {
     const v = await page.evaluate(() => { const x = window.__ui.view(); const bt = document.querySelector('#heat .ht-boss'); return { phase: x.phase, z: x.zone ? x.zone.idx : 0, camp: !!(x.zone && x.zone.camp), boss: !!(x.combat && x.combat.isBoss), bossTxt: bt ? bt.textContent.trim() : '' }; });
     if (v.phase === 'SUMMARY') break;
     if (v.bossTxt) { check(false, `run ${n}: the Furnace meter shows "${v.bossTxt}" in the demo`); }
     if (v.phase === 'ZONE_HUB' && !hubTip) hubTip = await heatTipText();
     // demo.md 3.3 (R3-2, draft): the start camp's "Since last run" line; the retired zone line on no hub or map
-    if (v.phase === 'PREP' && since === undefined) since = await page.evaluate(() => { const e = document.querySelector('#prep .pp-since'); return e ? e.textContent : null; });
+    // (read once the start camp's head is drawn: the first PREP step can come before its render)
+    if (v.phase === 'PREP' && since === undefined) { await page.waitForSelector('#prep .pp-head', { timeout: 5000 }).catch(() => null); since = await page.evaluate(() => { const e = document.querySelector('#prep .pp-since'); return e ? e.textContent : null; }); }
     if ((v.phase === 'ZONE_HUB' || v.phase === 'MAP') && !zline) zline = await page.evaluate(() => /The zone matches your level/.test(document.body.innerText) || !!document.querySelector('.zmatch'));
     // demo blind round 1 C (draft): the Roads' signs name the goal: "Next zone" in zone 1, "End of the demo" in zone 2
     if (v.phase === 'MAP' && !signs[v.z]) {
       const ws = await page.evaluate(() => [...document.querySelectorAll('#screens .expmap .xroad .xsign b')].map((b) => b.textContent.replace(/[«»]/g, '').trim()));
       if (ws.length) signs[v.z] = ws;
+    }
+    // R5-2b C (draft): zone 2's map with the finale open: the chip names its boss, the Bell reads "Face Gulmar"
+    if (v.phase === 'MAP' && v.z === 2 && finChips.length < 4) {
+      const x = await page.evaluate(() => { const de = window.__ui.view().zone.exp && window.__ui.view().zone.exp.demoExit; if (!de || !de.finale || !de.finale.open) return null; const t = document.querySelector('#screens .expmap .mhead .title'); if (!t || t.textContent !== window.__ui.view().zone.name) return null; const b = document.querySelector('#screens .expmap .mhead [data-leave="RING_BELL"]'); const c = document.querySelector('#screens .expmap .mhead .demoprog'); return { chip: c ? c.textContent : null, bell: b ? b.textContent : null }; });
+      if (x) finChips.push(x);
     }
     // demo.md 1.2a: zone 2's map: the progress chip and the Bell's own label and look
     if (v.phase === 'MAP' && v.z === 2 && z2bell.length < 6) {
@@ -144,6 +156,24 @@ async function oneRun(n, cls) {
     }
     maxZone = Math.max(maxZone, v.z);
     if (v.z > 2 || v.camp || v.boss || v.phase === 'CAMP' || v.phase === 'BOSS') { check(false, `run ${n}: zone ${v.z}, camp ${v.camp}, boss ${v.boss}`); break; }
+    // R5-2b C (draft): the finale fight: its kind, its title (the boss), and autoplay waiting for the player (the hold banner).
+    // Autoplay is switched on just before the step that starts it (a Road or the Bell with the finale open: autoplay's next
+    // choice), outside a fight, so the fight starts under autoplay as a player's would (autoplay switched on inside a fight
+    // gives that fight to autoplay, R4-2); it must wait for the player (D183's dungeon boss rule); then off again (the
+    // campaign plays by AUTO steps)
+    if (!finale) {
+      const f = await page.evaluate(() => { const x = window.__ui.view(); const c = x.combat; if (!c || c.kind !== 'finale' || c.over) return null; return { kind: c.kind, title: c.title, round: c.round, auto: !!x.autoplay }; });
+      if (f) {
+        finale = f;
+        const held = await page.evaluate(() => { const a = window.__ui.autoHeld(); const el = document.querySelector('#autohold'); return { kind: a ? a.kind : null, line: el && !el.classList.contains('hidden') ? el.innerText : '' }; });
+        finale.held = held.kind === 'finale' && /last fight of the demo/.test(held.line);
+        if (!shotFinale) { await page.screenshot({ path: path.join(SHOTS, `finale-fight-${W}x${H}.png`) }); shotFinale = true; }
+        if (f.auto) { await page.evaluate(() => window.__ui.act({ type: 'SET_AUTOPLAY', on: false })); await idle(); }
+      } else if (v.phase === 'MAP' && v.z === 2) {
+        const due = await page.evaluate(() => { const x = window.__ui.view(); const de = x.zone && x.zone.exp && x.zone.exp.demoExit; const a = window.__ui.autoChoice(); const t = a && a.type === 'ENGINE' ? a.action.type : a && a.type; return !!(de && de.finale && de.finale.open) && !x.autoplay && (t === 'TAKE_ROAD' || t === 'RING_BELL'); });
+        if (due) { await page.evaluate(() => window.__ui.act({ type: 'SET_AUTOPLAY', on: true })); await idle(); }
+      }
+    }
     const r = await page.evaluate(() => window.__ui.act({ type: 'AUTO' }));
     await idle();
     if (r && r.ok === false && /Nothing to do/.test(r.error || '')) break;
@@ -160,6 +190,7 @@ async function oneRun(n, cls) {
       next: !!document.querySelector('.summary [data-demo="next"]'), hall: !!document.querySelector('.summary [data-demo="hall"]'),
       seedWord: /\bSeed\b/.test(document.querySelector('.summary') ? document.querySelector('.summary').innerText : ''),
       hero: s.hero ? s.hero.level : null, from: s.hero ? s.hero.from : null,
+      finaleLine: /Finale won/.test(document.querySelector('.summary') ? document.querySelector('.summary').innerText : ''),
     };
   });
   const words = (out.text.match(/[A-Za-z0-9][\w'’-]*/g) || []).length;
@@ -175,6 +206,11 @@ async function oneRun(n, cls) {
   check(!out.kv.includes('Oruvath') && !out.kv.includes('Play time') && !out.kv.includes('Seed') && !out.seedWord, `run ${n}: Oruvath, Play time or Seed on the summary (${out.kv.join(', ')})`);
   if (out.outcome === 'demo') {
     check(out.block && out.next && out.hall, `run ${n}: the demo-end screen lacks its block or buttons`);
+    // R5-2b C (draft): the demo end is the finale won: the run met him, and the screen opens with the epilogue
+    finales.push(finale);
+    check(!!finale && finale.title === 'Gulmar the Lampdrinker', `run ${n}: the demo end without the finale fight (${JSON.stringify(finale)})`);
+    check(/^The causeway lamps burn again\. Past them the road climbs to /.test(out.text.replace(/^End of the demo\s*/, '')) && !/made it through/.test(out.text), `run ${n}: the demo-end screen lacks the epilogue: ${out.text.slice(0, 160)}`);
+    check(out.finaleLine, `run ${n}: the summary lacks the Legacy line "Finale won"`);
     check(words <= R.C.DEMO_END_MAX_WORDS, `run ${n}: the demo block has ${words} words (at most ${R.C.DEMO_END_MAX_WORDS})`);
     // R3-6 (draft; blind round 3 s0361, third report): the demo-end screen's Furnace card is whole at 1366x768: the body does not scroll
     // (its last line was cut off by it) and the Furnace card ends above the buttons' row
@@ -256,8 +292,13 @@ heroPrev = {}; // a new profile: no hero has a last run
 const c2 = await campaign('B');
 // demo.md 1.2a (R2-1, draft): the zone 2 Bell before three wins, then an early leave by it
 log(`zone 2 map (chip, Bell): ${JSON.stringify(z2bell.slice(0, 3))}`);
-check(z2bell.length > 0 && z2bell.every((x) => x.chip && /^Demo end/.test(x.chip)), `zone 2's map lacks the demo end chip: ${JSON.stringify(z2bell.slice(0, 2))}`);
-check(z2bell.filter((x) => x.bell).every((x) => /demoexit/.test(x.cls) && /^End (the demo run|this run early)$/.test(x.bell.trim())), `zone 2's Bell button: ${JSON.stringify(z2bell.filter((x) => x.bell).slice(0, 2))}`);
+// R5-2b C (draft): with two fights won the chip names the finale's boss and the Bell reads "Face Gulmar"
+check(z2bell.length > 0 && z2bell.every((x) => x.chip && (/^Demo end/.test(x.chip) || /^Gulmar the Lampdrinker holds the causeway out\./.test(x.chip))), `zone 2's map lacks the demo end chip: ${JSON.stringify(z2bell.slice(0, 2))}`);
+check(z2bell.filter((x) => x.bell).every((x) => /demoexit/.test(x.cls) && /^(End (the demo run|this run early)|Face Gulmar)$/.test(x.bell.trim())), `zone 2's Bell button: ${JSON.stringify(z2bell.filter((x) => x.bell).slice(0, 2))}`);
+log(`finale fights met by runs that reached the demo end: ${JSON.stringify(finales)}`);
+log(`zone 2 with the finale open (chip, Bell): ${JSON.stringify(finChips.slice(0, 2))}`);
+check(finChips.length > 0 && finChips.every((x) => /^Gulmar the Lampdrinker holds the causeway out\. Beat him to finish the demo\./.test(x.chip || '') && (!x.bell || x.bell.trim() === 'Face Gulmar')), `zone 2 with the finale open: ${JSON.stringify(finChips.slice(0, 2))}`);
+check(finales.length > 0 && finales.every((f) => f && f.held), `autoplay did not wait for the player in the finale: ${JSON.stringify(finales)}`);
 async function earlyRun(cls) {
   await page.locator(`#create .ccard[data-cls="${cls}"]`).click(); await idle();
   await page.getByRole('button', { name: 'Enter the world' }).click(); await idle();
