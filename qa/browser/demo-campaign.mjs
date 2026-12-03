@@ -240,6 +240,17 @@ async function oneRun(n, cls) {
     check(words <= R.C.DEMO_END_MAX_WORDS, `run ${n}: the demo block has ${words} words (at most ${R.C.DEMO_END_MAX_WORDS})`);
     // R3-6 (draft; blind round 3 s0361, third report): the demo-end screen's Furnace card is whole at 1366x768: the body does not scroll
     // (its last line was cut off by it) and the Furnace card ends above the buttons' row
+    // A6b (blind round 6): the demo end's entrance at 1x (replayed here; the campaign plays at Instant, which skips it) ends with
+    // the whole panel in view (its keyframes once held it half off the left edge under Lantern)
+    const inView = await page.evaluate(async () => {
+      const s = document.querySelector('.summary'); if (!s) return null;
+      const root = document.documentElement; const still = root.classList.contains('lg-still'); root.classList.remove('lg-still');
+      s.classList.remove('lg-in'); void s.offsetWidth; s.classList.add('lg-in');
+      await new Promise((r) => setTimeout(r, 1800));
+      const q = s.getBoundingClientRect(); if (still) root.classList.add('lg-still');
+      return { left: Math.round(q.left), right: Math.round(q.right), w: innerWidth };
+    });
+    check(!inView || (inView.left >= 0 && inView.right <= inView.w), `run ${n}: the demo-end panel ends its entrance off the screen: ${JSON.stringify(inView)}`);
     if (H <= 800) {
       const fit = await page.evaluate(() => {
         // D186: no heat card in the demo; the last card of the body is checked
