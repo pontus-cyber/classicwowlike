@@ -70,7 +70,7 @@ Scope (D170, draft for the owner): the guided first run, then zones 1-2 of the e
 | D.1 | Demo spec: cut line, demo-end screen, gates on, hero cap, what is hidden (docs/specs/demo.md) | Designer | done (2e78760, D171) |
 | D.2 | Legacy ready to be on by default: Hunter package (D169), pace check on the D168 reading, B6 on fresh seeds | Engineer + Sim | done (8e260d2, 4c20405; D172-D174) |
 | D.3 | Demo build mode: zones 1-2 cut, demo-end screen, Legacy gates on, no dev switches visible | Engineer + UI | done (832be34, 40e675d, D176; demo.html) |
-| D.4 | Art: full Lantern Gouache overhaul of everything the demo shows, with designed icons and animation (D184, docs/specs/art-overhaul.md, stages A0-A7) | UI + Lead, owner steers | doing: A0 done (D187); A2 done (D189); A1 done (D191); A3 done (D192); A4 done (D194); A5 done (D196); A5b polish and A6 QA running; A7 owner review next |
+| D.4 | Art: full Lantern Gouache overhaul of everything the demo shows, with designed icons and animation (D184, docs/specs/art-overhaul.md, stages A0-A7) | UI + Lead, owner steers | doing: A0 done (D187); A2 done (D189); A1 done (D191); A3 done (D192); A4 done (D194); A5-A6 done; A7 done: Lantern is the default (D200); A8 zones 3-6 after the demo |
 | D.5 | Content approval: one review page with every draft line, name and number for the owner | Content + Lead | doing |
 | D.6 | Stability: browser matrix, save and reload, long sessions, performance, no console errors | QA | doing (harness) |
 | D.7 | Blind panel on the demo build (three personas) and fixes | QA + Lead | doing (two personas on 965406d) |
