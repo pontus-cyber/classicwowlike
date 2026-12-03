@@ -441,11 +441,23 @@ export function chimeText(H) {
   return `Ring it in a fight, as your action, to stop an enemy's next wind-up, a Deathblow too, even on an enemy that control cannot hold. It rings ${timesWord(H.hush.charges)} in each zone and stays in your bags all run.`;
 }
 /** Finer Training's line for class cls (B2): "Thawfire: Ember Bolt on a chilled or frozen target deals 50 % more ...". */
+/**
+ * R6-2 (design-2026-12-03-r6.md 2.6, draft): the rotation's tooltip line of a spell, or null. r: { cd (rounds), thaw (share),
+ * chill (rounds), chillPct }. "Rekindles in 3 rounds. +25 % on a Chilled or Frozen target (Thawfire)."
+ */
+export function rotationLine(id, r) {
+  if (id === 'ember_bolt') return `${r.cd > 0 ? `Rekindles in ${r.cd} ${plural(r.cd, 'round')}. ` : ''}+${pct(r.thaw)} on a Chilled or Frozen target (Thawfire).`;
+  if (id === 'frost_lance') return `Chills for ${r.chill} ${plural(r.chill, 'round')}: it deals ${pct(r.chillPct)} less, and your next Ember Bolt on it deals +${pct(r.thaw)}.`;
+  if (id === 'keen_shot') return r.cd > 0 ? `Reloads in ${r.cd} ${plural(r.cd, 'round')}.` : null;
+  return null;
+}
+/** R6-2 (draft): the Ember Bolt key's chip while the target is Chilled or Frozen: "+25 %". */
+export const thawChip = (share) => `+${pct(share)}`;
 export function lessonLine(cls, H) {
   const l = H.lessons[cls]; const n = H.lesson;
   if (!l) return '';
   if (cls === 'rogue') return `${l.name}: ${l.spellName} that stops a wind-up gives ${numWord(n.cp)} combo ${plural(n.cp, 'point')}, and its cooldown restarts ${roundsWord(n.cd)} shorter.`;
-  if (cls === 'mage') return `${l.name}: ${l.spellName} on a chilled or frozen target deals ${pct(n.thaw)} more and ends the chill or the freeze.`;
+  if (cls === 'mage') return `${l.name}: ${l.spellName} on a chilled or frozen target deals ${pct(n.thaw)} more${n.thawBase ? ` instead of ${pct(n.thawBase)}` : ''} and ends the chill or the freeze.`; // R6-2 (draft): every demo Mage has the base Thawfire
   return `${l.name}: when ${l.spellName} or ${l.optionName} stops a wind-up, your companion's next attack deals ${pct(n.pounce)} more.`;
 }
 /** A Bearing's one line (B3), from its engage option's name and the numbers. */

@@ -225,7 +225,8 @@ function hallDemoData(K) {
     names: Object.fromEntries(Object.values(K.META_DEMO).map((m) => [m.id, m.name])),
     hush: { item, name: K.CONSUMABLE[item].name, charges: K.HUSHBELL_CHARGES, slot: K.HUSHBELL_SLOT, key: ITEM_BAR_KEYS[K.HUSHBELL_SLOT] },
     lessons: Object.fromEntries(Object.entries(K.LESSON).map(([cls, l]) => [cls, { ...l, spellName: sp(l.spell), optionName: l.option ? opt(l.option) : null }])),
-    lesson: { cp: K.LESSON_ROGUE_CP, cd: K.LESSON_ROGUE_CD, thaw: K.LESSON_MAGE_THAW, pounce: K.LESSON_HUNTER_POUNCE },
+    // R6-2 (draft): thawBase, every demo Mage's Thawfire with the rotation (null without it), read at each use
+    lesson: { cp: K.LESSON_ROGUE_CP, cd: K.LESSON_ROGUE_CD, thaw: K.LESSON_MAGE_THAW, pounce: K.LESSON_HUNTER_POUNCE, get thawBase() { return K.GATES.rotationDemo ? K.THAW_BASE : null; } },
     bearings: Object.fromEntries(Object.values(K.BEARING).map((b) => [b.id, { ...b, optionName: opt(b.option) }])),
     byClass: Object.fromEntries(Object.entries(K.BEARINGS).map(([c, l]) => [c, [...l]])),
     bearing: { knife: K.BEARING_KNIFE_MULT, veilSap: K.BEARING_VEIL_SAP,
@@ -916,6 +917,7 @@ function engineBackend(seedOpt, runOpts = {}) {
     if (n && n.type === 'grind') { fights = n.planned || 1; title = `Wave ${(n.wavesDone || 0) + 1} of ${n.planned}`; }
     if (n && n.type === 'finale' && f.enemies[0]) title = f.enemies[0].name; // R5-2b C (draft): the demo's finale, by its boss
     return { round: f.round, enemies, target: f.p.target != null && enemies[f.p.target] && enemies[f.p.target].alive ? f.p.target : firstAlive ? firstAlive.idx : 0,
+      thaw: R.rotationDemo(s) || (s.meta && s.meta.lesson && s.player.classId === 'mage') ? (s.meta && s.meta.lesson ? C.LESSON_MAGE_THAW : C.THAW_BASE) : null, // R6-2 (draft): Ember Bolt's Thawfire share for the bar's chip
       cooldowns: cds, potionCd: Math.max(0, (f.p.potionReady || 0) - f.round), kind: f.kind === 'trash' ? 'dungeon' : f.kind, isBoss: f.kind === 'boss',
       boss: f.boss ? { phase: f.boss.phase, asc: f.boss.asc || 0, telegraph: bossE && bossE.intent ? bossE.intent.telegraph : null, linked: linkedOf(f) } : null,
       over: f.over, canFlee: f.canFlee, title, fightNo: (f.k || 0) + 1, fights, engage: engageView(s), hasEngage: !!f.engage,
@@ -2175,7 +2177,7 @@ function engineBackend(seedOpt, runOpts = {}) {
           ? `Deals about ${est} ${school(a.school)} damage to ${enemyName0(f, tgt)}${perCp}${a.hits > 1 ? `, ${a.hits} times` : ''}.`
           : `${sp.target === 'all' ? 'Hits every enemy for' : 'Deals'} about ${a.amount} ${school(a.school)} damage${perCp}${a.hits > 1 ? `, ${a.hits} times` : ''}.`);
       }
-      if (a && a.kind === 'dot') lines.push(`About ${a.perTick} ${school(a.school)} damage per round for ${a.rounds} rounds.`);
+      if (a && a.kind === 'dot') lines.push(`About ${a.perTick} ${school(a.school)} damage per round for ${a.rounds} rounds (${a.perTick * a.rounds} in all).`); // R6-2 (design 2.3): the whole bleed beside the per-round number
       if (a && a.kind === 'ward') lines.push(`Absorbs about ${a.amount} damage for ${a.rounds} rounds.`);
       if (a && a.kind === 'heal') lines.push(`Heals about ${a.amount}.`);
       // D150 item 17: no "Before level difference, crits and the target's defences." (a developer's disclaimer)
@@ -2187,6 +2189,8 @@ function engineBackend(seedOpt, runOpts = {}) {
       // R5-2b B2 (draft): Finer Training owned: the class's lesson on its spell's tooltip ("Finer Training: Thawfire: ...")
       const ls = s.meta && s.meta.lesson && C.LESSON ? C.LESSON[s.player.classId] : null;
       if (ls && ls.spell === id) lines.push(`${(C.META_DEMO.lesson || {}).name || 'Finer Training'}: ${TXT.lessonLine(s.player.classId, hallDemoData(C))}`);
+      // R6-2 (design-2026-12-03-r6.md 2.6, draft): the rotation's lines on Ember Bolt, Frost Lance and Keen Shot
+      if (R.rotationDemo(s)) { const rl = TXT.rotationLine(id, { cd: (C.SPELL[id] && C.SPELL[id].cd) || 0, thaw: s.meta && s.meta.lesson ? C.LESSON_MAGE_THAW : C.THAW_BASE, chill: C.SPELL.frost_lance.chill, chillPct: C.CHILL_PCT }); if (rl) lines.push(rl); }
       const k = s.player.spells[id];
       return {
         cost: info && info.cost ? `${info.cost} ${resName}` : 'No cost', cd: info && info.cd ? `${info.cd} round cooldown` : null, lines,

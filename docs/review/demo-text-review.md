@@ -874,4 +874,11 @@ All rows are draft (D188). Names are the clash-free names on the owner page. Han
 | R6-1.4 | Settings row: Autoplay picks rewards / Walking takes the best upgrade itself instead of stopping for a choice. | draft | new (R6-1 item 6) | ui/ui-text.js AUTO_PICK_LABEL |
 | R6-1.5 | Skip guide toast (replaces the confirm "Skip the guide for this run? First-time hints stay on."): Guide skipped for this run. First-time hints stay on. | draft | changed (R6-1 item 7) | ui/onboarding.js |
 | R6-1.6 | Tracker warning under a held contract: Lost to the Dimming in 2 tolls / in 1 toll / after your next step | draft | new (R6-1 item 8) | ui/ui-text.js lostSoonLine |
+| R6-2.1 | Ember Bolt tooltip: Rekindles in 3 rounds. +25 % on a Chilled or Frozen target (Thawfire). | draft | new (R6-2, design 2.6) | ui/ui-text.js rotationLine |
+| R6-2.2 | Frost Lance tooltip: Chills for 2 rounds: it deals 20 % less, and your next Ember Bolt on it deals +25 %. | draft | new (R6-2) | rotationLine |
+| R6-2.3 | Keen Shot tooltip: Reloads in 3 rounds. | draft | new (R6-2) | rotationLine |
+| R6-2.4 | Ember Bolt key chip on a Chilled or Frozen target: +25 % (+50 % with Finer Training) | draft | new (R6-2) | ui/hud.js, thawChip |
+| R6-2.5 | Finer Training (Mage) line: Thawfire: Ember Bolt on a chilled or frozen target deals 50 % more instead of 25 % and ends the chill or the freeze. | draft | changed (R6-2) | lessonLine |
+| R6-2.6 | A DoT's tooltip: About 13 physical damage per round for 4 rounds (52 in all). | draft | changed (R6-2, design 2.3) | ui/engine-bridge.js |
+| R6-2.7 | Log when the base Thawfire acts: Thawfire: the Hedge Ogre thaws; the hit dealt 25 % more. | draft | new (R6-2) | lessonLog |
 

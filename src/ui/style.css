@@ -1907,3 +1907,5 @@ body.coach-up #skiphint { visibility: hidden; }
 /* R6-1 item 8 (draft): a held contract the Dimming takes within CONTRACT_WARN_TOLLS: a warning line under it */
 .tk-c .tk-soon { display: block; flex-basis: 100%; color: #ffb8a0; font-size: var(--fs-micro-11); font-weight: 700; }
 .tk-c.soon .dot { box-shadow: 0 0 0 2px #e0603c; }
+/* R6-2 (draft): Ember Bolt's Thawfire chip while the target is Chilled or Frozen */
+.ab .thawtag { position: absolute; left: -.45rem; top: -1rem; padding: 0 var(--sp-30); border-radius: var(--radius-sm-1); background: #8fd6ff; color: #06223a; font: var(--fw-black) var(--fs-micro-11)/var(--lh-box-7) var(--font-ui); white-space: nowrap; box-shadow: 0 0 0 1px var(--shade), 0 0 .6rem rgba(140, 210, 255, .8); pointer-events: none; z-index: var(--z-local-2); }

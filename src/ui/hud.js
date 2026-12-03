@@ -38,7 +38,7 @@ import { drawPortrait, heroLook, petLook, foeLook, foeBeastLook } from './looks.
 import { THEMES } from './art-world.js';
 import { tip, spellTip, basicTip, itemTip, statusTip, refreshTip } from './tooltip.js';
 import { settings } from './settings.js';
-import { linkedText, resurrectText, dangerRule, freeActionText, AUTO_MODE, AUTO_MODE_SHORT, AUTO_HOLD } from './ui-text.js';
+import { linkedText, resurrectText, dangerRule, freeActionText, AUTO_MODE, AUTO_MODE_SHORT, AUTO_HOLD, thawChip } from './ui-text.js';
 import { trackChips, trackRows, roleBadge, roleTags, offBalanceText, offBalanceTip, createEngagePanel, windupBanner, stackBadges, entriesOf, answerKind, answersToShow, isLethal, critLethal, critText, windupItem, SAP_BREAK_WARN, stoppedNow, deathblowPrompt } from './tracks.js';
 import { createHeatMeter, bossText } from './heat.js';
 import { trackerContracts } from './prep.js';
@@ -727,6 +727,11 @@ export function createHud(root, ctx) {
         if (!wt) { wt = h('span.wtag'); b.appendChild(wt); }
         wt.textContent = wText;
       } else if (wt) wt.remove();
+      // R6-2 (design-2026-12-03-r6.md 2.6, draft): Ember Bolt's Thawfire chip while the target is Chilled or Frozen ("+25 %")
+      { const te = fight && c.thaw && id === 'ember_bolt' ? c.enemies.find((x) => x.idx === ctx.ui.target && x.alive) : null;
+        const cold = !!(te && (te.statuses || []).some((x) => x.id === 'CHILLED' || x.id === 'FROZEN'));
+        let tt = b.querySelector('.thawtag');
+        if (cold) { if (!tt) { tt = h('span.thawtag'); b.appendChild(tt); } const txt = thawChip(c.thaw); if (tt.textContent !== txt) tt.textContent = txt; } else if (tt) tt.remove(); }
       // Pre-cast armed in the engage round (combat v2): the spells it can cast for free
       const eg = fight && c.engage && ctx.ui.precastArmed ? c.engage.options.find((o) => o.spells) : null;
       b.classList.toggle('precast', !!(eg && eg.spells.some((x) => x.spellId === id)));
