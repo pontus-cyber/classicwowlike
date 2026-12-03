@@ -6,7 +6,7 @@
 // art-actors.js gave before.
 import { artStyle } from './theme.js';
 import { HERO_LOOKS, PET_LOOKS, enemyLook, beastLook, drawHumanoid, drawPortrait as drawPortraitToday } from './art-actors.js';
-import { lanternHeroLook, lanternPetLook, lanternFoeLook, lanternBeastLook, lanternNpcLook, drawFigurePortrait, drawFigure, DEFAULT_KEY } from './art-figures.js';
+import { lanternHeroLook, lanternPetLook, lanternFoeLook, lanternBeastLook, lanternNpcLook, drawFigurePortrait, drawFigure, figureBox, DEFAULT_KEY } from './art-figures.js';
 
 /** True while the Lantern art style is on screen. */
 export const lanternOn = () => artStyle() === 'lantern';
@@ -34,6 +34,7 @@ export function drawPortrait(ctx, size, look, kind = 'humanoid', extra = {}) {
  */
 export function drawHero(ctx, x, y, s, classId, anim = {}) {
   const look = heroLook(classId);
-  if (isFigure(look)) drawFigure(ctx, x, y, s, look, { t: anim.t ?? 1.2, light: DEFAULT_KEY });
+  // a figure fits its height into the canvas above its feet (the Mage's hat and staff stand taller), with 12 % to spare
+  if (isFigure(look)) drawFigure(ctx, x, y, Math.min(s, (y - 16) / (figureBox(look).top * 1.12)), look, { t: anim.t ?? 1.2, light: DEFAULT_KEY });
   else drawHumanoid(ctx, x, y, s, look, { t: anim.t ?? 1.2 });
 }
