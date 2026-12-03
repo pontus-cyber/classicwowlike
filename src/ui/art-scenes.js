@@ -297,11 +297,11 @@ export function buildScene(place, W, H, opts = {}) {
   if (!def || !fn) return null;
   const u = H / 768; const gy = H * (opts.groundY || GROUND);
   const SW = def.fixed ? Math.ceil(W) : Math.max(1600, Math.ceil((W * 1.25) / 64) * 64);
-  const B = { place, def, W, H, u, gy, SW, seed: opts.seed || 1234, lg: LG(), layers: [], amb: { sway: [], fore: [], glints: [], haze: [], birds: null, spin: [], smoke: [], flicker: [], falls: [], fires: [], motes: def.motes } };
+  const B = { place, def, W, H, u, gy, SW, seed: opts.seed || 1234, lg: LG(), layers: [], lamps: [], amb: { sway: [], fore: [], glints: [], haze: [], birds: null, spin: [], smoke: [], flicker: [], falls: [], fires: [], motes: def.motes } };
   const pal = fn(B);
   const theme = { ...pal, key: def.key, ui: pal.ui || { tint: pal.accent } };
   const whole = !B.layers.some((L) => !L.drift && !L.foreground);
-  return { place, themeId: place, theme, sky: B.sky, skyY: B.skyY || 0, layers: B.layers, W, H, SW, lantern: true, fixed: !!def.fixed, whole, amb: B.amb, cache: null, cacheScroll: null, lastScroll: null };
+  return { place, themeId: place, theme, sky: B.sky, skyY: B.skyY || 0, layers: B.layers, W, H, SW, lantern: true, fixed: !!def.fixed, whole, amb: B.amb, lamps: B.lamps, drain: 0, cache: null, cacheScroll: null, lastScroll: null };
 }
 /** A strip layer of the backdrop: a canvas SW wide from y0 to y1 (viewport px), drawn at x = -(scroll * factor) mod SW. */
 function layer(B, y0, y1, factor, paint, extra = {}) {
@@ -412,9 +412,16 @@ export function drawSceneAmbient(ctx, bd, scroll, t, front, calm = false, alpha 
     ctx.save(); ctx.translate(x, s.y); ctx.rotate(s.a0 + T * s.rate); ctx.drawImage(s.sp.cv, -s.sp.ox, -s.sp.oy); ctx.restore();
   }
   // flicker: a light's halo breathing (a lamp, a hearth, a candle niche)
+  const drain = clamp(bd.drain || 0, 0, 1); // A5b: the lamp light Gulmar drinks (scene.js sets bd.drain while he drinks)
   for (const f of A.flicker) {
     const k = calm ? 1 : 0.86 + 0.08 * Math.sin(T * f.rate + f.ph) + 0.06 * Math.sin(T * f.rate * 2.3 + f.ph * 3);
-    ctx.globalAlpha = al * f.a * k; ctx.drawImage(f.img.cv, f.x - f.img.ox, f.y - f.img.oy);
+    const x = f.factor ? ((((f.x - scroll * f.factor) % bd.SW) + bd.SW) % bd.SW) : f.x; if (f.factor && x > bd.W + f.img.ox) continue;
+    ctx.globalAlpha = al * f.a * k * (1 - drain); ctx.drawImage(f.img.cv, x - f.img.ox, f.y - f.img.oy);
+  }
+  ctx.globalAlpha = al;
+  if (drain > 0.01 && bd.lamps) for (const L of bd.lamps) { // a drained lamp: its pane goes dark
+    const x = ((((L.x - scroll * L.factor) % bd.SW) + bd.SW) % bd.SW); if (x > bd.W + 20 * u) continue;
+    ctx.globalAlpha = al * 0.85 * drain; ctx.fillStyle = '#2b2118'; ctx.fillRect(x - L.w / 2, L.y - L.h / 2, L.w, L.h);
   }
   ctx.globalAlpha = al;
   // fires: a hearth's or a brazier's flames (the place's key light), tongues that lick and lean
@@ -743,7 +750,10 @@ BUILD.wetlands = (B) => {
       const x = (i + 0.2 + rnd() * 0.6) * (SW / props); const s = (0.85 + rnd() * 0.45) * u; const y = ridgeAt(pts, x) + (6 + rnd() * 6) * u; const kind = rnd(); const r2 = prng(seed + 620 + i);
       wrap(SW, x, 150 * s, (xx) => { if (kind < 0.4) willowL(ctx, xx, y, s * 1.25, nc, r2, side); else if (kind < 0.55) stiltHut(ctx, xx, y, s * 1.2, nc, r2); else if (kind < 0.7) snagL(ctx, xx, y, s * 1.2, c.trunk, c.light, r2, side); else reedsL(ctx, xx, y, s * 1.4, nc, r2); });
     }
-    for (let i = 0; i < 2; i++) { const x = SW * (0.12 + i * 0.5) + rnd() * 80 * u; const y = ridgeAt(pts, x) + 12 * u; wrap(SW, x, 30 * u, (xx) => { ctx.fillStyle = c.trunk; ctx.fillRect(xx - 2.4 * u, y - 78 * u, 4.8 * u, 78 * u); ctx.fillRect(xx - 2.4 * u, y - 78 * u, 16 * u, 3.4 * u); glow(ctx, xx + 11 * u, y - 66 * u, 26 * u, '#f2c56b', 0.4); ctx.fillRect(xx + 6 * u, y - 74 * u, 10 * u, 14 * u); ctx.fillStyle = '#f2c56b'; ctx.fillRect(xx + 7.5 * u, y - 72 * u, 7 * u, 10 * u); }); }
+    for (let i = 0; i < 2; i++) { const x = SW * (0.12 + i * 0.5) + rnd() * 80 * u; const y = ridgeAt(pts, x) + 12 * u; wrap(SW, x, 30 * u, (xx) => { ctx.fillStyle = c.trunk; ctx.fillRect(xx - 2.4 * u, y - 78 * u, 4.8 * u, 78 * u); ctx.fillRect(xx - 2.4 * u, y - 78 * u, 16 * u, 3.4 * u); glow(ctx, xx + 11 * u, y - 66 * u, 26 * u, '#f2c56b', 0.4); ctx.fillRect(xx + 6 * u, y - 74 * u, 10 * u, 14 * u); ctx.fillStyle = '#f2c56b'; ctx.fillRect(xx + 7.5 * u, y - 72 * u, 7 * u, 10 * u); });
+      // A5b: the lamp's pane and its breathing halo, for the light Gulmar drinks (bd.lamps; drawSceneAmbient dims them by bd.drain)
+      B.lamps.push({ x: x + 11 * u, y: y0 + y - 67 * u, factor: 0.55, w: 7 * u, h: 10 * u });
+      B.amb.flicker.push({ img: haloSprite(`h|fenlamp|${u}`, 60 * u, '#f2c56b', 0.5), x: x + 11 * u, y: y0 + y - 67 * u, a: 0.55, rate: 5.5, ph: i * 2, factor: 0.55 }); }
   });
   // the causeway: wet earth, a muddy track, puddles that hold the sky, sedge on the verges
   layer(B, H * 0.7, H, 1, (ctx, y0, h) => {

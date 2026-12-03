@@ -67,6 +67,7 @@ const TITLE_TILT = 0.3;
 const SETTLE_PX = 0.25; const SETTLE_SPEED = 0.5; const SETTLE_DIM = 0.001;
 /** A5 (Lantern): the light screen shake on crits and kills, at most this many px at 768 high (style guide 8.2). */
 const LIGHT_SHAKE = 5;
+const DEATHBLOW_SHAKE = 10; // A5b: a Deathblow that lands, a short heavy shake (px at 768 high; none under reduced motion)
 /** A5 (Lantern): a hit's contact style by school when the caller names none (fx-lantern.js names one per spell and weapon). */
 /** A5 (Lantern): the size of a hit's contact against the actors at fight scale (1366x768: a hero stands about 170 px). */
 const LFX_SCALE = 1.3;
@@ -475,10 +476,11 @@ export class Scene {
   }
   /**
    * Screen shake (px at 768 high); none when shake is off or under Reduce motion. A5 (Lantern): a light shake on crits and
-   * kills only (why 'crit' or 'kill'), at most LIGHT_SHAKE px; every other call shakes nothing.
+   * kills only (why 'crit' or 'kill'), at most LIGHT_SHAKE px, and a landed Deathblow (why 'deathblow', A5b) a heavier one;
+   * every other call shakes nothing.
    */
   shake(amt, why = null) {
-    if (this.art === 'lantern') { if (why !== 'crit' && why !== 'kill') return; amt = Math.min(amt, LIGHT_SHAKE); }
+    if (this.art === 'lantern') { if (why !== 'crit' && why !== 'kill' && why !== 'deathblow') return; amt = Math.min(amt, why === 'deathblow' ? DEATHBLOW_SHAKE : LIGHT_SHAKE); }
     if (settings.get('shake') && !settings.reduceMotion) this.shakeAmt = Math.max(this.shakeAmt, amt * this.u);
   }
   /** Screen shake for a hit that took `share` of the target's maximum health: none under 3 %, up to 11 px on the hero's side (6 on enemies). */
@@ -699,7 +701,8 @@ export class Scene {
   }
   /**
    * The Deathblow lands (A5): its wedge falls on the struck line at the target's feet, cracks run out along the ground, a
-   * madder ring and flakes fly, and the frame's edge dims for a moment (an ink pulse). No shake: crits and kills only.
+   * madder ring and flakes fly, the frame's edge dims for a moment (an ink pulse) and the screen shakes, short and heavy
+   * (A5b; none under reduced motion or with shake off).
    */
   deathblowRelease(srcId, dstId) {
     const an = this.anchor(dstId); if (!an) return;
@@ -707,7 +710,25 @@ export class Scene {
     this.addFx({ kind: 'slam', x: an.x, gy: an.feet, size: 1.2, seed: Math.random() * 9, life: 1.1 });
     this.spray(an.x, an.feet - 6 * u, 16, { colors: [token('--lg-madder'), token('--lg-ink'), token('--lg-umber')], lk: 'flake', spread: 240, up: 170, g: 560, size: 3.2, edge: true, dir: -Math.PI / 2, cone: 2.6 });
     this.transition('pulse', { x: an.x, y: an.cy, life: 0.6 });
+    this.shake(DEATHBLOW_SHAKE, 'deathblow');
     if (s) s.db = null;
+  }
+  /**
+   * A5b (Lantern): how much of the place's lamp light Gulmar has drunk (0-1): it drains as he winds up and comes back after
+   * the blow (a.drink, fx-lantern.js drinkLamps); the ambient pass darkens the lamps' panes and halos by it.
+   */
+  lampDrain() {
+    let d = 0;
+    for (const a of this.actors.values()) if (a.drink) { const k = (this.time - a.drink.t0) / a.drink.dur; d = Math.max(d, k < 1 ? ease.inOut(clamp(k, 0, 1)) : clamp(1 - (k - 1) * 2.5, 0, 1)); }
+    return d;
+  }
+  /** A5b: the lamps of the place on screen now (their panes and halos, bd.lamps and the fixed flicker lights): [x, y] in px. */
+  lampPoints() {
+    const bd = this.bd; const out = []; if (!bd || !bd.place) return out;
+    const at = (L) => (L.factor ? ((((L.x - this.scroll * L.factor) % bd.SW) + bd.SW) % bd.SW) : L.x);
+    for (const L of bd.lamps || []) { const x = at(L); if (x >= 0 && x <= this.W) out.push([x, L.y]); }
+    for (const f of (bd.amb && bd.amb.flicker) || []) { if (f.factor) continue; for (const x of [].concat(f.x)) if (x >= 0 && x <= this.W) out.push([x, f.y]); }
+    return out;
   }
   /** The level-up in Lantern: a column of lantern light, two rings at the feet, motes rising, a short title over the hero. */
   levelUpL(id, level) {
@@ -874,7 +895,7 @@ export class Scene {
     // A3: a Lantern scene's ambient motion (haze, glints, sway, smoke, birds), behind the props and the actors
     if (this.prevBd && this.prevBd.place) drawSceneAmbient(ctx, this.prevBd, this.scroll, this.time, false, settings.reduceMotion, 1 - fadeIn);
     const lite = this.mode === 'combat' || this.mode === 'boss'; // a fight: a lighter ambient pass (R9)
-    if (this.bd.place) drawSceneAmbient(ctx, this.bd, this.scroll, this.time, false, settings.reduceMotion, fadeIn, lite);
+    if (this.bd.place) { this.bd.drain = this.lampDrain(); drawSceneAmbient(ctx, this.bd, this.scroll, this.time, false, settings.reduceMotion, fadeIn, lite); }
     // props (set pieces) scroll with the ground
     for (const pr of this.props) this.drawProp(ctx, pr, still);
     // A5 (Lantern): dust streaks along the road while the world scrolls (travel), from the clock and the scroll

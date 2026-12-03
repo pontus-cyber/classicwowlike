@@ -1069,9 +1069,44 @@ function gearL(K, P, L, layer) {
     else if (G.kind === 'drip') for (let i = 0; i < 3; i++) { const k = ((P.t * 0.7 + i * 0.37) % 1); const a = torsoAt(P, -6 + i * 6, 6 + k * 14); mark(K, shape(K).ell(a[0], a[1], 0.8, 1.4), rgba(G.col || '#4f8a8b', 0.8 * (1 - k))); }
     else if (G.kind === 'gullet') { // A5 (Gulmar): the lamp light he has drunk shows through the hide of his belly, brighter while he drinks
       const g = clamp(P.glow || 0, 0, 1); const c = torsoAt(P, 3, -P.lo * 0.55); const pulse = 0.85 + 0.15 * Math.sin(P.t * 1.7);
-      mark(K, shape(K).ell(c[0], c[1], 10 + 4 * g, 8 + 3 * g), rgba(G.col || '#f2c56b', (0.24 + 0.3 * g) * pulse));
-      mark(K, shape(K).ell(c[0] + 1, c[1] - 1, 5.6 + 2 * g, 4.4 + 1.6 * g), rgba(G.col || '#f2c56b', (0.42 + 0.4 * g) * pulse));
+      mark(K, shape(K).ell(c[0], c[1], 10 + 4 * g, 8 + 3 * g), rgba(G.col || '#f2c56b', (0.36 + 0.3 * g) * pulse));
+      mark(K, shape(K).ell(c[0] + 1, c[1] - 1, 5.6 + 2 * g, 4.4 + 1.6 * g), rgba(G.col || '#f2c56b', (0.55 + 0.35 * g) * pulse));
       mark(K, shape(K).ell(c[0] + 1.6, c[1] - 1.6, 2.4 + g, 1.8 + g * 0.8), rgba('#f1e3c0', (0.4 + 0.4 * g) * pulse));
+      // A5b: the lamps he swallowed, their cages dark against the light inside him
+      for (const [dx, dy, r] of [[-3.4, 1.2, 1], [5.2, 2.6, 0.8]]) {
+        const x = c[0] + dx; const y = c[1] + dy; const col = rgba('#2b2118', 0.55);
+        mark(K, shape(K).m(x - 2.2 * r, y - 2.6 * r).l(x + 2.2 * r, y - 2.6 * r).l(x + 2.6 * r, y + 2.8 * r).l(x - 2.6 * r, y + 2.8 * r).z(), col, 0.7);
+        mark(K, shape(K).m(x, y - 2.6 * r).l(x, y + 2.8 * r), col, 0.5); mark(K, shape(K).m(x - 2.6 * r, y - 2.6 * r).l(x, y - 4.6 * r).l(x + 2.6 * r, y - 2.6 * r), col, 0.6);
+      }
+    }
+    else if (G.kind === 'hump') { // A5b (Gulmar): a great hump of hide over his shoulders, drowned lamp cages sunk into it, weed hanging off
+      const c = torsoAt(P, -8, -P.lo - P.hi + 2); const sk = L.skin;
+      pShape(K, shape(K).m(c[0] - 18, c[1] + 14).q(c[0] - 24, c[1] - 18, c[0] - 4, c[1] - 25).q(c[0] + 14, c[1] - 27, c[0] + 19, c[1] - 6).q(c[0] + 18, c[1] + 10, c[0] + 6, c[1] + 14).z(), sk, 'part');
+      pShape(K, shape(K).m(c[0] - 14, c[1] - 10).q(c[0] - 4, c[1] - 24, c[0] + 13, c[1] - 14).q(c[0] + 2, c[1] - 18, c[0] - 14, c[1] - 10).z(), shade(sk, 0.1), 'flat');
+      for (const [dx, dy] of [[-13, -15], [-3, -24], [9, -20]]) {
+        const x = c[0] + dx; const y = c[1] + dy;
+        pShape(K, shape(K).m(x - 2.6, y - 2.2).l(x + 2.6, y - 2.2).l(x + 2.9, y + 3.6).l(x - 2.9, y + 3.6).z(), G.glass || '#33403a', 'flat');
+        for (const ex of [-2.7, 0, 2.7]) mark(K, shape(K).m(x + ex, y - 2.4).l(x + ex * 1.07, y + 3.8), G.col || '#56504a', 0.6);
+        pShape(K, shape(K).m(x - 3.1, y - 2.2).l(x, y - 4.6).l(x + 3.1, y - 2.2).z(), G.col || '#56504a', 'flat');
+      }
+      for (let i = 0; i < 4; i++) { const a = [c[0] - 12 + i * 7, c[1] + 4 - (i % 2) * 6]; pStroke(K, shape(K).m(a[0], a[1]).q(a[0] - 1 + P.sway * 3, a[1] + 7, a[0] + P.sway * 5, a[1] + 12 + (i % 2) * 4), 1.3, G.weed || '#5d7a5a'); }
+    }
+    else if (G.kind === 'lure' && layer === 'back') { // A5b (Gulmar): a drowned lamp-post grown into his hump, arching over his head
+      const a = torsoAt(P, -10, -P.lo - P.hi - 18); const tip = [P.head[0] + 18, P.head[1] - 24]; const m = [a[0] + 4, tip[1] - 18];
+      pStroke(K, shape(K).m(a[0], a[1]).q(m[0], m[1], tip[0], tip[1]), 4.4, G.col || '#3d3226');
+      pStroke(K, shape(K).m(tip[0] - 3, tip[1] + 0.6).l(tip[0] + 3, tip[1] - 0.6), 2.2, G.col || '#3d3226');
+    }
+    else if (G.kind === 'lure') { // its last lamp hangs before his maw, lit: the lure he draws the lamplit to (brighter as he drinks)
+      const g = clamp(P.glow || 0, 0, 1); const tip = [P.head[0] + 18, P.head[1] - 24]; const sw = Math.sin(P.t * 1.3) * 1.4 + P.sway * 2;
+      const x = tip[0] + 1.5 + sw; const y = tip[1] + 10; const lamp = G.glow || '#f2c56b'; const pulse = 0.85 + 0.15 * Math.sin(P.t * 2.1);
+      mark(K, shape(K).m(tip[0] + 1.5, tip[1]).l(x, y - 4.6), G.chain || '#56504a', 0.7);
+      mark(K, shape(K).ell(x, y, 13 + 5 * g, 13 + 5 * g), rgba(lamp, (0.16 + 0.22 * g) * pulse));
+      mark(K, shape(K).ell(x, y, 7 + 2 * g, 7 + 2 * g), rgba(lamp, (0.28 + 0.3 * g) * pulse));
+      pShape(K, shape(K).m(x - 3, y - 3.6).l(x + 3, y - 3.6).l(x + 3.4, y + 4).l(x - 3.4, y + 4).z(), G.cage || '#3d3226', 'flat');
+      mark(K, shape(K).m(x - 2.1, y - 2.6).l(x + 2.1, y - 2.6).l(x + 2.4, y + 3).l(x - 2.4, y + 3).z(), lamp);
+      mark(K, shape(K).ell(x, y + 0.4, 1.1, 1.6), rgba('#f1e3c0', 0.9));
+      for (const dx of [-3.2, 0, 3.2]) mark(K, shape(K).m(x + dx, y - 3.8).l(x + dx * 1.06, y + 4.2), G.cage || '#3d3226', 0.6);
+      pShape(K, shape(K).m(x - 3.6, y - 3.6).l(x, y - 6.2).l(x + 3.6, y - 3.6).z(), G.cage || '#3d3226', 'flat');
     }
     else if (G.kind === 'lamps') { // A5 (Gulmar): drowned lamp cages on a chain across the chest, their glass dark: he drank their light
       const a = torsoAt(P, -9, -P.lo - P.hi + 4); const b = torsoAt(P, 9, -P.lo + 4); const m = [(a[0] + b[0]) / 2 + 2, Math.max(a[1], b[1]) + 4];
@@ -1672,13 +1707,14 @@ const FOES = {
     near: { kind: 'hook', wood: '#3d3226', up: 10, down: 3, r: 1.1, steel: '#a9a596' }, far: { kind: 'dagger', steel: '#a9a596', guard: '#3d3226', grip: '#2f261e', len: 12 } }, r),
   // A5 (draft for the owner): Gulmar the Lampdrinker, the demo's finale (content z2_gulmar): a fenbeast the size of a barge,
   // hunched low on short legs with long dragging arms, a broad flat head with a lamp-lit maw, the drowned lamps he drank on a
-  // chain across his chest, their light in his gullet; weed and fen water on his hide. Boss scale (1.5x), his own silhouette
-  'gulmar': (r) => foe(BRUTE, { key: 'z2:gulmar', face: 'maw', skin: '#4f5d45', hair: '#2f3a2c', tusk: '#d8cfba', seed: 6.1, top: 128, big: 1.5, moves: 'heavy',
+  // chain across his chest, their light in his gullet; weed and fen water on his hide. A5b: 1.75x, a hump with drowned lamps sunk in it, a lamp-post lure lit before his maw; his own silhouette
+  'gulmar': (r) => foe(BRUTE, { key: 'z2:gulmar', face: 'maw', skin: '#4f5d45', hair: '#2f3a2c', tusk: '#d8cfba', seed: 6.1, top: 150, big: 1.75, moves: 'heavy',
     maw: { jaw: '#5d6b4f', glow: '#f2c56b', weed: '#5d7a5a' },
     prop: { w: 1.85, h: 1.0, head: 1.2, arm: 1.55, leg: 0.76, stoop: 0.5, lean: 0.28, neck: 0.6, neckOut: 3.6, crouch: 0.14 },
     torso: { col: '#4f5d45', belly: 1.7, strap: { col: '#3d3226', from: -7, to: 9, w: 3.4 }, belt: { col: '#2f261e' }, skirt: { col: '#2f3a32', len: 12, split: true } },
     arms: { sleeve: '#4f5d45', fore: '#4f5d45', bracer: '#2f3a2c', handZ: 2.2 }, legs: { col: '#3a4634', boot: '#2a3226', shaft: 0.8, thick: 1.45, foot: 1.5 },
-    gear: [{ kind: 'weed', col: '#5d7a5a', layer: 'back' }, { kind: 'gullet', col: '#f2c56b' }, { kind: 'lamps', col: '#56504a', glass: '#33403a' }, { kind: 'drip' }],
+    gear: [{ kind: 'lure', layer: 'back', col: '#3d3226' }, { kind: 'hump', layer: 'back', col: '#56504a', glass: '#33403a', weed: '#5d7a5a' }, { kind: 'weed', col: '#5d7a5a', layer: 'back' },
+      { kind: 'gullet', col: '#f2c56b' }, { kind: 'lamps', col: '#56504a', glass: '#33403a' }, { kind: 'drip' }, { kind: 'lure', layer: 'top', glow: '#f2c56b', cage: '#3d3226', chain: '#56504a' }],
     near: null, stance: { n: [17, -4], f: [10, 0] }, build: 1.55 }, r),
   'mawgrim': (r) => foe(BRUTE, { key: 'z2:mawgrim', skin: '#7a8670', hair: '#2f3a36', tusk: '#d8cfba', seed: 2.2, top: 124,
     prop: { w: 1.6, h: 1.05, head: 0.95, stoop: 0.2 }, hat: { kind: 'cap', col: '#3d4a44', badge: '#4f8a8b' },

@@ -509,7 +509,22 @@ export function drawLRec(c, r, k, u, t, calm = false) {
       // Gulmar drinks the lamps: the frame dims as the light goes, and lantern motes stream along curves into his maw
       const env = k < 0.8 ? ease.in(k / 0.8) : 1 - (k - 0.8) / 0.2;
       c.fillStyle = rgba(ink(), 0.3 * env); c.fillRect(0, 0, r.W, r.H);
-      const rnd = prng(23); const n = 18;
+      // A5b: the place's own lamps (scene.js lampPoints) pour their light into him first, each in a stream of motes along a
+      // curve with a thin lantern ribbon; a few loose motes come from the dusk around
+      const lamps = r.lamps || []; const rnd = prng(23);
+      for (let j = 0; j < lamps.length; j++) {
+        const [lx, ly] = lamps[j]; const mx = (lx + r.x) / 2 + (rnd() - 0.5) * 120 * u; const my = Math.min(ly, r.y) - (50 + rnd() * 50) * u;
+        const ribbon = Math.sin(Math.PI * clamp(k * 1.3, 0, 1)) * 0.5;
+        if (ribbon > 0.02) { c.save(); c.globalAlpha *= ribbon; c.strokeStyle = lantern(); c.lineWidth = 2.2 * u; c.lineCap = 'round'; c.beginPath(); c.moveTo(lx, ly); c.quadraticCurveTo(mx, my, r.x, r.y); c.stroke(); c.restore(); }
+        light(c, lx, ly, 22 * u, lantern(), 0.55 * clamp(1 - k * 1.4, 0, 1));
+        for (let i = 0; i < 7; i++) {
+          const d = k * 1.4 - i * 0.07; if (d <= 0 || d >= 1) continue; const e = ease.in(d);
+          const px = (1 - e) * (1 - e) * lx + 2 * e * (1 - e) * mx + e * e * r.x; const py = (1 - e) * (1 - e) * ly + 2 * e * (1 - e) * my + e * e * r.y;
+          light(c, px, py, (8 - 3 * e) * u, lantern(), 0.95 * Math.sin(d * Math.PI));
+          c.fillStyle = rgba(paper(), 0.9 * Math.sin(d * Math.PI)); c.fillRect(px - 1.2 * u, py - 1.2 * u, 2.4 * u, 2.4 * u);
+        }
+      }
+      const n = lamps.length ? 8 : 18;
       for (let i = 0; i < n; i++) {
         const sx = rnd() * r.W; const sy = rnd() * r.H * 0.75; const d = (k * 1.25 - (i / n) * 0.5); if (d <= 0 || d >= 1) continue;
         const e = ease.in(d); const mx = (sx + r.x) / 2 + (rnd() - 0.5) * 200 * u; const my = Math.min(sy, r.y) - 60 * u;

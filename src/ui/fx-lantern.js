@@ -157,7 +157,7 @@ export const isGulmar = (scene, id) => /gulmar/.test(((scene.actors.get(id) || {
 export function drinkLamps(scene, src, ms) {
   const a = scene.actors.get(src); const an = scene.anchor(src); if (!a || !an || !(ms > 0)) return;
   a.drink = { t0: scene.time, dur: ms / 1000 };
-  scene.addFx({ kind: 'drink', x: an.x - an.w * 0.35, y: an.top + (an.cy - an.top) * 0.42, W: scene.W, H: scene.H, life: ms / 1000 / scene.fxK() + 0.25 });
+  scene.addFx({ kind: 'drink', x: an.x - an.w * 0.35, y: an.top + (an.cy - an.top) * 0.42, W: scene.W, H: scene.H, lamps: scene.lampPoints(), life: ms / 1000 / scene.fxK() + 0.25 });
 }
 /** Black Undertow (his wind-up on the hero and the pet): black water rolls along the ground through both, foam on its crest. */
 export function undertow(scene, src, ms) {
