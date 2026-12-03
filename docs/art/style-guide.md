@@ -1,8 +1,8 @@
 # Lantern Gouache style guide
 
-Status: **draft** (UI/UX & Visual Engineer, 2026-12-02; art overhaul stage A0, docs/specs/art-overhaul.md; section 7 rewritten for what stage A1 built). The direction is the owner's (D120, D184). The rules and numbers here are for the Lead to approve at the end of A0 and for the owner to steer at any time (D121). Every later stage (A1-A8) draws by this file; a stage that needs a rule changed changes it here in the same commit.
+Status: **draft** (UI/UX & Visual Engineer, 2026-12-02; art overhaul stage A0, docs/specs/art-overhaul.md; section 7 rewritten for what stage A1 built; section 2.5 and the new section 13 for stage A4, 2026-12-03). The direction is the owner's (D120, D184). The rules and numbers here are for the Lead to approve at the end of A0 and for the owner to steer at any time (D121). Every later stage (A1-A8) draws by this file; a stage that needs a rule changed changes it here in the same commit.
 
-Claims are tagged as in docs/README.md: [stated], [source], [inference], [assumption]. "In code" marks a number the game already uses (the file is named); "proposed" marks a number that the named stage sets when it builds it. Every number is also in the table in section 12.
+Claims are tagged as in docs/README.md: [stated], [source], [inference], [assumption]. "In code" marks a number the game already uses (the file is named); "proposed" marks a number that the named stage sets when it builds it. Every number is also in the table in section 15.
 
 A one-page picture of sections 2 and 7: `docs/art/overhaul/a0/style-guide-sheet.png`.
 
@@ -81,10 +81,13 @@ In code: art-actors.js `LANTERN_HERO_LOOKS`, `LANTERN_PET_LOOKS`, `LANTERN_ZONE`
 
 ### 2.5 The HUD on dark panels (D129)
 
-- Panels, frames and text keep today's tokens (`--surface-*`, `--edge*`, `--gold*`, `--ink*`).
-- Lantern's paints on the HUD [in code: tokens.css, proof slice]: enemy health in brick with an ink edge (`--lg-brick-1` `#a8674e`, `--lg-brick-2` `#84452f`, `--lg-brick-3` `#5f2f20`, `--lg-ink-edge`); the primary button and Take in lantern-to-ochre with ink text; the close button dark with a cream line; damage and potion icon grounds in rust umber (`--icon-blood` `#b07a4a` / `#3d2416`).
-- On the dark panels danger keeps the bright `--danger-*` family for contrast (R4). It and the painted madder of the scene are the only reds on screen.
-- The Furnace strip leaves red in A4: Infernal in burnt sienna, as proposal 1's `--heat-scorched` `#97431f` (D129: "burnt sienna") [proposed].
+Rewritten for stage A4 (section 13). The panels stay today's dark panels: their shape, their darkness and their place. What is painted on them takes the Lantern palette [in code: tokens.css, the A4 block under `data-art="lantern"`; lantern.css]:
+- **Text and lines**: text in paper (`--ink` `#f1e3c0`, dim `#cdbc97`, mute `#9a8b6e`); the frame's hairline is the painted cream line (`--edge-hi` `#e6d4a8` and its alphas), not gold; accents lantern and ochre (`--gold` `#f2c56b`, `--gold-2` `#d9a441`); shadows warm ink (`--shade` `#150f0a`), never black.
+- **Bars** in opaque gouache with a soft lit top and no glass shine: health fen green (`--hp-2` `#567a42`), mana water (`--mana-2` `#3f7778`), energy ochre, focus burnt orange, experience dusk slate (`--xp-2` `#5d7389`; violet is the Dimming's), rested water; enemy health brick with an ink edge (`--lg-brick-*`); low health burnt orange, not red. Health and mana keep a middle value under which white numbers stay at 4.5:1 (R4).
+- **Danger** keeps the bright `--danger-*` family on the dark panels for contrast (R4); in the world and on the chart the Deathblow, LETHAL, MAIMED and the danger cue are flat madder with an ink edge, no glow and no pulse (section 13.4). It and the painted madder are the only reds on screen.
+- **Rarity** keeps today's `--r-*` on the dark panels (the A1 frames); on paper cards the names take darker inks of the same hues (`--lg-r-*`).
+- **The Furnace** is a kiln strip: Calm water glaze, Smouldering ochre, Burning burnt orange, Infernal burnt sienna (`--heat-scorched` `#97431f`, D129); its embers lantern and orange; the Star's chasing line in the Dimming's violet.
+- **Telegraphs** on the HUD: a wind-up burnt orange (`--tele-windup` `#cf6a26`), an answer water (`--tele-answer` `#8fd0cb`), the off-balance window lantern (`--tele-window` `#eeb244`) (section 9).
 
 ## 3. Light
 
@@ -171,14 +174,14 @@ Rarity is carried by line and corner marks as well as colour, so it survives gre
 
 ### 7.5 Grounds, rings and edges
 - The ground is its school or type colour in two values, light at the upper right to deep at the lower left, a dark vignette (50 %; paper 28 %) and grain at 6 % (none in the simple form). The light end is taken part of the way toward the deep end so a light glyph reads on it: phys 30 %, frost 20 %, heal 22 %, gold 14 %, paper 2 %, the rest 12 %.
-- Schools (section 9 tokens): spells and statuses by school; physical, steel and gear `--lg-school-phys`; currency and loot `--lg-school-gold`. Types: **rust** (`--icon-blood`, the Lantern value `#b07a4a` to `#3d2416`) for bleeds, finishers that cut and the potion grounds (section 2.5); **water** (`--lg-water` to `--lg-dusk`) for Mana Siphon and Staggered; **dusk** (`--lg-dusk` to `--lg-ink`) for the unaware eye, the unknown role and the Guide; **umber** (`--lg-umber` to `--lg-ink`) for the HUD's buttons (a traveller's kit on the dark panels, D129) and junk; **paper** (`--lg-paper`) for quests, contracts and the map places, which are round medallions on the chart (A4 draws their states); **slot** (umber) for the character sheet's empty slots, the slot's object at 42 %.
+- Schools (section 9 tokens): spells and statuses by school; physical, steel and gear `--lg-school-phys`; currency and loot `--lg-school-gold`. Types: **rust** (`--icon-blood`, the Lantern value `#b07a4a` to `#3d2416`) for bleeds, finishers that cut and the potion grounds (section 2.5); **water** (`--lg-water` to `--lg-dusk`) for Mana Siphon and Staggered; **dusk** (`--lg-dusk` to `--lg-ink`) for the unaware eye, the unknown role and the Guide; **umber** (`--lg-umber` to `--lg-ink`) for the HUD's buttons (a traveller's kit on the dark panels, D129) and junk; **paper** (`--lg-paper`) for quests, contracts and the map places, which are round medallions on the chart (their states: section 13.6); **slot** (umber) for the character sheet's empty slots, the slot's object at 42 %.
 - Buffs take their school ground with a **lantern ring** (2.6 units, `--lg-lantern`, a thin ink line inside); debuffs and statuses a **dusk ring** (2.6 units between two paper lines) and a dusk **corner notch** at the upper right (13 units), the shape the HUD's debuff cells had. Under Lantern a status cell's CSS frame leaves its colour to the icon (no red debuff frame, D120) and keeps its shape (round: buff, square: debuff).
 - Every tile has a dark edge (1.6 units; 2 in the simple form) and a thin lit line on its upper and right sides. Bare icons (no ground, no ring, no edge) are drawn where the HUD gives the frame: the price coins, the Legacy point, the control row's buttons, the lethal mark on a health bar, the contract seal.
 - `--lg-school-danger` (madder) only for the Deathblow, LETHAL and MAIMED; `--lg-school-dimming` (violet) only for the Dimming (A1: LINKED, a Shard's ward). The A1 sheet measures it on the pictures: the three danger keys are 31-60 % madder, every other key at most 0.13 % red pixels.
 - The Deathblow's mark is new in A1 (original, replaces today's skull): a heavy wedge falling on a struck line, flat paper on madder with an ink edge, no glow (section 4.6). MAIMED is a mending cross cut through; the lethal mark on a health bar is the wedge alone, madder with a paper edge.
 
 ### 7.6 States on the action bar
-Not changed in A1: the cooldown sweep, the disabled and no-resource dimming and the answer marks are today's (hud.js, style.css) on the Lantern icons; R3 holds with them (`docs/art/overhaul/a1/fight-side-by-side.jpg`). Proposed for A4: cooldown an ink sweep at 55 % from 12 o'clock, clockwise, with the seconds in bold paper; not usable the icon at 30 % colour, darker; an answer to a Deathblow a lantern ring and the key, never a red tile.
+Built in A4 [in code: hud.js `cdSweep`, lantern.css section 6]: the cooldown an ink sweep at 55 % over a faint ink, from 12 o'clock clockwise, the rounds left in bold paper; not usable the icon at 30 % of its colour and darker; short of energy, mana or focus the same, with a dashed burnt-orange line inside the slot and the cost on a dark chip; an answer to the Deathblow a lantern ring and its key (now: a solid ring with a slow pulse; kept for its round: a dashed lantern ring and "R3" on a dusk tag), never a red tile; a wind-up's answer burnt orange, an Avoid water, the off-balance window and the queued action lantern. R3 holds (`docs/art/overhaul/a4/08-bar-side-by-side.jpg`).
 
 ### 7.7 Materials
 Glyph paints that are not palette roles (as the actor paints of section 2.4) [in code: art-icons-lantern.js `M`]:
@@ -291,6 +294,7 @@ Telegraphs keep their roles (proposal 1's values as the starting point): a wind-
 | Palette | This guide's tables equal tokens.css | `qa/docs/style-guide.test.mjs` |
 | D185 | 1366x768 side-by-sides, today vs Lantern, in docs/art/overhaul/<stage>/ | `docs/art/overhaul/a0/shots.mjs` (A0); later stages extend it |
 | Icons (A1) | Every icon key of the content and the UI has a Lantern design; every key draws at five sizes with no error; madder only on the danger keys, measured on the pictures | `qa/ui/icons-lantern.test.mjs`, `docs/art/overhaul/a1/sheet.mjs` |
+| UI frames and the chart (A4) | The chart's six place states told apart in greyscale (R7); the rats against the cellar floor in greyscale (R6); the bar's answers and states (R3); 1366x768 side-by-sides and a 1920x1080 pass with no console error | `docs/art/overhaul/a4/shots.mjs` (`chart-r7`, `rats-r6`, `bar`; `--size 1920x1080 --check`) |
 
 ## 12. Scenes (stage A3)
 
@@ -301,11 +305,39 @@ Built in A3 [in code: art-scenes.js; scene.js; app.js `lanternPlace`; screens.js
 3. **Light indoors.** A room is painted twice with the same seeds, in its shadow paint (base darkened 50 %, mixed 42 % toward the key's shade) and in its lit paint (lightened 8 %, mixed 22 % toward the key's lit colour); the lit picture is laid over through a soft ellipse round the lamp or hearth. Shapes are lit on the side that faces the lamp. Actors stand against the lit back wall, so they read as darker shapes (R6). A second, cold light (daylight through a broken vault or a grate) falls on the hero's side.
 4. **Ambient motion** (drawn every frame from the clock; nothing moves under reduced motion; birds are left out): wind in the foreground clumps and ground tufts (one gust for all, a skew about each clump's base), water glints, falling water, drifting haze, smoke, fires, flickering lamp halos, turning sails and a mill wheel, motes per place (seed fluff, midges, fireflies, embers, dust in a light, drips). In a fight the pass is lighter (no ground tufts, half the glints and motes; R9).
 5. **Cost** (R9): the still layers are one cached picture while the scroll does not move (a fight, the map, a hub), so a fight draws one image for its backdrop instead of six; an interior is one picture.
-6. **Class select**: the chosen hero stands in its class pose by the fire (Rogue daggers ready, Hunter drawing, Mage staff raised), reached by a 0.75 s flourish; the other two heroes wait back by the fire. **The title beat** (once a page load, not at Instant): the camera looks up into the dusk sky with the class select's own title large in it, holds 1.2 s, tilts down to the fire in 1.8 s while the heroes fade in and the panels come in; any key or click ends it. No new words (the game has no name yet: section 13, question 8).
+6. **Class select**: the chosen hero stands in its class pose by the fire (Rogue daggers ready, Hunter drawing, Mage staff raised), reached by a 0.75 s flourish; the other two heroes wait back by the fire. **The title beat** (once a page load, not at Instant): the camera looks up into the dusk sky with the class select's own title large in it, holds 1.2 s, tilts down to the fire in 1.8 s while the heroes fade in and the panels come in; any key or click ends it. No new words (the game has no name yet: section 14, question 8).
 7. **The start camp** stands the hero and its fire left of the panels; the board and the supplies keep to the right of it (they no longer cover it).
 8. **The demo end** stands the hero at the demo road's last signpost; the full game's lands lie ahead (the moors and standing stones, the Wastes' haze and mesas, the forest, a mountain with a thread of smoke); the panel steps right and down a little.
 
-## 13. Open questions (defaults apply until answered)
+## 13. UI frames and the chart (stage A4)
+
+Built in A4 [in code: lantern.css; tokens.css, the A4 block; hud.js, screens.js, windows.js, prep.js, icons.js under the switch]. Draft for the owner (D121). Pictures: `docs/art/overhaul/a4/`.
+
+1. **Three frame types** (docs/art/README.md 3A; D129). The **board**: today's dark panel with a warm board (umber at the top to ink at the foot), one painted cream line (`--lg-board-line`) inside an umber edge, a faint lit upper edge and a lantern wash from the upper right (the icons' key light, section 7.3); its studs are ochre lozenges with an ink edge and no glow. The **paper card** with an ink edge is for what the player chooses: a reward's choices, the Engage options, the contract notices, the chart's side panels; ink text, rarity in its dark ink. The **flat warning**: the Deathblow, LETHAL, MAIMED and the danger cue in madder with an ink edge (section 4.6). Tooltips, the turn prompt, the flee ask, toasts and the asks over the chart are boards.
+2. **Buttons**: the secondary a board button with a cream line; hover lifts its value and lights the line lantern; press sinks it 1 px with an inner shadow; focus a 2 px lantern outline. The primary lantern to ochre with ink text (A0). A disabled button at 25 % of its colour. A fight far above the hero (R5-1 item 12) is danger, so its button is madder, flat. Switches turn fen green when on.
+3. **Bars and frames**: section 2.5. Portraits in an ink and ochre ring; an elite's frame a lantern double ring, a rare's a paper one, no glow (rank is in the drawing, section 4.5); the level in lantern on an ink disc; combo points ochre pips.
+4. **Intents** (combat v2): chips and rows on the board; a heavy blow burnt orange, a cast periwinkle (arcane, not violet), support moss; a wind-up burnt orange on umber, answered water. The Deathblow's line over its owner is a flat madder banner with a cream line, which pops in once and does not pulse; its chip, row and ribbon madder too. EMPOWERED burnt orange (a landed wind-up's gain is a warning), STAGGERED water.
+5. **The Engage panel** (the opening move) is 28 rem wide at 1.4 rem from the left: at 1366x768 its right edge stands about 50 px left of the hero (scene.js: 27 % of the width), so it never covers him; its options are paper cards with the kind's colour on their left edge (strike burnt orange, control periwinkle, setup water); an option that answers the Deathblow carries the lantern ring (section 7.6).
+6. **The chart** (D129, D184: the hatched paper map with a compass rose). Node states by line as well as colour (R7, checked in greyscale: `11-chart-r7-side-by-side.jpg`):
+
+| State | Ring | Medallion |
+|---|---|---|
+| In sight | solid ink ring inside a lantern ring, ink outside | full colour |
+| Remembered | one thin umber ring | faded (35 % colour) |
+| Seen from afar | dashed ink ring | in ink (greyscale) |
+| Unknown | dotted ink ring, smaller | blank, cross-hatched, "?" in ink |
+| Dimmed | violet ring in ink | a void disc, the icon dark |
+| The Shardfall | none | its star in the Dimming's violet on a void, an ink edge |
+| A move | a wide lantern ring and a slow dashed ochre ring round it | as its state |
+| The hero's place | paper, ochre and ink rings | a lantern pin above it (ochre, ink edge, a lit lantern), never the red flag |
+| Done | as its state | a hatch of ink over it |
+
+The fog: uncharted land cross-hatched, land seen from afar hatched one way. The Dimming: a violet halo soaking into the paper round a near-black void with a few paper specks (the Nocturne language, docs/art/README.md 4). The paths: the hero's own a dotted trail in deep ochre on a paper case, known roads ink dashes, unknown ones faint ink dots. Region washes moss, clay, ash slate and wheat (the haunt leaves violet). The side panels are paper cards in ink; the compass rose is an eight-point star in ink, ochre, clay and fen; a neat-line runs inside the chart's edge. The **minimap** is the chart in small (paper, the rings, the known paths, each place by its state, the Dimming, the hero's lantern), drawn again only when what it shows changes.
+7. **Icons A1 drew and A4 placed**: a pet's own ability on the pet frame (with its tooltip) and on its companion card at class select; a quest's objective by the quest's title on its panel, on the tracker and in the chart's tooltip. Lantern only (today's look never showed them).
+8. **The character sheet** shows the hero as its A2 figure, whole and at its own proportions, lit from the upper right on a painted ground with an umber pool at the feet.
+9. **A3's known issues**: the start camp's supplies in two columns of two, each line whole, and the contract notices' task line on two lines; the demo end's panel narrower (68 rem) and set right, so the hero at the road's last signpost and the lands ahead show; the Cellar Rat Swarm in dusty grey-brown, a size larger, lighter than the cellar floor (R6).
+
+## 14. Open questions (defaults apply until answered)
 
 1. **Epic items are purple today** (`--r-epic`), and violet is reserved for the Dimming. Default: epic keeps its light lilac on item names and frames only; the Dimming keeps the deep violet and the void, in the world and on the map.
 2. **Arcane leaves violet** under Lantern (periwinkle, section 9), so the Mage's spells no longer share the Dimming's colour. Default: yes, from A1 (icons) and A5 (effects).
@@ -319,7 +351,12 @@ Built in A3 [in code: art-scenes.js; scene.js; app.js `lanternPlace`; screens.js
 8. **The title** (A3): the title beat shows the class select's own line, "A classic fantasy roguelike", because the game has no name yet. Default: that line until the owner names the game; the name then takes its place.
 9. **Belk's sigil** (A3): the manor's hangings carry a barley sheaf. Default: yes, draft.
 
-## 14. Constants
+10. **Choices on paper** (A4): a reward's choices and the Engage options are paper cards with ink text on the dark panels. Default: yes.
+11. **The Hall's Buy in fen green, Legacy points in lantern** (A4; violet is the Dimming's). Default: yes.
+12. **The hero's place a lantern pin** on the chart and the minimap (A4), instead of today's red flag. Default: yes.
+13. **Experience in dusk slate** (A4): the bar and every experience number, as violet is the Dimming's. Default: yes.
+
+## 15. Constants
 
 | Name | Value | Where |
 |---|---|---|
@@ -354,8 +391,19 @@ Built in A3 [in code: art-scenes.js; scene.js; app.js `lanternPlace`; screens.js
 | Empty slot object | 42 % | `drawLanternIcon` (A1) |
 | CSS icons | coins 14 px bitmaps shown at .95rem; Legacy point 16 px; the control row 16 px shown at 1.5rem | icons.js `CSS_ICONS`, tokens.css (A1) |
 | Icon warm-up | 4 ms of painting every 16 ms after the first Lantern icon | icons.js `WARM_SLICE_MS`, `WARM_EVERY_MS` (A1) |
-| Cooldown sweep | ink at 55 % | section 7.6 (proposed, A4) |
-| Disabled icon | 30 % colour | section 7.6 (proposed, A4) |
+| Cooldown sweep | ink at 55 % over ink at 14 %, from 12 o'clock clockwise | hud.js `cdSweep` (A4) |
+| Disabled icon, short of resource | 30 % colour, 55 % and 60 % value; a dashed burnt-orange line inside the slot | lantern.css section 6 (A4) |
+| HUD paints | section 2.5 | tokens.css, the A4 block under `data-art="lantern"` (A4) |
+| Board | umber `rgba(46,35,25,.97)` to `rgba(25,19,14,.97)`, cream line `--lg-board-line` (paper at 30 %), lit edge `--lg-board-lit` | lantern.css section 1 (A4) |
+| Paper card | `--lg-paper-1` `#f4e8c9` to `--lg-paper-2` `#e7d4a8`, ink edge `--lg-ink-edge` | lantern.css (A4) |
+| Engage panel | 28 rem wide, 1.4 rem from the left, top 19.2 rem | lantern.css section 7 (A4) |
+| Demo-end panel | 68 rem wide (at most the screen less 30 rem), 2.4 rem from the right | lantern.css section 12 (A4) |
+| Start camp supplies | two columns; a supply's line clamped at three lines, a notice's task at two | lantern.css section 14 (A4) |
+| Chart rings (px at 1366x768) | ink .14 rem; in sight lantern to .32 rem; a move lantern to .36 rem and a dashed ring .62 rem out; seen from afar a .16 rem dashed outline; unknown a .14 rem dotted outline | lantern.css section 16 (A4) |
+| Chart paths | hero's trail ochre `#8a5a1c`, 5.5 wide, dots 11 apart on a paper case 10 wide; known ink 2.8 wide, dashes 12 and 8, 62 %; unknown ink 2.4 wide, dots 9 apart, 40 % (chart units of 1000) | lantern.css section 16, screens.js (A4) |
+| The Dimming on the chart | halo `#7a5cc0` at 75 %, blur 11; void `#221636` with paper specks at 93 % | screens.js `LANTERN_MAP_DEFS` (A4) |
+| Minimap rings | 0.295, 0.56, 0.803 of the chart's radius | hud.js `MINI_RING` (A4) |
+| Cellar Rat Swarm | fur `#857464`, belly `#ab9880`, tail `#c4a08e`; 1.18x | art-figures.js (A4) |
 | Hit flash | 0.2 s, 85 % | scene.js |
 | Death | 0.7 s; an enemy fades to 25 % from 60 % to 90 % of it | scene.js |
 | Backdrop cross-fade | 1.4 s | scene.js |

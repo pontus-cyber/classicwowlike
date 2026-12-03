@@ -22,7 +22,7 @@ const TAU = Math.PI * 2;
 // (nothing grows, nothing reads as an outline). A mass (torso, robe, cloak, a beast's body) then gets one fill of the glaze
 // pattern (glazeCanvas): the glaze toward the shadow side of the figure, contact shade at the feet, a faint lit tint and
 // gouache grain, anchored to the actor. Smaller parts take the glaze mixed into their colour where they stand (glazed()).
-/** Band widths in actor units, the soft inner edge, the light's rise (style guide 13). */
+/** Band widths in actor units, the soft inner edge, the light's rise (style guide 15, the constants). */
 const LP = { edge: 2, edgeHeavy: 3, lit: 1.3, litBack: 2.4, soft: 0.7, rise: -0.32 };
 /** Parts narrower than this along the light (units) are painted flat (R9; pShape). */
 const BAND_MIN = 6;

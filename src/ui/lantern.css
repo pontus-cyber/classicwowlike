@@ -168,20 +168,13 @@
 /* not usable now: the icon at 30 % of its colour and darker; out of resource: the same, its cost in the resource's own paint */
 :root[data-art="lantern"] .ab.off img { filter: saturate(.3) brightness(.55); }
 :root[data-art="lantern"] .ab.nores img { filter: saturate(.3) brightness(.6); }
-:root[data-art="lantern"] .ab.nores .cost { color: #f0c8a0; }
-:root[data-art="lantern"] .ab.nores::before { content: ''; position: absolute; left: .2rem; right: .2rem; bottom: .2rem; height: .3rem; border-radius: var(--radius-hair-1); background: repeating-linear-gradient(90deg, rgba(241, 227, 192, .55) 0 .35rem, transparent .35rem .6rem); pointer-events: none; }
+:root[data-art="lantern"] .ab.nores .cost { color: #f3b57a; padding: 0 .25rem; border-radius: var(--radius-xs-1); background: rgba(21, 15, 10, .82); text-shadow: none; }
+:root[data-art="lantern"] .ab.nores::before { content: ''; position: absolute; left: .25rem; right: .25rem; top: .25rem; bottom: .25rem; border-radius: var(--radius-sm-2); border: 1px dashed rgba(243, 181, 122, .65); pointer-events: none; }
 :root[data-art="lantern"] .ab .key, :root[data-art="lantern"] .ab .cnt { color: #fff8e6; }
 :root[data-art="lantern"] .ab .cost { color: #d8ece8; }
 :root[data-art="lantern"] .ab-label { color: var(--ink-mute); }
 :root[data-art="lantern"] #actionbar .sep { background: linear-gradient(180deg, transparent, rgba(230, 212, 168, .45), transparent); }
 :root[data-art="lantern"] #actionbar.your-turn { box-shadow: inset 0 1px 0 var(--lg-board-lit), inset 0 0 0 1px rgba(242, 197, 107, .7), 0 0 1rem rgba(242, 197, 107, .22), 0 .4rem 1.4rem var(--shade-60); }
-/* an answer to the Deathblow: a lantern ring and its key, never a red tile. Now: a solid lantern ring with a slow pulse; kept
-   for its round: a dashed lantern ring and "R3" on a dusk tag */
-:root[data-art="lantern"] .ab.db-now, :root[data-art="lantern"] .btn.db-now { box-shadow: inset 0 0 0 2px var(--lg-lantern), 0 0 0 2px var(--lg-ink), 0 0 0 4px var(--lg-lantern); animation: lgdbans var(--dur-slow-6) ease-in-out infinite; }
-@keyframes lgdbans { 50% { box-shadow: inset 0 0 0 2px #fff0c8, 0 0 0 2px var(--lg-ink), 0 0 0 5px rgba(242, 197, 107, .55); } }
-:root[data-art="lantern"] .ab.db-soon::after { border: 2px dashed var(--lg-lantern); box-shadow: 0 0 0 1px rgba(21, 15, 10, .6); }
-:root[data-art="lantern"] .ab .atag.db { background: linear-gradient(180deg, #fbe6b0, var(--lg-lantern)); color: var(--lg-ink); box-shadow: 0 0 0 1px var(--lg-ink); }
-:root[data-art="lantern"] .ab .atag.db.soon { background: #27313b; color: var(--lg-lantern); box-shadow: 0 0 0 1px var(--lg-lantern); }
 /* a wind-up's answer on the bar: burnt orange (Stop), water (Avoid); the queued action and the off-balance window: lantern */
 :root[data-art="lantern"] .ab.wu-ans { box-shadow: inset 0 0 0 2px #f3b57a, 0 0 0 2px rgba(207, 106, 38, .8); animation: lgwuans var(--dur-slow-4) ease-in-out infinite; }
 @keyframes lgwuans { 50% { box-shadow: inset 0 0 0 2px #fbe2c8, 0 0 0 3px rgba(229, 141, 69, .95); } }
@@ -190,6 +183,13 @@
 :root[data-art="lantern"] .ab.wu-hl::after { border-color: #f3b57a; box-shadow: none; }
 :root[data-art="lantern"] .ab .atag { box-shadow: 0 0 0 1px var(--lg-ink); }
 :root[data-art="lantern"] .ab.wu-else .atag { background: rgba(40, 19, 7, .95); color: #f3b57a; box-shadow: 0 0 0 1px var(--tele-windup-ring); }
+/* an answer to the Deathblow: a lantern ring and its key, never a red tile. Now: a solid lantern ring with a slow pulse; kept
+   for its round: a dashed lantern ring and "R3" on a dusk tag */
+:root[data-art="lantern"] .ab.db-now, :root[data-art="lantern"] .btn.db-now { box-shadow: inset 0 0 0 2px var(--lg-lantern), 0 0 0 2px var(--lg-ink), 0 0 0 4px var(--lg-lantern); animation: lgdbans var(--dur-slow-6) ease-in-out infinite; }
+@keyframes lgdbans { 50% { box-shadow: inset 0 0 0 2px #fff0c8, 0 0 0 2px var(--lg-ink), 0 0 0 5px rgba(242, 197, 107, .55); } }
+:root[data-art="lantern"] .ab.db-soon::after { border: 2px dashed var(--lg-lantern); box-shadow: 0 0 0 1px rgba(21, 15, 10, .6); }
+:root[data-art="lantern"] .ab .atag.db { background: linear-gradient(180deg, #fbe6b0, var(--lg-lantern)); color: var(--lg-ink); box-shadow: 0 0 0 1px var(--lg-ink); }
+:root[data-art="lantern"] .ab .atag.db.soon { background: #27313b; color: var(--lg-lantern); box-shadow: 0 0 0 1px var(--lg-lantern); }
 :root[data-art="lantern"] .ab.window { box-shadow: inset 0 0 0 2px var(--tele-window), 0 0 0 2px rgba(238, 178, 68, .6); animation: lgwin var(--dur-slow-5) ease-in-out infinite; }
 @keyframes lgwin { 50% { box-shadow: inset 0 0 0 2px #fbe6b0, 0 0 0 3px rgba(238, 178, 68, .9); } }
 :root[data-art="lantern"] .ab.window-else { box-shadow: inset 0 0 0 2px rgba(238, 178, 68, .5); }
@@ -267,6 +267,7 @@
 :root[data-art="lantern"] #combatlog { background: linear-gradient(180deg, rgba(21, 15, 10, .55), rgba(21, 15, 10, .78)); box-shadow: inset 0 0 0 1px rgba(230, 212, 168, .2); }
 :root[data-art="lantern"] .lg-taken { color: #f0a888; } :root[data-art="lantern"] .lg-xp { color: var(--lg-xp); } :root[data-art="lantern"] .lg-sys { color: #a8c8d8; }
 :root[data-art="lantern"] .lg-heal { color: #c4dca0; } :root[data-art="lantern"] .lg-crit { color: #f6c860; } :root[data-art="lantern"] .lg-you { color: #f6e2b8; }
+:root[data-art="lantern"] .lg-death { color: #f3b57a; } :root[data-art="lantern"] .lg-warn { color: #eebd6a; }
 :root[data-art="lantern"] .toast { background: rgba(26, 20, 14, .86); box-shadow: inset 0 0 0 1px rgba(230, 212, 168, .35); }
 :root[data-art="lantern"] .toast.info { color: #cfe0e6; }
 :root[data-art="lantern"] #banner .b1 { color: var(--accent-pale); text-shadow: 0 .3rem 0 var(--lg-ink), 0 0 2rem rgba(242, 197, 107, .5); }

@@ -1018,6 +1018,7 @@ export function cdSweep(frac) {
 // ------------------------------------------------------------------ minimap
 function drawMinimap(cv, v, th) {
   if (artStyle() === 'lantern') { drawMinimapChart(cv, v); return; }
+  if (cv.dataset.chart) delete cv.dataset.chart; // (the Lantern chart's key: a switch back to Lantern draws it again)
   const c = cv.getContext('2d'); const S = cv.width; const z = v.zone;
   const g = c.createRadialGradient(S / 2, S / 2, 10, S / 2, S / 2, S / 2);
   g.addColorStop(0, th.ground); g.addColorStop(1, th.near);
@@ -1070,7 +1071,12 @@ function drawMinimap(cv, v, th) {
  */
 const MINI_RING = [0, 0.295, 0.56, 0.803]; // the chart's ring radii (screens.js XR) over its rim (468)
 function drawMinimapChart(cv, v) {
-  const c = cv.getContext('2d'); const S = cv.width; const z = v.zone; const TAU = Math.PI * 2;
+  // drawn again only when what it shows changes (a fight's views do not move it; R9)
+  const z = v.zone; const mv0 = z && z.exp;
+  const key = mv0 ? `x${z.idx}|${mv0.pos}|${mv0.vision.radius}|${mv0.nodes.map((n) => `${n.know[0]}${n.dimmed ? 'd' : ''}${n.done ? 'v' : ''}${n.hops}`).join('')}` : z && z.rows && z.rows.length ? `r${z.idx}|${z.pos.row}|${z.pos.lane}|${z.rows.map((r) => r.map((n) => (n.visited ? 1 : 0)).join('')).join('')}` : 'none';
+  if (cv.dataset.chart === key) return;
+  cv.dataset.chart = key;
+  const c = cv.getContext('2d'); const S = cv.width; const TAU = Math.PI * 2;
   const g = c.createRadialGradient(S * 0.44, S * 0.38, S * 0.04, S / 2, S / 2, S * 0.62);
   g.addColorStop(0, '#f7eed6'); g.addColorStop(0.62, '#e9d7ad'); g.addColorStop(1, '#c4a46e');
   c.fillStyle = g; c.fillRect(0, 0, S, S);
