@@ -609,3 +609,6 @@
 :root[data-art="lantern"] #nameplates.tight .tk.big { max-width: 9.6rem; }
 :root[data-art="lantern"] #nameplates.tight .tk.big .tn { max-width: 6.2rem; }
 :root[data-art="lantern"] .tk .b-wu { left: auto; right: .2rem; transform: none; top: -1.25rem; }
+/* A6b (D198): a contract's pay line may wrap to a second line in the narrower Lantern board; it is never cut (ui-regress M-prep) */
+:root[data-art="lantern"] .pp-card .pc-reward { flex-wrap: wrap; white-space: normal; overflow: visible; row-gap: var(--sp-20); }
+:root[data-art="lantern"] .pp-card .pc-reward > * { white-space: nowrap; }
