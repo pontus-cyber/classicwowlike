@@ -4828,8 +4828,8 @@ async function partS(browser, W, H) {
         await auto(page);
       }
       check('D143-1', `G13.closed on the map: its ring on Gorrak's node (${closed && closed.node}), the arrow pointing at it`, !!closed && closed.ring.node === closed.node && closed.ring.arrow && !/none/.test(closed.ring.arrow), JSON.stringify(closed && closed.ring));
-      check('D143-1', 'every closed Road node (mapView closed) has the closed mark, its signpost a Closed tag, its tooltip the closed line',
-        !!closed && closed.want.length > 0 && JSON.stringify(closed.marks.nodes) === JSON.stringify(closed.want) && closed.marks.signs.length === closed.want.length && closed.marks.signs.every((x) => x.tag === 'Closed')
+      check('D143-1', 'every closed Road node (mapView closed) has the closed mark, its signpost the closed tag (R6-5: "Closed until Gorrak\'s fight"), its tooltip the closed line',
+        !!closed && closed.want.length > 0 && JSON.stringify(closed.marks.nodes) === JSON.stringify(closed.want) && closed.marks.signs.length === closed.want.length && closed.marks.signs.every((x) => /^Closed( until .+'s fight| for now)$/.test(x.tag)) /* R6-5 (1629af3): ui-text roadClosedLine */
         && !!closed.roadTip && closed.roadTip.includes(T.beats.find((b) => b.id === 'G13').alt.closed), JSON.stringify(closed && { want: closed.want, marks: closed.marks, tip: closed.roadTip }));
       check('D143-1', 'the closed line shown and put away does not count for the Bell\'s hint H19 (no showing, not seen)', !!closed && !closed.h19.seen && closed.h19.shows === 0, JSON.stringify(closed && closed.h19));
       check('D143-1', `a toast when the Roads open ("${T.guide.roadsOpenLine}")`, Array.isArray(roadsOpened) && roadsOpened.some((x) => x.startsWith(T.guide.roadsOpenLine)), JSON.stringify(roadsOpened));
@@ -4913,15 +4913,15 @@ async function partS(browser, W, H) {
       for (const z of [2, 3]) {
         if (z === 3) { await page.evaluate(() => window.__ui.dev('build', { classId: 'rogue', zone: 3, level: 22, mapMode: 'expedition', prep: true })); await idle(page); await page.evaluate(() => window.__ui.act({ type: 'LEAVE_HUB' })); await idle(page); }
         await page.evaluate(() => window.__ui.dev('reveal')); await idle(page);
-        const els = await page.evaluate(() => { const v = window.__ui.view(); return v.zone.exp.nodes.filter((n) => n.type === 'elite').map((n) => ({ id: n.id, level: n.level, cl: n.cl, pl: v.player.level, label: document.querySelector(`#screens .expmap .mnode[data-node="${n.id}"] .cl`).textContent })); });
+        const els = await page.evaluate(() => { const v = window.__ui.view(); return v.zone.exp.nodes.filter((n) => n.type === 'elite').map((n) => ({ id: n.id, level: n.level, cl: n.cl, pl: v.player.level, label: (document.querySelector(`#screens .expmap .mnode[data-node="${n.id}"] .cl`) || { textContent: null }).textContent })); /* R6-5: a quiet place shows no level on the map */ });
         for (const x of els) { await page.locator(`#screens .expmap .mnode[data-node="${x.id}"]`).hover({ force: true }); await page.waitForTimeout(120); eliteTips.push({ z, ...x, tip: await tipOn(page) }); await page.mouse.move(2, 2); }
       }
       check('S-3', `every elite node of zones 2 and 3 shows its tooltip (Elite, "${DB_LINE}"): ${eliteTips.length} nodes`, eliteTips.length >= 2 && eliteTips.every((x) => x.tip && /^Elite/.test(x.tip) && x.tip.includes(DB_LINE)), JSON.stringify(eliteTips.filter((x) => !x.tip || !x.tip.includes(DB_LINE))));
       // D144 (engine-2026-11-13d UI need 5; casual: "one level higher" for a level 17 elite at level 10): the elite's own level
       // (mapView `level`, above the node's cl) on the node, in the tooltip, and its gap to the player's level in words
       const gapText = (x) => { const g = x.level - x.pl; return g > 0 ? `${g} level${g === 1 ? '' : 's'} above you` : g < 0 ? `${-g} level${g === -1 ? '' : 's'} below you` : 'your level'; };
-      const badElite = eliteTips.filter((x) => !(x.level > x.cl && x.label === String(x.level) && x.tip && x.tip.includes(`Level ${x.level}`) && (x.tip.includes(`One powerful enemy at level ${x.level}, ${gapText(x)}.`) || x.tip.includes(`A powerful enemy at level ${x.level}, ${gapText(x)}, and its escort.`))));
-      check('D144-5', `every elite node says its own level (${eliteTips.map((x) => `${x.level} vs node ${x.cl}`).join(', ')}) on the map and in its tooltip, with the gap to the player's level in words`, eliteTips.length >= 2 && !badElite.length, JSON.stringify(badElite.map((x) => ({ id: x.id, level: x.level, cl: x.cl, pl: x.pl, label: x.label, tip: x.tip && x.tip.slice(0, 160) }))));
+      const badElite = eliteTips.filter((x) => !(x.level > x.cl && (x.label === null || x.label === String(x.level)) && x.tip && x.tip.includes(`Level ${x.level}`) && (x.tip.includes(`One powerful enemy at level ${x.level}, ${gapText(x)}.`) || x.tip.includes(`A powerful enemy at level ${x.level}, ${gapText(x)}, and its escort.`))));
+      check('D144-5', `every elite node says its own level where it shows one (R6-5: a quiet place shows none on the map) (${eliteTips.map((x) => `${x.level} vs node ${x.cl}`).join(', ')}) on the map and in its tooltip, with the gap to the player's level in words`, eliteTips.length >= 2 && !badElite.length, JSON.stringify(badElite.map((x) => ({ id: x.id, level: x.level, cl: x.cl, pl: x.pl, label: x.label, tip: x.tip && x.tip.slice(0, 160) }))));
       // bags: a bag of gear (set up: two pieces worn now and a second head piece), the item's tooltip goes with the bags
       await load(page, (s0) => {
         const p0 = s0.player; const head = JSON.parse(JSON.stringify(p0.equipped.head)); head.uid = 'iS9001';

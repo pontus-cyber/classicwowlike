@@ -1822,10 +1822,11 @@ export const FINALE_LEVEL_FROM_HERO = 5;
 /** R6-3 (draft): the Mudlings then play this many power levels below the hero. */
 export const FINALE_ADD_LAG = 1;
 /**
- * R6-3 Mage lever (design 3.2, draft): × Gulmar's HP for a Mage under the rule above. 1: not applied (the Lead's condition: only
- * if greedy's Mage cell at hero 3-4 stays over DM4's 12 % once built; docs/reports/demo-r5-2b-2026-12-03.md, R6-2/3).
+ * R6-3 Mage lever (design 3.2, draft; applied in D205): × Gulmar's HP for a Mage under the rule above. Without it the walking
+ * bot's Mage died in 13.2 % of runs started at hero 3-4 (all to Gulmar); at 0.85: walk 4.4 % (h3-4) and 4.2 % (h5-7), planner
+ * 2.3 %, greedy 9.8 % (docs/reports/demo-r5-2b-2026-12-03.md, R6-2/3 and D205).
  */
-export const FINALE_HP_MAGE_HIGH = 1;
+export const FINALE_HP_MAGE_HIGH = 0.85;
 /** C2: Legacy points of a won finale (the summary's line `finale`, "Finale won"). */
 export const FINALE_LEGACY = 10;
 /** C3: STAGGERED stacks the finale boss starts with when the zone's dungeon (the Sunken Weir) was cleared in this run. */
