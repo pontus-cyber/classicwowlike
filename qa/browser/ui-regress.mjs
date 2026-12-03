@@ -5727,10 +5727,10 @@ async function partU(browser, W, H) {
         return { node: n ? n.id : null, road: rd ?? null }; });
       n0 = await nLog(page);
       await page.locator(`.expmap .mnode[data-node="${far.node}"]`).click({ force: true }); await idle(page);
+      const fp = await pathShown(page); // R6-5: read before the next click, which may land on another place and replace the path
       await page.locator(`.expmap .xroad[data-road="${far.road}"]`).click({ force: true }); await idle(page);
       const n1 = await nLog(page); const seenFar = await toastSeen(page, new RegExp(`^${TOO_FAR}`)); const seenRoad = await toastSeen(page, new RegExp(`^${ROAD_FIRST}`)); const tt = await toasts(page);
-      // R6-5 (draft): a far place with a known way there draws its path instead (the tag's steps = the path's lines)
-      const fp = await pathShown(page);
+      // R6-5 (draft): a far place with a known way there draws its path instead (the tag's steps = the path's lines; fp above)
       check('U-far', `a click on node ${far.node} (out of reach) says "${TOO_FAR}" or draws its path (R6-5), on a Road's sign "${ROAD_FIRST}"; nothing sent`, far.node != null && far.road != null && (seenFar || (fp && fp.ok)) && seenRoad && n1 === n0, JSON.stringify({ far, tt, fp, n0, n1 }));
       // the Bell's tip clears the Regions panel (tactician s0183)
       const bell = page.locator('.expmap [data-leave="RING_BELL"]');
