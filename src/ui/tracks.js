@@ -454,7 +454,8 @@ export function stackTip(e, ctx) {
   return h('div.tt-spell', h('div.tt-name', `${e.name}: its wind-ups`),
     em && dbS ? h('div.tt-line', { style: { color: '#ff6a6a', fontWeight: 700 } }, `Deathblow landed: +${pctOf(em.deathblowValue)} damage for the rest of the fight.`) : null,
     em && em.stacks > dbS ? h('div.tt-line', { style: { color: token('--tip-empowered') } }, `Empowered ×${em.stacks - dbS}: +${pctOf(em.value - (em.deathblowValue || 0))} damage (${em.stacks - dbS} ${plural(em.stacks - dbS, 'wind-up')} landed${n.empowerDmg != null ? `, +${pctOf(n.empowerDmg)} each` : ''}).`) : null,
-    sg ? h('div.tt-line', { style: { color: token('--tip-staggered') } }, `Staggered ×${sg.stacks}: −${pctOf(sg.value)} damage (${sg.stacks} ${plural(sg.stacks, 'wind-up')} answered${n.staggerDmg != null ? `, −${pctOf(n.staggerDmg)} each` : ''}).`) : null,
+    // R5-2b item 0 (D193, draft): a STAGGERED held at its cap (the bridge's `cap`) says "at most"
+    sg ? h('div.tt-line', { style: { color: token('--tip-staggered') } }, `Staggered ×${sg.stacks}: −${pctOf(sg.value)} damage (${sg.stacks} ${plural(sg.stacks, 'wind-up')} answered${n.staggerDmg != null ? `, −${pctOf(n.staggerDmg)} each` : ''}${sg.cap ? `, −${pctOf(sg.cap)} at most` : ''}).`) : null,
     em && sg ? h('div.tt-line.num', `Together: ${net >= 0 ? '+' : '−'}${pctOf(Math.abs(net))} damage.`) : null,
     h('div.tt-sub', 'For the rest of the fight. Its estimates on the track include it.'));
 }

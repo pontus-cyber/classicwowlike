@@ -568,7 +568,8 @@ export function statusEffect(s, r, info = {}) {
     case 'PET_LEAD': if (s.value) effect = `Your pet taunts and takes ${pct(s.value)} less damage.`; break;
     // combat v2.1 (rules 7.12): value = stacks × EMPOWER_DMG or × STAGGER_DMG (engine-api.md 6)
     case 'EMPOWERED': if (s.value) effect = `Deals ${pct(s.value)} more damage: ${s.stacks || 1} ${plural(s.stacks || 1, 'wind-up')} landed.`; break;
-    case 'STAGGERED': if (s.value) effect = `Deals ${pct(s.value)} less damage: ${s.stacks || 1} ${plural(s.stacks || 1, 'wind-up')} stopped.`; break;
+    // R5-2b item 0 (D193, draft): `cap` (a danger demo fight): the value is held at the engine's STAGGER_CAP
+    case 'STAGGERED': if (s.value) effect = `Deals ${pct(s.value)} less damage: ${s.stacks || 1} ${plural(s.stacks || 1, 'wind-up')} stopped${s.cap ? ` (${pct(s.cap)} at most)` : ''}.`; break;
     // M2b v13 (rules 7.4, 7.5): value = MAIM_HEAL, the share of every heal on you (potions too) that is lost
     // R5-2 D2 (draft): `plain` (a danger demo fight): "Your healing is halved for the rest of this fight." when the cut is a half
     case 'MAIMED':

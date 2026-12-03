@@ -558,6 +558,8 @@ function engineBackend(seedOpt, runOpts = {}) {
       // M2b v13 (engine-api.md 6): EMPOWERED's stacks and value from Deathblows (shown apart: "+100 % (Deathblow)"); MAIMED's
       // Deathblow by name (srcName is the enemy that landed it)
       ...(x.id === 'EMPOWERED' ? { deathblows: x.deathblows || 0, deathblowValue: x.deathblowValue || 0 } : {}),
+      // R5-2b item 0 (D193, draft): a STAGGERED held at the engine's STAGGER_CAP says so ("at most -60 %")
+      ...(x.id === 'STAGGERED' && x.cap ? { cap: x.cap } : {}),
       // R5-2 D2 (draft): in a danger demo fight (the engine fight's `danger`) MAIMED is said plainly ("your healing is halved")
       ...(x.id === 'MAIMED' ? { ability: x.name || null, ...(f && f.danger ? { plain: true } : {}) } : {}) }));
     if (shield > 0 && !out.some((x) => x.id === 'WARD')) out.push({ id: 'WARD', rounds: 99, stacks: 1, value: shield, amount: shield, srcName: null });

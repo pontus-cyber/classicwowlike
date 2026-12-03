@@ -1378,6 +1378,8 @@ Read at each use, as `oruvathLegacy` (legacy.js `econV2(state)`: `state.legacy` 
   started at level `C.DEMO_RARE_HERO_MAX` (2) or below, an Elite node of zone 1 fewer than `C.DEMO_RARE_MIN_STEPS` steps
   from the hub is never a rare (its rare draw is made, then the elite pool's pick) (A4); a template's `demoAbilities` join
   its abilities (Old Marrow's Lament of Straw). `windupView` items add `word`, and on a Deathblow `firstEver` and `repeat`
-  (6.2); `R.windupWord` names a wind-up. The full game is unchanged (`sim/blindahash.mjs`).
+  (6.2); `R.windupWord` names a wind-up. R5-2b item 0 (D193, draft): a STAGGERED status's `value` is at most
+  `C.STAGGER_CAP` (0.60); once a stop would take it past, the status (and the bridge's view of it) carries `cap` and the
+  `stagger` event's `value` is the capped one. The full game is unchanged (`sim/blindahash.mjs`).
 - The first contract (demo.md 4.3, R4-2 item 5, draft): the one offer of a demo profile's small board (its second run) is a
   Cull (`C.DEMO_FIRST_CONTRACT`): `drawOffer(content, rng, z, only)` makes the kind draw as always, then takes `only`.

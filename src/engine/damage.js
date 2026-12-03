@@ -7,6 +7,7 @@
 // Dev tools (engine-api.md 12): god mode (state.dev.god) stops all damage to the player in a dev run.
 // M3 guided run (m3-onboarding.md 2.6, E3): in the guided zone a death is a rescue (tutorial.js; nodes.js rescueEnd).
 // D144 (blind tester pilot): missParts and hitChance, the miss roll of 7.2 step 3 for the views (damage uses the same parts).
+// R5-2b item 0 (D193, draft; rules 7.12 "Demo danger"): in a danger demo run STAGGERED's value is at most STAGGER_CAP.
 // Units: 'player', 'pet', or an enemy index (number) into s.fight.enemies.
 import {
   LVL_DMG_STEP, LVL_DMG_MIN, LVL_DMG_MAX, MISS_BASE, MISS_PER_LEVEL, MISS_CAP, DMG_VARIANCE, ENEMY_CRIT,
@@ -16,7 +17,7 @@ import {
   ELITE_XP_MULT, RARE_XP_MULT, DUNGEON_BOSS_XP_MULT, DUNGEON_MOB_XP_MULT, MOB_COIN_V, ELITE_GOLD_V,
   EMBER_ELITE_DROP_CHANCE, UNIQUE_HEAL_ON_KILL, ABILITY_TEMPLATE, DODGE_CAP, SPELL,
   SHARD_AOE_TAKEN, OFFBAL_TAKEN, OFFBAL_BOSS_TAKEN, OFFBAL_CRIT, BLOODLUST_STEP, BLOODLUST_MAX, DIM_XP_MULT,
-  EMPOWER_DMG, STAGGER_DMG, DEATHBLOW_EMPOWER, MAIM_HEAL, ONB_RESCUE_TOLLS,
+  EMPOWER_DMG, STAGGER_DMG, DEATHBLOW_EMPOWER, MAIM_HEAL, ONB_RESCUE_TOLLS, STAGGER_CAP,
 } from '../constants.js';
 import { nextFloat } from '../rng.js';
 import { rnd, clamp } from './util.js';
@@ -26,6 +27,7 @@ import { rollDrop, V, makeConsumable, countConsumable, takeConsumable } from './
 import { onBossDamaged } from './boss.js';
 import { xpWeight, isExpedition, killDropMult, bossDropRolls } from './expedition.js';
 import { rescueCovers, rescueTarget } from './tutorial.js';
+import { dangerDemo } from './legacy.js';
 
 // ---------------- Units ----------------
 export function unitSt(s, u) {
@@ -201,7 +203,8 @@ export function gainOffBalance(s, ev, u, dur, why, act) {
  * expiry (dur null; gone with the fight). M2b v13 (D106): value = the sum of its stacks' values (the damage it deals more
  * or less, 7.2 step 2): `per` is this stack's value (DEATHBLOW_EMPOWER for a landed Deathblow, else EMPOWER_DMG or
  * STAGGER_DMG); `deathblows` and `deathblowValue` count the stacks from Deathblows and their share of `value` (the UI's
- * "+100 %").
+ * "+100 %"). R5-2b item 0 (D193, draft): in a danger demo run (legacy.js dangerDemo) STAGGERED's value is at most
+ * STAGGER_CAP (stacks still count; `cap` on the status says the value is held there, its Deathblow share at most the value).
  */
 function windupStack(s, ev, u, id, per, deathblow) {
   const st = unitSt(s, u);
@@ -215,6 +218,11 @@ function windupStack(s, ev, u, id, per, deathblow) {
   if (deathblow) {
     cur.deathblows += 1;
     cur.deathblowValue += per;
+  }
+  if (id === 'STAGGERED' && dangerDemo(s) && cur.value > STAGGER_CAP) {
+    cur.value = STAGGER_CAP;
+    cur.deathblowValue = Math.min(cur.deathblowValue, cur.value);
+    cur.cap = STAGGER_CAP;
   }
   ev.push({ t: 'status', u, id, on: true, dur: null, stacks: cur.stacks });
   return cur;

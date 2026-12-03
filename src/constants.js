@@ -1719,6 +1719,12 @@ export const DEATHBLOW_REPEAT_TURNS = 4;
 /** A2: the hero level (at the fight's start) from which the Deathblow comes back; hero 1-2 keep one Deathblow a fight. */
 export const DEATHBLOW_REPEAT_HERO = 3;
 /**
+ * R5-2b item 0 (D193, draft; the R5-2a hand-off's open question 5): the most damage a STAGGERED status takes off its enemy,
+ * however many wind-ups were stopped (STAGGER_DMG a stack, summed, at most this). With the Deathblow's return (A2) an enemy
+ * stopped four times was at -120 % and dealt MIN_HIT_DAMAGE. Damage.js windupStack, demo runs with GATES.dangerDemo only.
+ */
+export const STAGGER_CAP = 0.60;
+/**
  * A4: in a demo run whose hero starts at level 1 or 2, an Elite node of zone 1 fewer than this many steps from the hub is
  * never a rare (its rare draw is made, then it takes a template of the elite pool; expedition.js setupExpNode).
  */
