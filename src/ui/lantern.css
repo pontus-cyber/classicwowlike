@@ -564,7 +564,7 @@
 :root[data-art="lantern"] .lg-in.mapwin { animation: lg-unroll calc(.6s * var(--lg-k, 1)) cubic-bezier(.2, .7, .2, 1) both; }
 :root[data-art="lantern"] .lg-in.rightside, :root[data-art="lantern"] #screens > .lg-in.side { animation: lg-rise calc(.45s * var(--lg-k, 1)) cubic-bezier(.2, .7, .2, 1) both; }
 :root[data-art="lantern"] .lg-in.summary.center { animation: lg-rise-c calc(.8s * var(--lg-k, 1)) cubic-bezier(.2, .7, .2, 1) both; }
-:root[data-art="lantern"] .lg-in.summary.demo-end { animation-duration: calc(1.4s * var(--lg-k, 1)); }
+:root[data-art="lantern"] .lg-in.summary.demo-end { animation-name: lg-rise-de; animation-duration: calc(1.4s * var(--lg-k, 1)); } /* A6b (blind round 6): the demo end stands right (translateY only); the centred rise's translate(-50%, -50%) held it half off the left edge */
 :root[data-art="lantern"] .dialog.rwd > .wtitle { position: relative; }
 :root[data-art="lantern"] .dialog.rwd > .wtitle::after {
   content: ''; position: absolute; right: 1.2rem; top: 50%; width: 4rem; height: 4rem; margin-top: -2rem; border-radius: 50%; pointer-events: none;
@@ -587,15 +587,18 @@
 }
 @keyframes lg-unroll { from { clip-path: inset(0 0 100% 0); opacity: .35; transform: translateY(-.8rem); } 55% { opacity: 1; } to { clip-path: inset(0 0 0 0); opacity: 1; transform: none; } }
 @keyframes lg-rise { from { opacity: 0; transform: translateY(1.8rem) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes lg-rise-de { from { opacity: 0; transform: translateY(calc(-50% + 2.4rem)) scale(.985); } to { opacity: 1; transform: translateY(-50%); } }
 @keyframes lg-rise-c { from { opacity: 0; transform: translate(-50%, calc(-50% + 2.4rem)) scale(.985); } to { opacity: 1; transform: translate(-50%, -50%); } }
 @keyframes lg-stamp { 0% { opacity: 0; transform: scale(1.9) rotate(-30deg); } 55% { opacity: 1; transform: scale(.9) rotate(-7deg); } 78% { transform: scale(1.05) rotate(-11deg); } 100% { opacity: 1; transform: scale(1) rotate(-10deg); } }
 @keyframes lg-gain { 0% { transform: scale(1); } 35% { transform: scale(1.08); box-shadow: inset 0 0 0 1px rgba(242, 197, 107, .95), 0 0 0 .22rem rgba(242, 197, 107, .35); } 100% { transform: scale(1); } }
 @keyframes lg-tick { 0% { color: var(--lg-lantern); text-shadow: 0 0 .1rem var(--lg-ink); } 100% { } }
 
-/* A6 (ui-regress AUT-1): Lantern's figures stand taller than today's rigs, so a boss's nameplate and its Deathblow chips reach
-   up into the autoplay-hold banner's place; in a fight the banner stands right of centre just under the Furnace strip, clear
-   of the target frame (left of centre), the minimap and the nameplates */
-:root[data-art="lantern"] body.in-fight:not(.dying) #autohold:not([data-walk="1"]) { left: calc(50% + .6rem); right: auto; top: calc(var(--furnace-h) - .6rem); transform: none; width: min(48rem, calc(100vw - 50% - 20rem)); }
+/* A6 (ui-regress AUT-1), A6b (blind round 6): Lantern's figures stand taller than today's rigs, so a boss's nameplate, its
+   Deathblow box and its intents reach up into the autoplay-hold banner's place; app.js placeHold picks the first place that
+   covers none of them: top (today's), right (under the Furnace strip, right of centre), left (under the hero's frames), low */
+:root[data-art="lantern"] body.in-fight:not(.dying) #autohold:not([data-walk="1"])[data-place="right"] { left: calc(50% + .6rem); right: auto; top: calc(var(--furnace-h) - .6rem); transform: none; width: min(48rem, calc(100vw - 50% - 20rem)); }
+:root[data-art="lantern"] body.in-fight:not(.dying) #autohold:not([data-walk="1"])[data-place="left"] { left: 1.4rem; right: auto; top: 21rem; transform: none; width: 30rem; }
+:root[data-art="lantern"] body.in-fight:not(.dying) #autohold:not([data-walk="1"])[data-place="low"] { left: 50%; top: auto; bottom: 17rem; transform: translateX(-50%); width: 46rem; }
 
 /* ------------------------------------------------------------------ 19. text size floor (art overhaul A6b, D198; R8, R5)
    R8: no gameplay text under 11 px at 1366x768 (1rem = 10 px there; app.js applyScale). Under Lantern every micro and small

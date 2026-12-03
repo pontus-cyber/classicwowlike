@@ -559,6 +559,22 @@ export class App {
     const te = el.querySelector('.ah-t');
     if (te.textContent !== t) te.textContent = t;
     if (!was || was.key !== hold.key) { clearTimeout(this.autoTimer); if (hold.kind !== 'bell') this.hud.log(t, 'lg-sys'); }
+    requestAnimationFrame(() => this.placeHold()); clearTimeout(this.holdPlaceT); this.holdPlaceT = setTimeout(() => this.placeHold(), 450);
+  }
+  /**
+   * A6b (Lantern; blind round 6: the boss's warning box hid under the banner): Lantern's figures stand tall, so a boss's
+   * nameplate, its Deathblow box and its intent tiles reach up the screen. In a fight the banner takes the first of its places
+   * (data-place: top, right, left, low; lantern.css section 19) that covers none of them, the target frame, the Engage panel
+   * or the minimap. Today's look keeps its one place.
+   */
+  placeHold() {
+    const el = this.holdEl;
+    if (!el || el.classList.contains('hidden') || document.documentElement.dataset.art !== 'lantern' || !document.body.classList.contains('in-fight')) { if (el) delete el.dataset.place; return; }
+    const rects = [...document.querySelectorAll('#nameplates .np, #nameplates .tk, #target-frame:not(.hidden), #engage:not(.hidden), #minimap, #turnprompt:not(.hidden)')]
+      .map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+    const hit = (a) => rects.some((b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top);
+    for (const p of ['top', 'right', 'left', 'low']) { el.dataset.place = p; if (!hit(el.getBoundingClientRect())) return; }
+    el.dataset.place = 'right';
   }
   /** The banner's button: this boss fight or this Deathblow goes back to autoplay (and to the Speed setting). */
   releaseHold() {
