@@ -64,7 +64,7 @@ Sources: the owner's goal [stated: docs/OWNER.md 2026-11-25 14:18, "we need to w
 - **The Sunken Weir (C3):** a run that cleared zone 2's dungeon starts him with FINALE_WEIR_STAGGER (1) STAGGERED stack (-30 %; event `preStagger`; the fight log says so). The dungeon's map view carries `weakens` in a finale run (tooltip: "Clearing it weakens the causeway's keeper.").
 - **The epilogue (C4):** the demo-end screen of a won finale opens with "The causeway lamps burn again. Past them the road climbs to Highcairn Reach." (zone 3's name from content) and the hero's next step from the engine's summary (`demo.next`: the next hero level, the class spells it teaches, its talent points; "Level 7 brings Smoke Veil and two more talent points."), or at the cap the cap line of 1.4; the full game's line stays. At most DEMO_END_MAX_WORDS words.
 - **UI (draft):** zone 2's header names him while he holds the way out ("Gulmar the Lampdrinker holds the causeway out. Beat him to finish the demo."); the Bell reads "Face Gulmar", the leave question "Face Gulmar the Lampdrinker?", the exit tooltips (R5-1 item 8) "both lead to Gulmar the Lampdrinker on the causeway out"; autoplay waits for the player for the whole fight, at 1x, as for a dungeon boss; the fight opens with a banner ("The last fight of the demo"). Until the art draws his figure the UI draws the Mire Brute's at the boss size (content `look`).
-- **Lever (not applied):** FINALE_HP_FIRST (0.80 × his HP in a profile's first run) if DM12's first-run win rate falls under FINALE_FIRST_WIN_MIN (85 %).
+- **Lever (applied, R5-2b measure, docs/reports/demo-r5-2b-2026-12-03.md):** FINALE_HP_FIRST (0.80 × his HP in a profile's first run, its `runs` 0): the greedy bot's first-run win rate was 45 %, under FINALE_FIRST_WIN_MIN (85 %); with it 75 %. Not met yet; the next lever is the Lead's (the report's options).
 
 ### 1.3 Before the exit: one line
 Zone 2's existing zone-leave confirmation (Road and Bell) gets one more line, only in the demo: "Leaving Greywater Fens ends this demo run. You keep your levels and Legacy points." (draft; the zone name from content). It replaces nothing and adds no second dialog.
@@ -401,7 +401,7 @@ Oruvath's B6 does not gate the demo: no demo run meets him. DM4 is the demo's cl
 | STAGGER_CAP | 0.60 | the most damage a STAGGERED status takes off its enemy in a danger demo run, however many wind-ups were stopped (3.7, R5-2b item 0, D193, draft) |
 | DEMO_FINALE_OPEN_WINS | 2 | fights won in zone 2 after which every way out starts the finale first (1.2c, R5-2b C, draft) |
 | FINALE_HP_MULT | 0.80 | × the finale boss's HP, the dungeon boss variant (1.2c, draft) |
-| FINALE_HP_FIRST | 0.80 | lever, not applied: × his HP in a profile's first run if DM12's first-run win rate falls under FINALE_FIRST_WIN_MIN (1.2c, draft) |
+| FINALE_HP_FIRST | 0.80 | × his HP in a profile's first run (1.2c, draft): the design's lever, applied after the R5-2b sim pass (DM12) |
 | FINALE_LEGACY | 10 | Legacy points of a won finale, the line "Finale won" (1.2c, draft) |
 | FINALE_WEIR_STAGGER | 1 | STAGGERED stacks the finale boss starts with when zone 2's dungeon was cleared this run (1.2c, draft) |
 | FINALE_FIRST_WIN_MIN | 85 % | DM12: the finale's first-run win rate, planner and greedy, at least (1.2c, draft) |

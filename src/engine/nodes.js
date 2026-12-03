@@ -32,7 +32,7 @@ import {
   RESPEC_V, CONSUMABLE, ELIXIR_NODES, RES_META_CHARGES, BOSS_LEVEL, UNIQUE_POTION_PCT, TIME_WALK, DIM_PACK_SIZE,
   DIM_LEVEL_PER_DEPTH, BELL_START_CHARGES, BELL_MAX_CHARGES, BELL_CHANNEL_TIME, TRACKER_RADIUS, ROAD_SWIFT_TOLLS,
   ONB_RESCUE_TOLLS, GATES, DIM_FRONT_HOPS, DIM_RESCUE_MAX_SHARE, START_GOLD_V, KIT_RARITY, KIT_MAIN_SHARE, META_HERO, KEEN_RICOCHET,
-  DEMO_LAST_ZONE, DEMO_END_WINS, DEMO_FINALE_OPEN_WINS, FINALE_HP_MULT, FINALE_WEIR_STAGGER, META_DEMO, HUSHBELL_CHARGES,
+  DEMO_LAST_ZONE, DEMO_END_WINS, DEMO_FINALE_OPEN_WINS, FINALE_HP_MULT, FINALE_HP_FIRST, FINALE_WEIR_STAGGER, META_DEMO, HUSHBELL_CHARGES,
   HUSHBELL_SLOT, BEARING, BEARINGS,
 } from '../constants.js';
 import { STREAM, nextFloat, nextInt } from '../rng.js';
@@ -859,7 +859,8 @@ function finaleLevels(s) {
  * R5-2b C1-C3: TAKE_ROAD or RING_BELL while the finale is due (`by` 'road' or 'bell'): no toll and no Bell charge now (the exit
  * is paid when the finale is won, finaleOver); event `finale` { by, node (where the hero stands), tries (this one counted),
  * weir }; the zone's content `finale` as the dungeon boss variant (DUNGEON_BOSS_HP_MULT, DUNGEON_BOSS_DMG_MULT, immune to
- * control) at the level of the zone's dungeon boss, HP × FINALE_HP_MULT, his adds from the zone's add pool at its dungeon's
+ * control) at the level of the zone's dungeon boss, HP × FINALE_HP_MULT (× FINALE_HP_FIRST more in a profile's first run, its
+ * `runs` 0: the design's lever, applied after the sim pass of docs/reports/demo-r5-2b-2026-12-03.md), his adds from the zone's add pool at its dungeon's
  * trash level, FINALE_WEIR_STAGGER STAGGERED stacks when the zone's dungeon was cleared this run (state.finale.weir). Played
  * in phase NODE as node type `finale` (no node of the map is resolved by it) on the stream finale(z, n) (n: the try, 0
  * first; k 0 its fight, 1 its loot). Fleeing is allowed: the hero stays on his node and the next way out starts it again.
@@ -876,8 +877,9 @@ export function startFinale(s, ev, by) {
   s.node = { type: 'finale', id: zone.pos, cl: lv.boss, stage: 'fight', k: n, heat: null, by };
   setPhase(s, ev, 'NODE');
   ev.push({ t: 'finale', by, node: zone.pos, tries: s.finale.tries, ...(s.finale.weir ? { weir: true } : {}) });
+  const first = !!(s.profile && (s.profile.runs || 0) === 0); // R5-2b C2 lever (DM12): a profile's first run
   startFight(s, ev, {
-    kind: 'finale', k: n, z, rng: STREAM.finale(seed, z, n, 0), enemies: [{ tid: zn.finale, level: lv.boss, variant: 'dboss', hpMult: FINALE_HP_MULT }],
+    kind: 'finale', k: n, z, rng: STREAM.finale(seed, z, n, 0), enemies: [{ tid: zn.finale, level: lv.boss, variant: 'dboss', hpMult: FINALE_HP_MULT * (first ? FINALE_HP_FIRST : 1) }],
     addLevel: lv.adds, addPool: zoneAddPool(zn), canFlee: true, noStealth: true, heat: null,
     ...(s.finale.weir ? { stagger: [{ u: 0, stacks: FINALE_WEIR_STAGGER, why: 'weir' }] } : {}),
   });

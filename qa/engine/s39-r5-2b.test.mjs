@@ -163,6 +163,19 @@ describe('R5-2b C: the zone 2 finale (GATES.finaleDemo, in DEMO_GATES)', () => {
     assert.ok(t4.windup && !t4.deathblow);
     assert.equal(R.windupWord(t4, true), 'crushing');
   });
+  test('a profile\'s first run (runs 0): his HP × FINALE_HP_FIRST more (the design\'s lever, applied after the sim pass)', () => {
+    assert.equal(C.FINALE_HP_FIRST, 0.80);
+    const x = toFinale('mage', 3, 9001);
+    const pre = JSON.parse(R.serialize(x.pre));
+    pre.profile.runs = 0;
+    const r = R.step(R.deserialize(JSON.stringify(pre), CONTENT), x.action);
+    const eLater = x.state.fight.enemies[0];
+    const eFirst = r.state.fight.enemies[0];
+    assert.equal(eFirst.level, eLater.level);
+    const plain = R.debug.encounter(R.debug.build({ content: CONTENT, classId: 'mage', zone: 2, level: x.state.player.level, seed: 9001, profile: later('mage', 3) }).state, { ids: ['z2_gulmar'], level: eLater.level }).state.fight.enemies[0];
+    assert.equal(eFirst.maxHp, Math.max(1, Math.round(plain.maxHp * C.FINALE_HP_MULT * C.FINALE_HP_FIRST)));
+    assert.equal(eLater.maxHp, Math.max(1, Math.round(plain.maxHp * C.FINALE_HP_MULT)));
+  });
   test('the finale won: outcome demo at once, the exit the player chose named in demoEnd, the Legacy line `finale` (FINALE_LEGACY), the summary\'s epilogue data', () => {
     let done = 0;
     for (const [cls, seed] of [['hunter', 9002], ['rogue', 9003]]) {

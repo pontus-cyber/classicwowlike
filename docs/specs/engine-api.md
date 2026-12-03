@@ -1390,7 +1390,7 @@ Read at each use, as `oruvathLegacy` (legacy.js `econV2(state)`: `state.legacy` 
   (nodes.js `finaleDue`, `startFinale`): event `finale` { by: 'road' | 'bell', node, tries, weir? }, no toll and no Bell charge,
   phase NODE with node type `finale` (no map node is resolved by it), a fight of kind `finale` (`canFlee` true) on the stream
   `finale(z, n, k)` (rng.js; n the try, k 0 fight, 1 loot) against the template as variant `dboss` at the level of the zone's
-  dungeon boss, HP × `C.FINALE_HP_MULT`, adds (`addPool`) at the dungeon's trash level; with `state.finale.weir` (the zone's
+  dungeon boss, HP × `C.FINALE_HP_MULT` (× `C.FINALE_HP_FIRST` more in a profile's first run, `profile.runs` 0), adds (`addPool`) at the dungeon's trash level; with `state.finale.weir` (the zone's
   dungeon cleared this run: finishFight sets it) the boss starts with `C.FINALE_WEIR_STAGGER` STAGGERED stacks (event
   `preStagger` { u, stacks, value, why: 'weir' } after `fight`). Won: `state.finale.won`, event `finaleWon` { by }, then the
   chosen exit completes (TIME_TRAVEL or the Bell's charge and BELL_CHANNEL_TIME) and the cut ends the run (`demoEnd` adds

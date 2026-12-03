@@ -1758,8 +1758,8 @@ export const DEMO_FINALE_OPEN_WINS = 2;
 /** C2: × the HP of the finale boss (made as the dungeon boss variant, VARIANT.dboss): about a zone 2 rare's health. */
 export const FINALE_HP_MULT = 0.80;
 /**
- * C2 lever (not applied while DM12's first-run win rate is met, docs/reports/demo-r5-2b-2026-12-03.md): × his HP in a
- * profile's first run if that rate falls under FINALE_FIRST_WIN_MIN.
+ * C2 lever: × his HP in a profile's first run (its `runs` 0). Applied after the sim pass of docs/reports/demo-r5-2b-2026-12-03.md:
+ * the greedy bot's first-run win rate was under FINALE_FIRST_WIN_MIN (45 %).
  */
 export const FINALE_HP_FIRST = 0.80;
 /** C2: Legacy points of a won finale (the summary's line `finale`, "Finale won"). */
