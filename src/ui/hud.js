@@ -355,7 +355,9 @@ export function createHud(root, ctx) {
       // M2b v6 (rules 7.5): the fight's first potion is a free action with Packed Satchel; M2b v8: at FREE_POTION_MULT strength,
       // and what it restores now is the engine's number (R.potionInfo through the bridge: L.heal, L.mana)
       const restores = L && L.free ? [L.heal ? `${fmtNum(L.heal)} health` : null, L.mana ? `${fmtNum(L.mana)} mana` : null].filter(Boolean).join(' and ') : '';
-      const tipEl = itemTip(it, ctx, { hint: L && !L.ok ? L.reason : L && L.free ? `${freeActionText(L.mult)}: your first potion this fight costs no turn${restores ? ` and restores ${restores} now` : ''}. Right-click to clear` : 'Right-click to clear' });
+      // R5-2b B1 (draft): Stillchime: its rings left in this zone, and how a click aims it (the target's wind-up, else the first)
+      const chime = L && L.chime ? `${L.chime.left > 0 ? `Rings left in this zone: ${L.chime.left}.` : 'It has rung in this zone; it rings again in the next.'} Click: it stops your target's next wind-up, or the first one coming.` : null;
+      const tipEl = itemTip(it, ctx, { hint: L && !L.ok ? (chime ? `${L.reason}. ${chime}` : L.reason) : chime || (L && L.free ? `${freeActionText(L.mult)}: your first potion this fight costs no turn${restores ? ` and restores ${restores} now` : ''}. Right-click to clear` : 'Right-click to clear') });
       // M2b v13 (rules 7.5): MAIMED cuts it; the amount is the engine's (R.potionInfo through the bridge: L.heal, L.maim)
       if (tipEl && L && L.maim > 0 && L.heal > 0) tipEl.insertBefore(h('div.tt-warn.maim', `Maimed: restores ${fmtNum(L.heal)} health now (healing you receive −${Math.round(L.maim * 100)} % for the rest of this fight).`), tipEl.children[2] || null);
       return tipEl;
@@ -765,7 +767,7 @@ export function createHud(root, ctx) {
       const src = consumableIcon(id); if (img.getAttribute('src') !== src) img.src = src;
       const s = L.items && L.items[i];
       const count = p.bag.reduce((a, it) => a + (it && it.id === id ? it.count : 0), 0);
-      cnt.textContent = count;
+      cnt.textContent = s && s.chime ? s.chime.left : count; // R5-2b B1 (draft): Stillchime shows its rings left in this zone
       b.classList.toggle('off', !(s && s.ok) || ctx.ui.playing);
       // low health (owner playtest 2026-11-11 08:03): a healing potion that can be drunk now pulses; nothing is drunk for you
       const heals = !!(ctx.data.consumables[id] && ctx.data.consumables[id].heal);

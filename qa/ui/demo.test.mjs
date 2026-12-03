@@ -67,7 +67,9 @@ test('2.1-2.2: opts.demo (?demo=1 in a team build) applies DEMO_GATES; data.demo
     assert.equal(d.canSave, true);
     assert.deepEqual(Object.keys(b.data.meta.entries), [...C.DEMO_HALL]);
     for (const e of Object.values(b.data.meta.entries)) { assert.equal(e.ranks, 1, e.id); assert.equal(e.costs.length, 1, e.id); }
-    assert.deepEqual(b.data.meta.entries.vigor.hpPct, C.HALL_VIGOR_PCT.slice(0, 1));
+    // R5-2b B (draft): the demo hall that changes play (GATES.hallDemo in DEMO_GATES): its three new entries' names and numbers
+    assert.deepEqual(Object.keys(b.data.meta.hallDemo.names), ['hushbell', 'lesson', 'bearing']);
+    assert.equal(b.data.meta.hallDemo.hush.name, C.CONSUMABLE.hushbell.name);
     assert.equal(b.data.meta.wing, null);
     assert.equal(b.data.pets.stormhawk, undefined);
     assert.ok(b.data.pets.ridgewolf);

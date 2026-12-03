@@ -37,9 +37,9 @@
 // Presentation only: every entry, target, estimate, option, preview and window comes from the engine through the bridge
 // view (engine-bridge.js convTrack, convRole, engageView, legal.spells[].window, bridge.engagePreview).
 import { h, add, clear, fmtNum } from './util.js';
-import { abilityIcon, roleIcon, engageIcon, controlIcon, statusIcon, spellIcon, windupIcon, deathblowIcon, PX } from './icons.js'; // art A1: Lantern icons behind ?art=lantern
+import { abilityIcon, roleIcon, engageIcon, controlIcon, statusIcon, spellIcon, windupIcon, deathblowIcon, consumableIcon, PX } from './icons.js'; // art A1: Lantern icons behind ?art=lantern
 import { tip, spellTip } from './tooltip.js';
-import { ROLE_INFO, CONTROL_WORD, ENGAGE_KIND, engageText, engageHint, numWord, plural, windupAnswers, windupStakes, deathblowStakes, sapWaitText, WINDUP_WORD, MAIMS_PLAIN, MAIMS_PLAIN_PET, DEATHBLOW_FIRST_LINE, CRUSHING_TIP } from './ui-text.js';
+import { ROLE_INFO, CONTROL_WORD, ENGAGE_KIND, engageText, engageHint, numWord, plural, windupAnswers, windupStakes, deathblowStakes, sapWaitText, WINDUP_WORD, MAIMS_PLAIN, MAIMS_PLAIN_PET, DEATHBLOW_FIRST_LINE, CRUSHING_TIP, bearingLine } from './ui-text.js';
 import { store } from './store.js';
 import { token } from './theme.js'; // art A4: EMPOWERED and STAGGERED tooltip lines in the art style's paints
 
@@ -515,7 +515,7 @@ export function trackChips(box, e, ctx, opts = {}) {
         : h('span.tv', amt ? h('b', amt) : null, tgt && tgt !== 'player' && tgt !== 'self' ? h('i', TGT_SHORT[tgt] || tgt) : null),
       x.signature && !x.windup ? h('i.b-sig', '★') : null,
       x.replaced && !cancel ? h('i.b-rep', '↺') : null,
-      cancel ? h('img.b-ctl', { src: cancel.by === 'PREVIEW' ? statusIcon('STUN', PX.mark) : controlIcon(cancel.by), alt: '' }) : null,
+      cancel ? h('img.b-ctl', { src: cancel.by === 'PREVIEW' ? statusIcon('STUN', PX.mark) : cancel.by === 'HUSH' ? consumableIcon('hushbell', PX.mark) : controlIcon(cancel.by), alt: '' }) : null, // R5-2b B1: Stillchime's mark
       wuRib ? h(`i.b-wu${wu.kind !== 'open' ? '.ans' : ''}${soft ? '.soft' : ''}${x.deathblow ? '.db' : ''}`, soft ? { title: cap(SOFT_WORDS[soft]) } : {}, wuRib) : null,
       ob && !wuRib && !stopNow ? h('i.b-ob', 'OFF-BAL') : null,
       p && p.window && !ob && !wuRib ? h('i.b-ob.frost', 'WINDOW') : null);
@@ -834,7 +834,10 @@ export function createEngagePanel(root, ctx) {
         h('img.eg-ic', { src: engageIcon(o.id), alt: '' }),
         h('div.eg-main', h('div.eg-nm', h('span.eg-name', name), disrupt ? h('span.eg-was', o.name) : null, h('span.eg-kind', ENGAGE_KIND[o.kind] || o.kind), o.key ? h('span.kbd', o.key) : null),
           // D150 items 2, 4: the card says what the option does (the hero's own spells), never how to stop the Deathblow
-          h('div.eg-txt', disrupt ? disruptText(v, here, ans) : engageText(data, d.num, { knows: (id) => !!(v.player && v.player.spells.some((x) => x.id === id)), spells: ctx.data.spells })), tline, answerTag(ans)));
+          h('div.eg-txt', disrupt ? disruptText(v, here, ans) : engageText(data, d.num, { knows: (id) => !!(v.player && v.player.spells.some((x) => x.id === id)), spells: ctx.data.spells })),
+          // R5-2b B3 (draft): the run's Bearing on the option it changes ("Bearing of the Wile: Sap holds one round longer.")
+          o.bearing && ctx.data.meta && ctx.data.meta.hallDemo ? h('div.eg-tg.ok.eg-bear', `${o.bearing.name}: ${bearingLine(o.bearing.id, ctx.data.meta.hallDemo)}`) : null,
+          tline, answerTag(ans)));
       if (disrupt || notHere) tip(card, () => disruptTip(v, o, here ?? cur, disrupt, notHere));
       if (o.spells && !off) {
         const row = h('div.eg-spells');

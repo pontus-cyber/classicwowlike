@@ -1782,6 +1782,8 @@ const SPEC = {
   'status:COMMUNION': S('wild_communion', 'nature', { ring: 'buff' }), 'status:OFF_BALANCE': S('off_balance', 'gold', { ring: 'debuff' }), 'status:SAPPED': S('sapped', 'shadow', { ring: 'debuff' }),
   'status:TRAP': S('trap', 'phys', { ring: 'debuff' }), 'status:GATHER': S('gather', 'arcane', { ring: 'buff' }), 'status:PET_LEAD': S('pet_lead', 'gold', { ring: 'buff' }),
   'status:EMPOWERED': S('empowered', 'fire', { ring: 'buff' }), 'status:STAGGERED': S('staggered', 'water', { ring: 'debuff' }), 'status:MAIMED': S('maimed', 'danger', { ring: 'debuff' }),
+  // R5-2b B (draft; the demo hall): the companion's Pounce and the Bearing of the Leash, on existing glyphs until they have their own
+  'status:POUNCE': S('pet_lead', 'fire', { ring: 'buff' }), 'status:LEASH': S('wild_communion', 'nature', { ring: 'buff' }),
   // the wind-up and the Deathblow (rules 7.12; R1: madder only on the Deathblow, LETHAL and MAIMED)
   'mark:windup': S('wind_coil', 'fire'), 'mark:deathblow': S('deathblow', 'danger'), 'mark:lethal': S('lethal', 'danger', { bare: true }),
   // enemy intents (track entries, intent rows)
@@ -1816,6 +1818,7 @@ const SPEC = {
   'cons:healing_draught': S('c_heal', 'rust'), 'cons:greater_healing_draught': S('c_heal2', 'rust'), 'cons:mana_draught': S('c_mana', 'rust'),
   'cons:purifying_tonic': S('c_tonic', 'heal'), 'cons:spark_flask': S('c_spark', 'arcane'), 'cons:elixir_ferocity': S('c_ferocity', 'fire'),
   'cons:trail_rations': S('c_rations', 'earth'), 'cons:ember_of_return': S('c_ember', 'gold'), 'item:junk': S('junk', 'umber'),
+  'cons:hushbell': S('bell', 'water'), // R5-2b B1 (draft): Stillchime, the demo hall's item, on the camp bell's glyph until it has its own
   // the start camp's supplies (expedition.md 2; prep.js)
   'supply:prep_draughts': S('c_heal', 'rust'), 'supply:prep_rations': S('c_rations', 'earth'), 'supply:prep_ember': S('c_ember', 'gold'),
   'supply:prep_bell': S('bell', 'gold'), 'supply:prep_mule': S('mule', 'earth'), 'supply:prep_charts': S('charts', 'paper'),

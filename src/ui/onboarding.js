@@ -504,7 +504,8 @@ export function createOnboarding(root, ctx) {
   });
 
   // ---------------------------------------------------------------- placement (spec 2.5)
-  const PROTECT = ['#actionbar', '#engage .eg-opt, #engage button', '#heat', '#target-frame', '#pp-go', '#boss-frame', '#turnprompt'];
+  // R5-2b B3 (draft): the start camp's Bearing cards (Style Token) stay clear of a line too
+  const PROTECT = ['#actionbar', '#engage .eg-opt, #engage button', '#heat', '#target-frame', '#pp-go', '#boss-frame', '#turnprompt', '#prep .pp-bear'];
   // demo blind round 1 D (newcomer s0029-s0102: bubbles over the action): in a fight a line also keeps clear of the control row
   // (Autoplay, Pass, Flee, Speed), the flee ask, and every enemy's nameplate with its intent track
   const FIGHT_PROTECT = ['#actionbar .ctrl', '#fleeask', '#nameplates .np'];

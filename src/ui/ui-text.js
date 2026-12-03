@@ -112,6 +112,9 @@ export const STATUS_INFO = {
   TRAP: { name: 'Trap', debuff: true, v2Debuff: true, text: 'A trap waits under it and springs on its first heavy blow or cast, else on its first turn.' },
   GATHER: { name: 'Gathered Power', debuff: false, text: 'Your next damaging spells cost no mana and crit more often.' },
   PET_LEAD: { name: 'Leading the Charge', debuff: false, text: 'Your pet engaged first: it taunts and takes less damage.' },
+  // R5-2b B (draft; the demo hall): Finer Training's Pounce and the Bearing of the Leash, on the companion
+  POUNCE: { name: 'Pounce', debuff: false, text: 'Its next attack deals more damage.' },
+  LEASH: { name: 'On the Leash', debuff: false, text: 'It deals more damage for the rest of this fight.' },
   // combat v2.1 (combat-v2.md 16.2, rules 7.12): the lasting result of an enemy's wind-ups, one stack per wind-up
   EMPOWERED: { name: 'Empowered', debuff: false, text: 'A wind-up landed: it deals more damage for the rest of the fight.' },
   STAGGERED: { name: 'Staggered', debuff: true, v2Debuff: true, text: 'A wind-up was stopped: it deals less damage for the rest of the fight.' },
@@ -189,7 +192,8 @@ export const ROLE_INFO = {
   mender: { name: 'Mender', text: 'Bolsters the weakest ally with a shield and mends the wounded.', asks: 'Kill or control it, and stop its Mend with an interrupt.' },
 };
 /** A control status as a word on the track ("Heavy Smash cancelled: stunned"). */
-export const CONTROL_WORD = { STUN: 'stunned', FROZEN: 'frozen', HEXED: 'hexed', SAPPED: 'sapped', TRAP: 'trapped', INTERRUPT: 'interrupted' };
+// R5-2b B1 (draft): HUSH, a wind-up Stillchime marked, cancelled when its turn comes ("stilled")
+export const CONTROL_WORD = { STUN: 'stunned', FROZEN: 'frozen', HEXED: 'hexed', SAPPED: 'sapped', TRAP: 'trapped', INTERRUPT: 'interrupted', HUSH: 'stilled' };
 
 /**
  * Demo blind round 3 R3-6 (draft; both testers: "Mend -> Strike (no wounded ally)", "Frenzy stopped (frozen)" read as debug output): the
@@ -379,6 +383,82 @@ export function sinceLastLine(since) {
   if (sp.length) parts.push(`${sp.length === 1 ? 'new spell' : 'new spells'} ${sp.length === 1 ? sp[0] : `${sp.slice(0, -1).join(', ')} and ${sp[sp.length - 1]}`}`);
   return parts.length ? `Since last run: ${parts.join(', ')}` : null;
 }
+
+// ------------------------------------------------------------------ R5-2b B: the demo hall that changes play (draft)
+// docs/handoffs/design-2026-12-02-r5.md 3 (D188), names by design section 12; text review rows R5-2b.B*. H: the bridge's
+// data.meta.hallDemo (names and numbers from the engine's constants); no number is written here.
+const timesWord = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${numWord(n)} times`);
+const roundsWord = (n) => `${numWord(n)} ${plural(n, 'round')}`;
+/** Stillchime's item text (B1). */
+export function chimeText(H) {
+  return `Ring it in a fight, as your action, to stop an enemy's next wind-up, a Deathblow too, even on an enemy that control cannot hold. It rings ${timesWord(H.hush.charges)} in each zone and stays in your bags all run.`;
+}
+/** Finer Training's line for class cls (B2): "Thawfire: Ember Bolt on a chilled or frozen target deals 50 % more ...". */
+export function lessonLine(cls, H) {
+  const l = H.lessons[cls]; const n = H.lesson;
+  if (!l) return '';
+  if (cls === 'rogue') return `${l.name}: ${l.spellName} that stops a wind-up gives ${numWord(n.cp)} combo ${plural(n.cp, 'point')}, and its cooldown restarts ${roundsWord(n.cd)} shorter.`;
+  if (cls === 'mage') return `${l.name}: ${l.spellName} on a chilled or frozen target deals ${pct(n.thaw)} more and ends the chill or the freeze.`;
+  return `${l.name}: when ${l.spellName} or ${l.optionName} stops a wind-up, your companion's next attack deals ${pct(n.pounce)} more.`;
+}
+/** A Bearing's one line (B3), from its engage option's name and the numbers. */
+export function bearingLine(id, H) {
+  const b = H.bearings[id]; const n = H.bearing;
+  if (!b) return '';
+  switch (id) {
+    case 'knife': return `${b.optionName} deals ${pct(n.knife - 1)} more.`;
+    // the Wile's Premeditate half is said only while it gives a point under the combo point cap (veilCp, the bridge)
+    case 'veil': return `${b.optionName} holds ${roundsWord(n.veilSap)} longer${n.veilCp > 0 ? `, and ${n.premeditate} gives ${numWord(n.veilCp)} more combo ${plural(n.veilCp, 'point')}` : ''}.`;
+    case 'pyre': return `${b.optionName} lasts for ${numWord(n.pyre)} more ${plural(n.pyre, 'spell')}.`;
+    case 'rime': return `${b.optionName} also chills every enemy for ${roundsWord(n.rime)}.`;
+    case 'pack': return `${b.optionName} leads ${roundsWord(n.packTurns)} longer, and your companion deals ${pct(n.packDmg)} more for the fight.`;
+    case 'snare': return `${b.optionName} stuns ${roundsWord(n.snare)} longer.`;
+    default: return '';
+  }
+}
+/** The log line of the run's Bearing at Set out (B3). */
+export const bearingSetOut = (name) => `${name} for this run.`;
+/**
+ * The hall card of a play-changing demo entry (metaEffect; B1-B3): { short, long, more }. cls: the class picked at hero
+ * select (Finer Training's own line first), else every class.
+ */
+export function hallDemoEffect(m, H, cls = null) {
+  const CLS = { rogue: 'Rogue', mage: 'Mage', hunter: 'Hunter' };
+  switch (m.id) {
+    case 'hushbell': return { short: `Start with ${H.hush.name}: stop ${numWord(H.hush.charges)} ${plural(H.hush.charges, 'wind-up')} a zone`,
+      long: `Every run starts with ${H.hush.name} on item slot ${H.hush.key}. ${chimeText(H)} It costs your turn.` };
+    case 'lesson': return { short: 'A finer answer to wind-ups for each class',
+      long: 'Each hero learns its class\'s finer answer to a wind-up, shown on the spell\'s tooltip.',
+      more: Object.keys(H.lessons).sort((a, b) => (a === cls ? -1 : b === cls ? 1 : 0)).map((c) => `${CLS[c] || c}, ${lessonLine(c, H)}`) };
+    case 'bearing': return { short: 'Pick one of two Bearings at every start camp',
+      long: 'At every start camp you pick one of your class\'s two Bearings for the run: one strengthens your opening strike, the other your opening control. Your last pick is chosen for you.',
+      more: Object.entries(H.byClass).sort(([a], [b]) => (a === cls ? -1 : b === cls ? 1 : 0)).map(([c, ids]) => `${CLS[c] || c}: ${ids.map((id) => `${H.bearings[id].name} (${bearingLine(id, H).replace(/\.$/, '')})`).join(' or ')}.`) };
+    default: return null;
+  }
+}
+/**
+ * The start camp's line for a play-changing entry new since the last run (B4: named once): "New: Finer Training. Thawfire:
+ * Ember Bolt ...". cls: the hero's class.
+ */
+export function hallNewLine(id, H, cls) {
+  const name = H.names[id] || humanize(id);
+  if (id === 'hushbell') return `New: ${name}. It is on item slot ${H.hush.key}: it stops ${numWord(H.hush.charges)} ${plural(H.hush.charges, 'wind-up')} a zone.`;
+  if (id === 'lesson') return `New: ${name}. ${lessonLine(cls, H)}`;
+  if (id === 'bearing') return `New: ${name}. Pick your Bearing for this run below.`;
+  return `New: ${name}.`;
+}
+/** Stillchime rung (B1): this turn's wind-up, or a later one, stopped when its turn comes. */
+export function chimeLog(e) {
+  return e.now ? `${e.item} rung: ${e.who}'s ${e.name} stopped.` : `${e.item} rung: ${e.who}'s ${e.name} will be stopped when it comes (round ${e.round}).`;
+}
+/** A Finer Training lesson that fired (B2), for the log; H gives its numbers. */
+export function lessonLog(e, H) {
+  const n = H ? H.lesson : {};
+  if (e.id === 'cut_short') return `${e.name}: +${e.cp ?? n.cp} combo points, and the cooldown is ${roundsWord(e.cd ?? n.cd)} shorter.`;
+  if (e.id === 'thawfire') return `${e.name}: ${e.who ? `${e.who} thaws` : 'the target thaws'}; the hit dealt ${pct(n.thaw)} more.`;
+  if (e.id === 'pounce') return `${e.name}: your companion's next attack deals ${pct(n.pounce)} more.`;
+  return `${e.name}.`;
+}
 /**
  * The summary's welcome line label (m3-onboarding.md 4.2): content's label; demo.md 1.2b (R3-1, draft): in the demo, with
  * its part ("Welcome bonus, part 2 of 3"; summary welcomePart).
@@ -567,6 +647,8 @@ export function statusEffect(s, r, info = {}) {
     case 'TRAP': if (s.turn != null) effect = `A trap springs on its turn ${s.turn}: that action is cancelled and it is stunned${s.stun ? ` for ${roundsLeft(s.stun)}` : ''}; a cancelled heavy blow or cast leaves it off-balance.`; break;
     case 'GATHER': if (s.value) effect = `Your next ${s.stacks > 1 ? `${numWord(s.stacks)} damaging spells` : 'damaging spell'} ${s.stacks > 1 ? 'cost' : 'costs'} no mana and ${s.stacks > 1 ? 'have' : 'has'} +${pct(s.value)} critical strike chance.`; break;
     case 'PET_LEAD': if (s.value) effect = `Your pet taunts and takes ${pct(s.value)} less damage.`; break;
+    case 'POUNCE': if (s.value) effect = `Its next attack deals ${pct(s.value)} more damage.`; break; // R5-2b B2 (draft)
+    case 'LEASH': if (s.value) effect = `It deals ${pct(s.value)} more damage for the rest of this fight.`; break; // R5-2b B3 (draft)
     // combat v2.1 (rules 7.12): value = stacks × EMPOWER_DMG or × STAGGER_DMG (engine-api.md 6)
     case 'EMPOWERED': if (s.value) effect = `Deals ${pct(s.value)} more damage: ${s.stacks || 1} ${plural(s.stacks || 1, 'wind-up')} landed.`; break;
     // R5-2b item 0 (D193, draft): `cap` (a danger demo fight): the value is held at the engine's STAGGER_CAP
@@ -716,6 +798,8 @@ export function metaEffect(m, D, d, mode = 'rows') {
     }
     case 'stormhawk': { const pet = d.pets[m.pet]; return { short: `Hunters may take the ${pet ? pet.name : humanize(m.pet)}`, long: `${pet ? pet.name : humanize(m.pet)} can be chosen as the Hunter's companion.${pet && pet.text ? ` ${pet.text}` : ''}` }; }
     case 'second_breath': return { short: `${cap1(numWord(m.charges))} resurrection each run, not in the final fight`, long: `Each run you hold ${numWord(m.charges)} more ${plural(m.charges, 'resurrection')}: a death on the journey returns you to the fight. It does not work against ${NM.boss}.` };
+    // R5-2b B (draft): the demo hall's play-changing entries (the bridge's D.hallDemo)
+    case 'hushbell': case 'lesson': case 'bearing': if (D.hallDemo) return hallDemoEffect(m, D.hallDemo); return { short: humanize(m.kind), long: '' };
     case 'oaths': return { short: 'Swear Oaths at creation for more Echoes', long: `At character creation you may swear Oaths: each makes the run harder and adds ${pct1(N.oathEcho)} to the Echoes it earns.`, more: D.oathIds.map((o) => `${D.oaths[o].name}: ${oathEffect(D.oaths[o], D).short}`) };
     default:
       if (sp) return { short: `The ${cls(sp.cls)} trainer teaches ${sp.name}`, long: `${sp.name} can be learned from the ${cls(sp.cls)} trainer from level ${lvLearn(sp.lvl)}.${sp.text ? ` ${sp.text}` : ''}` };

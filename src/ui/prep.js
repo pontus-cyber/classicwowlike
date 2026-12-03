@@ -17,12 +17,19 @@
 // D159 (legacy.md 4.7 E6.1-E6.2, draft): under Economy v2 one name, "camp points" (content texts.economy: the camp's number
 // and tooltip, Set out, the hub offer, the tracker); no "Reserve", "points left" or "Preparation points"; the second camp's line.
 import { h, clear, moneyEl, fmtNum, lv, legacyShown, econShown, verbatim } from './util.js'; // Legacy: the hero scale and hero XP (identities off)
-import { icon, named, consumableIcon, lanternOn } from './icons.js'; // art A1: Lantern icons behind ?art=lantern; A4: the contracts' colours
+import { icon, named, consumableIcon, lanternOn, engageIcon } from './icons.js'; // art A1: Lantern icons behind ?art=lantern; A4: the contracts' colours
 import { tip } from './tooltip.js';
 import {
   CONTRACT_KIND, contractTitle, contractSentence, familyName, hubOfferSentence, contractKindText, contractSitesText,
   contractItemsText, levelsText, xpPayText, prepOptionEffect, prepFlavour, bandText, numWord, plural, econLine, campPoints, sinceLastLine, LOST_TO_DIMMING, LOST_TO_DIMMING_LINE,
+  hallNewLine, bearingLine,
 } from './ui-text.js';
+
+/**
+ * R5-2b B3 (draft; Style Token, the demo hall): the Bearing picked at this run's start camp ({ run: the run's seed, id }),
+ * sent with Set out (setOut); a new camp starts from the engine's pick (R.bearingView: the hero's last, else the control one).
+ */
+let bearingPick = null;
 
 /** Contract colours (map marks, tracker dots, the held list): amber, teal, violet, rose. */
 export const CONTRACT_COLORS = ['#f2b64c', '#4fcab6', '#b98cff', '#ff8a7a'];
@@ -159,8 +166,12 @@ export function createPrepScreen(v, ctx) {
   const grown = pv0.secondCamp ? econ(ctx, 'second_camp', { points: pv0.points }) : '';
   // demo.md 3.3 (R3-2, draft): what the hero gained since the last run's start ("Since last run: +1 level, +67 health")
   const since = sinceLastLine(pv0.since);
+  // R5-2b B4 (draft): a play-changing hall entry new since the last run, named once ("New: Finer Training. Thawfire: ...")
+  const H = ctx.data.meta && ctx.data.meta.hallDemo;
+  const news = H && pv0.since && pv0.since.hall ? pv0.since.hall.map((id) => hallNewLine(id, H, v.player && v.player.classId)) : [];
   root.appendChild(h('div.pp-head',
-    h('div', h('div.pp-t1', 'The start camp'), h('div.pp-t2', first ? `Pick your supplies for the road to ${zone1}.` : `Pick your contracts and supplies for the road to ${zone1}.`), grown ? h('div.pp-grown', grown) : null, since ? h('div.pp-since', since) : null),
+    h('div', h('div.pp-t1', 'The start camp'), h('div.pp-t2', first ? `Pick your supplies for the road to ${zone1}.` : `Pick your contracts and supplies for the road to ${zone1}.`), grown ? h('div.pp-grown', grown) : null, since ? h('div.pp-since', since) : null,
+      news.map((l) => h('div.pp-new', l))),
     h('div.pp-keys', nB ? [h('span.kbd', nB > 1 ? `1–${nB}` : '1'), 'contracts'] : null, nO ? [h('span.kbd', nO > 1 ? `A–${OPT_KEYS[nO - 1]}` : 'A'), 'supplies'] : null, h('span.kbd', 'Enter'), 'set out')));
   // the contracts: cards side by side
   const reroll = h('button.btn.small#pp-reroll', { type: 'button' });
@@ -195,6 +206,18 @@ export function createPrepScreen(v, ctx) {
   }));
   // D150 item 15: the heading "Supplies", no subline (each card's tooltip says what it does and for how long)
   const shop = nO ? h('section.pp-shop', h('div.pp-sh', h('div.pp-lab', 'Supplies')), opts) : null;
+  // R5-2b B3 (draft; Style Token): the run's two Bearings, one line each; the picked one lit, sent with Set out
+  const bv = H ? pv0.bearing : null;
+  if (bv && (!bearingPick || bearingPick.run !== v.seed)) bearingPick = { run: v.seed, id: bv.pick };
+  const bearEls = bv ? bv.options.map((o) => {
+    const b = h('button.pp-bear', { type: 'button', dataset: { bearing: o.id, kind: o.kind } }, h('img', { src: engageIcon(o.option), alt: '' }),
+      h('div.pb-txt', h('div.pb-nm', o.name), h('div.pb-line', bearingLine(o.id, H))));
+    b.addEventListener('click', (e) => { if (e.detail) b.blur(); bearingPick = { run: v.seed, id: o.id }; syncBear(); });
+    return b;
+  }) : [];
+  const syncBear = () => { for (const b of bearEls) { const on = !!bearingPick && b.dataset.bearing === bearingPick.id; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); } };
+  syncBear();
+  const bear = bv ? h('section.pp-bearing', h('div.pp-sh', h('div.pp-lab', 'Bearing'), h('div.pp-sub', 'Your opening style for this run: pick one. It is free, and your pick is kept for the next run.')), h('div.pp-bears', bearEls)) : null;
   // the points left and Set out: always in view, bottom right (QA finding BUG-QA-10)
   // D150 item 15: no "Unspent: N points = N Echoes, usable at hubs" line (it contradicted the tooltip: Reserve first)
   const big = h('b.pm-n');
@@ -230,7 +253,7 @@ export function createPrepScreen(v, ctx) {
   });
   // a first run: the line over Set out (prep.unspentFirst), while points are left
   const unspent = h('div.pp-unspent');
-  root.append(h('div.pp-main', board, shop), h('div.pp-foot', points, h('div.pp-go', unspent, go)));
+  root.append(h('div.pp-main', board, shop, bear), h('div.pp-foot', points, h('div.pp-go', unspent, go)));
 
   let last = null;
   root.update = (vv) => {
@@ -355,7 +378,9 @@ const PREP_ENTER_GUARD_MS = 700;
  * hub has nothing that needs a choice (hubNoChoice), the same press leaves it for the map (LEAVE_HUB).
  */
 export function setOut(ctx) {
-  ctx.act({ type: 'SET_OUT' });
+  // R5-2b B3 (draft): with Style Token, the Bearing picked at this camp (bearingPick)
+  const pv = ctx.view && ctx.view.prep; const b = pv && pv.bearing && bearingPick && bearingPick.run === ctx.view.seed ? bearingPick.id : null;
+  ctx.act({ type: 'SET_OUT', ...(b ? { bearing: b } : {}) });
   ctx.act(() => (hubNoChoice(ctx.bridge.view) ? (ctx.own ? ctx.own({ type: 'LEAVE_HUB' }) : { type: 'LEAVE_HUB' }) : null));
 }
 /**

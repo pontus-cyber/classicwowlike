@@ -20,7 +20,7 @@
 // floats not with the fight's (its window shows it), so the fight's floats add up to the spoils' experience.
 import { wait, SkipToken, fmtNum, deepClone, lv, econShown } from './util.js'; // lv: Legacy's hero scale (identity off)
 import { settings } from './settings.js';
-import { linkedText, dangerBanner, replaceLine, stoppedLine, CONTROL_WORD as CONTROL_LOG, HEAT_WORDS, freeActionText, trainerWaiting, econLine, goldLogLine, sellLogLine } from './ui-text.js';
+import { linkedText, dangerBanner, replaceLine, stoppedLine, CONTROL_WORD as CONTROL_LOG, HEAT_WORDS, freeActionText, trainerWaiting, econLine, goldLogLine, sellLogLine, chimeLog, lessonLog } from './ui-text.js';
 import { capLevelText, fill, DEMO_TEXT, shortName } from './demo.js';
 import { timeline, roundPace, hitShare, STATUS_LABEL } from './combat-feel.js';
 import { CAST, token as themeToken } from './theme.js'; // not `token`: play() has its own SkipToken of that name
@@ -467,6 +467,14 @@ export class Director {
             await W(tm.wait);
             break;
           }
+          // R5-2b B (draft; the demo hall): Stillchime rung over the enemy it stops; a Finer Training lesson over who gains it
+          case 'chime': scene.float(ref(e.dst), e.item, { color: '#9fdcff', size: 22, crit: true }); hud.log(chimeLog({ ...e, who: cap(e.who) }), 'lg-you'); await W(tm.wait); break;
+          case 'lesson': {
+            const at = e.id === 'pounce' ? 'pet' : e.id === 'cut_short' ? 'player' : e.dst ? ref(e.dst) : 'player';
+            scene.float(at, e.id === 'cut_short' && e.cp ? `${e.name} +${e.cp}` : e.name, { color: '#ffd27a', size: 20, crit: true, lane: 'head' });
+            hud.log(lessonLog({ ...e, who: e.who ? cap(e.who) : null }, ctx.data.meta && ctx.data.meta.hallDemo), 'lg-loot');
+            break;
+          }
           case 'signal': scene.float(ref(e.src), 'Signal!', { color: '#ffb05a', size: 22, crit: true }); hud.log(`${cap(e.who)} signals for help: ${e.adds === 1 ? 'one more enemy joins' : `${e.adds} more enemies join`} at the end of the round!`, 'lg-warn'); break;
           case 'bolster': hud.log(`${cap(e.by)} bolsters ${e.name === e.by ? 'itself' : e.name}: a ${fmtNum(e.amount)} shield.`, 'lg-warn'); break;
           case 'gotItem': hud.log(`You find ${e.name}${e.heatUp ? ` (${HEAT_WORDS.name} raised it one rarity)` : ''}${e.to === 'window' ? ': it waits in the loot window' : ''}.`, 'lg-loot'); break;
@@ -646,6 +654,7 @@ function windupHow(e) {
     case 'control': return `(${CONTROL_LOG[e.by] || 'controlled'})`;
     case 'trap': return 'by your trap';
     case 'disrupt': return 'by your Disrupt';
+    case 'hush': return e.byName ? `by your ${e.byName}` : ''; // R5-2b B1 (draft): Stillchime's mark, when the wind-up's turn came
     case 'silenced': return '(silenced)';
     case 'avoided': return '(it cost you no health)';
     default: return '';

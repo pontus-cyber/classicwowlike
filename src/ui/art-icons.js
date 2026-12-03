@@ -195,7 +195,8 @@ export function talentIcon(t) {
 
 const SLOT_GLYPH = { head: 'helm', neck: 'amulet', chest: 'chest', hands: 'glove', legs: 'legs', feet: 'boot', ring: 'ring', trinket: 'gem', weapon: 'dagger', offhand: 'shield' };
 const CONS = { healing_draught: ['potion', 'blood'], greater_healing_draught: ['potion', 'epic'], mana_draught: ['potion', 'rare'], trail_rations: ['bread', 'earth'],
-  purifying_tonic: ['potion', 'heal'], spark_flask: ['flask', 'arcane'], elixir_ferocity: ['potion', 'fire'], ember_of_return: ['ember', 'gold'] };
+  purifying_tonic: ['potion', 'heal'], spark_flask: ['flask', 'arcane'], elixir_ferocity: ['potion', 'fire'], ember_of_return: ['ember', 'gold'],
+  hushbell: ['bell', 'frost'] }; // R5-2b B1 (draft): Stillchime, the demo hall's bell (today's glyph)
 
 /**
  * A weapon's kind from its name (R2-6: a Hunter's reward list holds knives, hooks, a cutlass and a staff beside bows, and the
@@ -245,6 +246,8 @@ const STATUS_ICON = {
   MIRROR: ['mirror', 'arcane'], FEIGN: ['leaf', 'nature'], COMMUNION: ['paw', 'nature'],
   // combat v2
   OFF_BALANCE: ['broken', 'gold'], SAPPED: ['zzz', 'shadow'], TRAP: ['trap', 'steel'], GATHER: ['swirl', 'arcane'], PET_LEAD: ['paw', 'gold'],
+  // R5-2b B (draft; the demo hall): the companion's Pounce (Finer Training) and the Bearing of the Leash
+  POUNCE: ['paw', 'fire'], LEASH: ['paw', 'nature'],
   // combat v2.1: the lasting result of a wind-up
   EMPOWERED: ['up', 'danger'], STAGGERED: ['down', 'frost'],
   // M2b v13: MAIMED (a blood-red cross: the healing you receive is cut); on the danger background (R4)

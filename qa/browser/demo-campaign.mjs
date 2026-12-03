@@ -31,9 +31,13 @@
  *     a run that reaches the demo end fights the finale (combat kind finale, autoplay paused for it at 1x) and its demo-end
  *     screen opens with the epilogue ("The causeway lamps burn again ..."), not "made it through", and the Legacy line
  *     "Finale won"
+ *   - R5-2b B (draft): the hall sells R.C.DEMO_HALL (Stillchime, Finer Training and Style Token in, their card lines); campaign
+ *     B buys the play-changing entries its balance covers after its third run (Style Token first) and its fourth run's camp
+ *     names each ("New: ...") and shows the two Bearing cards, one picked; Stillchime is on item slot 9 in its fights
  *   - storage: every key the page wrote starts with tbwcr.demo.
  *   - no request besides the file, no console error or page error; the file holds no <a href> and no window.open
- * Screenshots (--shots): the demo-end screen, the Legacy hall, and (R5-2b C) the finale fight's first round. Exit 1 on any failure.
+ * Screenshots (--shots): the demo-end screen, the Legacy hall, (R5-2b C) the finale fight's first round and (R5-2b B) the start
+ * camp with the Bearing cards. Exit 1 on any failure.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -113,6 +117,9 @@ check(!(await page.evaluate(() => /\bSeed\b/.test(document.body.innerText))), 'h
 const CLASSES = ['rogue', 'mage', 'hunter'];
 let shotEnd = false; let shotHall = false; let shotFinale = false; let hubTip = null; let hubSaid = false; const signs = {}; const z2bell = [];
 const finales = []; // R5-2b C: per run that met the finale: { held (autoplay paused for it), kind, title }
+let bought = []; // R5-2b B: the play-changing entries campaign B bought before its fourth run
+const playSeen = []; // R5-2b B: what a run after the purchase showed: { run, bears, sel, news, chime }
+let shotCamp = false; // R5-2b B: the start camp with the Bearing cards
 const finChips = []; // R5-2b C: zone 2's header and Bell while the finale is open
 let heroPrev = {}; // R3-2: per class, the hero's level at the start and the end of its last run on this profile
 /**
@@ -136,7 +143,21 @@ async function oneRun(n, cls) {
     if (v.phase === 'ZONE_HUB' && !hubTip) hubTip = await heatTipText();
     // demo.md 3.3 (R3-2, draft): the start camp's "Since last run" line; the retired zone line on no hub or map
     // (read once the start camp's head is drawn: the first PREP step can come before its render)
-    if (v.phase === 'PREP' && since === undefined) { await page.waitForSelector('#prep .pp-head', { timeout: 5000 }).catch(() => null); since = await page.evaluate(() => { const e = document.querySelector('#prep .pp-since'); return e ? e.textContent : null; }); }
+    if (v.phase === 'PREP' && since === undefined) {
+      await page.waitForSelector('#prep .pp-head', { timeout: 5000 }).catch(() => null);
+      since = await page.evaluate(() => { const e = document.querySelector('#prep .pp-since'); return e ? e.textContent : null; });
+      // R5-2b B (draft): after the purchase, the camp names the new entries and shows the Bearing cards (one picked)
+      if (bought.length) {
+        const x = await page.evaluate(() => ({ bears: document.querySelectorAll('#prep .pp-bear').length, sel: document.querySelectorAll('#prep .pp-bear.sel').length, news: [...document.querySelectorAll('#prep .pp-new')].map((e) => e.textContent) }));
+        playSeen.push({ run: n, ...x, chime: null });
+        if (x.bears && !shotCamp) { await page.screenshot({ path: path.join(SHOTS, `camp-bearings-${W}x${H}.png`) }); shotCamp = true; }
+      }
+    }
+    // R5-2b B: Stillchime on item slot 9 in a fight of a run after its purchase
+    if (bought.includes('hushbell') && playSeen.length && playSeen[playSeen.length - 1].run === n && playSeen[playSeen.length - 1].chime === null && v.phase !== 'PREP') {
+      const ch = await page.evaluate(() => { const x = window.__ui.view(); if (!x.combat || x.combat.over) return null; return { id: x.player.itemBar[1], left: (x.legal.items[1] || {}).chime ? x.legal.items[1].chime.left : null }; });
+      if (ch) playSeen[playSeen.length - 1].chime = ch;
+    }
     if ((v.phase === 'ZONE_HUB' || v.phase === 'MAP') && !zline) zline = await page.evaluate(() => /The zone matches your level/.test(document.body.innerText) || !!document.querySelector('.zmatch'));
     // demo blind round 1 C (draft): the Roads' signs name the goal: "Next zone" in zone 1, "End of the demo" in zone 2
     if (v.phase === 'MAP' && !signs[v.z]) {
@@ -246,14 +267,18 @@ async function hall() {
   check(h.cards.length === R.C.DEMO_HALL.length && R.C.DEMO_HALL.every((id) => h.cards.includes(id)), `the hall lists ${h.cards.join(', ')}`);
   check(h.wing === 0, 'the hall shows the level-20 wing');
   // L3: the five stat and kit entries read one rank: the card's line and the tooltip's long line, as the hand-off gives them
+  // (R5-2b B: the ones the hall still sells), and the play-changing entries' cards (draft)
   const ONE = {
     vigor: ['+3 % max health', 'Every hero starts with 3 % more maximum health.'],
     edge: ['+2 % Power', 'Every hero has 2 % more Power: more damage from every attack and spell.'],
     quick_study: ['+5 % experience', 'Every hero earns 5 % more experience: levels come sooner.'],
     pockets: ['+8 bag slots', 'Your bags hold 8 more items.'],
     quartermaster: ['+2 camp points', 'On the expedition map you have two more camp points to spend at the start camp.'],
+    hushbell: ['Start with Stillchime: stop one wind-up a zone', 'Every run starts with Stillchime on item slot 9.'],
+    lesson: ['A finer answer to wind-ups for each class', 'Each hero learns its class\'s finer answer to a wind-up'],
+    bearing: ['Pick one of two Bearings at every start camp', 'At every start camp you pick one of your class\'s two Bearings for the run'],
   };
-  for (const [id, [short, long]] of Object.entries(ONE)) {
+  for (const [id, [short, long]] of Object.entries(ONE).filter(([x]) => R.C.DEMO_HALL.includes(x))) {
     const fx = page.locator(`#meta .mcard[data-id="${id}"] .mc-fx`);
     const card = (await fx.innerText()).replace(/\s+/g, ' ').trim();
     await fx.hover(); const tt = (await page.getByRole('tooltip').innerText()).replace(/\s+/g, ' ');
@@ -263,9 +288,32 @@ async function hall() {
   if (!shotHall) { await page.screenshot({ path: path.join(SHOTS, `demo-hall-${W}x${H}.png`) }); shotHall = true; }
   await page.keyboard.press('Escape'); await idle();
 }
+/**
+ * R5-2b B (draft): buy the play-changing entries the balance covers, Style Token first (the camp's Bearing cards), then
+ * Finer Training and Stillchime, by the hall's own Buy buttons. Returns the ids bought.
+ */
+async function buyPlay() {
+  await page.locator('#create .bottom .echoes').click(); await idle();
+  const got = [];
+  for (const id of ['bearing', 'lesson', 'hushbell']) {
+    const b = page.locator(`#meta .mcard[data-id="${id}"] button.buy`);
+    if (!(await b.count())) continue;
+    const ok = await page.evaluate((x) => { const o = window.__ui.view().meta.offers.find((y) => y.id === x); return !!(o && o.available && o.affordable); }, id);
+    if (!ok) continue;
+    await b.click(); await idle(); await page.waitForTimeout(400);
+    if (await page.evaluate((x) => (window.__ui.view().meta.offers.find((y) => y.id === x) || {}).rank > 0, id)) got.push(id);
+  }
+  await page.keyboard.press('Escape'); await idle();
+  log(`bought: ${got.join(', ') || 'nothing'} (Legacy left ${await page.evaluate(() => window.__ui.view().meta.echoes)})`);
+  return got;
+}
 async function campaign(label) {
   const outs = [];
-  for (let i = 0; i < RUNS; i++) outs.push(await oneRun(`${label}.${i + 1}`, CLASSES[i % 3]));
+  for (let i = 0; i < RUNS; i++) {
+    // R5-2b B: in campaign B, after its third run, the play-changing entries; its fourth run shows them (oneRun's `bought`)
+    if (label === 'B' && i === 3) bought = await buyPlay();
+    outs.push(await oneRun(`${label}.${i + 1}`, CLASSES[i % 3]));
+  }
   check(outs.includes('demo'), `campaign ${label}: no run reached the demo-end screen (${outs.join(', ')})`);
   if (outs.length > 1) await hall();
   return outs;
@@ -299,6 +347,15 @@ log(`finale fights met by runs that reached the demo end: ${JSON.stringify(final
 log(`zone 2 with the finale open (chip, Bell): ${JSON.stringify(finChips.slice(0, 2))}`);
 check(finChips.length > 0 && finChips.every((x) => /^Gulmar the Lampdrinker holds the causeway out\. Beat him to finish the demo\./.test(x.chip || '') && (!x.bell || x.bell.trim() === 'Face Gulmar')), `zone 2 with the finale open: ${JSON.stringify(finChips.slice(0, 2))}`);
 check(finales.length > 0 && finales.every((f) => f && f.held), `autoplay did not wait for the player in the finale: ${JSON.stringify(finales)}`);
+// R5-2b B (draft): the run after the purchase showed what was bought
+log(`hall purchase (campaign B): ${JSON.stringify(bought)}; seen: ${JSON.stringify(playSeen)}`);
+if (bought.length) {
+  const x = playSeen[0] || {};
+  check(!!playSeen.length, 'no start camp after the purchase');
+  if (bought.includes('bearing')) check(x.bears === 2 && x.sel === 1, `Style Token: the camp shows ${x.bears} Bearing cards, ${x.sel} picked (want 2, 1)`);
+  for (const id of bought) check((x.news || []).some((l) => l.startsWith(`New: ${{ hushbell: 'Stillchime', lesson: 'Finer Training', bearing: 'Style Token' }[id]}.`)), `the camp does not name the new ${id}: ${JSON.stringify(x.news)}`);
+  if (bought.includes('hushbell')) check(!!x.chime && x.chime.id === 'hushbell' && x.chime.left >= 0, `Stillchime is not on item slot 9 in a fight: ${JSON.stringify(x.chime)}`);
+}
 async function earlyRun(cls) {
   await page.locator(`#create .ccard[data-cls="${cls}"]`).click(); await idle();
   await page.getByRole('button', { name: 'Enter the world' }).click(); await idle();

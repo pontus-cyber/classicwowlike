@@ -175,12 +175,15 @@ function metaData(K) {
   // Economy v2 (D159, legacy.md 4.7 E5; engine-2026-11-19c UI need 2): a version 3 profile's hall is C.META_HERO (ranks, costs
   // and effects of 4.2); the page's profile is version 3 exactly while GATES.legacy is on. The level-20 wing (priced, not
   // sold until phases 4-5): its prices, for the hall's "not yet open" cards
-  const hall0 = K.GATES && K.GATES.legacy && K.GATES.economyV2 && K.META_HERO ? { ...K.META, ...K.META_HERO } : K.META;
   // the demo (demo.md 3.2): DEMO_HALL at rank I only (one rank, its first price, a rank list field's first value); no
-  // other entry and no level-20 wing
+  // other entry and no level-20 wing. R5-2b B (draft): with GATES.hallDemo the demo hall's own entries (META_DEMO:
+  // Stillchime, Finer Training, Style Token) in DEMO_HALL's order; off, the hall before it (DEMO_HALL_R4)
   const demo = !!(K.GATES && K.GATES.demo);
+  const hallB = !!(demo && K.GATES.hallDemo && K.META_DEMO);
+  const hall0 = K.GATES && K.GATES.legacy && K.GATES.economyV2 && K.META_HERO ? { ...K.META, ...K.META_HERO, ...(hallB ? K.META_DEMO : {}) } : K.META;
+  const order = hallB || !K.DEMO_HALL_R4 ? K.DEMO_HALL : K.DEMO_HALL_R4;
   const rank1 = (m) => Object.fromEntries(Object.entries(m).map(([k, x]) => [k, k === 'costs' ? x.slice(0, K.DEMO_HALL_MAX_RANK) : k === 'ranks' ? Math.min(x, K.DEMO_HALL_MAX_RANK) : Array.isArray(x) && x.length === m.ranks && typeof x[0] === 'number' ? x.slice(0, K.DEMO_HALL_MAX_RANK) : x]));
-  const hall = demo ? Object.fromEntries(K.DEMO_HALL.filter((id) => hall0[id]).map((id) => [id, rank1(hall0[id])])) : hall0;
+  const hall = demo ? Object.fromEntries(order.filter((id) => hall0[id]).map((id) => [id, rank1(hall0[id])])) : hall0;
   // D169 (legacy.md 2.4.3 item 2, draft): with the D157 numbers on (legacy and oruvathLegacy) Lost Technique I (Hunter) is
   // Keen Shot's passive (K.KEEN_RICOCHET), not Ricochet Bolt: its entry carries `passive` (ui-text.js metaEffect)
   const keen = K.KEEN_RICOCHET && K.GATES && K.GATES.legacy && K.GATES.oruvathLegacy ? K.KEEN_RICOCHET : null;
@@ -203,6 +206,31 @@ function metaData(K) {
     freePotionMult: K.FREE_POTION_MULT ?? null, // M2b v8 (rules 7.5): the free potion's share of its normal amount
     uniques: { rare: byZone('rare'), epic: byZone('epic'), weapon: Object.fromEntries(uniq.filter((u) => u.kind === 'weapon').map((u) => [u.classId, { name: u.name, text: u.text }])) },
     zones: zones.map((z) => z.name),
+    hallDemo: hallB ? hallDemoData(K) : null, // R5-2b B (draft): the play-changing entries' names and numbers (ui-text.js hallDemoEffect)
+  };
+}
+
+/** The item bar's keys, slot by slot (hud.js shows the same three). */
+const ITEM_BAR_KEYS = ['8', '9', '0'];
+/**
+ * R5-2b B (docs/handoffs/design-2026-12-02-r5.md 3, D188, draft; the demo hall, GATES.hallDemo): the names and numbers the
+ * lines of Stillchime, Finer Training and Style Token read (ui-text.js chimeText, lessonLine, bearingLine, hallDemoEffect),
+ * all from the engine's constants. bearing.veilCp: the combo points Premeditate gains from the Wile under CP_MAX (0 while
+ * PREMED_CP is already CP_MAX: the line then leaves that half out).
+ */
+function hallDemoData(K) {
+  const opt = (id) => ((K.ENGAGE_OPTION || {})[id] || {}).name || TXT.humanize(id);
+  const sp = (id) => (K.SPELL[id] || {}).name || TXT.humanize(id);
+  const item = K.META_DEMO.hushbell.item;
+  return {
+    names: Object.fromEntries(Object.values(K.META_DEMO).map((m) => [m.id, m.name])),
+    hush: { item, name: K.CONSUMABLE[item].name, charges: K.HUSHBELL_CHARGES, slot: K.HUSHBELL_SLOT, key: ITEM_BAR_KEYS[K.HUSHBELL_SLOT] },
+    lessons: Object.fromEntries(Object.entries(K.LESSON).map(([cls, l]) => [cls, { ...l, spellName: sp(l.spell), optionName: l.option ? opt(l.option) : null }])),
+    lesson: { cp: K.LESSON_ROGUE_CP, cd: K.LESSON_ROGUE_CD, thaw: K.LESSON_MAGE_THAW, pounce: K.LESSON_HUNTER_POUNCE },
+    bearings: Object.fromEntries(Object.values(K.BEARING).map((b) => [b.id, { ...b, optionName: opt(b.option) }])),
+    byClass: Object.fromEntries(Object.entries(K.BEARINGS).map(([c, l]) => [c, [...l]])),
+    bearing: { knife: K.BEARING_KNIFE_MULT, veilSap: K.BEARING_VEIL_SAP, veilCp: Math.max(0, Math.min(K.CP_MAX, K.PREMED_CP + K.BEARING_VEIL_CP) - K.PREMED_CP),
+      pyre: K.BEARING_PYRE_SPELLS, rime: K.BEARING_RIME_CHILL, packTurns: K.BEARING_PACK_TURNS, packDmg: K.BEARING_PACK_DMG, snare: K.BEARING_SNARE_STUN, premeditate: opt('premeditate') },
   };
 }
 
@@ -474,7 +502,9 @@ function engineBackend(seedOpt, runOpts = {}) {
     // the demo (demo.md 4.1): a companion that needs an unlock the demo hall does not sell (Stormhawk) is not listed
     pets: Object.fromEntries(Object.values(C.PET).filter((p) => !(C.GATES.demo && p.meta && !C.DEMO_HALL.includes(p.meta))).map((p) => [p.id, { id: p.id, name: p.name, text: TXT.petText(p.id, CONTENT), meta: p.meta || null, locked: !!p.meta && !(profile && profile.unlocks && profile.unlocks[p.meta]) }])),
     // heal: it restores health (the low-health potion hint, hud.js)
-    consumables: Object.fromEntries(Object.values(C.CONSUMABLE).map((c) => [c.id, { id: c.id, name: c.name, use: USE_MAP[c.use] || 'both', stack: c.stack, mana: !!c.mana, heal: !!c.heal, text: TXT.consumableText(c.id, CONTENT, c) }])),
+    // R5-2b B1 (draft): Stillchime's text from the hall's numbers (chime: rung, not used up; keep: never sold or dropped)
+    consumables: Object.fromEntries(Object.values(C.CONSUMABLE).map((c) => [c.id, { id: c.id, name: c.name, use: USE_MAP[c.use] || 'both', stack: c.stack, mana: !!c.mana, heal: !!c.heal,
+      text: c.chime ? TXT.chimeText(hallDemoData(C)) : TXT.consumableText(c.id, CONTENT, c), ...(c.chime ? { chime: true, keep: !!c.keep } : {}) }])),
     // names and texts from the UI table; buff or debuff from the engine's DEBUFFS list (rules 7.4). The combat v2 enemy
     // statuses OFF_BALANCE, SAPPED and TRAP never land on the player, so DEBUFFS (what dispersal removes) leaves them out;
     // on an enemy they work against it and show as debuffs (STATUS_INFO.v2).
@@ -502,7 +532,7 @@ function engineBackend(seedOpt, runOpts = {}) {
     // team build the rules only); lastZone, heroMax (HERO_MAX_DEMO), hallSize; zones: the names of zones 1 to lastZone and
     // of every zone (the full-game line); canSave: storage works in this page (demo.md 2.4)
     demo: C.GATES.demo ? {
-      build: DEMO_BUILD, lastZone: C.DEMO_LAST_ZONE, heroMax: C.HERO_MAX_DEMO, hallSize: C.DEMO_HALL.length, maxWords: C.DEMO_END_MAX_WORDS,
+      build: DEMO_BUILD, lastZone: C.DEMO_LAST_ZONE, heroMax: C.HERO_MAX_DEMO, hallSize: (R.demoHall ? R.demoHall() : C.DEMO_HALL).length, maxWords: C.DEMO_END_MAX_WORDS,
       zones: CONTENT.zones.slice(0, C.DEMO_LAST_ZONE).map((z) => z.name), moreZones: C.ZONE_COUNT - C.DEMO_LAST_ZONE,
       // R5-2b C4 (draft): the zone past the demo's last, named by the finale's epilogue
       nextZone: CONTENT.zones[C.DEMO_LAST_ZONE] ? CONTENT.zones[C.DEMO_LAST_ZONE].name : null,
@@ -644,6 +674,8 @@ function engineBackend(seedOpt, runOpts = {}) {
       gold: p.gold, equip: Object.fromEntries(Object.entries(p.equipped).map(([k, it]) => [k, item(it, p.classId)])), bag,
       spells: (p.spellOrder || Object.keys(p.spells)).map((id) => ({ id, tl: p.spells[id].tl, rank: p.spells[id].rank })),
       bar: [...p.bar], itemBar: [...p.itemBar], talents: { ...p.talents }, talentPoints: R.talentPointsFree(s), talentSpent: spent,
+      ...(p.hush !== undefined ? { hush: p.hush } : {}), // R5-2b B1 (draft): Stillchime's rings left in this zone (the demo hall)
+      ...(s.bearing ? { bearing: s.bearing } : {}), // R5-2b B3 (draft): the run's Bearing (Style Token)
       statuses: f ? statuses(f.p.st, f) : [], boons, resurrect, resurrectHeld, resurrectBoss, dot: f ? dotOf(s, 'player') : null,
       pet: p.pet ? { id: p.pet.id, name: C.PET[p.pet.id].name, hp: p.pet.hp, maxHp: d.petMaxHp, alive: p.pet.alive, statuses: f && f.pet ? statuses(f.pet.st, f) : [], dot: f && p.pet.alive ? dotOf(s, 'pet') : null } : null,
     };
@@ -933,7 +965,7 @@ function engineBackend(seedOpt, runOpts = {}) {
     };
     return { options: opts.map((o, i) => ({ id: o.id, kind: o.kind, name: o.name, key: ENGAGE_KEYS[i] || null, targets: [...(o.targets || [])],
       spells: o.spells ? o.spells.map((x) => ({ spellId: x.spellId, targets: [...x.targets] })) : null, reason: o.reason ? cap(o.reason) : null,
-      disrupt: [...(o.disrupt || [])], why: whyNot(o) })) };
+      disrupt: [...(o.disrupt || [])], why: whyNot(o), ...(o.bearing && C.BEARING[o.bearing] ? { bearing: { id: o.bearing, name: C.BEARING[o.bearing].name } } : {}) })) }; // R5-2b B3: the run's Bearing
   }
 
   // a node of today's map by row and lane; an expedition node (rules 1.9) by its id
@@ -1029,7 +1061,9 @@ function engineBackend(seedOpt, runOpts = {}) {
       // M2b v8 (rules 7.5): what one use restores now, from the engine (the free potion at FREE_POTION_MULT); never computed here
       const info = R.potionInfo ? (() => { try { return R.potionInfo(s, id); } catch { return null; } })() : null;
       // M2b v13 (rules 7.5): maim = the MAIMED share while the player is MAIMED (heal is then the cut amount), else 0
-      return { ok, reason, count, cd: potion ? cd : 0, free, mult: info ? info.mult : null, heal: info ? info.heal : null, mana: info ? info.mana : null, maim: info ? info.maim || 0 : 0 };
+      // R5-2b B1 (draft): Stillchime: the enemies a ring can be aimed at now (each with a wind-up to stop), and its rings left
+      const chime = C.CONSUMABLE[id] && C.CONSUMABLE[id].chime ? { targets: f ? acts.filter((a) => a.type === 'USE_ITEM' && a.slot === slot && a.target != null).map((a) => a.target) : [], left: p.hush || 0 } : null;
+      return { ok, reason, count, cd: potion ? cd : 0, free, mult: info ? info.mult : null, heal: info ? info.heal : null, mana: info ? info.mana : null, maim: info ? info.maim || 0 : 0, ...(chime ? { chime } : {}) };
     });
     const cls = p.classId;
     for (const t of Object.values(C.TALENT)) {
@@ -1077,6 +1111,11 @@ function engineBackend(seedOpt, runOpts = {}) {
       // demo.md 3.3 (R3-2, draft): in a demo run, this run's start against the last run's (heroView `since`, spells by name)
       const hv = s.demo && R.heroView ? R.heroView(s) : null;
       if (hv && hv.since) out.since = { levels: hv.since.levels, maxHp: hv.since.maxHp, spells: hv.since.spells.map((id) => actionName(id)).filter(Boolean) };
+      // R5-2b B (draft): the play-changing hall entries new since the last start (named once: "New: Finer Training. ..."), and
+      // with Style Token the run's two Bearings and the one picked (R.bearingView)
+      if (hv && hv.since && hv.since.hall && hv.since.hall.length) out.since.hall = hv.since.hall.slice();
+      const bv = R.bearingView ? R.bearingView(s) : null;
+      if (bv) out.bearing = JSON.parse(JSON.stringify(bv));
       return out;
     } catch { return null; }
   }
@@ -1474,12 +1513,19 @@ function engineBackend(seedOpt, runOpts = {}) {
         case 'trapSprung': out.push({ t: 'trapSprung', dst: ref(e.u), who: enemyName(e.u), disrupt: !!e.disrupt }); break;
         // combat v2.1 (rules 7.12, engine-api.md 5): a wind-up answered (a STAGGERED stack) or landed (an EMPOWERED stack);
         // the stack's status event comes first. why/by: what answered it (interrupt, control, trap, disrupt, silenced, avoided)
+        // R5-2b B1 (draft): an item that answered (Stillchime, `by` its id) is named as a spell is
         case 'stagger': case 'empower':
           out.push({ t: 'windup', result: e.t === 'stagger' ? 'answered' : 'landed', dst: ref(e.u), who: enemyName(e.u), id: e.id, name: e.name, turn: e.turn,
-            why: e.why || null, by: e.by ?? null, byName: e.by && (C.SPELL[e.by] || (C.ENGAGE_OPTION || {})[e.by]) ? (C.SPELL[e.by] || C.ENGAGE_OPTION[e.by]).name : null,
+            why: e.why || null, by: e.by ?? null, byName: e.by && (C.SPELL[e.by] || (C.ENGAGE_OPTION || {})[e.by] || C.CONSUMABLE[e.by]) ? (C.SPELL[e.by] || (C.ENGAGE_OPTION || {})[e.by] || C.CONSUMABLE[e.by]).name : null,
             stacks: e.stacks || 1, value: e.value || 0, deathblow: !!e.deathblow, maimed: !!e.maimed });
           break;
         case 'signal': out.push({ t: 'signal', src: ref(e.u), who: enemyName(e.u), adds: e.adds || 1 }); break;
+        // R5-2b B (draft; the demo hall): Stillchime rung (`now`: the wind-up of this turn; else a later one, stopped when its
+        // turn comes), a Finer Training lesson that fired (Cut Short, Thawfire, Pounce), the run's Bearing at Set out
+        case 'chime': out.push({ t: 'chime', dst: ref(e.u), who: enemyName(e.u), name: e.name, now: !!e.now, round: e.round, left: e.left, item: (C.CONSUMABLE.hushbell || {}).name || 'Stillchime' }); break;
+        case 'lesson': { const l = Object.values(C.LESSON || {}).find((x) => x.id === e.id) || { name: e.id };
+          out.push({ t: 'lesson', id: e.id, name: l.name, dst: ref(e.u), who: e.u != null ? enemyName(e.u) : null, cp: e.cp ?? null, cd: e.cd ?? null }); break; }
+        case 'bearing': out.push({ t: 'msg', text: TXT.bearingSetOut((C.BEARING[e.id] || {}).name || e.id), kind: 'info', quiet: true }); break;
         case 'enrage': out.push({ t: 'status', dst: ref(e.u), id: 'ENRAGED', op: 'add' }); break;
         case 'image': out.push({ t: 'damage', src: ref(e.src), dst: ref('player'), amount: 0, miss: true, name: 'Mirror image', school: 'arcane', hpAfter: hp.get('player'), maxHp: max.get('player') }); break;
         case 'phaseChange': out.push({ t: 'bossPhase', phase: e.phase, name: e.phase === 2 ? 'The Dimming' : 'Eclipse', text: e.phase === 2 ? TXT.linkedText(data.rules, 'banner') : 'The light dies. Oruvath grows stronger every round.' }); break;
@@ -2124,6 +2170,9 @@ function engineBackend(seedOpt, runOpts = {}) {
       const enemyName = (u) => (f && f.enemies[u] ? f.enemies[u].name : 'it');
       if (info && typeof info.hit === 'number') lines.push(`Hit chance on ${f ? enemyName0(f, tgt) : 'it'}: ${pc(info.hit)}`);
       else if (info && Array.isArray(info.hitAll) && info.hitAll.length) lines.push(`Hit chance: ${info.hitAll.map((x) => `${enemyName(x.u)} ${pc(x.chance)}`).join(', ')}`);
+      // R5-2b B2 (draft): Finer Training owned: the class's lesson on its spell's tooltip ("Finer Training: Thawfire: ...")
+      const ls = s.meta && s.meta.lesson && C.LESSON ? C.LESSON[s.player.classId] : null;
+      if (ls && ls.spell === id) lines.push(`${(C.META_DEMO.lesson || {}).name || 'Finer Training'}: ${TXT.lessonLine(s.player.classId, hallDemoData(C))}`);
       const k = s.player.spells[id];
       return {
         cost: info && info.cost ? `${info.cost} ${resName}` : 'No cost', cd: info && info.cd ? `${info.cd} round cooldown` : null, lines,

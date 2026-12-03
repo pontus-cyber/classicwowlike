@@ -84,7 +84,9 @@ export class App {
           const L = app.bridge.view.legal && app.bridge.view.legal.items ? app.bridge.view.legal.items[i] : null;
           if (app.refused(L && !L.ok && app.inFight() ? L.reason || 'Not usable now' : null)) return;
           ui.fleeArmed = false;
-          app.combatAct((t) => ({ type: 'USE_ITEM', slot: i, target: t }), `item${i}`, (app.data.consumables[v.player.itemBar[i]] || {}).name || 'Item', () => app.hud.flashSlot(7 + i));
+          // R5-2b B1 (draft): Stillchime rings at the target when it has a wind-up to stop (legal items' chime targets), else at the first coming
+          const aim = (t) => { const c = ((app.bridge.view.legal || {}).items || [])[i]; return c && c.chime ? (c.chime.targets.includes(t) ? t : null) : t; };
+          app.combatAct((t) => ({ type: 'USE_ITEM', slot: i, target: aim(t) }), `item${i}`, (app.data.consumables[v.player.itemBar[i]] || {}).name || 'Item', () => app.hud.flashSlot(7 + i));
         } else { app.hud.flashSlot(7 + i); const it = v.player.bag.find((s) => s && s.id === v.player.itemBar[i]); if (it) app.act({ type: 'USE_ITEM', uid: it.uid }); }
       },
       // read the state when the action runs, so two quick presses (Z Z) turn it on and off again

@@ -1359,6 +1359,17 @@ body.in-fight #heat .ht-calm, body.in-fight #heat .ht-core::before, body.in-figh
 .pp-opt.owned .po-own { font: var(--fw-heavy) var(--fs-small-1) var(--font-ui); text-transform: uppercase; letter-spacing: .06em; color: #1a1206; background: var(--gold); padding: var(--sp-15) var(--sp-50); border-radius: var(--radius-sm-1); }
 .pp-opt.cant { filter: grayscale(.6) brightness(.72); }
 .pp-opt[data-kind="vision"] .po-nm { color: #d8ecff; }
+/* R5-2b B3 (draft; Style Token, the demo hall): the run's two Bearings side by side, the picked one lit as a bought supply */
+#prep .pp-bears { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-120); }
+.pp-bear { min-width: 0; display: flex; align-items: center; gap: var(--sp-70); padding: var(--sp-60) var(--sp-80); text-align: left; border: 0; border-radius: var(--radius-md-1); cursor: pointer; color: var(--ink); font: var(--fs-body-3) var(--font-ui);
+  background: linear-gradient(180deg, rgba(58, 46, 32, .95), rgba(30, 24, 17, .95)); box-shadow: inset 0 0 0 1px var(--edge-hi-25); transition: box-shadow var(--dur-fast-3); }
+.pp-bear:hover, .pp-bear:focus-visible { outline: none; box-shadow: inset 0 0 0 1px rgba(255, 224, 150, .8), 0 0 1rem var(--gold-25); }
+.pp-bear img { flex: none; width: 3.2rem; height: 3.2rem; border-radius: var(--radius-sm-3); box-shadow: 0 0 0 1px var(--shade); }
+.pp-bear .pb-txt { flex: 1 1 auto; min-width: 0; }
+.pp-bear .pb-nm { font: var(--fw-bold) var(--fs-body-6) var(--font-ui); color: #fff1d0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-bear .pb-line { font-size: var(--fs-small-5); color: var(--ink-dim); line-height: 1.25; }
+.pp-bear.sel { background: linear-gradient(180deg, rgba(38, 66, 36, .95), rgba(20, 36, 18, .95)); box-shadow: inset 0 0 0 1px rgba(140, 230, 130, .55), 0 0 .8rem rgba(120, 220, 110, .18); }
+.pp-bear.sel .pb-line { color: var(--ink); }
 /* the points left and Set out */
 #prep .pp-foot { flex: none; width: min(124rem, 100%); margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-200); padding: 0 var(--sp-40); }
 #prep .pm-points { display: flex; align-items: center; gap: var(--sp-100); }
@@ -1815,6 +1826,7 @@ body.coach-up #skiphint { visibility: hidden; }
 #prep .pp-grown { margin-top: var(--sp-30); max-width: 52rem; font: var(--fw-semibold) var(--fs-body-3) var(--font-ui); color: var(--gold); text-shadow: 0 1px 2px var(--shade); }
 /* demo.md 3.3 (R3-2): the start camp's 'Since last run' line, under the heading */
 #prep .pp-since { margin-top: var(--sp-20); max-width: 52rem; font: var(--fw-semibold) var(--fs-body-3) var(--font-ui); color: var(--ink); }
+#prep .pp-new { margin-top: var(--sp-20); max-width: 52rem; font: var(--fw-semibold) var(--fs-body-3) var(--font-ui); color: var(--gold); } /* R5-2b B4 (draft): a hall entry new since the last run, named once */
 .summary .s-carry { margin: 0 0 var(--sp-50); padding: var(--sp-40) var(--sp-50); border-radius: var(--radius-sm-1); background: var(--shade-35); box-shadow: inset 0 0 0 1px var(--edge-hi-20); font-size: var(--fs-small-6); line-height: var(--lh-snug-3); }
 .summary .s-kept { color: var(--ink-good); }
 .summary .s-left { color: var(--ink-dim); margin-top: var(--sp-20); }

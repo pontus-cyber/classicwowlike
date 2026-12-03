@@ -61,7 +61,10 @@ test('L1: the meter tooltip and hub intro line is DEMO_TEXT.furnaceLine in the d
 test('L3: the demo hall\'s five entries read one rank (no "per rank", "for each rank", "with rank I", "(N in all)")', () => {
   own();
   try {
-    const b = createBridge({ seed: 3, demo: true });
+    // R5-2b B: these five are the hall before GATES.hallDemo (DEMO_HALL_R4), read with that switch off; the new hall's wording
+    // is qa/ui/r5-2b.test.mjs
+    R.applyDemo(); C.GATES.hallDemo = false;
+    const b = createBridge({ seed: 3 });
     const D = b.data.meta; const fx = (id) => metaEffect(D.entries[id], D, b.data, 'expedition');
     const want = {
       vigor: ['+3 % max health', 'Every hero starts with 3 % more maximum health.'],
@@ -71,7 +74,7 @@ test('L3: the demo hall\'s five entries read one rank (no "per rank", "for each 
       quartermaster: ['+2 camp points', 'On the expedition map you have two more camp points to spend at the start camp.'],
     };
     for (const [id, [short, long]] of Object.entries(want)) { assert.equal(fx(id).short, short, id); assert.equal(fx(id).long, long, id); }
-    for (const id of C.DEMO_HALL) assert.doesNotMatch(`${fx(id).short} ${fx(id).long}`, /per rank|each rank|rank I\b|in all/, id);
+    for (const id of C.DEMO_HALL_R4) assert.doesNotMatch(`${fx(id).short} ${fx(id).long}`, /per rank|each rank|rank I\b|in all/, id);
   } finally { done(); }
 });
 

@@ -19,6 +19,7 @@ const META_ICON = {
   cartographer: ['tome', 'nature'], old_hand: ['target', 'parchment'], quartermaster: ['coin', 'parchment'], // expedition.md 8.2 (M2b v11)
   alchemist: ['potion', 'epic'], cache: ['gem', 'rare'], relics: ['gem', 'epic'],
   stormhawk: ['bolt', 'frost'], second_breath: ['ember', 'heal'], oaths: ['rune', 'blood'],
+  hushbell: ['bell', 'gold'], lesson: ['tome', 'epic'], bearing: ['rune', 'parchment'], // R5-2b B (draft): the demo hall's new entries
 };
 export function metaIcon(m) {
   if (m && m.passive) return spellIcon(m.passive.spell); // D169 (draft): Lost Technique I (Hunter) as Keen Shot's passive
