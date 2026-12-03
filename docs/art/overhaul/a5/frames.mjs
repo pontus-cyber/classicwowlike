@@ -93,7 +93,7 @@ const SETS = {
       { tag: 'r1', label: 'Round 1: a third of its ring', go: null, n: 8, step: 100, pick: [7] },
       { tag: 'r2', label: 'Round 2: two thirds', go: (P) => P.key('KeyX'), n: 30, step: 100, pick: [29] },
       { tag: 'r3', label: 'Round 3: full, held, its stroke to the hero', go: (P) => P.key('KeyX'), n: 34, step: 100, pick: [33] },
-      { tag: 'land', label: 'It lands: the wedge falls, cracks, the edge dims', go: (P) => P.key('KeyX'), n: 50, pick: [22, 24, 27, 33] },
+      { tag: 'land', label: 'It lands: wedge, cracks, dim edge, shake', go: (P) => P.key('KeyX'), n: 50, pick: [22, 24, 27, 33] },
     ],
   },
   stopped: {
@@ -137,7 +137,7 @@ const SETS = {
     },
     moments: [
       { tag: 'held', label: 'Round 3: Drink the Lamps held (his own figure, boss scale)', go: null, n: 4, step: 100, pick: [3] },
-      { tag: 'drink', label: 'He drinks the lamps; his Deathblow lands', go: (P) => P.key('KeyX'), n: 46, pick: [12, 20, 27, 34] },
+      { tag: 'drink', label: 'He drinks the place\'s lamps dark, then his Deathblow lands', go: (P) => P.key('KeyX'), n: 46, pick: [15, 19, 23, 30] },
       { tag: 'r4', label: 'Round 4', go: (P) => P.key('KeyX'), n: 0, pick: [] },
       { tag: 'undertow', label: 'The Black Undertow rolls through the hero and the pet', go: (P) => P.key('KeyX'), n: 40, pick: [16, 22, 28] },
       { tag: 'half', label: 'Half health', go: async (P) => { await P.edit((st) => { st.fight.enemies[0].hp = Math.round(st.fight.enemies[0].maxHp * 0.52); }); await P.castId('keen_shot'); }, n: 0, pick: [] },
