@@ -35,6 +35,7 @@
 // (state.legacy) and profiles are version 3; heroView, heroesView, shownLevel, powerOfLevel, heroXpToNext; the action
 // ABANDON_RUN; debug.setHero. R5-1 (blind round 5, draft): spareView (what SELL_SPARE sells at a vendor, and its total).
 // R5-2b B (draft; the demo hall, GATES.hallDemo): demoHall, hallDemo, bearingView, chimeTarget.
+// R6-6 (draft; GATES.bagsDemo): spareView's old gear and list rows; rewardRoom (how a chosen reward reaches full bags).
 import * as C from './constants.js';
 import { normaliseSeed } from './rng.js';
 import { cloneState, deepFreeze, IllegalActionError } from './engine/util.js';
@@ -47,10 +48,10 @@ import { summary as sum } from './engine/summary.js';
 import { newProfile, metaOffers, buyMeta, applyRunToProfile, parTime, migrateProfile, setGuide, noDeathblowMet, demoHall } from './engine/meta.js';
 import { tutorialView as guidedView } from './engine/tutorial.js';
 import { zoneDanger, defaultTarget as defaultTgt, pendingTicks as previewTicks } from './engine/combat.js';
-import { availablePets, metaFromProfile, travelLevel as travelAt, trainerOffer, demoExitView, bearingView } from './engine/nodes.js';
+import { availablePets, metaFromProfile, travelLevel as travelAt, trainerOffer, demoExitView, bearingView, roomPlan } from './engine/nodes.js';
 import { nextLanes } from './engine/map.js';
 import { xpToNext, xpCurve, diffMod, talentPointsFree as freePoints } from './engine/progress.js';
-import { itemScore, V, bagCapacity as bagCap, countConsumable, spareItems, sellValue } from './engine/items.js';
+import { itemScore, V, bagCapacity as bagCap, countConsumable, spareItems, sellValue, isOldGear } from './engine/items.js';
 import { spellCost as cost, spellCd, spellAmount, spellTl, fleeChance as flee, castError, itemAmount, spellHitChance, mainHitEstimate, spellHitEstimate, bigHitReady, chimeTarget } from './engine/spells.js';
 import { resurrectOrder, offBalanceOpen, findSt, maimedHeal } from './engine/damage.js';
 import { engageOptions as engageList, engagePreview as previewEngage } from './engine/engage.js';
@@ -62,7 +63,7 @@ import { createDebug } from './engine/debug.js';
 import { windupView as windups, autoplayEngage as autoEngage } from './engine/answers.js';
 import { deathblowOf, deathblowType, signalPlan, fightSignal as fightSignalOf, hitWorst, windupWord } from './engine/track.js';
 import { damageView as dmgView } from './engine/damageview.js';
-import { heroView as heroNow, heroesView as heroList, shownLevelOf, powerOf, heroXpToNext, learnHeroLevel, zoneTierDmg as tierDmgOf, econV2, xpRef, dangerDemo, hallDemo } from './engine/legacy.js';
+import { heroView as heroNow, heroesView as heroList, shownLevelOf, powerOf, heroXpToNext, learnHeroLevel, zoneTierDmg as tierDmgOf, econV2, xpRef, dangerDemo, hallDemo, bagsDemo } from './engine/legacy.js';
 
 /**
  * 3 (M2b v7): the run's time is `state.time` in whole tolls (was `hours`), with `stats.timeAtBoss`,
@@ -189,7 +190,24 @@ export function spareView(state) {
   if (!list.length) return null;
   const junk = list.filter((it) => it.kind === 'junk').reduce((a, it) => a + (it.qty || 1), 0);
   const gear = list.filter((it) => it.kind === 'gear').length;
-  return { items: list.map((it) => it.uid), count: junk + gear, gold: list.reduce((a, it) => a + sellValue(s, it), 0), junk, gear };
+  // R6-6 (GATES.bagsDemo, draft): `old` counts the old gear in the list, `oldGear` says the list may hold it (the button's
+  // label), `rows` the list shown before the press: { uid, name, kind, qty, value } in bag order
+  const old = list.filter((it) => isOldGear(s, it)).length;
+  return { items: list.map((it) => it.uid), count: junk + gear, gold: list.reduce((a, it) => a + sellValue(s, it), 0), junk, gear, old, oldGear: bagsDemo(s),
+    rows: list.map((it) => ({ uid: it.uid, name: it.name, kind: it.kind, qty: it.qty || 1, value: sellValue(s, it), ...(it.rarity ? { rarity: it.rarity } : {}) })) };
+}
+
+/**
+ * R6-6 (design-2026-12-03-r6.md 6.2, GATES.bagsDemo, draft; engine-api.md 3): how each choice of the reward on offer would
+ * reach the bags, for the card's line before the pick: [{ take, equip }] per choice index (nodes.js roomPlan; null where
+ * nothing has to make room), or null when no item reward is on offer or the rule is off.
+ */
+export function rewardRoom(state) {
+  const s = state;
+  if (!s || !s.player || !s.node || s.node.stage !== 'reward' || !s.node.rewards || !s.node.rewards.length || !bagsDemo(s)) return null;
+  const set = s.node.rewards[0];
+  if (set.kind !== 'items') return null;
+  return set.items.map((it) => ({ take: roomPlan(s, it, false), equip: it.kind === 'gear' ? roomPlan(s, it, true) : null }));
 }
 
 /**

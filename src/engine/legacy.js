@@ -56,6 +56,8 @@ export const finaleDemo = (s) => isDemo(s) && !!GATES.finaleDemo;
  * Token) from the profile (nodes.js metaFromProfile). Read at each use.
  */
 export const hallDemo = (s) => isDemo(s) && !!GATES.hallDemo;
+/** R6-6 (design-2026-12-03-r6.md 6, D201, draft): old gear sold at the vendor and rewards that always reach the bags, in a demo run with GATES.bagsDemo on. */
+export const bagsDemo = (s) => isDemo(s) && !!GATES.bagsDemo;
 /**
  * The hero level cap of run s (demo.md 3.1): HERO_MAX_DEMO in a demo run, else HERO_MAX_LEVEL. At the demo's cap the hero's
  * XP stays 0 and further XP is not counted (progress.js gainXp: `xp` events with `capped`); no HERO_XP_AT_MAX line.

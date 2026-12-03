@@ -518,8 +518,12 @@ export const RARE_HP_MULT_Z1 = 3.0;
  * (Stillchime, Finer Training and Style Token, META_DEMO, in place of Vigor I, Edge I and Deeper Pockets; off: DEMO_HALL_R4)
  * and a demo run plays what the profile owns of them (HUSHBELL_*, LESSON_*, BEARING_*; legacy.js hallDemo). The full game's
  * hall (META_HERO) never lists them.
+ * R6-6 (docs/handoffs/design-2026-12-03-r6.md 6, D201, draft): bagsDemo. **Off** by default; DEMO_GATES turns it on. On, in a
+ * demo run only (legacy.js bagsDemo): the vendor's SELL_SPARE also sells old gear (items.js oldGear: a bag piece the upgrade
+ * arrow does not mark, never worn), and a chosen reward always reaches the bags (nodes.js makeRoom: junk sold, else the
+ * lowest-scoring old piece, else the reward is taken as gold); it never goes to the loot window.
  */
-export const GATES = { rareHpMultZ1: true, firstMeetWindup: true, sapHold: true, passStealth: true, swiftRoad: false, campReroll: false, boardAcrossRun: true, autoEmberFirst: true, rewardPrimary: true, zone2InnerCap: true, z1Dmg: true, firstRunLean: true, gorrakBounty: true, guidedHold: true, steadyDim: true, rescueDim: true, gorrakLevel: true, bountyRoad: true, legacy: false, oruvathLegacy: false, economyV2: false, eliteSpread: false, demo: false, dangerDemo: false, finaleDemo: false, hallDemo: false };
+export const GATES = { rareHpMultZ1: true, firstMeetWindup: true, sapHold: true, passStealth: true, swiftRoad: false, campReroll: false, boardAcrossRun: true, autoEmberFirst: true, rewardPrimary: true, zone2InnerCap: true, z1Dmg: true, firstRunLean: true, gorrakBounty: true, guidedHold: true, steadyDim: true, rescueDim: true, gorrakLevel: true, bountyRoad: true, legacy: false, oruvathLegacy: false, economyV2: false, eliteSpread: false, demo: false, dangerDemo: false, finaleDemo: false, hallDemo: false, bagsDemo: false };
 // ---------------- The demo build (docs/specs/demo.md 1-4, 10; D170-D171, draft for the owner) ----------------
 /**
  * demo.md 2.2: the switches R.applyDemo() sets (src/rules.js): every switch at its main default, plus legacy, oruvathLegacy
@@ -530,7 +534,7 @@ export const GATES = { rareHpMultZ1: true, firstMeetWindup: true, sapHold: true,
  * Deathblow naming rules of the R5-2 design (A1-A4, D1), demo runs only; R5-2b (D188, draft): plus finaleDemo (the zone 2
  * finale, part C) and hallDemo (the demo hall that changes play, part B).
  */
-export const DEMO_GATES = Object.freeze({ ...GATES, legacy: true, oruvathLegacy: true, economyV2: true, eliteSpread: true, demo: true, dangerDemo: true, finaleDemo: true, hallDemo: true });
+export const DEMO_GATES = Object.freeze({ ...GATES, legacy: true, oruvathLegacy: true, economyV2: true, eliteSpread: true, demo: true, dangerDemo: true, finaleDemo: true, hallDemo: true, bagsDemo: true });
 /** demo.md 1.2: leaving this zone (a Road or the Bell) ends a demo run (event demoEnd, outcome 'demo'); zone 3 is never made. */
 export const DEMO_LAST_ZONE = 2;
 /** demo.md 3.1 [inference; DM1]: the hero level cap in a demo run (in place of HERO_MAX_LEVEL). */

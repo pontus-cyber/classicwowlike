@@ -109,8 +109,9 @@ Every switch at its main default, plus four on. One exported constant in src/con
 | `dangerDemo` (R5-2, D188, draft) | on | the danger and Deathblow naming rules of 3.7 (off in the full game) |
 | `finaleDemo` (R5-2b C, D188, draft) | on | the zone 2 finale of 1.2c (off in the full game) |
 | `hallDemo` (R5-2b B, D188, draft) | on | the demo hall that changes play of 3.2 and 3.8 (off: the hall before it, DEMO_HALL_R4; off in the full game) |
+| `bagsDemo` (R6-6, D201, draft) | on | the vendor's SELL_SPARE also sells old gear, and a chosen reward always reaches the bags (rules.md 4.3, 8.7; off in the full game) |
 
-When D.2 turns Legacy on by default, DEMO_GATES equals the main defaults plus `demo`, `dangerDemo`, `finaleDemo` and `hallDemo`.
+When D.2 turns Legacy on by default, DEMO_GATES equals the main defaults plus `demo`, `dangerDemo`, `finaleDemo`, `hallDemo` and `bagsDemo`.
 
 ### 2.3 Nothing for developers on screen
 In the demo build: no Dev menu (not created; the backquote key does nothing; the Settings toggle for it is not shown), no "Classic map (old)" setting, no mode chip, no Seed field at class select and no Seed row in the summary, no `mock` engine, no debug overlay. Dev runs cannot happen, so every run pays as a real run.

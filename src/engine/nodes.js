@@ -41,13 +41,13 @@ import { rnd, frac6, deepClone } from './util.js';
 import { refreshDerived, hasEffect } from './stats.js';
 import { eventXp, gainXp, gainGold, addRested, spendGold, addGoldRaw } from './progress.js';
 import {
-  V, rollDrop, makeFixedGear, makeConsumable, addToBag, bagIndex, sellValue, takeConsumable, spareItems,
+  V, rollDrop, makeFixedGear, makeConsumable, addToBag, bagIndex, sellValue, takeConsumable, spareItems, canAdd, oldGear, bagCapacity,
 } from './items.js';
 import { generateZone, contentLevel, vendorStock, composeEncounter, pickFrom } from './map.js';
 import { zoneContent, campEnemies, CAMP_Z } from './content.js';
 import { startFight, endFight, zoneDanger } from './combat.js';
 import {
-  isLegacy, heroOf, newHero, powerOf, checkpointHero, campLevelNow, clMax, oruvathScale, zoneBand, econV2, oruvathRules,
+  isLegacy, bagsDemo, heroOf, newHero, powerOf, checkpointHero, campLevelNow, clMax, oruvathScale, zoneBand, econV2, oruvathRules,
   startSnap, sinceLast, isDemo, heatLayer, finaleDemo, hallDemo, dangerDemo,
 } from './legacy.js';
 import { parTime } from './meta.js';
@@ -1137,16 +1137,52 @@ function genChoices(s, table, count, cl) {
   return out;
 }
 
-/** CHOOSE_REWARD (quest items, story items, shrine boons). */
+/**
+ * R6-6 (design-2026-12-03-r6.md 6.2, GATES.bagsDemo, draft): how a chosen reward `it` reaches the bags when they are full,
+ * or null (the rule is off, or it fits). The piece that needs a bag slot is the reward, or with `equip` the piece it replaces
+ * (none for an empty slot). In this order: { kind 'junk', items, count, value } every junk entry in the bags is sold; else,
+ * with `equip`, { kind 'replaced', item, name, value } the replaced piece is sold; else { kind 'old', ... } the lowest-scoring
+ * old piece (items.js oldGear) is sold; else { kind 'gold', ... } the reward itself is taken as its vendor price (sellValue).
+ * A carry limit (a second Ember of Return) with room in the bags is 'gold' too. Pure; no draw.
+ */
+export function roomPlan(s, it, equip = false) {
+  if (!bagsDemo(s) || !it) return null;
+  const need = equip && it.kind === 'gear' ? s.player.equipped[it.slot] || null : it;
+  if (!need || canAdd(s, need)) return null;
+  const sale = (kind, x) => ({ kind, item: x.uid, name: x.name, value: sellValue(s, x) });
+  if (s.player.bag.length < bagCapacity(s)) return sale('gold', it); // a carry limit, not a full bag
+  const junk = s.player.bag.filter((x) => x.kind === 'junk');
+  if (junk.length) return { kind: 'junk', items: junk.map((x) => x.uid), count: junk.reduce((a, x) => a + (x.qty || 1), 0), value: junk.reduce((a, x) => a + sellValue(s, x), 0) };
+  if (equip) return sale('replaced', need);
+  const old = oldGear(s)[0];
+  return old ? sale('old', old) : sale('gold', it);
+}
+/** R6-6: carry out a roomPlan (no vendor needed): the gold (why 'sell'), one `room` event { how, items, names, value } and, for a sold bag piece, a `sell` event. */
+function makeRoom(s, ev, plan) {
+  const p = s.player;
+  const sold = p.bag.filter((x) => x.kind === 'junk');
+  if (plan.kind === 'junk') { p.bag = p.bag.filter((x) => x.kind !== 'junk'); ev.push({ t: 'junkSold', count: plan.count, value: plan.value, items: plan.items.slice() }); } else if (plan.kind === 'old') { p.bag.splice(bagIndex(s, plan.item), 1); ev.push({ t: 'sell', item: plan.item, value: plan.value }); } else if (plan.kind === 'replaced') {
+    const slot = Object.keys(p.equipped).find((k) => p.equipped[k] && p.equipped[k].uid === plan.item);
+    p.equipped[slot] = null; refreshDerived(s); ev.push({ t: 'sell', item: plan.item, value: plan.value });
+  }
+  const names = plan.kind === 'junk' ? plan.items.map((u) => (sold.find((x) => x.uid === u) || {}).name || null) : [plan.name || null];
+  ev.push({ t: 'room', how: plan.kind, items: plan.items ? plan.items.slice() : [plan.item], names, value: plan.value });
+  if (plan.value > 0) addGoldRaw(s, ev, plan.value, 'sell');
+}
+
+/** CHOOSE_REWARD (quest items, story items, shrine boons). R6-6 (GATES.bagsDemo): roomPlan first; the reward never waits in the loot window. */
 export function chooseReward(s, ev, index, then = null) {
   const n = s.node;
   const set = n.rewards.shift();
   if (set.kind === 'items') {
     const it = set.items[index];
     s.stats.equipDrops += 1;
-    if (addToBag(s, it)) ev.push({ t: 'loot', item: deepClone(it), to: 'bag' });
+    const plan = roomPlan(s, it, !!then);
+    if (plan) makeRoom(s, ev, plan);
+    if (plan && plan.kind === 'gold') ev.push({ t: 'loot', item: deepClone(it), to: 'gold', value: plan.value });
+    else if (addToBag(s, it)) ev.push({ t: 'loot', item: deepClone(it), to: 'bag' });
     else { s.loot.push(it); ev.push({ t: 'loot', item: deepClone(it), to: 'window' }); }
-    if (then) then(it); // CHOOSE_REWARD `equip`: put on now, from the bags or (bags full) the loot window
+    if (then && !(plan && plan.kind === 'gold')) then(it); // CHOOSE_REWARD `equip`: put on now, from the bags or (bags full) the loot window
   } else {
     applyBoon(s, ev, set.boons[index]);
   }

@@ -16,7 +16,7 @@ import {
 import { nextFloat, nextInt, weightedIndex, hash32 } from '../rng.js';
 import { rnd } from './util.js';
 import { zoneContent } from './content.js';
-import { isLegacy, ilvlMax } from './legacy.js';
+import { isLegacy, ilvlMax, bagsDemo } from './legacy.js';
 
 /** Value scale V(L) (rules 8.5). */
 export function V(L) {
@@ -302,8 +302,26 @@ export function offClassGear(item, classId) {
   const own = CLASS[classId].primary;
   return !(item.stats[own] > 0) && ['AGI', 'INT'].some((k) => k !== own && item.stats[k] > 0);
 }
-/** The bag entries SELL_SPARE sells (R5-1 item 5): every junk entry and every piece of gear the class cannot use, in bag order. */
-export const spareItems = (s) => s.player.bag.filter((it) => it.kind === 'junk' || offClassGear(it, s.player.classId));
+/**
+ * R6-6 (design-2026-12-03-r6.md 6.1, draft): old gear, a bag piece the upgrade arrow does not mark (engine-bridge.js
+ * upgradeInfo): a piece for a slot that is worn whose item score, to one decimal as the arrow shows it, is at most the worn
+ * piece's. Never a worn piece (it is not in the bags), never a piece for an empty slot, never an upgrade. Gear the class
+ * cannot use is listed by offClassGear, not here.
+ */
+export function isOldGear(s, it) {
+  if (!it || it.kind !== 'gear' || offClassGear(it, s.player.classId)) return false;
+  const worn = s.player.equipped[it.slot];
+  if (!worn || worn.uid === it.uid) return false;
+  return Math.round((itemScore(it, s.player.classId) - itemScore(worn, s.player.classId)) * 10) / 10 <= 0;
+}
+/** The bag's old gear (isOldGear), lowest item score first (bag order on a tie). */
+export const oldGear = (s) => s.player.bag.map((it, i) => ({ it, i })).filter(({ it }) => isOldGear(s, it))
+  .sort((a, b) => itemScore(a.it, s.player.classId) - itemScore(b.it, s.player.classId) || a.i - b.i).map(({ it }) => it);
+/**
+ * The bag entries SELL_SPARE sells (R5-1 item 5): every junk entry and every piece of gear the class cannot use, in bag order;
+ * R6-6 (GATES.bagsDemo, a demo run): old gear too (isOldGear).
+ */
+export const spareItems = (s) => s.player.bag.filter((it) => it.kind === 'junk' || offClassGear(it, s.player.classId) || (bagsDemo(s) && isOldGear(s, it)));
 
 /** Sell value of one bag entry (whole stack). */
 export function sellValue(s, item) {
