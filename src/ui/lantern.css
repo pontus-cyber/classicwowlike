@@ -345,6 +345,14 @@
 :root[data-art="lantern"] .summary.demo-end { left: auto; right: 2.4rem; top: calc(50% + 1rem); transform: translateY(-50%); width: min(68rem, calc(100vw - 30rem)); margin: 0; background: linear-gradient(180deg, rgba(34, 26, 19, .86), rgba(22, 17, 12, .9)); }
 :root[data-art="lantern"] .summary.demo-end .sbody { grid-template-columns: 1fr 1fr; }
 :root[data-art="lantern"] .summary.demo-end .sbody > .card:nth-child(3) { grid-column: 1 / -1; }
+/* A6 (demo-campaign with Lantern on): at 768 px high the two columns with the Legacy card under them scrolled (20-110 px, the
+   Legacy card cut); there the panel is wider (its left edge still right of the hero at the signpost) with three columns, as today */
+@media (max-height: 800px) {
+  :root[data-art="lantern"] .summary.demo-end { width: min(100rem, calc(100vw - 22rem)); }
+  :root[data-art="lantern"] .summary.demo-end .sbody { grid-template-columns: 1fr 1.1fr 1.25fr; }
+  :root[data-art="lantern"] .summary.demo-end .sbody > .card:nth-child(3) { grid-column: auto; }
+  :root[data-art="lantern"] .summary.demo-end .slot { width: 2.6rem; height: 2.6rem; }
+}
 
 /* ------------------------------------------------------------------ 13. the Hall (Legacy points: lantern and ochre, not violet) */
 :root[data-art="lantern"] #meta { background: radial-gradient(ellipse at 50% 38%, rgba(39, 30, 22, .72), rgba(12, 9, 6, .93)); }
