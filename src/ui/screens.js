@@ -34,7 +34,10 @@ import { createPrepScreen, buildHubOffer, siteBadge, siteLines, contractTip, kin
 import { contractTitle, keptLine } from './ui-text.js';
 import { gateLine, closedRoadLine } from './onboarding.js';
 import { token, artStyle } from './theme.js';
+import * as FXL from './fx-lantern.js'; // art overhaul A5 (Lantern only): panel entrances, Legacy points flying to the total
 import { DEMO_TEXT, fill as demoFill, buildDemoBlock, atDemoExit, leaveLine as demoLeaveLine, capLevelText, demoOn, demoEarly, bellLabelDemo, demoProgress, buildLeftHead, demoExitOf, bellLeft, nearestGate, finaleOpen, finaleOf, shortName } from './demo.js';
+/** A5: the screens whose panels make no entrance (class select and the start camp have their own, A3; a fight has none). */
+const ENTER_SKIP = new Set(['create', 'prep', 'overlay', 'none', 'combat']);
 
 /** D186 (R5-1 item 1): the zone has Dimmed encounters (every run but a demo run: mapView dim.fights false there). */
 const dimFights = (mv) => !(mv && mv.dim && mv.dim.fights === false);
@@ -164,6 +167,9 @@ export function createScreens(root, ctx) {
     if (cur.key === key && cur.el) return cur.el;
     if (cur.el) { const hov = [...document.querySelectorAll(':hover')].pop(); if (hov && cur.el.contains(hov)) hideTip(); cur.el.remove(); } // a tooltip of a card that goes goes too
     const el = build();
+    // art overhaul A5 (Lantern only): a panel makes its entrance (lantern.css .lg-in: the chart unrolls, a reward rises with
+    // its seal) when the screen changes kind, not when the same screen is built again after a step
+    if (el && FXL.lanternFx() && !ENTER_SKIP.has(FXL.screenKind(key)) && FXL.screenKind(key) !== FXL.screenKind(cur.key)) el.classList.add('lg-in');
     cur = { key, el };
     if (el) layer.appendChild(el);
     return el;
@@ -2139,5 +2145,7 @@ function buildSummary(v, ctx) {
     nudge = h('div.nudgeline', ctx.data.tutorial.table.nudge.summaryLine);
   }
   win.appendChild(h('div.sfoot', nudge ? h('div.spendcol', spend, nudge) : spend, again, same));
+  // art overhaul A5 (Lantern only): each Legacy line's points fly to the total once the panel is up (the numbers are final)
+  if (FXL.lanternFx() && typeof requestAnimationFrame === 'function') requestAnimationFrame(() => FXL.legacyFly(win));
   return win;
 }

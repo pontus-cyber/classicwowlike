@@ -533,3 +533,40 @@
 :root[data-art="lantern"] .hc-chart .grid { stroke: rgba(241, 227, 192, .12); }
 /* the contract notices right of the hero are narrower (A3): their task line takes two lines rather than an ellipsis */
 :root[data-art="lantern"] .pp-card .pc-do { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: var(--lh-snug-2); }
+
+/* ------------------------------------------------------------------ 18. motion and feedback (art overhaul A5; style guide 16)
+   Panels make an entrance when the screen changes kind (screens.js adds .lg-in): the zone chart unrolls from its top edge,
+   a loot, node or reward panel rises and settles, the run's end rises slowly; a reward's dialog (quest, zone story, contract,
+   bounty) carries an ochre wax seal by its title, stamped as it enters. Coins and Legacy points fly to their counters
+   (fx-lantern.js: .lg-coin, .lg-lp), which pulse as each lands (.lg-gain). Durations are divided by the speed (--lg-k,
+   fx-lantern.js syncMotion); under reduced motion or at Instant (html.lg-still) nothing moves. */
+:root[data-art="lantern"] .lg-in.mapwin { animation: lg-unroll calc(.6s * var(--lg-k, 1)) cubic-bezier(.2, .7, .2, 1) both; }
+:root[data-art="lantern"] .lg-in.rightside, :root[data-art="lantern"] #screens > .lg-in.side { animation: lg-rise calc(.45s * var(--lg-k, 1)) cubic-bezier(.2, .7, .2, 1) both; }
+:root[data-art="lantern"] .lg-in.summary.center { animation: lg-rise-c calc(.8s * var(--lg-k, 1)) cubic-bezier(.2, .7, .2, 1) both; }
+:root[data-art="lantern"] .lg-in.summary.demo-end { animation-duration: calc(1.4s * var(--lg-k, 1)); }
+:root[data-art="lantern"] .dialog.rwd > .wtitle { position: relative; }
+:root[data-art="lantern"] .dialog.rwd > .wtitle::after {
+  content: ''; position: absolute; right: 1.2rem; top: 50%; width: 4rem; height: 4rem; margin-top: -2rem; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, #6e4a14 0 9%, transparent 10%), radial-gradient(circle at 50% 50%, transparent 0 31%, rgba(110, 74, 20, .7) 32% 36%, transparent 37%),
+    radial-gradient(circle at 38% 34%, #f6d68a, var(--lg-ochre) 42%, #a8741f 74%, #6e4a14);
+  box-shadow: 0 0 0 .14rem rgba(43, 33, 24, .78), .1rem .25rem .5rem rgba(21, 15, 10, .55), inset -.2rem -.3rem .5rem rgba(90, 60, 16, .45); transform: rotate(-10deg);
+}
+:root[data-art="lantern"] .dialog.rwd.lg-in > .wtitle::after { animation: lg-stamp calc(.5s * var(--lg-k, 1)) calc(.32s * var(--lg-k, 1)) cubic-bezier(.3, .6, .3, 1) both; }
+:root[data-art="lantern"] .lg-coin, :root[data-art="lantern"] .lg-lp {
+  position: fixed; left: 0; top: 0; width: 1.6rem; height: 1.6rem; margin: -.8rem 0 0 -.8rem; pointer-events: none; z-index: var(--z-toast); will-change: transform;
+  background: var(--lgi-coin-g, radial-gradient(circle at 35% 35%, #fff2a8, #d9a82a 60%, #8a6210)) center / contain no-repeat;
+}
+:root[data-art="lantern"] .lg-lp { width: 1.9rem; height: 1.9rem; margin: -.95rem 0 0 -.95rem; background: var(--lgi-legacy, linear-gradient(135deg, #f1e3c0, #d9a441 60%, #5a3e12)) center / contain no-repeat; }
+:root[data-art="lantern"] .goldline.lg-gain, :root[data-art="lantern"] .echo.total.lg-gain { animation: lg-gain calc(.4s * var(--lg-k, 1)) ease-out; }
+:root[data-art="lantern"] .echo.lg-tick > b { animation: lg-tick calc(.6s * var(--lg-k, 1)) ease-out; }
+:root[data-art="lantern"].lg-still .lg-in, :root[data-art="lantern"].lg-still .lg-in > .wtitle::after, :root[data-art="lantern"].lg-still .lg-gain,
+:root[data-art="lantern"].lg-still .lg-tick > b { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-art="lantern"] .lg-in, :root[data-art="lantern"] .lg-in > .wtitle::after, :root[data-art="lantern"] .lg-gain, :root[data-art="lantern"] .lg-tick > b { animation: none !important; }
+}
+@keyframes lg-unroll { from { clip-path: inset(0 0 100% 0); opacity: .35; transform: translateY(-.8rem); } 55% { opacity: 1; } to { clip-path: inset(0 0 0 0); opacity: 1; transform: none; } }
+@keyframes lg-rise { from { opacity: 0; transform: translateY(1.8rem) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes lg-rise-c { from { opacity: 0; transform: translate(-50%, calc(-50% + 2.4rem)) scale(.985); } to { opacity: 1; transform: translate(-50%, -50%); } }
+@keyframes lg-stamp { 0% { opacity: 0; transform: scale(1.9) rotate(-30deg); } 55% { opacity: 1; transform: scale(.9) rotate(-7deg); } 78% { transform: scale(1.05) rotate(-11deg); } 100% { opacity: 1; transform: scale(1) rotate(-10deg); } }
+@keyframes lg-gain { 0% { transform: scale(1); } 35% { transform: scale(1.08); box-shadow: inset 0 0 0 1px rgba(242, 197, 107, .95), 0 0 0 .22rem rgba(242, 197, 107, .35); } 100% { transform: scale(1); } }
+@keyframes lg-tick { 0% { color: var(--lg-lantern); text-shadow: 0 0 .1rem var(--lg-ink); } 100% { } }
