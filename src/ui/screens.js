@@ -740,6 +740,7 @@ function buildExpMap(v, ctx, readOnly) {
   pathShown.id = null; pathShown.pinned = false; // R6-5: a new map shows no path until a far place is clicked or rested on
   // R6-4 (design 4.2, draft): in a demo first run each term shows on its own screen (onboarding.js shows)
   const stage = { hours: run1Shows.hours(v, ctx.data), dimming: run1Shows.dimming(v, ctx.data), regions: run1Shows.regions(v, ctx.data), roads: run1Shows.roads(v, ctx.data) };
+  if (stage.hours && !readOnly) run1Shows.noteHours(v, ctx.data);
   const win = h('div.mapwin.panel.expmap' + (spy.armed && !readOnly ? '.spying' : ''));
   const acts = [];
   // demo blind round 1 C (draft): the Bell's button says where it takes you and what its number is
@@ -2162,6 +2163,7 @@ function buildVendor(v, ctx) {
  * not on taking a contract; '' where the rules table has none.
  */
 function visitToll(ctx, kind) {
+  if (!run1Shows.hours(ctx.view, ctx.data)) return ''; // R6-4: a demo first run says no times before fight 3
   const t = ctx.data.rules && ctx.data.rules.time && ctx.data.rules.time[kind];
   return t > 0 ? ` The visit cost ${tolls(t)}.` : '';
 }

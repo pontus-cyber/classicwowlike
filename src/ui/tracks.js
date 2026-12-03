@@ -791,6 +791,7 @@ export function createEngagePanel(root, ctx) {
   const pctOf = (x) => `${Math.round((x || 0) * 100)} %`;
   /** Disrupt's line on the card (rules 7.10): the wind-up its trap stops, from R.engagePreview (ans), and the result. */
   const disruptText = (v, t, ans) => {
+    if (demoPanel(ctx.data)) return 'A trap stops its first wind-up.'; // R6-4 (draft): one line, the whole text on the card's tooltip
     const n = (ctx.data.v2 && ctx.data.v2.num) || {};
     const w = ans[0];
     const what = w ? `${w.x.name} in round ${w.x.round}` : 'its first visible wind-up';

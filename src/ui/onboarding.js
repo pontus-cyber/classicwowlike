@@ -99,13 +99,16 @@ export const run1Demo = (v, data) => !!(data && data.demo) && leanFirst(v);
  * signs once the Roads open (step 13).
  */
 const guidedRun1 = (v, data) => run1Demo(v, data) && !!(v.tutorial && v.tutorial.on);
+const spread = (v) => { const t = v.tutorial; const mv = v.zone && v.zone.exp; return (t.done || []).includes('G12') || (t.open || []).some((o) => o.id === 'G12') || !!(mv && mv.dim && mv.dim.count > 0); };
+/** R6-4: the run (its seed) whose map showed the hours on an earlier screen: the Dimming's words, which count in hours, come after. */
+const hoursShown = { seed: null, at: -1 };
 export const shows = {
-  hours: (v, data) => !guidedRun1(v, data) || (v.tutorial.script || 0) >= 3,
-  dimming: (v, data) => {
-    if (!guidedRun1(v, data)) return true;
-    const t = v.tutorial; const mv = v.zone && v.zone.exp;
-    return (t.done || []).includes('G12') || (t.open || []).some((o) => o.id === 'G12') || !!(mv && mv.dim && mv.dim.count > 0);
-  },
+  // the hours: from fight 3 (step 9), or with the first spread if it comes earlier (the Dimming's words count in hours)
+  hours: (v, data) => !guidedRun1(v, data) || (v.tutorial.script || 0) >= 3 || spread(v),
+  // the Dimming's panel and marks: from its first spread (step 10), on a map after the one that first showed the hours
+  dimming: (v, data) => !guidedRun1(v, data) || (spread(v) && hoursShown.seed === v.seed && hoursShown.at < (v.time || 0)),
+  /** Called by the map when it shows the hours (screens.js buildExpMap). */
+  noteHours: (v, data) => { if (guidedRun1(v, data) && hoursShown.seed !== v.seed) { hoursShown.seed = v.seed; hoursShown.at = v.time || 0; } },
   regions: (v, data) => !run1Demo(v, data),
   roads: (v, data) => !guidedRun1(v, data) || !(v.tutorial.roads && v.tutorial.roads.closed),
 };
