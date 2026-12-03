@@ -685,7 +685,9 @@ export function drawDeathblowBuild(c, an, gy, kind, scale, level, u, t, calm = f
     // the turns run clockwise from the front: the first third fills first
     const a0 = Math.PI / 2 + (i / segs) * TAU + gap / 2; const a1 = Math.PI / 2 + ((i + 1) / segs) * TAU - gap / 2;
     c.beginPath(); c.ellipse(an.x, y, w, h, 0, a0, a1);
-    if (filled) { c.strokeStyle = rgba(ink(), 0.9); c.lineWidth = 11 * u; c.stroke(); c.strokeStyle = madder(); c.lineWidth = 8 * u; c.stroke(); }
+    // A6b (R1 in greyscale): a wide, solid ink edge and a paper hairline inside it, so the ring is the darkest, sharpest mark in
+    // the world whatever its colour reads as in grey; the madder band stays the danger colour
+    if (filled) { c.strokeStyle = ink(); c.lineWidth = 16 * u; c.stroke(); c.strokeStyle = madder(); c.lineWidth = 8 * u; c.stroke(); c.strokeStyle = rgba(paper(), 0.85); c.lineWidth = 1.4 * u; c.stroke(); }
     else { c.save(); c.setLineDash([5 * u, 4 * u]); c.strokeStyle = rgba(ink(), 0.7); c.lineWidth = 2.4 * u; c.stroke(); c.restore(); }
   }
   // flakes rising, from the clock: n by the level, each on its own loop

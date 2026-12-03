@@ -222,8 +222,11 @@ export function createDevMenu(root, ctx, { allowed }) {
       const theme = h('div.toggle', { role: 'switch', 'aria-label': 'Theme: Lantern (proposal)', tabindex: '0', dataset: { dev: 'theme' } }, h('div.sw'), 'Theme: Lantern (proposal)');
       theme.addEventListener('click', () => ctx.settings.set('lanternTheme', ctx.settings.theme !== 'lantern'));
       // the Lantern Gouache proof slice, a proposal for the owner (docs/art/proof-slice-2026-11-25.md; D121): data-art on <html>
-      const art = h('div.toggle', { role: 'switch', 'aria-label': 'Art: Lantern proof slice', tabindex: '0', dataset: { dev: 'art' } }, h('div.sw'), 'Art: Lantern proof slice');
-      art.addEventListener('click', () => ctx.settings.set('lanternArt', ctx.settings.art !== 'lantern'));
+      // A6b (D198): the art in three: the build's default (unset), Lantern Gouache, today's look; a --art lantern build turns Lantern off here
+      const artPicks = [[null, `Build default (${ctx.settings.artDefault === 'lantern' ? 'Lantern' : "today's"})`], ['lantern', 'Lantern'], ['current', "Today's"]].map(([v, label]) => {
+        const b = h('button', { type: 'button' }, label); b.dataset.art = v || ''; b.addEventListener('click', () => { b.blur(); ctx.settings.set('artPick', v); }); return b;
+      });
+      const art = h('div.seg.dm-seg', { dataset: { dev: 'art' }, 'aria-label': 'Art' }, artPicks);
       return {
         el: h('div',
           h('div.dm-line', field(HEAT_WORDS.Units, time, null), set, now),
@@ -241,7 +244,7 @@ export function createDevMenu(root, ctx, { allowed }) {
           for (const b of modes) b.classList.toggle('on', (vv.mapMode || 'rows') === b.dataset.mode);
           const co = !!ctx.settings.get('classicMap'); camp.classList.toggle('on', co); camp.setAttribute('aria-checked', co ? 'true' : 'false');
           const lo = ctx.settings.theme === 'lantern'; theme.classList.toggle('on', lo); theme.setAttribute('aria-checked', lo ? 'true' : 'false');
-          const ao = ctx.settings.art === 'lantern'; art.classList.toggle('on', ao); art.setAttribute('aria-checked', ao ? 'true' : 'false');
+          const pick = ctx.settings.get('artPick') || ''; for (const b of artPicks) b.classList.toggle('on', b.dataset.art === pick);
           time.placeholder = String(vv.time ?? 0);
           now.textContent = vv.heat ? `now ${tolls(vv.time)} · ${HEAT_LABEL[vv.heat.state] || vv.heat.state}` : '';
         },
@@ -307,7 +310,7 @@ export function createDevMenu(root, ctx, { allowed }) {
     if (!en && isOpen()) setOpen(false);
     if (isOpen()) refresh(v);
   }
-  ctx.settings.on('change', (k) => { if (k === 'devTools') update(ctx.bridge.view); if ((k === 'classicMap' || k === 'lanternTheme' || k === 'lanternArt') && isOpen()) refresh(ctx.bridge.view); });
+  ctx.settings.on('change', (k) => { if (k === 'devTools') update(ctx.bridge.view); if ((k === 'classicMap' || k === 'lanternTheme' || k === 'lanternArt' || k === 'artPick') && isOpen()) refresh(ctx.bridge.view); });
   update(ctx.bridge.view);
   return { el: panel, button, open: () => setOpen(true), close: () => setOpen(false), toggle: () => setOpen(!isOpen()), isOpen, enabled, update, tab: (id) => { if (builders[id]) { tab = id; if (isOpen()) build(); } } };
 }

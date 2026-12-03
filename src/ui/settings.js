@@ -22,7 +22,8 @@ const DEFAULTS = {
   devTools: true,      // the Dev menu (dev-menu.js, engine-api.md 12): its corner button and the backquote key
   classicMap: false,   // Dev menu: new runs on the classic map (old, rules 1.4); off: the expedition map with the start camp (D116)
   lanternTheme: false, // Dev menu: the Lantern colour theme, a proposal (docs/art/proposal-1; D120, D121); off: the current look
-  lanternArt: false,   // Dev menu: the Lantern Gouache proof slice, a proposal (docs/art/proof-slice-2026-11-25.md; D121, MD D.4)
+  lanternArt: false,   // Dev menu: the Lantern Gouache proof slice, a proposal (docs/art/proof-slice-2026-11-25.md; D121, MD D.4); kept as read: true still picks Lantern
+  artPick: null,       // A6b (D198): the Dev menu's art pick: null follows the build (build-flags.js ART_DEFAULT), 'lantern' or 'current' overrides it
   soundMaster: 0.7,    // sound (audio.js): master volume 0..1
   soundSfx: 1,         // effects bus
   soundUi: 0.6,        // interface bus: clicks, windows, errors
@@ -63,9 +64,11 @@ applyTheme();
 // ?art=current wins for this page and is not saved; the Dev menu's switch (the lanternArt setting) takes over when used.
 let urlArt = null;
 { const a = urlParam('art'); if (a === 'lantern' || a === 'current') urlArt = a; }
+/** The art in play: the demo build plays its build default; else ?art=, the Dev menu's pick, the old switch, the build default. */
+function artNow() { return DEMO_BUILD ? ART_DEFAULT : urlArt || state.artPick || (state.lanternArt ? 'lantern' : ART_DEFAULT); }
 function applyArt() {
   // A6: a build made with --art lantern plays Lantern by default (build-flags.js ART_DEFAULT); the demo build reads only that
-  const art = DEMO_BUILD ? ART_DEFAULT : urlArt || (state.lanternArt || ART_DEFAULT === 'lantern' ? 'lantern' : 'current');
+  const art = artNow();
   try { if (art === 'lantern') document.documentElement.dataset.art = art; else delete document.documentElement.dataset.art; } catch { /* no document (Node) */ }
 }
 applyArt();
@@ -77,6 +80,7 @@ export const settings = {
     state[k] = v;
     if (k === 'lanternTheme') { urlTheme = null; applyTheme(); }
     if (k === 'lanternArt') { urlArt = null; applyArt(); }
+    if (k === 'artPick') { state.lanternArt = false; urlArt = null; applyArt(); } // A6b: the pick replaces the old switch
     if (k === 'speedrun') {
       if (v) Object.assign(state, { speed: 0, skipTravel: true, autoDelay: 60 });
       else Object.assign(state, { speed: 1, skipTravel: false, autoDelay: DEFAULTS.autoDelay });
@@ -99,7 +103,9 @@ export const settings = {
   /** The colour theme on screen: 'lantern' or 'current'. */
   get theme() { return DEMO_BUILD ? 'current' : urlTheme || (state.lanternTheme ? 'lantern' : 'current'); },
   /** The art style on screen: 'lantern' (the proof slice) or 'current'. */
-  get art() { return DEMO_BUILD ? 'current' : urlArt || (state.lanternArt ? 'lantern' : 'current'); },
+  get art() { return artNow(); },
+  /** A6b: the build's own default art (build-flags.js ART_DEFAULT), the Dev menu's "Build default". */
+  get artDefault() { return ART_DEFAULT; },
   /** Scale a duration in ms by the animation speed (0 = instant). */
   dur(ms) { const sp = this.speedNow; return sp === 0 ? 0 : ms / sp; },
   get instant() { return this.speedNow === 0; },

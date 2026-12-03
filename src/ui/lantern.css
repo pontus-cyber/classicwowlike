@@ -596,3 +596,16 @@
    up into the autoplay-hold banner's place; in a fight the banner stands right of centre just under the Furnace strip, clear
    of the target frame (left of centre), the minimap and the nameplates */
 :root[data-art="lantern"] body.in-fight:not(.dying) #autohold:not([data-walk="1"]) { left: calc(50% + .6rem); right: auto; top: calc(var(--furnace-h) - .6rem); transform: none; width: min(48rem, calc(100vw - 50% - 20rem)); }
+
+/* ------------------------------------------------------------------ 19. text size floor (art overhaul A6b, D198; R8, R5)
+   R8: no gameplay text under 11 px at 1366x768 (1rem = 10 px there; app.js applyScale). Under Lantern every micro and small
+   font token below 1.1rem is raised to it; the few sizes not on a token follow. R5: an intent's number 16 px. */
+:root[data-art="lantern"] { --fs-micro-1: 1.1rem; --fs-micro-2: 1.1rem; --fs-micro-3: 1.1rem; --fs-micro-4: 1.1rem; --fs-micro-5: 1.1rem; --fs-micro-6: 1.1rem; --fs-micro-7: 1.1rem; --fs-micro-8: 1.1rem; --fs-micro-9: 1.1rem; --fs-micro-10: 1.1rem; --fs-micro-11: 1.1rem; --fs-micro-12: 1.1rem; --fs-micro-13: 1.1rem; --fs-micro-14: 1.1rem; --fs-micro-15: 1.1rem; --fs-small-1: 1.1rem; --fs-small-2: 1.1rem; --fs-small-3: 1.1rem; --fs-small-4: 1.1rem; --fs-small-5: 1.1rem; --fs-small-6: 1.1rem; }
+:root[data-art="lantern"] .tk.big .tv b { font-size: 1.6rem; line-height: 1; }
+:root[data-art="lantern"] .xbtn { font-size: 1.1rem !important; } /* the combat log's fold button sets 1rem inline (hud.js) */
+/* the intent tiles grow to hold the 16 px number and the 11 px name; the Deathblow tag stands over the tile's right side, so
+   the round badge on its left corner stays clear */
+:root[data-art="lantern"] .tk.big { height: 4.4rem; max-width: 11.4rem; }
+:root[data-art="lantern"] #nameplates.tight .tk.big { max-width: 9.6rem; }
+:root[data-art="lantern"] #nameplates.tight .tk.big .tn { max-width: 6.2rem; }
+:root[data-art="lantern"] .tk .b-wu { left: auto; right: .2rem; transform: none; top: -1.25rem; }

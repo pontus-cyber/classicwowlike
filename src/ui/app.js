@@ -185,7 +185,7 @@ export class App {
     window.addEventListener('resize', () => { this.scene.resize(); this.applyScale(); this.syncScene(this.shown, { instant: true }); this.queueRender(); requestAnimationFrame(() => this.coach.place()); });
     // A5 (Lantern only): the page's motion state for the Lantern CSS (reduced motion or Instant: entrances still; the speed)
     FXL.syncMotion();
-    settings.on('change', (k) => { if (k === 'speed' || k === 'speedrun' || k === 'hold' || k === 'reduceMotion' || k === 'lanternArt') FXL.syncMotion(); });
+    settings.on('change', (k) => { if (k === 'speed' || k === 'speedrun' || k === 'hold' || k === 'reduceMotion' || k === 'lanternArt' || k === 'artPick') FXL.syncMotion(); });
     onTheme(() => FXL.syncMotion());
     // R5-2c E1: Autoplay's mode switched (the map's button, Settings): the map line, the stops and the walk follow at once
     settings.on('change', (k) => { if (k !== 'autoWalk') return; const v = this.bridge.view; this.noteAutoHold(v, v); this.queueRender(); this.scheduleAuto(); });
