@@ -392,6 +392,13 @@
 /* A3 issue 1: four supplies right of the hero cut their lines; the row takes two columns of two, each line whole */
 :root[data-art="lantern"] #prep .pp-opts { grid-template-columns: repeat(min(var(--n, 4), 2), minmax(0, 1fr)); row-gap: var(--sp-70); }
 :root[data-art="lantern"] .pp-opt .po-desc { -webkit-line-clamp: 3; }
+:root[data-art="lantern"] .pp-bear { background: linear-gradient(180deg, rgba(56, 43, 30, .95), rgba(30, 23, 16, .95)); box-shadow: inset 0 1px 0 rgba(255, 236, 190, .1), inset 0 0 0 1px rgba(230, 212, 168, .26); color: var(--lg-paper); } /* the Bearing cards (R5-2b, A5): the supplies' board, picked in fen green */
+:root[data-art="lantern"] .pp-bear:hover, :root[data-art="lantern"] .pp-bear:focus-visible { box-shadow: inset 0 0 0 1px rgba(242, 197, 107, .85); }
+:root[data-art="lantern"] .pp-bear img { box-shadow: 0 0 0 1px var(--lg-ink-edge), 0 .15rem .3rem var(--shade-55); }
+:root[data-art="lantern"] .pp-bear .pb-nm { color: #fbf0d8; }
+:root[data-art="lantern"] .pp-bear .pb-line { color: rgba(241, 227, 192, .72); }
+:root[data-art="lantern"] .pp-bear.sel { background: linear-gradient(180deg, rgba(58, 76, 40, .95), rgba(30, 40, 20, .95)); box-shadow: inset 0 0 0 1px rgba(163, 196, 118, .6); }
+:root[data-art="lantern"] .pp-bear.sel .pb-line { color: #dfeec8; }
 :root[data-art="lantern"] #prep .pm-n { text-shadow: 0 2px 0 var(--shade); }
 :root[data-art="lantern"] #prep .pp-t1 { text-shadow: 0 2px 0 var(--shade); }
 :root[data-art="lantern"] #pp-go { box-shadow: inset 0 1px 0 rgba(255, 248, 225, .5), inset 0 0 0 1px var(--lg-ink-edge), 0 .4rem 1rem var(--shade-60); }

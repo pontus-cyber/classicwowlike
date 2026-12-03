@@ -1238,6 +1238,35 @@ G.bell = (K) => { // the Second Clapper's bell: a hand bell on its handle
   K.fill(M.iron, K.path().a(32, 51, wd(K, 4.6), 0, TAU));
   K.glint(38, 24, 3, 0.85);
 };
+G.stillchime = (K) => { // Stillchime (R5-2b, the demo hall; draft): a hand bell, its clapper bound in linen, a still water ring under it
+  K.rod(M.waterL, wd(K, 2.6), K.path().e(32, 54, 20, 4.4, 0));
+  K.seg(M.woodD, 32, 5, 32, 15, wd(K, 5), wd(K, 5), { round: true });
+  K.fill(M.bronze, K.path().m(32, 13).q(45, 14, 45, 30).l(50, 44).l(14, 44).l(19, 30).q(19, 14, 32, 13).z());
+  K.fill(tones(M.bronze).edge, K.path().e(32, 44, 18, 3.2, 0), { mode: 'flat' });
+  K.fill(M.linen, K.path().m(18.6, 31).l(45.4, 31).l(46.6, 36).l(17.4, 36).z());
+  K.fill(M.linen, K.path().rr(27, 44, 10, 8, 3));
+  if (K.D) K.mark(M.ink, 1.4, K.path().m(29, 47).l(35, 49), 0.5);
+  K.glint(38, 22, 3, 0.85);
+};
+G.lesson = (K) => { // Finer Training (R5-2b, the demo hall; draft): an open drill book, a quill laid across it, a lantern mark
+  K.fill(M.leather, K.path().m(8, 44).l(32, 48).l(56, 44).l(56, 50).l(32, 54).l(8, 50).z());
+  K.fill(M.paper, K.path().m(10, 26).q(22, 22, 32, 30).l(32, 48).q(22, 40, 10, 44).z());
+  K.fill(M.paper, K.path().m(54, 26).q(42, 22, 32, 30).l(32, 48).q(42, 40, 54, 44).z(), { k: 0.8 });
+  if (K.D) for (let i = 0; i < 3; i++) { K.mark(M.ink, 1.3, K.path().m(14, 31 + i * 5).l(28, 34 + i * 5), 0.55); K.mark(M.ink, 1.3, K.path().m(36, 34 + i * 5).l(50, 31 + i * 5), 0.55); }
+  K.part(M.feather, K.path().m(48, 8).q(56, 12, 40, 30).l(36, 34).q(38, 20, 48, 8).z(), 0, 1);
+  K.rod(M.ink, wd(K, 1.6), K.path().m(36, 34).l(32, 40));
+  K.fill(M.lantern, K.path().m(20, 44).l(24, 44).l(24, 56).l(22, 53).l(20, 56).z(), { mode: 'flat' });
+};
+G.bearing = (K) => { // a Bearing (Style Token, R5-2b, the demo hall; draft): a brass token with a compass needle and four ticks
+  K.fill(M.brass, K.path().a(32, 33, 21, 0, TAU));
+  K.fill(tones(M.brass).edge, K.path().a(32, 33, 16, 0, TAU), { mode: 'far' });
+  K.fill(M.parch, K.path().a(32.5, 32.5, 14.4, 0, TAU), { k: 0.8 });
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; K.rod(M.ink, wd(K, 2), K.path().m(32 + Math.cos(a) * 11, 33 + Math.sin(a) * 11).l(32 + Math.cos(a) * 14, 33 + Math.sin(a) * 14)); }
+  K.fill(M.rust, K.path().m(38, 22).l(34.5, 34.5).l(30, 31).z(), { mode: 'flat' });
+  K.fill(M.ink, K.path().m(26, 44).l(29.5, 31.5).l(34, 35).z(), { mode: 'flat' });
+  K.fill(M.paper, K.path().a(32, 33, wd(K, 2), 0, TAU), { mode: 'flat' });
+  K.glint(41, 23, 3, 0.85);
+};
 G.mule = (K) => { // a pack saddle hung with two bags
   K.fill(M.woodL, K.path().m(14, 22).q(32, 8, 50, 22).l(46, 26).q(32, 16, 18, 26).z());
   for (const x of [20, 44]) { K.fill(M.leather, K.path().rr(x - 9, 24, 18, 26, 5)); K.fill(M.leatherD, K.path().rr(x - 9, 24, 18, 9, 3), { k: 0.6 }); K.fill(M.brass, K.path().rr(x - 2.6, 30, 5.2, 5.2, 1)); }
@@ -1818,7 +1847,7 @@ const SPEC = {
   'cons:healing_draught': S('c_heal', 'rust'), 'cons:greater_healing_draught': S('c_heal2', 'rust'), 'cons:mana_draught': S('c_mana', 'rust'),
   'cons:purifying_tonic': S('c_tonic', 'heal'), 'cons:spark_flask': S('c_spark', 'arcane'), 'cons:elixir_ferocity': S('c_ferocity', 'fire'),
   'cons:trail_rations': S('c_rations', 'earth'), 'cons:ember_of_return': S('c_ember', 'gold'), 'item:junk': S('junk', 'umber'),
-  'cons:hushbell': S('bell', 'water'), // R5-2b B1 (draft): Stillchime, the demo hall's item, on the camp bell's glyph until it has its own
+  'cons:hushbell': S('stillchime', 'water'), // R5-2b B1 (draft): Stillchime, the demo hall's item (A5: its own glyph)
   // the start camp's supplies (expedition.md 2; prep.js)
   'supply:prep_draughts': S('c_heal', 'rust'), 'supply:prep_rations': S('c_rations', 'earth'), 'supply:prep_ember': S('c_ember', 'gold'),
   'supply:prep_bell': S('bell', 'gold'), 'supply:prep_mule': S('mule', 'earth'), 'supply:prep_charts': S('charts', 'paper'),
@@ -1850,6 +1879,7 @@ const SPEC = {
   'hall:pockets': S('pouch', 'earth'), 'hall:ledger': S('ledger', 'paper'), 'hall:scout': S('q_scout', 'nature'), 'hall:swift_boots': S('winged_boot', 'frost'),
   'hall:cartographer': S('charts', 'paper'), 'hall:old_hand': S('compass', 'paper'), 'hall:quartermaster': S('crate', 'earth'), 'hall:alchemist': S('alembic', 'heal'),
   'hall:cache': S('n_chest', 'gold'), 'hall:relics': S('relic', 'gold'), 'hall:stormhawk': S('hawk', 'frost'), 'hall:second_breath': S('c_ember', 'heal'),
+  'hall:hushbell': S('stillchime', 'water'), 'hall:lesson': S('lesson', 'paper'), 'hall:bearing': S('bearing', 'earth'), // R5-2b demo hall (A5; draft)
   'hall:oaths': S('oath', 'paper'), 'hall:wing_armoury': S('relic', 'paper'), 'hall:wing': S('xp', 'paper'),
   // shrine boons
   'boon:return': S('c_ember', 'heal'), 'boon:insight': S('xp', 'heal'), 'boon:fury': S('fury', 'fire'), 'boon:plenty': S('plenty', 'gold'),
