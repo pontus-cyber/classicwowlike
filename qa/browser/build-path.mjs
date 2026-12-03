@@ -15,10 +15,14 @@ export const WORKTREE = path.basename(REPO);
 export const BUILD_DIR = process.env.TBWCR_BUILD_DIR ? path.resolve(process.env.TBWCR_BUILD_DIR) : path.join('/tmp', `tbwcr-${WORKTREE}`);
 export const DEFAULT_BUILD = path.join(BUILD_DIR, 'game.html');
 
-/** The build to test: --file as given, else this worktree's own build, rebuilt from src/ now. */
-export function resolveBuild(file) {
+/**
+ * The build to test: --file as given, else this worktree's own build, rebuilt from src/ now. o.art 'lantern' (art overhaul
+ * A6, a script's --lantern): a build with Lantern Gouache as its default art (tools/build.mjs --art lantern), game-lantern.html.
+ */
+export function resolveBuild(file, o = {}) {
   if (file) return path.resolve(file);
-  const r = spawnSync(process.execPath, [path.join(REPO, 'tools/build.mjs'), '--out', DEFAULT_BUILD, '--quiet'], { cwd: REPO, encoding: 'utf8' });
+  const out = o.art === 'lantern' ? path.join(BUILD_DIR, 'game-lantern.html') : DEFAULT_BUILD;
+  const r = spawnSync(process.execPath, [path.join(REPO, 'tools/build.mjs'), '--out', out, '--quiet', ...(o.art === 'lantern' ? ['--art', 'lantern'] : [])], { cwd: REPO, encoding: 'utf8' });
   if (r.status !== 0) { console.error(`build of ${REPO}/src failed:\n${r.stdout}${r.stderr}`); process.exit(2); }
-  return DEFAULT_BUILD;
+  return out;
 }

@@ -6,6 +6,7 @@
  * (docs/specs/changes-m2-v3.md: zone danger, Second Breath not in the final fight, Ricochet Bolt at 40 %).
  *
  *   node qa/browser/ui-regress.mjs [--file <build>]   (no --file: builds /tmp/tbwcr-<worktree>/game.html from src/ first, build-path.mjs)
+ *   node qa/browser/ui-regress.mjs --lantern          (A6: builds game-lantern.html with Lantern as the default art, tools/build.mjs --art lantern)
  *   node qa/browser/ui-regress.mjs [--sizes 1366x768,1920x1080] [--shots dir] [--parts A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG,AH,AI,AUT,AX,AJ]
  *
  * Every check drives the game's own controls: mouse clicks, hovers and keys on buttons, cards, map nodes,
@@ -241,7 +242,8 @@ const ONB_HINT_SHOWS = R.C.ONB_HINT_SHOWS; // D142 (3): showings after which a h
 
 const args = process.argv.slice(2);
 const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
-const FILE = resolveBuild(arg('--file', null));
+const LANTERN = args.includes('--lantern'); // art overhaul A6: with no --file, a build with Lantern as its default art
+const FILE = resolveBuild(arg('--file', null), { art: LANTERN ? 'lantern' : null });
 const SIZES = arg('--sizes', '1366x768,1920x1080').split(',').map((s) => s.split('x').map(Number));
 const SHOTS = arg('--shots', null);
 const PARTS = arg('--parts', 'A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG,AH,AI,AUT,AX,AJ').split(',');

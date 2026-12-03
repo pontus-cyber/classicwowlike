@@ -12,6 +12,8 @@
  *   node tools/build.mjs --src <dir>         use another source folder (tests of the builder)
  *   node tools/build.mjs --demo --out demo.html   the demo build (docs/specs/demo.md 2.1): src/build-flags.js is bundled
  *                                            as `export const DEMO_BUILD = true;`; nothing else differs from game.html
+ *   node tools/build.mjs --art lantern       Lantern Gouache as the build's default art (src/build-flags.js ART_DEFAULT;
+ *                                            art overhaul A6: QA's Lantern builds, with or without --demo)
  *
  * WHAT IT DOES
  *   1. Reads src/index.html. Every <link rel="stylesheet" href="local.css"> becomes an inline <style>, with the
@@ -54,6 +56,7 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === '--watch') opt.watch = true;
   else if (a === '--quiet') opt.quiet = true;
   else if (a === '--demo') opt.demo = true;
+  else if (a === '--art') opt.art = argv[++i];
   else if (a === '--src') SRC = path.resolve(process.cwd(), argv[++i]);
   else if (a === '--serve') {
     opt.serve = true;
@@ -397,6 +400,12 @@ function loadGraph(entries) {
     if (opt.demo && file === path.join(SRC, 'build-flags.js')) {
       if (!/^export const DEMO_BUILD = false;$/m.test(src)) fail('src/build-flags.js: no line "export const DEMO_BUILD = false;" to switch for --demo');
       src = src.replace(/^export const DEMO_BUILD = false;$/m, 'export const DEMO_BUILD = true;');
+    }
+    // art overhaul A6 (D196): --art lantern bakes Lantern Gouache in as the build's default art (src/build-flags.js ART_DEFAULT)
+    if (opt.art && file === path.join(SRC, 'build-flags.js')) {
+      if (!['lantern', 'current'].includes(opt.art)) fail(`--art: lantern or current, not ${opt.art}`);
+      if (!/^export const ART_DEFAULT = 'current';$/m.test(src)) fail('src/build-flags.js: no line "export const ART_DEFAULT = \'current\';" to switch for --art');
+      src = src.replace(/^export const ART_DEFAULT = 'current';$/m, `export const ART_DEFAULT = '${opt.art}';`);
     }
     let info;
     try { info = analyze(file, src); } catch (e) { if (e instanceof BuildError && !e.message.includes(rel(file))) e.message = `${rel(file)}: ${e.message}`; throw e; }

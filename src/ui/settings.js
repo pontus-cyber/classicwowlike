@@ -6,7 +6,7 @@
 // The colour theme (data-theme, ?theme=) and the art style (data-art, ?art=; the Lantern proof slice) are set on <html> here.
 import { emitter } from './util.js';
 import { store } from './store.js';
-import { DEMO_BUILD } from '../build-flags.js';
+import { DEMO_BUILD, ART_DEFAULT } from '../build-flags.js';
 
 const KEY = 'tbwcr.ui.settings.v1';
 const DEFAULTS = {
@@ -64,7 +64,8 @@ applyTheme();
 let urlArt = null;
 { const a = urlParam('art'); if (a === 'lantern' || a === 'current') urlArt = a; }
 function applyArt() {
-  const art = DEMO_BUILD ? 'current' : urlArt || (state.lanternArt ? 'lantern' : 'current');
+  // A6: a build made with --art lantern plays Lantern by default (build-flags.js ART_DEFAULT); the demo build reads only that
+  const art = DEMO_BUILD ? ART_DEFAULT : urlArt || (state.lanternArt || ART_DEFAULT === 'lantern' ? 'lantern' : 'current');
   try { if (art === 'lantern') document.documentElement.dataset.art = art; else delete document.documentElement.dataset.art; } catch { /* no document (Node) */ }
 }
 applyArt();

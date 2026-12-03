@@ -3,7 +3,9 @@
  * qa/browser/demo-campaign.mjs - headless campaign of the demo build (docs/specs/demo.md 1-4, 5.1 A1, A6-A9; D171, task D.3).
  *
  *   NODE_PATH=/opt/npm-tools/node_modules node qa/browser/demo-campaign.mjs [--file /tmp/x/demo.html] [--runs 4]
- *        [--size 1366x768] [--shots /tmp/tbwcr-<worktree>/demo-shots] [--quiet]
+ *        [--size 1366x768] [--shots /tmp/tbwcr-<worktree>/demo-shots] [--quiet] [--lantern]
+ * --lantern (art overhaul A6): the demo built with Lantern as its art (tools/build.mjs --demo --art lantern; with --file, give
+ * such a build); the boot check then wants data-art="lantern" (from the build, never from ?art=).
  *
  * Without --file it always builds this worktree's demo (tools/build.mjs --demo) fresh to /tmp/tbwcr-<worktree folder>/demo.html first
  * (the old file is deleted before the build; a missing or older-than-a-minute file after the build is an error).
@@ -50,14 +52,15 @@ import * as R from '../../src/rules.js';
 const args = process.argv.slice(2);
 const arg = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const QUIET = args.includes('--quiet');
+const LANTERN = args.includes('--lantern'); // art overhaul A6: a demo build with Lantern as its art (tools/build.mjs --demo --art lantern)
 const RUNS = Number(arg('--runs', '4'));
 const [W, H] = arg('--size', '1366x768').split('x').map(Number);
 const SHOTS = arg('--shots', path.join(BUILD_DIR, 'demo-shots'));
 let FILE = arg('--file', null);
 if (!FILE) {
-  FILE = path.join(BUILD_DIR, 'demo.html');
+  FILE = path.join(BUILD_DIR, LANTERN ? 'demo-lantern.html' : 'demo.html');
   fs.rmSync(FILE, { force: true }); // never test an earlier file: a failed build leaves nothing behind
-  const r = spawnSync(process.execPath, [path.join(REPO, 'tools/build.mjs'), '--demo', '--out', FILE, '--quiet'], { cwd: REPO, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [path.join(REPO, 'tools/build.mjs'), '--demo', '--out', FILE, '--quiet', ...(LANTERN ? ['--art', 'lantern'] : [])], { cwd: REPO, encoding: 'utf8' });
   if (r.status !== 0) { console.error(`demo build failed:\n${r.stdout}${r.stderr}`); process.exit(2); }
   if (!fs.existsSync(FILE) || Date.now() - fs.statSync(FILE).mtimeMs > 60000) { console.error(`demo build did not write a fresh ${FILE}`); process.exit(2); }
 }
@@ -104,7 +107,7 @@ log('boot', JSON.stringify(boot));
 check(boot.mode === 'engine', 'mock engine in the demo');
 check(boot.seed !== 5, '?seed=5 was read');
 check(boot.mapMode === 'expedition', '?classic=1 was read');
-check(!boot.art && !boot.theme, '?art= or ?theme= was read');
+check(LANTERN ? boot.art === 'lantern' && !boot.theme : !boot.art && !boot.theme, LANTERN ? 'the Lantern demo build does not play Lantern (or ?theme= was read)' : '?art= or ?theme= was read');
 check(!boot.seedField && !boot.modeChip, 'hero select shows a Seed field or the mode chip');
 check(!boot.dev, 'a Dev menu element is on the page');
 check(boot.guide === true, '?guide=0 was read (the guided first run is not offered on a new profile)');
