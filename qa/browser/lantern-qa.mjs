@@ -113,7 +113,7 @@ function domChecks() {
   const sizes = []; const small = [];
   for (const e of all) {
     if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
-    const px = parseFloat(getComputedStyle(e).fontSize); sizes.push(px);
+    const px = parseFloat(getComputedStyle(e).fontSize); if (px === 0) continue; sizes.push(px); // font-size 0: text hidden on purpose (a quiet place's level dot)
     if (px < 11) small.push(`${e.tagName.toLowerCase()}.${[...e.classList].join('.')} ${px}px "${e.textContent.trim().slice(0, 24)}"`);
   }
   // R4: the health bars, their text colour and boxes (the fills are sampled from the screen)

@@ -3116,11 +3116,14 @@ async function partM(browser, W, H) {
       const r = (e) => e.getBoundingClientRect();
       const cards = [...document.querySelectorAll('#prep .pp-card')].map(r); const opts = [...document.querySelectorAll('#prep .pp-opt')].map(r);
       const rr = document.getElementById('pp-reroll');
+      // A6b (D198): under Lantern the supplies stand two by two (A3, so every line shows): rows of at most two, in reading order
+      const lg = document.documentElement.dataset.art === 'lantern'; const per = lg ? 2 : 4;
+      const grid = opts.every((c, i) => { const row = Math.floor(i / per); const first = opts[row * per]; return Math.abs(c.top - first.top) < 4 && (i % per === 0 || c.left >= opts[i - 1].right - 1) && (row === 0 || c.top >= opts[(row - 1) * per].bottom - 1); });
       return { cards: cards.length, row: cards.every((c, i) => Math.abs(c.top - cards[0].top) < 4 && (i === 0 || c.left >= cards[i - 1].right - 1)),
-        opts: opts.length, optRow: opts.every((c, i) => Math.abs(c.top - opts[0].top) < 4 && (i === 0 || c.left >= opts[i - 1].right - 1)), below: opts.length ? opts[0].top >= Math.max(...cards.map((c) => c.bottom)) : true,
+        opts: opts.length, optRow: grid, layout: lg ? '2 by 2' : 'one row', below: opts.length ? opts[0].top >= Math.max(...cards.map((c) => c.bottom)) : true,
         reroll: !!rr && rr.getClientRects().length > 0 };
     });
-    check('M-prep', `D128 lean camp: ${lean.cards} contract cards side by side (R.prepView ${pv.board.length} = CONTRACT_BOARD_SIZE ${R.C.CONTRACT_BOARD_SIZE}), ${lean.opts} options in one row under them (at most 4), no reroll button (reroll.open ${pv.reroll.open})`,
+    check('M-prep', `D128 lean camp: ${lean.cards} contract cards side by side (R.prepView ${pv.board.length} = CONTRACT_BOARD_SIZE ${R.C.CONTRACT_BOARD_SIZE}), ${lean.opts} options under them (at most 4; one row, two by two under Lantern), no reroll button (reroll.open ${pv.reroll.open})`,
       lean.cards === pv.board.length && pv.board.length === R.C.CONTRACT_BOARD_SIZE && lean.row && lean.opts === pv.options.length && lean.opts <= 4 && lean.optRow && lean.below && !lean.reroll && !pv.reroll.open, JSON.stringify(lean));
     // mouse and keys: take (click), take (key 2), buy (A), buy a vision perk (C), R (no reroll since D128), drop (click the taken card)
     const steps = [['click card 1', () => page.locator('#prep .pp-card').nth(0).click()], ['key 2', () => page.keyboard.press('Digit2')],
@@ -3154,14 +3157,14 @@ async function partM(browser, W, H) {
     check('M-prep', `an option's card says what it does in one line ("${want2}"), its tooltip the refund without repeating it`, card2 === want2 && !tt2.includes(want2) && /full refund/.test(tt2), `${card2} // ${tt2.replace(/\n/g, ' / ')}`);
     // QA playtest 2026-11-11 finding 5: every number on a card has its word (levels, price, sites, XP, gold, the item choice)
     const lab = await page.evaluate(() => [...document.querySelectorAll('#prep .pp-card')].map((b) => { const pay = b.querySelector('.pc-reward'); return { zone: b.querySelector('.pc-zone').textContent, price: b.querySelector('.pc-price').textContent,
-      pl: (b.querySelector('.pc-pl') || {}).textContent, do: b.querySelector('.pc-do').textContent, pay: pay.innerText.replace(/\s+/g, ' '), it: (b.querySelector('.pc-reward .it') || {}).textContent, one: pay.scrollWidth <= pay.clientWidth + 1 && pay.getClientRects().length === 1 }; }));
+      pl: (b.querySelector('.pc-pl') || {}).textContent, do: b.querySelector('.pc-do').textContent, pay: pay.innerText.replace(/\s+/g, ' '), it: (b.querySelector('.pc-reward .it') || {}).textContent, one: pay.scrollWidth <= pay.clientWidth + 1 && (document.documentElement.dataset.art === 'lantern' || pay.getClientRects().length === 1) }; })); // A6b (D198): under Lantern the pay line may wrap; it is never cut
     const lBad = pv.board.map((o, i) => { const c = lab[i] || {}; const bad = [];
       if (c.zone !== `Zone ${o.z}`) bad.push(`zone "${c.zone}"`);
       if (c.price !== String(o.price) || c.pl !== (o.price === 1 ? 'pt' : 'pts')) bad.push(`price "${c.price} ${c.pl}"`);
       if (o.kind === 'cull' && !(c.do || '').startsWith(`Win ${o.need} marked ${o.need === 1 ? 'place' : 'places'} in `)) bad.push(`sites "${c.do}"`);
       if (!/^Reward /.test(c.pay || '') || !(c.pay || '').includes(`${Math.round(o.reward.xpFrac * 10) / 10} levels of XP`) || !/ gold /.test(c.pay || '')) bad.push(`pay "${c.pay}"`); // D150: no "Pays"
       if (!(c.it || '').startsWith(`choose 1 of ${o.reward.choices}`)) bad.push(`items "${c.it}"`);
-      if (!c.one) bad.push('the pay line is cut or wraps');
+      if (!c.one) bad.push('the pay line is cut or wraps (Lantern: cut)');
       return bad.length ? `card ${i + 1}: ${bad.join(', ')}` : null; }).filter(Boolean);
     check('M-prep', 'every number on a contract card has its word: "Zone 1", "2 pts", "Win 2 marked places in ...", "Reward 2.8 levels of XP", "gold", "choose 1 of 3", the pay on one uncut line (QA 2026-11-11 finding 5; D128; D150: no "Pays")', !lBad.length, lBad.slice(0, 3).join(' | '));
     // QA playtest 2026-11-11 finding 4 (an engine fix, contracts.js drawBoard): no two cards are the same contract
