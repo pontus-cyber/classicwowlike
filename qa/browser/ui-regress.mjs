@@ -353,7 +353,7 @@ const clockLabel = () => '';
 const timeLabelsBad = (page) => page.evaluate(() => [...document.querySelectorAll('#heat, #minimap, #tracker, .hrs, .mhrs, .bh, .sfoot, .mfoot, .mhead')].map((el) => el.innerText || '').join(' | ')
   .split(' | ').filter((t) => /\bDay \d|\d h\b|\d\.\d+ tolls?\b|\bhours?\b/i.test(t)));
 /** Wait until the fight's round passes `r` (or the fight is over); false on timeout. */
-async function autoOff(page) { for (let i = 0; i < 3 && (await page.evaluate(() => window.__ui.view().autoplay)); i++) { await page.keyboard.press('KeyZ'); await page.waitForTimeout(80); } } // R6-1 item 7: Z cycles off, fights only, fights and walking
+async function autoOff(page) { for (let i = 0; i < 3 && (await page.evaluate(() => window.__ui.view().autoplay)); i++) { await page.keyboard.press('KeyZ'); await page.waitForFunction(() => !window.__ui.view().autoplay || window.__ui.settings.get('autoWalk'), null, { timeout: 4000 }).catch(() => null); } } // R6-1 item 7: Z cycles off, fights only, fights and walking
 const roundPast = (page, r, ms) => page.waitForFunction((r0) => { const x = window.__ui.view(); return !(x.combat && !x.combat.over) || x.combat.round > r0; }, r, { timeout: ms, polling: 50 }).then(() => true, () => false);
 
 /** Where an element lies: inside the window, not cut by a scrolling ancestor, and the element on top at its centre. */
