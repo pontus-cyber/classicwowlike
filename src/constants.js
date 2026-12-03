@@ -1768,6 +1768,14 @@ export const FINALE_HP_FIRST = 0.80;
  * 20.5 % without it, 15.1 % at 0.80, 9.6 % at 0.65 (docs/reports/demo-r5-2b-2026-12-03.md, R5-2c).
  */
 export const FINALE_HP_ROGUE = 0.65;
+/**
+ * R5-2d Mage lever (D197 item 1, draft; demo runs with GATES.dangerDemo): × the HP of zone DEMO_LAST_ZONE's dungeon boss
+ * (Mawgrim of the Locks) when the hero is a Mage whose run started at hero level MAWGRIM_MAGE_HEROES[0]-[1]. The planner's
+ * Mage at hero 3-4 died in 15.7 % of runs, most to Mawgrim: 8.5 % at 0.95 (6.5 % at 0.90 and 0.80, which move the
+ * one-button Mage's cell 6.6 and 15.1 pp; 0.95 moves every other cell at most 2.6 pp; docs/reports/demo-r5-2b-2026-12-03.md, R5-2d).
+ */
+export const MAWGRIM_HP_MAGE = 0.95;
+export const MAWGRIM_MAGE_HEROES = [3, 4];
 /** C2 (R5-2c, D195 call 2, draft): the finale's kill XP is that of this enemy kind (an elite's), not a dungeon boss's. */
 export const FINALE_XP_AS = 'elite';
 /** C2: Legacy points of a won finale (the summary's line `finale`, "Finale won"). */

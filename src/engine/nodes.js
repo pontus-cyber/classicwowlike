@@ -32,7 +32,7 @@ import {
   RESPEC_V, CONSUMABLE, ELIXIR_NODES, RES_META_CHARGES, BOSS_LEVEL, UNIQUE_POTION_PCT, TIME_WALK, DIM_PACK_SIZE,
   DIM_LEVEL_PER_DEPTH, BELL_START_CHARGES, BELL_MAX_CHARGES, BELL_CHANNEL_TIME, TRACKER_RADIUS, ROAD_SWIFT_TOLLS,
   ONB_RESCUE_TOLLS, GATES, DIM_FRONT_HOPS, DIM_RESCUE_MAX_SHARE, START_GOLD_V, KIT_RARITY, KIT_MAIN_SHARE, META_HERO, KEEN_RICOCHET,
-  DEMO_LAST_ZONE, DEMO_END_WINS, DEMO_FINALE_OPEN_WINS, FINALE_HP_MULT, FINALE_HP_FIRST, FINALE_HP_ROGUE, FINALE_XP_AS, FINALE_WEIR_STAGGER, META_DEMO, HUSHBELL_CHARGES,
+  DEMO_LAST_ZONE, DEMO_END_WINS, DEMO_FINALE_OPEN_WINS, FINALE_HP_MULT, FINALE_HP_FIRST, FINALE_HP_ROGUE, FINALE_XP_AS, MAWGRIM_HP_MAGE, MAWGRIM_MAGE_HEROES, FINALE_WEIR_STAGGER, META_DEMO, HUSHBELL_CHARGES,
   HUSHBELL_SLOT, BEARING, BEARINGS,
 } from '../constants.js';
 import { STREAM, nextFloat, nextInt } from '../rng.js';
@@ -47,7 +47,7 @@ import { zoneContent, campEnemies, CAMP_Z } from './content.js';
 import { startFight, endFight, zoneDanger } from './combat.js';
 import {
   isLegacy, heroOf, newHero, powerOf, checkpointHero, campLevelNow, clMax, oruvathScale, zoneBand, econV2, oruvathRules,
-  startSnap, sinceLast, isDemo, heatLayer, finaleDemo, hallDemo,
+  startSnap, sinceLast, isDemo, heatLayer, finaleDemo, hallDemo, dangerDemo,
 } from './legacy.js';
 import { parTime } from './meta.js';
 import { makeBoss } from './boss.js';
@@ -618,7 +618,12 @@ function startDungeonFight(s, ev, k) {
   n.stage = 'fight';
   // def.trash.length = DUNGEON_TRASH_FIGHTS (rules 2.4), EXPED_DUNGEON_TRASH_FIGHTS on the expedition map (1.9.8).
   if (k < def.trash.length) nodeFight(s, ev, 'trash', k, def.trash[k].map((tid) => ({ tid, level: def.trashLevel, variant: 'trash' })), { addLevel: def.trashLevel });
-  else nodeFight(s, ev, 'dboss', k, [{ tid: def.boss, level: def.bossLevel, variant: 'dboss' }], { addLevel: def.trashLevel });
+  else nodeFight(s, ev, 'dboss', k, [{ tid: def.boss, level: def.bossLevel, variant: 'dboss', ...(mawgrimMage(s) ? { hpMult: MAWGRIM_HP_MAGE } : {}) }], { addLevel: def.trashLevel });
+}
+/** R5-2d Mage lever (draft): a danger demo run's Mage, started at hero MAWGRIM_MAGE_HEROES, meets zone 2's dungeon boss with less HP. */
+function mawgrimMage(s) {
+  const h0 = s.hero && s.hero.start ? s.hero.start.level : 0;
+  return dangerDemo(s) && s.zone.z === DEMO_LAST_ZONE && s.player.classId === 'mage' && h0 >= MAWGRIM_MAGE_HEROES[0] && h0 <= MAWGRIM_MAGE_HEROES[1];
 }
 
 export function startGrind(s, ev, waves) {
