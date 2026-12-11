@@ -1,0 +1,75 @@
+// R7-2 (blind round 7, draft), the UI's side in Node: item 1, a freeze the hero's own Thawfire can end is a soft stop on the
+// tracks ("If not thawed") and the prompt names the safe spell; item 4, the rescue's "kept for later" line; item 7, Z turns
+// Autoplay off and on in its last mode, Shift+Z or the switch's menu changes the mode. Later items add their checks here.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+const mem = new Map();
+globalThis.localStorage ??= { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => { mem.set(k, String(v)); }, removeItem: (k) => { mem.delete(k); } };
+const { windupState, softPending, SOFT_TAG, SOFT_WORDS, thawLine } = await import('../../src/ui/tracks.js');
+const T = await import('../../src/ui/ui-text.js');
+
+test('R7-2 item 1: a FROZEN cancel with `thaw` is a soft answer ("If not thawed"), never a plain stop; without it, as before', () => {
+  const x = { windup: true, deathblow: true, turn: 2, round: 3, now: false };
+  const soft = windupState({ ccImmune: false }, x, { by: 'FROZEN', stagger: true, breaks: false, thaw: 'ember_bolt' }, null);
+  assert.deepEqual({ kind: soft.kind, soft: soft.soft, thaw: soft.thaw }, { kind: 'answered', soft: true, thaw: 'ember_bolt' });
+  const v = { combat: { windups: [{ u: 0, turn: 2, answers: [] }] } };
+  assert.equal(softPending(v, { idx: 0 }, x, soft), 'thaw');
+  assert.equal(SOFT_TAG.thaw, 'If not thawed');
+  assert.equal(SOFT_WORDS.thaw, 'stopped if not thawed');
+  assert.equal(thawLine('Ember Bolt', 'Deathblow', 3), 'Frozen: stopped if not thawed. Ember Bolt on it ends the freeze (Thawfire), and then the Deathblow lands in round 3.');
+  const hard = windupState({ ccImmune: false }, x, { by: 'FROZEN', stagger: true, breaks: false }, null);
+  assert.equal(hard.soft, false);
+  assert.equal(softPending(v, { idx: 0 }, x, hard), null, 'a freeze nothing can undo is a stop');
+  assert.equal(softPending(v, { idx: 0 }, { ...x, now: true }, soft), null, 'cancelled now: no longer pending');
+});
+
+test('R7-2 item 1: the bar marks a thawing spell and the prompt names the safe one (hud.js reads the engine\'s `thaws`)', async () => {
+  assert.equal(T.THAW_TAG, 'Ends freeze');
+  assert.equal(T.thawWarn({ deathblow: true, round: 3 }), 'It ends the freeze: the Deathblow in round 3 would land.');
+  assert.equal(T.thawPrompt({ what: 'Deathblow', round: 3, key: '[2]', spell: 'Ember Bolt', other: ['[3]', ' Frost Lance'] }).join(''),
+    'Frozen: its Deathblow in round 3 stays stopped unless you thaw it. [2] Ember Bolt would thaw it; [3] Frost Lance keeps the freeze.');
+  const { readFileSync } = await import('node:fs');
+  const hud = readFileSync(new URL('../../src/ui/hud.js', import.meta.url), 'utf8');
+  assert.match(hud, /const thawW = fight && ok && s && s\.thaws \? s\.thaws\.find\(\(q\) => q\.u === tgtNow\) \|\| null : null;/);
+  assert.match(hud, /const w = fight && ok && s && !thawW \? s\.window : null;/, 'no window chip or window prompt on a thawing spell');
+  assert.match(hud, /else if \(thw\) \{ k = 'Frozen';/);
+});
+
+test('R7-2 item 4: the rescue banner says which charges were kept for later', () => {
+  assert.equal(T.rescueKeptLine(['ember']), 'Your Ember of Return is kept for later: the guide rescued you first.');
+  assert.equal(T.rescueKeptLine([]), '');
+  assert.match(T.rescueKeptLine(['ember', 'ember']), /^Your 2 Embers of Return are kept for later/);
+});
+
+test('R7-2 item 7: Z turns Autoplay off and on in its last mode; Shift+Z changes the mode (keeps it off when off); the menu sets off, fights only or fights and walking', async () => {
+  const { settings } = await import('../../src/ui/settings.js');
+  const { readFileSync } = await import('node:fs');
+  const app = readFileSync(new URL('../../src/ui/app.js', import.meta.url), 'utf8');
+  assert.match(app, /KeyZ: \(\) => \(e\.shiftKey \? this\.ui\.setAutoMode\('next'\) : this\.ui\.toggleAuto\(\)\)/);
+  // the ui object's two actions, run against a fake app: act(fn) runs fn now and returns its action
+  const toasts = []; let view = { autoplay: false };
+  const fake = { bridge: { get view() { return view; } }, toast: (t) => toasts.push(t), act: (f) => f() };
+  // the ui object is built in App's constructor: its two functions are read from the source and run against the fake app
+  const body = (name) => { const m = app.match(new RegExp(`${name}: \\(([a-z]*)\\) => app\\.act\\(\\(\\) => \\{([\\s\\S]*?)\\n      \\}\\),`)); assert.ok(m, name); return new Function('app', 'settings', 'AUTO_MODE', 'AUTO_OFF', 'autoModeOffToast', m[1] || 'unused', m[2]); };
+  const toggle = (...a) => body('toggleAuto')(fake, settings, T.AUTO_MODE, T.AUTO_OFF, T.autoModeOffToast, ...a);
+  const mode = (m) => body('setAutoMode')(fake, settings, T.AUTO_MODE, T.AUTO_OFF, T.autoModeOffToast, m);
+  settings.set('autoWalk', true);
+  let a = toggle();
+  assert.deepEqual(a, { type: 'SET_AUTOPLAY', on: true }); assert.equal(toasts.pop(), 'Autoplay: fights and walking', 'on again in its last mode');
+  view = { autoplay: true };
+  a = toggle();
+  assert.deepEqual(a, { type: 'SET_AUTOPLAY', on: false }); assert.equal(toasts.pop(), 'Autoplay off'); assert.equal(settings.get('autoWalk'), true, 'off keeps the mode');
+  view = { autoplay: false };
+  assert.equal(mode('next'), null, 'Shift+Z while off: the mode changes, Autoplay stays off');
+  assert.equal(settings.get('autoWalk'), false); assert.match(toasts.pop(), /Autoplay mode: fights only\. It is off: Z turns it on\./);
+  assert.deepEqual(mode('walk'), { type: 'SET_AUTOPLAY', on: true }, 'a mode picked in the menu turns it on'); assert.equal(toasts.pop(), 'Autoplay: fights and walking');
+  view = { autoplay: true };
+  assert.equal(mode('next'), null); assert.equal(settings.get('autoWalk'), false); assert.equal(toasts.pop(), 'Autoplay: fights only');
+  assert.deepEqual(mode('off'), { type: 'SET_AUTOPLAY', on: false });
+  settings.set('autoWalk', false);
+  const hud = readFileSync(new URL('../../src/ui/hud.js', import.meta.url), 'utf8');
+  assert.match(hud, /h\('span\.amenu'/, 'the switch\'s ▾');
+  assert.match(hud, /\['off', 'fights', 'walk'\]\.map/, 'the menu\'s three items');
+  assert.deepEqual([T.AUTO_MENU.off, T.AUTO_MENU.fights, T.AUTO_MENU.walk], ['Off', 'Fights only', 'Fights and walking']);
+});

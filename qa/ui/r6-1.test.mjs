@@ -37,15 +37,15 @@ test('R6-1 item 4: a refused key shakes its slot, says why over it and in the lo
   assert.ok(REFUSE_TAG_MS >= 1000);
 });
 
-test('R6-1 items 6-7: "Let autoplay play" beside Autoplay; Z cycles off, fights only, fights and walking; Skip guide at one click; walking may pick rewards (draft)', async () => {
+test('R6-1 items 6-7: "Let autoplay play" beside Autoplay; Z (R7-2 item 7: off and on in its last mode); Skip guide at one click; walking may pick rewards (draft)', async () => {
   const { readFileSync } = await import('node:fs');
   const src = (f) => readFileSync(new URL(`../../src/ui/${f}`, import.meta.url), 'utf8');
   const app = src('app.js'); const hud = src('hud.js'); const onb = src('onboarding.js');
   assert.match(hud, /els\.letgo = h\('button\.btn\.small\.primary\.letgo\.hidden'/, 'one fixed place, beside the Autoplay switch');
   assert.match(hud, /h\('div\.ctrl\.panel', els\.auto, els\.letgo,/);
   assert.match(app, /el\.querySelector\('\.ah-b'\)\.classList\.add\('hidden'\)/, 'the banner keeps the line, not the button');
-  assert.match(app, /if \(was && !walk\) \{ settings\.set\('autoWalk', true\);/, 'on (fights only) -> fights and walking');
-  assert.match(app, /const on = !was; if \(on\) settings\.set\('autoWalk', false\);/, 'off -> fights only; walking -> off');
+  // R7-2 item 7 replaced R6-1's cycle (off, fights only, fights and walking): see qa/ui/r7-2.test.mjs
+  assert.doesNotMatch(app, /settings\.set\('autoWalk', true\); app\.toast\(AUTO_MODE\.walk/, 'Z no longer moves autoplay to walking');
   assert.doesNotMatch(onb, /Skip the guide for this run\?/, 'no confirm step');
   assert.match(onb, /Guide skipped for this run\. First-time hints stay on\./);
   const { settings } = await import('../../src/ui/settings.js');

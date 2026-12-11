@@ -38,7 +38,7 @@ import { drawPortrait, heroLook, petLook, foeLook, foeBeastLook } from './looks.
 import { THEMES } from './art-world.js';
 import { tip, spellTip, basicTip, itemTip, statusTip, refreshTip } from './tooltip.js';
 import { settings } from './settings.js';
-import { linkedText, resurrectText, dangerRule, freeActionText, AUTO_MODE, AUTO_MODE_SHORT, AUTO_HOLD, thawChip, THAW_TAG, thawWarn, thawPrompt } from './ui-text.js';
+import { linkedText, resurrectText, dangerRule, freeActionText, AUTO_MODE, AUTO_MODE_SHORT, AUTO_HOLD, thawChip, THAW_TAG, thawWarn, thawPrompt, AUTO_MENU, autoSwitchLine } from './ui-text.js';
 import { trackChips, trackRows, roleBadge, roleTags, offBalanceText, offBalanceTip, createEngagePanel, windupBanner, stackBadges, entriesOf, answerKind, answersToShow, isLethal, critLethal, critText, windupItem, SAP_BREAK_WARN, stoppedNow, deathblowPrompt } from './tracks.js';
 import { createHeatMeter, bossText } from './heat.js';
 import { trackerContracts } from './prep.js';
@@ -250,7 +250,9 @@ export function createHud(root, ctx) {
   els.basic = h('button.ab.basic', { title: '' }, h('img'), h('span.key', 'A'), h('span.ab-label', 'Attack'));
   els.spells = Array.from({ length: 7 }, (_, i) => h('button.ab', { dataset: { slot: i } }, h('img'), h('span.key', String(i + 1)), h('span.cost'), h('div.cd')));
   els.items = Array.from({ length: 3 }, (_, i) => h('button.ab', { dataset: { islot: i } }, h('img'), h('span.key', ['8', '9', '0'][i]), h('span.cnt'), h('div.cd')));
-  els.auto = h('button.toggle', { type: 'button', role: 'switch', 'aria-checked': 'false', 'aria-label': 'Autoplay' }, h('span.sw'), h('span', 'Autoplay'), h('span.amode'), h('span.kbd', 'Z'));
+  els.auto = h('button.toggle', { type: 'button', role: 'switch', 'aria-checked': 'false', 'aria-label': 'Autoplay' }, h('span.sw'), h('span', 'Autoplay'), h('span.amode'), h('span.kbd', 'Z'), h('span.amenu', { title: AUTO_MENU.title, 'aria-hidden': 'true' }, '▾'));
+  // R7-2 item 7 (draft): the switch's menu (its ▾): off, fights only, fights and walking; the current one checked
+  els.autoMenu = h('div#automenu.hidden', { role: 'menu', 'aria-label': AUTO_MENU.title });
   // R6-1 item 6 (draft; blind round 6: the release button was small, at the top, and moved): one fixed place, beside Autoplay
   els.letgo = h('button.btn.small.primary.letgo.hidden', { type: 'button' }, AUTO_HOLD.button);
   els.pass = h('button.btn.small', 'Pass', h('span.k', 'X'));
@@ -270,7 +272,7 @@ export function createHud(root, ctx) {
   els.turn = h('div#turnprompt.hidden', { 'aria-live': 'polite' }, h('span.tp-k'), h('span.tp-t'));
   els.actionbar.append(
     h('div.grp', els.basic), h('div.sep'), h('div.grp', els.spells), h('div.sep'), h('div.grp', els.items),
-    h('div.ctrl.panel', els.auto, els.letgo, els.speed, els.pass, els.flee), els.qtag, els.turn, els.fleeAsk);
+    h('div.ctrl.panel', els.auto, els.letgo, els.speed, els.pass, els.flee), els.autoMenu, els.qtag, els.turn, els.fleeAsk);
   // ------------------------------------------------------------ xp bar
   els.xp = h('div#xpbar', h('div.rested'), h('div.fill'), h('div.ticks'), h('div.txt'));
   // ------------------------------------------------------------ minimap
@@ -366,9 +368,27 @@ export function createHud(root, ctx) {
     });
     dropTarget(b, ctx, (d) => { if (d.kind === 'item' && d.item.kind === 'consumable') ctx.act({ type: 'SET_ITEM_BAR', slot: i, itemId: d.item.id }); });
   });
-  els.auto.addEventListener('click', () => ctx.ui.toggleAuto());
+  // R7-2 item 7 (draft): a click turns Autoplay off and on again in its last mode; the ▾ opens the mode menu
+  const autoMenuOpen = (on) => {
+    els.autoMenu.classList.toggle('hidden', !on);
+    if (!on) return;
+    const cur = !ctx.view.autoplay ? 'off' : settings.get('autoWalk') ? 'walk' : 'fights';
+    clear(els.autoMenu).append(h('div.am-h', AUTO_MENU.title), ...['off', 'fights', 'walk'].map((m) => {
+      const b = h(`button.am-i${m === cur ? '.on' : ''}`, { type: 'button', role: 'menuitemradio', 'aria-checked': m === cur ? 'true' : 'false', dataset: { mode: m } }, AUTO_MENU[m]);
+      b.addEventListener('click', (e) => { e.stopPropagation(); autoMenuOpen(false); ctx.ui.setAutoMode(m); });
+      return b;
+    }), h('div.am-k', AUTO_MENU.keys));
+    const r = els.auto.getBoundingClientRect(); const ab = els.actionbar.getBoundingClientRect();
+    els.autoMenu.style.left = `${Math.round(r.left - ab.left)}px`; els.autoMenu.style.bottom = `${Math.round(ab.bottom - r.top + 6)}px`;
+  };
+  els.auto.addEventListener('click', (e) => {
+    if (e.target.closest && e.target.closest('.amenu')) { autoMenuOpen(els.autoMenu.classList.contains('hidden')); return; }
+    autoMenuOpen(false); ctx.ui.toggleAuto();
+  });
+  document.addEventListener('pointerdown', (e) => { if (!els.autoMenu.classList.contains('hidden') && !(e.target.closest && e.target.closest('#automenu, .amenu'))) autoMenuOpen(false); }, true);
+  document.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !els.autoMenu.classList.contains('hidden')) { autoMenuOpen(false); e.stopPropagation(); } }, true);
   els.letgo.addEventListener('click', () => ctx.ui.releaseHold && ctx.ui.releaseHold());
-  tip(els.auto, () => h('div', h('div.tt-name', 'Autoplay'), h('div.tt-line.desc', 'When on, the game picks each combat action for you (bar order is the priority). You can switch at any time, also mid-fight.'), h('div.tt-line', `Mode: ${settings.get('autoWalk') ? AUTO_MODE.walk : AUTO_MODE.fights}. Z (or a click) goes off, fights only, fights and walking.`), h('div.tt-sub', 'Key: Z'))); // R5-2c E1 (draft)
+  tip(els.auto, () => h('div', h('div.tt-name', 'Autoplay'), h('div.tt-line.desc', 'When on, the game picks each combat action for you (bar order is the priority). You can switch at any time, also mid-fight.'), h('div.tt-line', autoSwitchLine(!!settings.get('autoWalk'))), h('div.tt-sub', 'Keys: Z, Shift+Z'))); // R5-2c E1, R7-2 item 7 (draft)
   els.speed.addEventListener('click', () => { nextSpeed(); showSpeed(); refreshTip(); });
   tip(els.speed, () => h('div', h('div.tt-name', 'Animation speed'), h('div.tt-line.desc', 'How fast a fight plays: 1×, 2×, 4×, Instant, or Speedrun (instant, no travel scenes, fast autoplay). Click for the next. Settings has the same choice.'),
     h('div.tt-sub', 'Now: ' + SPEED_LABELS[speedIdx()]), settings.held ? h('div.tt-warn', 'At 1× for this fight (the Bell\'s fight in the Dimming).') : null, h('div.tt-sub', 'Key: V')));

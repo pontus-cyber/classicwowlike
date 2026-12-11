@@ -76,6 +76,15 @@ export const AUTO_MAP_LINE = 'Autoplay is on: it plays the fights. You pick the 
 export const AUTO_MODE = { fights: 'Autoplay: fights only', walk: 'Autoplay: fights and walking' };
 /** R6-1 item 7 (draft): the mode's word beside the HUD's Autoplay switch. */
 export const AUTO_MODE_SHORT = { fights: 'fights', walk: 'fights + walking' };
+/**
+ * R7-2 item 7 (draft; blind round 7: pressing Z to turn Autoplay off switched it to "fights + walking" and walked the hero
+ * across the map): Z turns it off and on again in its last mode; Shift+Z or the switch's menu changes the mode. The toasts,
+ * the menu's items and the switch's tooltip line.
+ */
+export const AUTO_OFF = 'Autoplay off';
+export const autoModeOffToast = (walk) => `Autoplay mode: ${walk ? 'fights and walking' : 'fights only'}. It is off: Z turns it on.`;
+export const AUTO_MENU = { title: 'Autoplay', off: 'Off', fights: 'Fights only', walk: 'Fights and walking', keys: 'Z: off and on · Shift+Z: change mode' };
+export const autoSwitchLine = (walk) => `Mode: ${walk ? AUTO_MODE.walk : AUTO_MODE.fights}. Z (or a click) turns it off and on again in this mode; Shift+Z or ▾ changes the mode.`;
 /** R6-1 item 6 (draft): the walking mode's option to take the best upgrade instead of stopping for a reward choice. */
 export const AUTO_PICK_LABEL = 'Autoplay picks rewards';
 export const AUTO_PICK_NOTE = 'Walking takes the best upgrade itself instead of stopping for a choice.';

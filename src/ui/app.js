@@ -40,7 +40,7 @@ import { enemyLook } from './art-actors.js';
 // (an unknown school: magic's), a wind-up in ember red
 import { TELE, TELE_CAST, artStyle, onTheme } from './theme.js';
 import * as FXL from './fx-lantern.js'; // art overhaul A5 (Lantern only): status marks, a Deathblow's build-up, the page's motion state
-import { HEAT_WORDS, setTimeWords, tolls, BAGS_FULL, AUTO_DIM_LINE, BELL_FIGHT_LOG, AUTO_HOLD, autoHoldLine, recapLine, AUTO_MODE, RESUME_TEXT, runPlace, sinceLastLine } from './ui-text.js';
+import { HEAT_WORDS, setTimeWords, tolls, BAGS_FULL, AUTO_DIM_LINE, BELL_FIGHT_LOG, AUTO_HOLD, autoHoldLine, recapLine, AUTO_MODE, RESUME_TEXT, runPlace, sinceLastLine, AUTO_OFF, autoModeOffToast } from './ui-text.js';
 /** R5-2c E1 (design-2026-12-02-r5.md 6, D195, draft): the walking mode hands over when the hero's health share is under this. */
 export const AUTO_ROUTE_HP = 0.50;
 /** R7-3 (draft): the UI actions of the saved run, shown as a loaded state (App.jumpTo). */
@@ -109,13 +109,24 @@ export class App {
       // read the state when the action runs, so two quick presses (Z Z) turn it on and off again
       // demo blind round 2 R2-5 (skipper re-test: autoplay reset every run; draft): the player's own choice is kept between
       // runs (settings.js autoplay) and sent again when the next run starts (keepAutoplay)
-      // R6-1 item 7 (draft): Z and the switch cycle off -> fights only -> fights and walking -> off
+      // R7-2 item 7 (draft; blind round 7: Z to turn it off switched it to "fights + walking" and walked the hero across the map;
+      // R6-1 item 7's cycle is gone): Z and a click on the switch turn Autoplay off and on again in its last mode (settings
+      // autoWalk); setAutoMode (Shift+Z: the other mode; the switch's menu: off, fights only, fights and walking) changes it
       toggleAuto: () => app.act(() => {
-        const was = app.bridge.view.autoplay; const walk = settings.get('autoWalk');
-        if (was && !walk) { settings.set('autoWalk', true); app.toast(AUTO_MODE.walk, 'info'); return null; }
-        const on = !was; if (on) settings.set('autoWalk', false);
-        app.toast(on ? AUTO_MODE.fights : 'Autoplay off', 'info');
+        const on = !app.bridge.view.autoplay;
+        app.toast(on ? AUTO_MODE[settings.get('autoWalk') ? 'walk' : 'fights'] : AUTO_OFF, 'info');
         settings.set('autoplay', on); return { type: 'SET_AUTOPLAY', on };
+      }),
+      setAutoMode: (mode) => app.act(() => {
+        const was = !!app.bridge.view.autoplay;
+        if (mode === 'off') { if (!was) return null; app.toast(AUTO_OFF, 'info'); settings.set('autoplay', false); return { type: 'SET_AUTOPLAY', on: false }; }
+        const walk = mode === 'next' ? !settings.get('autoWalk') : mode === 'walk';
+        settings.set('autoWalk', walk);
+        // Shift+Z keeps Autoplay off when it is off (and says so); a mode picked in the menu turns it on
+        if (!was && mode === 'next') { app.toast(autoModeOffToast(walk), 'info'); return null; }
+        app.toast(AUTO_MODE[walk ? 'walk' : 'fights'], 'info');
+        if (was) return null;
+        settings.set('autoplay', true); return { type: 'SET_AUTOPLAY', on: true };
       }),
       releaseHold: () => app.releaseHold(),
       pass: () => { ui.fleeArmed = false; app.combatAct(() => ({ type: 'PASS' }), 'pass', 'Pass'); },
@@ -1214,7 +1225,7 @@ export class App {
     // D150 item 9 (the keyboard path of "Pass through"): on the zone map, X passes through the node whose offer is shown
     // (the node hovered or focused; screens.js passButton), as X passes a round in a fight
     if (code === 'KeyX' && !inFight) { const pb = this.root.querySelector('#screens .expmap .xpass.on, #screens .expmap .xpass.coach-also'); /* newcomer check 2026-11-15: U02 shows one */ if (pb) { e.preventDefault(); pb.click(); return; } }
-    const map = { KeyA: () => this.ui.attack(), KeyZ: () => this.ui.toggleAuto(), KeyX: () => this.ui.pass(), KeyF: () => this.ui.flee(), KeyV: () => nextSpeed(),
+    const map = { KeyA: () => this.ui.attack(), KeyZ: () => (e.shiftKey ? this.ui.setAutoMode('next') : this.ui.toggleAuto()), KeyX: () => this.ui.pass(), KeyF: () => this.ui.flee(), KeyV: () => nextSpeed(), // R7-2 item 7: Shift+Z changes the mode
       KeyC: () => this.windows.toggle('character'), KeyB: () => this.windows.toggle('bags'), KeyP: () => this.windows.toggle('spellbook'),
       KeyN: () => this.windows.toggle('talents'), KeyL: () => this.windows.toggle('questlog'), KeyM: () => this.windows.toggle('map') };
     if (map[code]) { e.preventDefault(); map[code](); }
