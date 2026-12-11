@@ -279,7 +279,8 @@ const A = {
   },
   // ---------------- Expedition map (rules 1.9) ----------------
   MOVE: {
-    check: (s, a) => expMapGate(s) || stepGate(s, a.nodeId) || barredGate(s, a.nodeId),
+    // R7-2 item 5 (draft): also the node the player stands on, while it can be entered (passed through, unresolved: rules 1.9.4)
+    check: (s, a) => expMapGate(s) || (enterHere(s, a.nodeId) ? barredGate(s, a.nodeId) : stepGate(s, a.nodeId) || barredGate(s, a.nodeId)),
     apply: (s, ev, a) => moveTo(s, ev, a.nodeId),
   },
   PASS_THROUGH: {
@@ -506,6 +507,14 @@ function expMapGate(s) {
   return s.exp.bellPending ? 'the Homeward Bell is ringing' : null;
 }
 
+/**
+ * R7-2 item 5 (draft; blind round 7 newcomer: a Pass through left the hero on Gorrak's place with no fight and no retry): the
+ * node the player stands on can be entered where he stands while MOVE could enter it (canEnter: unresolved, not the hub, not
+ * Dimmed), so a place passed through can be fought without a step away and back (rules 1.9.4: "it stays unresolved and can be
+ * entered later").
+ */
+const enterHere = (s, id) => isInt(id) && id === s.zone.pos && !!s.zone.nodes[id] && canEnter(s, id);
+
 /** The target of a step: a node next to the player's. */
 function stepGate(s, id) {
   if (!isInt(id) || !s.zone.nodes[id]) return `no node ${id}`;
@@ -626,6 +635,7 @@ export function legalActions(s) {
     if (s.phase === 'MAP' && isExpedition(s)) {
       if (s.zone && !s.zone.camp) {
         for (const id of s.zone.nodes[s.zone.pos].nb) { push({ type: 'MOVE', nodeId: id }); push({ type: 'PASS_THROUGH', nodeId: id }); }
+        push({ type: 'MOVE', nodeId: s.zone.pos }); // R7-2 item 5: enter the place passed through, where the player stands
       }
       push({ type: 'TAKE_ROAD' });
       push({ type: 'RING_BELL' });

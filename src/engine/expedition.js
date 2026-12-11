@@ -703,6 +703,7 @@ export function expMapView(s) {
     // name tells nothing there); every other elite stays unnamed
     if (zone.tut && zone.tut.elite === n.id) v.name = c.enemies[n.elite].name;
     if (n.closed) v.closed = true; // a guided run's closed Road (D142; tutorial.js): TAKE_ROAD refused until the elite's fight
+    if (n.fled) v.fled = true; // R7-2 item 5 (draft; a demo run): left by Flee, so resolved (no second try)
     return v;
   });
   const edges = [];
@@ -742,5 +743,8 @@ export function expMapView(s) {
     regions: regs.map((r, i) => ({ id: i, name: r.name, kind: r.kind, families: r.families.slice() })),
     bands: RING_NODES.map((_, r) => (r === 0 ? [band, band] : [clampCl(band + rule.base[r], rule.cap), clampCl(band + rule.base[r] + rule.spread - 1, rule.cap)])),
     edges, moves, nodes,
+    // R7-2 item 5 (draft): the place the player stands on can be entered where he stands (passed through, unresolved): MOVE
+    // onto it; { nodeId, time } or null. Not one of `moves` (the steps to the neighbours)
+    enterHere: canEnter(s, zone.pos) && !zone.nodes[zone.pos].barred ? { nodeId: zone.pos, time: nodeTime(s, zone.nodes[zone.pos].type) } : null,
   };
 }

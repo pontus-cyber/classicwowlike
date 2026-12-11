@@ -702,6 +702,13 @@ function stepTo(s, ev, id, via) {
  * costs TIME_DIM_ESCAPE); an entry does not (an encounter after a node's content costs TIME_DIM_FIGHT).
  */
 export function moveTo(s, ev, id) {
+  // R7-2 item 5 (draft): the node the player stands on (passed through, still unresolved) is entered where he stands: no step,
+  // no walk; the path keeps the node he came from (a guided rescue goes back there)
+  if (id === s.zone.pos && canEnter(s, id)) {
+    ev.push({ t: 'move', from: id, to: id, via: 'enter', seen: [] });
+    beginNode(s, ev, s.zone.nodes[id]);
+    return;
+  }
   if (canEnter(s, id)) {
     stepTo(s, ev, id, 'enter');
     beginNode(s, ev, s.zone.nodes[id]);
@@ -1050,7 +1057,9 @@ export function finishFight(s, ev) {
   // A dev tool's fight (engine-api.md 12): back where it was started.
   if (s.node && s.node.type === 'dev') { endDevEncounter(s, ev); return; }
   const n = s.node;
-  if (outcome === 'fled') { completeNode(s, ev); return; }
+  // R7-2 item 5 (draft; a demo run): a place left by Flee is marked `fled` (rules 1.9: a fled fight resolves its node), so the map
+  // can say why it cannot be fought again
+  if (outcome === 'fled') { if (isDemo(s) && n && n.id !== undefined && s.zone.nodes[n.id]) s.zone.nodes[n.id].fled = true; completeNode(s, ev); return; }
   // Contracts (prep, expedition.md 3.3): a won site counts; a contract it completes pays now, its item choice comes after
   // the node's own (reward stage). Only on the expedition map.
   const sites = () => (s.exp && s.exp.prep && n.id !== undefined ? siteWon(s, ev) : []);

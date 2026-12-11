@@ -189,8 +189,8 @@ The first draw is u, uniform in 0..RING_CL_SPREAD-1: CL = ZONE_LEVELS × (z - 1)
 
 #### 1.9.4 Moving and tolls
 - `MOVE(id)`, id next to the player's node: when id is unresolved, not the hub and not Dimmed, the player enters it: its content starts and costs its node tolls (1.9.8). Otherwise the step is a walk of TIME_WALK. A walk onto the hub, when it is not Dimmed, starts a new hub visit (phase ZONE_HUB; each service once per visit again).
-- `PASS_THROUGH(id)`, a neighbour MOVE would enter: a walk of TIME_WALK through it; it stays unresolved and can be entered later.
-- Each node is resolved at most once; a fled fight resolves its node, as on today's map.
+- `PASS_THROUGH(id)`, a neighbour MOVE would enter: a walk of TIME_WALK through it; it stays unresolved and can be entered later. (R7-2 item 5, draft; blind round 7 newcomer: a Pass through left the hero on Gorrak's place with no way to fight it) `MOVE` onto the node the player stands on enters it where he stands while MOVE could enter it (unresolved, not the hub, not Dimmed): no step, no walk, the node's content time only; the path keeps the node he came from.
+- Each node is resolved at most once; a fled fight resolves its node, as on today's map. (R7-2 item 5, draft; a demo run) Such a node is marked `fled` (mapView), so the map says why it cannot be fought again.
 - Zone time zt = the run's tolls since arrival at the zone's hub, hub services included (M2b v7: was zone hours hz). Run tolls keep counting for Ascendancy (1.7).
 
 #### 1.9.5 Vision

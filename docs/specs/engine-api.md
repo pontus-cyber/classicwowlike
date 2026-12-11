@@ -220,7 +220,7 @@ Every action is `{ type, ...fields }`. Indices are 0-based. Enemy targets are in
 | `USE_ITEM` (in combat) | `slot` 0-2, `target` null | fight; item on the item bar, in the bag, potion cooldown. (M2b v6) With Packed Satchel the fight's first potion costs no turn (below) |
 | `FLEE` | | fight, not vs dungeon boss or end boss |
 | `PASS` | | fight (the only legal combat action while Glacial Tomb skips your turn, `state.fight.p.skip`) |
-| `MOVE` | `nodeId` | (expedition) MAP; a node next to the player's (`mapView(state).moves`). Enters an unresolved, non-hub, non-Dimmed node (its content and tolls); else a walk of TIME_WALK; a walk onto the hub out of the Dimming starts a hub visit (rules 1.9.4) |
+| `MOVE` | `nodeId` | (expedition) MAP; a node next to the player's (`mapView(state).moves`). Enters an unresolved, non-hub, non-Dimmed node (its content and tolls); else a walk of TIME_WALK; a walk onto the hub out of the Dimming starts a hub visit (rules 1.9.4). (R7-2 item 5, draft) Also the node the player stands on while it can be entered (passed through, unresolved; `mapView(state).enterHere`): entered where he stands, no step and no walk (event `move` with `from` = `to`, `via` 'enter'); not one of `moves` |
 | `PASS_THROUGH` | `nodeId` | (expedition) MAP; a neighbour that MOVE would enter: walk through it for TIME_WALK, it stays unresolved |
 | `TAKE_ROAD` | | (expedition) MAP, standing on a Road (`mapView(state).onRoad`): TIME_TRAVEL, next zone's hub (zone 6: the Camp); no level gate. (D142) Refused on a closed Road of a guided run's zone 1 (section 14.1) |
 | `RING_BELL` | | (expedition) MAP (not in a node, the hub screen, the Camp or at the boss), a Bell charge left: BELL_CHANNEL_TIME, then (after a Dimmed encounter if the node is Dimmed then) the next zone's hub; no TIME_TRAVEL |
@@ -684,6 +684,8 @@ costs TIME_DIM_ESCAPE 1 toll (rules 1.9.6), every other one TIME_DIM_FIGHT.
   regions: [{ id, name, kind, families }]  (the zone's regions in content order; name null and families [] without
     content regions; D51: families so contract text can name them),
   bands: [[min, max] per ring], edges: [[a, b]], moves: [{ nodeId, via, time, passTime, dimmed }],
+  enterHere (R7-2 item 5, draft): { nodeId, time } when the node the player stands on can be entered where he stands (a node
+  passed through, unresolved, not Dimmed, not barred: MOVE onto it), else null,
   nodes: [node] }
 node (every node): { id, ring, angle (degrees), nb (neighbour ids), hops (from the player), hub, road, shardfall,
   dimmed, dimsIn (tolls from now; 0 = Dimmed), dimAt (zone toll it dims: grace + ceil(hops from the Shardfall ×
@@ -711,6 +713,8 @@ know 'type' (Pathfinder within its radius; the dungeon with Region Charts or a h
 sites (prep; only when the player sees marks there): [ids of held contracts with a site on the node], on a 'full' node,
   and with Tracker's Notes on any node within TRACKER_RADIUS hops (hidden ones too)
 barred (M3, D138; only when true): a guided run's closed node, MOVE and PASS_THROUGH refused (also on its `moves` entry);
+fled (R7-2 item 5, draft; a demo run, only when true): the node was left by Flee, which resolves it (rules 1.9): say why it
+  cannot be fought again;
   name (newcomer check 2026-11-15; Gorrak's node in a guided run's zone 1 only, at any `know`): his content name ("Gorrak the
   Fieldbreaker"), the node's title on the map (the tester met it as "Unknown" and "Elite"); never a rare (D137), so D50's
   hidden name tells nothing there; on a 'full' node it replaces the elite's `name: null`;

@@ -167,3 +167,61 @@ describe('R7-2 item 4: the guided rescue comes before the Ember of Return, which
     assert.equal(embers(s), before, 'Ember count unchanged');
   });
 });
+
+describe('R7-2 item 5: a place passed through can be fought where the hero stands; a place left by Flee says it is closed', () => {
+  demoGates();
+  const later = (cls, H) => R.debug.setHero({ ...R.newProfile(), runs: 2, welcome: true, guide: 'done' }, cls, { level: H, xp: 0 });
+  /** A demo run of a hero 3 Rogue on zone 1's map, standing at the hub's map with an unresolved fight place next to it. */
+  function onMap(seed) {
+    let s = R.step(R.newRun({ classId: 'rogue', seed, content: CONTENT, profile: later('rogue', 3), mapMode: 'expedition', prep: true }), { type: 'START_RUN' }).state;
+    for (let n = 0; n < 400 && !(s.phase === 'MAP' && s.zone && s.zone.z === 1); n++) s = R.step(s, R.autoAction(s)).state;
+    return s;
+  }
+  test('PASS_THROUGH an unresolved place, then MOVE onto the same place enters it (no step, no walk); legalActions lists it; mapView says so', () => {
+    const s0 = onMap(9501);
+    assert.equal(s0.phase, 'MAP');
+    const id = s0.zone.nodes[s0.zone.pos].nb.find((x) => R.isLegal(s0, { type: 'PASS_THROUGH', nodeId: x }) && ['quest', 'grind', 'elite'].includes(s0.zone.nodes[x].type));
+    assert.ok(id != null, 'a fight place next to the hub');
+    const before = s0.zone.path.length;
+    let s = R.step(s0, { type: 'PASS_THROUGH', nodeId: id }).state;
+    assert.equal(s.zone.pos, id);
+    assert.ok(!s.zone.nodes[id].done, 'passed: still unresolved');
+    assert.deepEqual(R.mapView(s).enterHere, { nodeId: id, time: R.mapView(s0).moves.find((m) => m.nodeId === id).time });
+    assert.ok(R.legalActions(s).some((a) => a.type === 'MOVE' && a.nodeId === id), 'MOVE onto the place the hero stands on');
+    assert.ok(!R.mapView(s).moves.some((m) => m.nodeId === id), 'not one of the steps (bots read those)');
+    const t0 = s.time;
+    const r = R.step(s, { type: 'MOVE', nodeId: id });
+    s = r.state;
+    assert.equal(s.phase, 'NODE');
+    assert.equal(s.node.id, id, 'its content starts');
+    assert.equal(s.zone.path.length, before + 1, 'no second entry in the path: a rescue still goes back to the place before');
+    assert.ok(!r.events.some((e) => e.t === 'time' && e.why === 'walk'), 'no walk');
+    assert.ok(s.time >= t0);
+  });
+  test('the hub, a resolved place or a place not passed: MOVE onto the place the hero stands on is refused', () => {
+    const s = onMap(9502);
+    assert.ok(R.whyIllegal(s, { type: 'MOVE', nodeId: s.zone.pos }), 'the hub');
+    assert.equal(R.mapView(s).enterHere, null);
+  });
+  test('Flee from a fight place: resolved and marked `fled` (a demo run), the map view says so; the full game keeps no mark', () => {
+    for (const [demo, want] of [[true, true], [false, undefined]]) {
+      const was = { ...C.GATES };
+      try {
+        if (!demo) R.setGates({ ...was, demo: false });
+        let s = onMap(9503);
+        const id = s.zone.nodes[s.zone.pos].nb.find((x) => R.isLegal(s, { type: 'MOVE', nodeId: x }) && ['quest', 'grind'].includes(s.zone.nodes[x].type) && !s.zone.nodes[x].done);
+        assert.ok(id != null, 'a quest or grind place next to the hub');
+        s = R.step(s, { type: 'MOVE', nodeId: id }).state;
+        let fled = false;
+        for (let n = 0; n < 40 && s.fight && !fled; n++) {
+          const a = R.isLegal(s, { type: 'FLEE' }) ? { type: 'FLEE' } : R.autoAction(s);
+          const r = R.step(s, a); s = r.state;
+          fled = r.events.some((e) => e.t === 'fled');
+        }
+        assert.ok(fled && s.zone.nodes[id].done, `fled and resolved (demo ${demo})`);
+        assert.equal(s.zone.nodes[id].fled, want, demo ? 'demo: marked' : 'full game: unchanged state');
+        if (demo) assert.equal(R.mapView(s).nodes[id].fled, true);
+      } finally { R.setGates(was); R.applyDemo(); }
+    }
+  });
+});

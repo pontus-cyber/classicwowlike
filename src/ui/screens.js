@@ -27,7 +27,7 @@ import { spellIcon, itemIcon, nodeIcon, icon, named, consumableIcon, roleIcon, d
 import { drawPortrait, petLook } from './looks.js';
 import { tip, itemTip, spellTip, hide as hideTip, STAT_NAMES, told } from './tooltip.js';
 import { conColor, heroPortrait, travelState } from './hud.js';
-import { numWord, plural, contractDoneLine, pct1, ROLE_INFO, humanize, tolls, HEAT_WORDS, trainerWaitingShort, econLine, BAGS_FULL, carryLine, reachCount, junkRowText, spareLabel, SPARE_TIP, SPARE_OLD, spareOldLabel, roomLine, MAP_KEY, dimsTag, tollsShort, roadToLine, roadClosedLine, PATH_TEXT, pathLine, hubDimLine, AUTO_MAP_LINE, AUTO_WALK_LINE, AUTO_MODE, GUIDE_OFF_LINE, ELITE_ASK, perilLine } from './ui-text.js';
+import { numWord, plural, contractDoneLine, pct1, ROLE_INFO, humanize, tolls, HEAT_WORDS, trainerWaitingShort, econLine, BAGS_FULL, carryLine, reachCount, junkRowText, spareLabel, SPARE_TIP, SPARE_OLD, spareOldLabel, roomLine, MAP_KEY, dimsTag, tollsShort, roadToLine, roadClosedLine, PATH_TEXT, pathLine, hubDimLine, AUTO_MAP_LINE, AUTO_WALK_LINE, AUTO_MODE, GUIDE_OFF_LINE, ELITE_ASK, perilLine, PASSED_HERE } from './ui-text.js';
 import { EXIT_WORDS, bellLabel, bellLine, bellCharges, roadLine, leaveFightLine, bellFightInfo, BELL_FIGHT_PAUSE, hardLine } from './ui-text.js';
 import { createMeta, buildOaths, echoAmt } from './meta.js';
 import { heatKey, previewBlock, costText, heatBadge, buildHeatSummary, fmtTime, HEAT_NAME, dimsLine, arrivalLine, atArrival } from './heat.js';
@@ -1060,6 +1060,9 @@ function buildExpMap(v, ctx, readOnly) {
   const front = off ? -Infinity : dm.front ?? -1;
   const sfHops = sf ? hopsFrom(mv, mv.shardfall) : mv.nodes.map(() => Infinity);
   const moves = new Map(mv.moves.map((m) => [m.nodeId, m]));
+  // R7-2 item 5 (draft; blind round 7 newcomer: a Pass through left the hero on Gorrak's place with no fight and no retry): the
+  // place the hero stands on, passed through and unresolved, can be entered where he stands (the engine's mapView `enterHere`)
+  if (mv.enterHere && !moves.has(mv.enterHere.nodeId)) moves.set(mv.enterHere.nodeId, { nodeId: mv.enterHere.nodeId, via: 'enter', time: mv.enterHere.time, passTime: null, here: true });
   const hardEls = [];
   const nodeEls = new Map();
   const finite = (x) => x != null && Number.isFinite(x);
@@ -1635,7 +1638,7 @@ function expNodeTip(n, mv, v, ctx, m, here, readOnly, act) {
     // place teaches once; with a lesson waiting, the tooltip says where it is taught now
     const waiting = n.type === 'trainer' && n.done && !n.lost && v.trainer && v.trainer.useful;
     if (waiting) box.appendChild(h('div.tt-warn.tt-waiting', trainerDoneLine()));
-    if (n.done && !n.lost) box.appendChild(h('div.tt-hint', waiting ? 'Used' : 'Done'));
+    if (n.done && !n.lost) box.appendChild(h(`div.tt-hint${n.fled ? '.xfled' : ''}`, n.fled ? PASSED_HERE.fled : waiting ? 'Used' : 'Done')); // R7-2 item 5: a place left by Flee says why it is closed
   }
   // R4-4 (draft): a Road's own block comes after the place's own action (below): the two are separate steps
   if (n.shardfall) box.appendChild(h('div.tt-line', mv.texts && mv.texts.shardfall ? mv.texts.shardfall : 'The Shardfall: the Dimming starts here.'));
@@ -1653,8 +1656,10 @@ function expNodeTip(n, mv, v, ctx, m, here, readOnly, act) {
   const roadBlock = n.road ? roadTipBlock(n, mv, v, ctx, here) : null;
   // blind panel 2026-11-13 (no tooltip on Gorrak's node): a barred node next to the player is a move mapView lists with
   // `barred` and no heat preview; appending the missing preview threw, so the tooltip never showed. A barred node is no move
+  // R7-2 item 5 (draft): a place passed through says so and that it can be fought now; a place left by Flee says why it is closed
+  if (m && m.here) box.appendChild(h('div.tt-line.xpassed', PASSED_HERE.line));
   if (m && !(m.barred || n.barred)) {
-    box.appendChild(h('div.tt-line', m.via === 'enter' ? 'Click to enter' : 'Click to walk here'));
+    box.appendChild(h('div.tt-line', m.here ? PASSED_HERE.click : m.via === 'enter' ? 'Click to enter' : 'Click to walk here'));
     const hp = heatOf(ctx.view, act);
     const pb = previewBlock(hp, ctx, { tag: true }); // D150 item 6: "Costs 3 tolls." and a bonus line when there is one; the tag's colour
     if (pb) box.appendChild(pb);

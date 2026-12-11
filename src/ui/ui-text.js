@@ -82,6 +82,16 @@ export const AUTO_MODE_SHORT = { fights: 'fights', walk: 'fights + walking' };
  * the menu's items and the switch's tooltip line.
  */
 export const AUTO_OFF = 'Autoplay off';
+/**
+ * R7-2 item 5 (draft; blind round 7 newcomer: a Pass through left the hero on Gorrak's place, "You are here" and no action): the
+ * tooltip of the place the hero stands on when he passed through it (it can be fought now, where he stands: rules 1.9.4 keeps it
+ * unresolved) or fled from it (rules 1.9: a fled fight resolves its place, so it is not fought again).
+ */
+export const PASSED_HERE = {
+  line: 'You passed through without a fight. It is still here to fight.',
+  click: 'Click to fight here now',
+  fled: 'You fled from this fight. A place is fought once a run, so this one is closed.',
+};
 export const autoModeOffToast = (walk) => `Autoplay mode: ${walk ? 'fights and walking' : 'fights only'}. It is off: Z turns it on.`;
 export const AUTO_MENU = { title: 'Autoplay', off: 'Off', fights: 'Fights only', walk: 'Fights and walking', keys: 'Z: off and on · Shift+Z: change mode' };
 export const autoSwitchLine = (walk) => `Mode: ${walk ? AUTO_MODE.walk : AUTO_MODE.fights}. Z (or a click) turns it off and on again in this mode; Shift+Z or ▾ changes the mode.`;
