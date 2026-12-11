@@ -7,7 +7,7 @@
  *
  *   node qa/browser/ui-regress.mjs [--file <build>]   (no --file: builds /tmp/tbwcr-<worktree>/game.html from src/ first, build-path.mjs)
  *   node qa/browser/ui-regress.mjs --lantern          (A6: builds game-lantern.html with Lantern as the default art, tools/build.mjs --art lantern)
- *   node qa/browser/ui-regress.mjs [--sizes 1366x768,1920x1080] [--shots dir] [--parts A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG,AH,AI,AUT,AX,AJ,R6]
+ *   node qa/browser/ui-regress.mjs [--sizes 1366x768,1920x1080] [--shots dir] [--parts A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG,AH,AI,AUT,AX,AJ,R6,R7]
  *
  * Every check drives the game's own controls: mouse clicks, hovers and keys on buttons, cards, map nodes,
  * the action bar, the bags and the Autoplay switch. window.__ui is used to read the view and to wait for
@@ -204,6 +204,8 @@
  *      to the map in one press, the one-click walk, the rest place's ask: see partAJ.
  *   R6 blind round 6, R6-5 and R6-6 (docs/handoffs/ui-2026-12-03-r6-5-6.md): the Key's rows against the map's marks, a far click's
  *      path, the map kept still when Autoplay comes on, zone 2's signs, the vendor's list-first sale, a reward with full bags: see partR6.
+ *   R7 blind round 7, R7-1 (docs/handoffs/ui-2026-12-11-r7-1.md): Space at a walking stop, Gulmar's hold banner and turn prompt, the
+ *      Autoplay tip after "Let autoplay play", zone 2's signs against the side panels, the hub offer, the camp's line, the zone title: see partR7.
  *
  * D116 (the flip): new runs start on the expedition map with the start camp. The parts written for the classic map (A-L, O,
  * P) open the page with ?classic=1 (open() adds it unless the query names a map) and their Node twins pass mapMode 'rows';
@@ -248,7 +250,7 @@ const LANTERN = args.includes('--lantern'); // art overhaul A6: with no --file, 
 const FILE = resolveBuild(arg('--file', null), { art: LANTERN ? 'lantern' : null });
 const SIZES = arg('--sizes', '1366x768,1920x1080').split(',').map((s) => s.split('x').map(Number));
 const SHOTS = arg('--shots', null);
-const PARTS = arg('--parts', 'A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG,AH,AI,AUT,AX,AJ,R6').split(',');
+const PARTS = arg('--parts', 'A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG,AH,AI,AUT,AX,AJ,R6,R7').split(',');
 const URL = pathToFileURL(FILE).href;
 const NEUTRAL = 'rgb(240, 224, 192)'; // label colour of map nodes that hold no fight
 const NBSP = /\u00a0/g;
@@ -8534,6 +8536,148 @@ async function partAI(browser, W, H) {
   }
 }
 
+// ------------------------------------------------------------------ part R7: blind round 7, R7-1 (demo, Lantern by default)
+/**
+ * Part R7 - blind round 7, R7-1 (docs/handoffs/ui-2026-12-11-r7-1.md, draft), real engine with the demo rules (?demo=1). States are
+ * made in Node and loaded.
+ *   R7-walk   a walking stop on the map: its banner names Space or Enter; Space goes on (the stop goes, the engine steps)
+ *   R7-hold   Gulmar's fight held for the player: the banner covers no nameplate, track, tag or status under the plate; with
+ *             "fights + walking" the turn prompt keeps clear of the control row (Flee)
+ *   R7-tip    "Let autoplay play" clicked: no tip comes up until the pointer moves; the Autoplay switch's tip covers no action slot
+ *   R7-signs  zone 2's map: no Road sign over the Dimming panel, the Key or Regions, nor over another sign
+ *   R7-hub    Stilt Haven with a contract on offer: every service row (the Inn too) is whole inside the hub panel
+ *   R7-camp   the start camp with first-time hints on: the line covers no contract card and no supply row
+ *   R7-zone   setting out from the camp with a supply bought: the zone's title is never under a toast or over the hub panel
+ */
+function r7States() {
+  const old = { ...R.C.GATES }; R.applyDemo();
+  try {
+    const prof = (c, H) => R.debug.setHero({ ...R.newProfile(), runs: 2, welcome: true, guide: 'done' }, c, { level: H, xp: 0 });
+    const run = (cls, seed, H, stop) => {
+      let s = R.newRun({ classId: cls, petId: cls === 'hunter' ? 'ridgewolf' : null, seed, content: CONTENT, profile: prof(cls, H), mapMode: 'expedition', prep: true });
+      s = R.step(s, { type: 'START_RUN' }).state;
+      for (let i = 0; i < 20000 && s.phase !== 'ENDED' && s.phase !== 'SUMMARY'; i++) { const a = R.autoAction(s); if (!a) return null; const r = R.step(s, a); if (stop(s, r)) return { pre: s, post: r.state }; s = r.state; }
+      return null;
+    };
+    let mv = 0;
+    const z1 = run('rogue', 8, 3, (s) => s.phase === 'MAP' && s.zone.z === 1 && !s.loot.length && ++mv >= 3);
+    const fin = run('rogue', 11, 5, (s, r) => r.events.some((e) => e.t === 'finale'));
+    const z2 = run('rogue', 11, 5, (s) => s.phase === 'MAP' && s.zone.z === 2 && !s.loot.length);
+    const hub = run('hunter', 9, 3, (s) => s.phase === 'ZONE_HUB' && s.zone.z === 2 && !!R.contractView(s).hub);
+    const ser = (x, f = (y) => y) => (x ? R.serialize(f(structuredClone(x))) : null);
+    const camp = R.step(R.newRun({ classId: 'rogue', seed: 8, content: CONTENT, profile: prof('rogue', 3), mapMode: 'expedition', prep: true }), { type: 'START_RUN' }).state;
+    return { camp: camp.phase === 'PREP' ? R.serialize(camp) : null, z1: ser(z1 && z1.pre, (x) => { x.autoplay = true; return x; }), fin: ser(fin && fin.post, (x) => { x.autoplay = true; return x; }), z2: ser(z2 && z2.pre), hub: ser(hub && hub.pre) };
+  } finally { R.setGates(old); }
+}
+const rectsHit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+async function partR7(browser, W, H) {
+  const S = r7States();
+  const load = async (page, ser) => { const ok = await page.evaluate((x) => window.__ui.loadState(x), ser); await idle(page); await page.waitForTimeout(900); return ok; };
+  check('R7', 'the states were made (the start camp, zone 1 map, Gulmar\'s fight, zone 2 map, Stilt Haven with an offer)', Object.values(S).every(Boolean), JSON.stringify(Object.keys(S).filter((k) => !S[k])));
+  // ---- R7-walk, R7-hold, R7-tip, R7-signs, R7-hub
+  {
+    const { context, page, errors } = await open(browser, W, H, 'demo=1&prep=1&seed=8&speed=1');
+    try {
+      await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+      await page.evaluate(() => { const s = window.__ui.settings; s.set('speed', 4); s.set('autoWalk', true); s.set('autoPick', false); });
+      await load(page, S.z1); await page.mouse.move(683, 4);
+      await page.evaluate(() => window.__ui.act({ type: 'SET_AUTOPLAY', on: true }));
+      const stop = await page.waitForFunction(() => { const a = window.__ui.autoHeld(); return a && a.kind.startsWith('walk') && a.kind !== 'walkReward' ? { kind: a.kind, key: a.key, n: window.__ui.engineLog().length, line: document.querySelector('#autohold .ah-k').innerText } : null; }, null, { timeout: 60000, polling: 200 }).then((h) => h.jsonValue()).catch(() => null);
+      await shot(page, 'R7-walk');
+      if (stop) await page.keyboard.press('Space');
+      const went = stop ? await page.waitForFunction((k) => { const a = window.__ui.autoHeld(); return (!a || a.key !== k.key) && window.__ui.engineLog().length > k.n; }, stop, { timeout: 8000 }).then(() => true).catch(() => false) : false;
+      check('R7-walk', `a walking stop (${stop && stop.kind}) says "Space or Enter lets autoplay play", and Space goes on`, !!stop && /Space\s*or\s*Enter\s*lets autoplay play/.test(stop.line) && went, JSON.stringify({ stop, went }));
+      await page.evaluate(() => window.__ui.act({ type: 'SET_AUTOPLAY', on: false })); await idle(page);
+      // ---- R7-hold
+      await page.evaluate(() => window.__ui.settings.set('speed', 1));
+      await load(page, S.fin); await page.mouse.move(683, 4); await page.waitForTimeout(1400);
+      const hold = await page.evaluate(() => {
+        const b = document.querySelector('#autohold').getBoundingClientRect();
+        const marks = [...document.querySelectorAll('#nameplates .np, #nameplates .tk, #nameplates .np .under > :not(.hidden), #nameplates .np .sts > *')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
+        const hit = marks.filter((r) => r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top).length;
+        return { kind: (window.__ui.autoHeld() || {}).kind, keys: document.querySelector('#autohold .ah-k').innerText, hit, b: [b.left, b.top, b.right, b.bottom].map(Math.round) };
+      });
+      await shot(page, 'R7-hold');
+      check('R7-hold', 'Gulmar\'s fight waits for the player; the banner names Space or Enter and covers nothing of his plate (the row under it too)', hold.kind === 'finale' && /Space/.test(hold.keys) && hold.hit === 0, JSON.stringify(hold));
+      await page.evaluate(() => window.__ui.settings.set('autoWalk', true)); await page.waitForTimeout(400);
+      const tp = await page.evaluate(() => { const t = document.querySelector('#turnprompt'); const c = document.querySelector('#actionbar .ctrl'); const a = t.getBoundingClientRect(); const b = c.getBoundingClientRect(); return { shown: !t.classList.contains('hidden'), gap: Math.round(a.left - b.right), mode: document.querySelector('#actionbar .amode').textContent }; });
+      await shot(page, 'R7-hold-walking');
+      check('R7-hold', `with "${tp.mode}" the turn prompt keeps clear of the control row (gap ${tp.gap} px)`, tp.shown && tp.gap >= 4, JSON.stringify(tp));
+      // ---- R7-tip
+      const lg = await page.locator('#actionbar .ctrl .letgo').boundingBox();
+      await page.mouse.move(lg.x + 20, lg.y + lg.height / 2); await page.waitForTimeout(250);
+      await page.mouse.click(lg.x + 20, lg.y + lg.height / 2); await page.waitForTimeout(700);
+      const t0 = await page.evaluate(() => !!document.querySelector('.tooltip.on'));
+      const sw = await page.locator('#actionbar .ctrl .toggle').boundingBox();
+      await page.mouse.move(sw.x + sw.width / 2, sw.y + sw.height / 2, { steps: 4 }); await page.waitForTimeout(500);
+      const t1 = await page.evaluate(() => { const t = document.querySelector('.tooltip.on'); if (!t) return null; const r = t.getBoundingClientRect(); return { over: [...document.querySelectorAll('#actionbar .grp .ab')].map((e) => e.getBoundingClientRect()).some((q) => q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top) }; });
+      await shot(page, 'R7-tip');
+      check('R7-tip', '"Let autoplay play": no tip under the resting pointer; on the Autoplay switch its tip covers no action slot', !t0 && !!t1 && !t1.over, JSON.stringify({ t0, t1 }));
+      await page.mouse.move(683, 4);
+      await page.evaluate(() => window.__ui.act({ type: 'SET_AUTOPLAY', on: false })); await idle(page);
+      // ---- R7-signs
+      await load(page, S.z2); await page.mouse.move(683, 4); await page.waitForTimeout(600);
+      const sg = await page.evaluate(() => {
+        const signs = [...document.querySelectorAll('#screens .expmap .xroad')].map((e) => e.getBoundingClientRect());
+        const panels = [...document.querySelectorAll('#screens .expmap .xside .xpanel')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
+        const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+        return { signs: signs.length, panels: panels.length, overPanel: signs.filter((a) => panels.some((b) => hit(a, b))).length, overSign: signs.filter((a, i) => signs.some((b, j) => j !== i && hit(a, b))).length };
+      });
+      await shot(page, 'R7-signs');
+      check('R7-signs', 'zone 2\'s map: no Road sign over a side panel (the Dimming, the Key, Regions) or another sign', sg.signs === 3 && sg.panels >= 3 && sg.overPanel === 0 && sg.overSign === 0, JSON.stringify(sg));
+      // ---- R7-hub
+      await load(page, S.hub); await page.waitForTimeout(600);
+      const hb = await page.evaluate(() => {
+        const side = document.querySelector('#screens .side.panel'); const offer = document.querySelector('#screens .hubc');
+        const rows = [...side.querySelectorAll('.svc-card')].filter((e) => e.getBoundingClientRect().height > 0);
+        let clip = null; for (let a = rows[0] && rows[0].parentElement; a && a !== side.parentElement; a = a.parentElement) { const cs = getComputedStyle(a); if (/(auto|scroll|hidden)/.test(cs.overflowY)) { clip = a.getBoundingClientRect(); break; } }
+        const box = clip || side.getBoundingClientRect();
+        return { offer: !!offer, rows: rows.length, cut: rows.filter((e) => { const r = e.getBoundingClientRect(); return r.bottom > box.bottom + 0.5 || r.top < box.top - 0.5; }).map((e) => e.innerText.split('\n')[0]) };
+      });
+      await shot(page, 'R7-hub');
+      check('R7-hub', 'Stilt Haven with a contract on offer: every service row is whole inside the panel (the Inn too)', hb.offer && hb.rows >= 3 && hb.cut.length === 0, JSON.stringify(hb));
+    } catch (e) { await shot(page, 'R7-error'); check('R7', 'part R7 (states) ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('R7', 'part R7 (states): no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  // ---- R7-camp, R7-zone
+  {
+    const prof = { ...R.newProfile(), runs: 2, welcome: true, guide: 'done' };
+    const { context, page, errors } = await open(browser, W, H, 'demo=1&prep=1&seed=8&speed=1', prof, { hints: true });
+    try {
+      await page.evaluate(() => localStorage.setItem('tbwcr.hints.v2', JSON.stringify({ off: false, seen: {} })));
+      await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+      await load(page, S.camp); await page.keyboard.press('KeyA'); await idle(page); await page.waitForTimeout(1200); // a step at the camp (a supply bought) brings its first-time line
+      const cm = await page.evaluate(() => {
+        const co = document.querySelector('#coach'); const r = co && !co.classList.contains('hidden') ? co.getBoundingClientRect() : null;
+        const keep = [...document.querySelectorAll('#prep .pp-opt, #prep .pp-card, #prep .pp-bear')].map((e) => e.getBoundingClientRect()).filter((q) => q.width > 0);
+        const m = 4; // a line that touches a row's edge covers it too
+        return { shown: !!r && r.width > 0, phase: window.__ui.view().phase, over: r ? keep.filter((q) => q.left < r.right + m && q.right > r.left - m && q.top < r.bottom + m && q.bottom > r.top - m).length : -1, line: window.__ui.coach().shown };
+      });
+      await shot(page, 'R7-camp');
+      check('R7-camp', `the start camp's first-time line (${cm.line && cm.line.id}) covers no contract card or supply row`, cm.phase === 'PREP' && cm.shown && cm.over === 0, JSON.stringify(cm));
+      await page.keyboard.press('KeyA'); await idle(page); // the supply given back: without a draught, Set out stops at the hub and its panel
+      await page.locator('#pp-go').click();
+      const samples = [];
+      for (let i = 0; i < 16; i++) {
+        await page.waitForTimeout(150);
+        samples.push(await page.evaluate(() => {
+          const b = document.querySelector('#banner'); const op = parseFloat(getComputedStyle(b).opacity); if (op < 0.2) return null;
+          const br = b.getBoundingClientRect(); const hit = (a, q) => a.left < q.right && a.right > q.left && a.top < q.bottom && a.bottom > q.top;
+          const toasts = [...document.querySelectorAll('#toasts .toast')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && parseFloat(getComputedStyle(document.querySelector('#toasts')).opacity || '1') > 0);
+          const panels = [...document.querySelectorAll('#screens .panel')].filter((e) => !e.getAnimations || !e.getAnimations().some((a) => a.playState === 'running')).map((e) => e.getBoundingClientRect());
+          return { toast: toasts.some((r) => hit(br, r)), panel: panels.some((r) => hit(br, r)), cls: b.className };
+        }));
+      }
+      const seen = samples.filter(Boolean);
+      await shot(page, 'R7-zone');
+      check('R7-zone', `setting out: the zone's title (${seen.length} samples while it shows) is never under a toast or over a settled panel`, seen.length >= 2 && seen.every((x) => !x.toast && !x.panel), JSON.stringify(seen));
+    } catch (e) { await shot(page, 'R7-camp-error'); check('R7', 'part R7 (camp) ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
+    check('R7', 'part R7 (camp): no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+}
+
 // ------------------------------------------------------------------ part R6: blind round 6, R6-5 map and R6-6 bags (demo)
 /**
  * Part R6 (docs/handoffs/design-2026-12-03-r6.md 5, 6 and 7.3; docs/handoffs/ui-2026-12-03-r6-5-6.md; lines draft). Demo rules
@@ -8851,6 +8995,7 @@ for (const [W, H] of SIZES) {
   if (PARTS.includes('AX')) await partAX(browser, W, H);
   if (PARTS.includes('AJ')) await partAJ(browser, W, H);
   if (PARTS.includes('R6')) await partR6(browser, W, H);
+  if (PARTS.includes('R7')) await partR7(browser, W, H);
 }
 await browser.close();
 const bad = results.filter((r) => !r.ok);
