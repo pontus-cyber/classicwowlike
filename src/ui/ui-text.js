@@ -83,6 +83,18 @@ export const AUTO_MODE_SHORT = { fights: 'fights', walk: 'fights + walking' };
  */
 export const AUTO_OFF = 'Autoplay off';
 /**
+ * R7-2 items 6 and 11 (draft; blind round 7: "the quest log always read 'No active quest'" and "the rare reward for 3 of 3 zone
+ * quests never came"): the quest log's lines on the expedition map.
+ */
+export const QUEST_LOG = {
+  head: (zone) => `Quests in ${zone}`,
+  now: (title) => `Now: ${title}. Win its fight to finish it.`,
+  none: 'No quest place known yet. Quest places show on the zone map as you explore.',
+  untitled: 'A quest',
+  status: { open: 'open', done: 'done', lost: 'lost to the Dimming' },
+  storyLine: (done, need, told) => (told ? `Zone story told: ${need} quests done here, and its rare reward was yours.` : `Zone story: ${need} quests here give a rare reward and bonus experience. Done: ${done} of ${need}.`),
+};
+/**
  * R7-2 item 5 (draft; blind round 7 newcomer: a Pass through left the hero on Gorrak's place, "You are here" and no action): the
  * tooltip of the place the hero stands on when he passed through it (it can be fought now, where he stands: rules 1.9.4 keeps it
  * unresolved) or fled from it (rules 1.9: a fled fight resolves its place, so it is not fought again).

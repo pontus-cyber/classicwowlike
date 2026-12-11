@@ -852,6 +852,34 @@ function demoWin(s, kind) {
  * starts his fight now), opensAt (DEMO_FINALE_OPEN_WINS), weir (the zone's dungeon was cleared this run: he starts
  * staggered), tries (his fights started) }.
  */
+/**
+ * R7-2 item 6 (draft; blind round 7: the quest log promised a rare reward for 3 of 3 zone quests that never came): the zone story
+ * (rules 2.1: STORY_QUESTS quests in a zone pay STORY_XP_FRAC and a rare item choice) pays in run s: on the classic map, and in a
+ * demo run on the expedition map too; the full game's expedition map with the start camp keeps it retired (contracts replace it).
+ */
+export const storyChain = (s) => !(isExpedition(s) && s.exp && s.exp.prep) || isDemo(s);
+
+/**
+ * R7-2 item 8 (draft; blind round 7 newcomer: "zone 1 never states a goal"): the zone's goal as the map header states it, read
+ * only, on an expedition zone map: { quests: { done, need: STORY_QUESTS, left: quest places not done and not Dimmed },
+ * story (storyChain), gate: the guided zone's elite's name while its Roads are closed (they open after his fight), else null,
+ * next: the next zone's name, done: the quests part is done (STORY_QUESTS done, or no quest place left to do) }; null elsewhere.
+ */
+export function zoneGoalView(s) {
+  if (!isExpedition(s) || !s.zone || s.zone.camp || !s.zone.nodes) return null;
+  const zone = s.zone;
+  const zt = zoneTime(s);
+  const done = zone.questsDone || 0;
+  const left = zone.nodes.filter((n) => n.type === 'quest' && !n.done && !dimmedAt(zone, n.id, zt)).length;
+  const shut = !!(zone.tut && zone.roads.some((r) => zone.nodes[r].closed));
+  const el = shut && zone.tut.elite != null ? zone.nodes[zone.tut.elite] : null;
+  const next = zoneContent(s.content, zone.z + 1);
+  return {
+    quests: { done, need: STORY_QUESTS, left }, story: storyChain(s), gate: el && el.elite ? s.content.enemies[el.elite].name : null,
+    next: next ? next.name : null, done: done >= STORY_QUESTS || left === 0,
+  };
+}
+
 export function demoExitView(s) {
   if (!s.demo || !s.zone || s.zone.camp || s.zone.z < DEMO_LAST_ZONE) return null;
   const wins = s.demoWins || 0;
@@ -1074,8 +1102,9 @@ export function finishFight(s, ev) {
     gainXp(s, ev, eventXp(s, QUEST_TURNIN_XP_FRAC * xpWeight(s), n.cl), 'quest');
     gainGold(s, ev, QUEST_GOLD_V * V(n.cl), 'quest');
     n.rewards = [{ kind: 'items', items: genChoices(s, 'quest', QUEST_REWARD_CHOICES, n.cl) }];
-    // The story chain (rules 2.1) is retired on the expedition map: contracts replace it (expedition.md 3.2; prep).
-    if (!(isExpedition(s) && s.exp.prep) && s.zone.questsDone === STORY_QUESTS) {
+    // The story chain (rules 2.1) is retired on the expedition map: contracts replace it (expedition.md 3.2; prep). R7-2 item 6
+    // (draft): a demo run keeps it (storyChain), so the quest log's promise holds
+    if (storyChain(s) && s.zone.questsDone === STORY_QUESTS) {
       s.stats.stories += 1;
       ev.push({ t: 'story', z: s.zone.z });
       gainXp(s, ev, eventXp(s, STORY_XP_FRAC, n.cl), 'story');

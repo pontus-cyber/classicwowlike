@@ -25,6 +25,11 @@ export const DEMO_TEXT = {
   capLevel: 'Level {cap}: the demo\'s highest',
   hallAllOwned: 'You own every unlock in the demo.',
   heroIntro: 'Your hero keeps its level from run to run, up to level {cap} in the demo.',
+  // R7-2 item 8 (draft): zone 1's goal under its levels, as zone 2's chip (zoneGoalChip)
+  goalQuests: 'Zone goal: {need} quests here ({done} of {need} done), then a Road to {next}.',
+  goalDone: 'Zone goal done: take a Road to {next}.',
+  goalQuestsGate: 'Zone goal: {need} quests here ({done} of {need} done), and {elite}.',
+  goalGate: 'Zone goal: {elite} opens the way on.',
   // MD D.5 (draft): demo variants of full-game lines that name what the demo never reaches. Wired (L1): heat.js reads
   // furnaceLine in the demo for the meter's tooltip and the hub intro; the tutorial's G5, H16 and H17 read TUTORIAL.demo.
   // D186 (R5-1 item 1, draft): the demo shows no Furnace, so the line says only what the clock is (as G5 and H16 in the demo)
@@ -132,6 +137,21 @@ export function demoSignLines(v, ctx, causeway) {
 export const bellLabelDemo = (v, ctx) => (!atDemoExit(v, ctx) || !demoExitOf(v) ? null
   : finaleOpen(v, ctx) ? fill('bellFinale', { short: shortName(finaleOf(v).boss) }) : DEMO_TEXT[demoExitOf(v).done ? 'bellDone' : 'bellEarly']); // R5-2b C (draft)
 /** demo.md 1.2a: the map header's progress chip in the demo's last zone, null elsewhere. */
+/**
+ * R7-2 item 8 (draft; blind round 7 newcomer: "zone 1 never states a goal; the band under 'Levels 1-2' is empty"): a demo zone
+ * before the last states its goal as zone 2's chip does, from the engine's zoneGoalView (the zone's `goal`): its quests (the zone
+ * story's STORY_QUESTS), then a Road to the next zone; in the guided zone, while its Roads are closed, its elite (no "Road"
+ * before the Roads open, R6-4).
+ */
+export function zoneGoalChip(v, ctx) {
+  const g = v && v.zone && !v.zone.camp ? v.zone.goal : null;
+  if (!g || !g.next || !demoOn(ctx) || atDemoExit(v, ctx)) return null;
+  const q = g.quests;
+  const text = g.gate ? (g.done ? fill('goalGate', { elite: g.gate }) : fill('goalQuestsGate', { need: q.need, done: Math.min(q.done, q.need), elite: g.gate }))
+    : g.done ? fill('goalDone', { next: g.next }) : fill('goalQuests', { need: q.need, done: Math.min(q.done, q.need), next: g.next });
+  return h('div.demoprog.zgoal' + (g.done && !g.gate ? '.done' : ''), { dataset: { questsDone: String(q.done), questsNeed: String(q.need), ...(g.gate ? { gate: '1' } : {}) } }, text);
+}
+
 export function demoProgress(v, ctx) {
   const de = atDemoExit(v, ctx) ? demoExitOf(v) : null;
   if (!de) return null;

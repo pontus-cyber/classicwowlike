@@ -73,3 +73,21 @@ test('R7-2 item 7: Z turns Autoplay off and on in its last mode; Shift+Z changes
   assert.match(hud, /\['off', 'fights', 'walk'\]\.map/, 'the menu\'s three items');
   assert.deepEqual([T.AUTO_MENU.off, T.AUTO_MENU.fights, T.AUTO_MENU.walk], ['Off', 'Fights only', 'Fights and walking']);
 });
+
+test('R7-2 items 6, 8, 11: zone 1\'s goal lines, the quest log\'s lines, and the story sentence only where the story pays', async () => {
+  const D = await import('../../src/ui/demo.js');
+  assert.equal(D.fill('goalQuests', { need: 3, done: 1, next: 'Greywater Fens' }), 'Zone goal: 3 quests here (1 of 3 done), then a Road to Greywater Fens.');
+  assert.equal(D.fill('goalDone', { next: 'Greywater Fens' }), 'Zone goal done: take a Road to Greywater Fens.');
+  assert.equal(D.fill('goalQuestsGate', { need: 3, done: 0, elite: 'Gorrak the Fieldbreaker' }), 'Zone goal: 3 quests here (0 of 3 done), and Gorrak the Fieldbreaker.');
+  assert.doesNotMatch(D.fill('goalQuestsGate', { need: 3, done: 0, elite: 'Gorrak' }), /\bRoads?\b/, 'no Road before the Roads open (R6-4)');
+  assert.doesNotMatch(D.DEMO_TEXT.goalGate, /\bRoads?\b/);
+  assert.equal(T.QUEST_LOG.storyLine(1, 3, false), 'Zone story: 3 quests here give a rare reward and bonus experience. Done: 1 of 3.');
+  assert.equal(T.QUEST_LOG.storyLine(3, 3, true), 'Zone story told: 3 quests done here, and its rare reward was yours.');
+  const { readFileSync } = await import('node:fs');
+  const scr = readFileSync(new URL('../../src/ui/screens.js', import.meta.url), 'utf8');
+  assert.match(scr, /\$\{r\.story === false \? '' : /, 'the quest tooltip drops the story sentence where it does not pay');
+  assert.match(scr, /demoProgress\(v, ctx\) \|\| zoneGoalChip\(v, ctx\)/, 'the map header: zone 2\'s chip, else the zone goal');
+  const win = readFileSync(new URL('../../src/ui/windows.js', import.meta.url), 'utf8');
+  assert.match(win, /if \(z\.story\) box\.appendChild/, 'the quest log promises the story only where it pays');
+  assert.doesNotMatch(win, /'\.cl-row'/, 'the quest rows are not contract rows (ui-regress M-track counts .cl-row)');
+});

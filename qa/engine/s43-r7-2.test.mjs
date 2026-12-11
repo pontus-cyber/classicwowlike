@@ -225,3 +225,48 @@ describe('R7-2 item 5: a place passed through can be fought where the hero stand
     }
   });
 });
+
+describe('R7-2 items 6 and 8: the zone story pays in a demo run (its rare reward); the zone\'s goal view', () => {
+  demoGates();
+  test('item 6: a demo run (the guided run 1) gives the zone story at STORY_QUESTS quests in a zone: event story, its XP and a rare item choice', () => {
+    let s = R.step(R.newRun({ classId: 'mage', seed: 1, content: CONTENT, profile: R.newProfile(), mapMode: 'expedition', prep: true, tutorial: true }), { type: 'START_RUN' }).state;
+    assert.equal(R.storyChain(s), true);
+    let story = null; let set = null;
+    for (let n = 0; n < 6000 && s.phase !== 'SUMMARY' && !set; n++) {
+      const r = R.step(s, R.autoAction(s)); s = r.state;
+      const e = r.events.find((x) => x.t === 'story');
+      if (e) { story = { e, xp: r.events.find((x) => x.t === 'xp' && x.why === 'story') }; set = s.node && s.node.rewards ? s.node.rewards.find((x) => x.story) : null; }
+    }
+    assert.ok(story, 'the story event');
+    assert.equal(s.zone.questsDone, C.STORY_QUESTS);
+    assert.ok(story.xp && story.xp.amount > 0, 'its experience');
+    assert.ok(set && set.kind === 'items' && set.items.length === C.STORY_REWARD_CHOICES, 'the story\'s item choice');
+    assert.ok(set.items.every((it) => it.rarity === 'rare' || it.rarity === 2 || /rare/i.test(String(it.rarity))), JSON.stringify(set.items.map((it) => it.rarity)));
+  });
+  test('item 6: the full game\'s expedition map with the start camp keeps the story retired (storyChain false; no story event)', () => {
+    const was = { ...C.GATES };
+    try {
+      R.setGates({ ...was, demo: false });
+      let s = R.step(R.newRun({ classId: 'rogue', seed: 3, content: CONTENT, mapMode: 'expedition', prep: true }), { type: 'START_RUN' }).state;
+      assert.equal(R.storyChain(s), false);
+      for (let n = 0; n < 4000 && s.phase !== 'SUMMARY'; n++) { const r = R.step(s, R.autoAction(s)); assert.ok(!r.events.some((e) => e.t === 'story')); s = r.state; }
+    } finally { R.setGates(was); R.applyDemo(); }
+  });
+  test('item 8: zoneGoalView on zone 1 of the guided run: quests and the elite while the Roads are closed, then the Road to the next zone', () => {
+    let s = R.step(R.newRun({ classId: 'mage', seed: 1, content: CONTENT, profile: R.newProfile(), mapMode: 'expedition', prep: true, tutorial: true }), { type: 'START_RUN' }).state;
+    const g0 = R.zoneGoalView(s);
+    assert.equal(g0.quests.need, C.STORY_QUESTS);
+    assert.equal(g0.next, CONTENT.zones[1].name);
+    assert.equal(g0.gate, 'Gorrak the Fieldbreaker', 'the Roads are closed until his fight');
+    assert.equal(g0.done, false);
+    let opened = null; let done = null;
+    for (let n = 0; n < 6000 && s.phase !== 'SUMMARY' && s.zone.z === 1; n++) {
+      s = R.step(s, R.autoAction(s)).state;
+      const g = s.zone.z === 1 ? R.zoneGoalView(s) : null;
+      if (g && !g.gate && !opened) opened = g;
+      if (g && g.done && !done) done = g;
+    }
+    assert.ok(opened, 'the gate goes once Gorrak\'s fight has ended');
+    assert.ok(done && done.quests.done >= Math.min(C.STORY_QUESTS, done.quests.done + done.quests.left), 'the quests part is done');
+  });
+});

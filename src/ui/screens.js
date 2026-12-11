@@ -36,7 +36,7 @@ import { contractTitle, keptLine, RESUME_TEXT, continueLabel } from './ui-text.j
 import { gateLine, closedRoadLine, shows as run1Shows } from './onboarding.js'; // R6-4: the first run's terms, one per screen
 import { token, artStyle } from './theme.js';
 import * as FXL from './fx-lantern.js'; // art overhaul A5 (Lantern only): panel entrances, Legacy points flying to the total
-import { DEMO_TEXT, fill as demoFill, buildDemoBlock, atDemoExit, leaveLine as demoLeaveLine, capLevelText, demoOn, demoEarly, bellLabelDemo, demoProgress, buildLeftHead, demoExitOf, bellLeft, nearestGate, finaleOpen, finaleOf, shortName, demoSignLines } from './demo.js';
+import { DEMO_TEXT, fill as demoFill, buildDemoBlock, atDemoExit, leaveLine as demoLeaveLine, capLevelText, demoOn, demoEarly, bellLabelDemo, demoProgress, zoneGoalChip, buildLeftHead, demoExitOf, bellLeft, nearestGate, finaleOpen, finaleOf, shortName, demoSignLines } from './demo.js';
 /** A5: the screens whose panels make no entrance (class select and the start camp have their own, A3; a fight has none). */
 const ENTER_SKIP = new Set(['create', 'prep', 'overlay', 'none', 'combat']);
 
@@ -134,7 +134,8 @@ const fightHead = (i, k, c) => `Fight ${i + 1}: ${enemies(k)}${c ? `, calls ${c.
 function nodeDesc(type, r) {
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
   switch (type) {
-    case 'quest': return `A quest giver needs help. One fight, then experience, gold and a choice of two rewards. ${cap(numWord(r.storyQuests))} quests in a zone complete its story.`;
+    // R7-2 item 6 (draft): the zone story's sentence only where the story pays (r.story false: the full game's expedition map)
+    case 'quest': return `A quest giver needs help. One fight, then experience, gold and a choice of two rewards.${r.story === false ? '' : ` ${cap(numWord(r.storyQuests))} quests in a zone complete its story: a rare reward.`}`;
     case 'grind': return `Fight 1 to ${r.grindMaxWaves} waves of ${numWord(r.grindWaveSize)} enemies. Steady experience, gold and more drops.`;
     case 'elite': return `One powerful enemy, ${numWord(r.eliteLevelOffset)} ${plural(r.eliteLevelOffset, 'level')} higher. High experience and a guaranteed good item.`;
     case 'dungeon': return `${cap(numWord(r.dungeonTrashFights))} fights and a dungeon boss. The best loot in the zone, and the most dangerous place.`;
@@ -843,7 +844,7 @@ function buildExpMap(v, ctx, readOnly) {
   // R6-5 (design 5.4, draft; blind round 6: the map moved about 20 px when the line came, a missed click): the line has a slot
   // of its own height whether Autoplay is on or not, so the map never moves
   const autoLine = readOnly ? null : v.autoplay ? h('div.mauto', { role: 'note' }, walk ? AUTO_WALK_LINE : AUTO_MAP_LINE, ' ', modeBtn()) : h('div.mauto.empty', { 'aria-hidden': 'true' });
-  win.appendChild(h('div.mhead', h('div', h('div.title', z.name), h('div.subtitle', `Levels ${lv(z.band[0])}–${lv(z.band[1])}`), readOnly ? null : demoProgress(v, ctx), autoLine), h('div.row', readOnly ? closeBtn(ctx, 'map') : null, ...btns)));
+  win.appendChild(h('div.mhead', h('div', h('div.title', z.name), h('div.subtitle', `Levels ${lv(z.band[0])}–${lv(z.band[1])}`), readOnly ? null : demoProgress(v, ctx) || zoneGoalChip(v, ctx), autoLine), h('div.row', readOnly ? closeBtn(ctx, 'map') : null, ...btns)));
   if (leave.armed) {
     const a = { type: leave.armed }; const road = a.type === 'TAKE_ROAD';
     // demo blind round 1 C (skipper item 22, s0261, s0352): the action the player chose is the highlighted one, not Stay
@@ -1630,7 +1631,7 @@ function expNodeTip(n, mv, v, ctx, m, here, readOnly, act) {
       if (n.calls) box.appendChild(h('div.tt-line.tt-calls', callsText(n.calls)));
     } else if (n.type === 'treasure' && n.guarded === false) box.appendChild(h('div.tt-line', 'Unguarded'));
     // R3-6 (draft): a quest's general text is said by the first quest tip of a screen; the next say their own title only
-    if (n.type && !n.lost && (n.type !== 'quest' || told(ctx, 'questDesc', n.id))) box.appendChild(h('div.tt-line.desc', expNodeDesc(n, p, ctx.data.rules)));
+    if (n.type && !n.lost && (n.type !== 'quest' || told(ctx, 'questDesc', n.id))) box.appendChild(h('div.tt-line.desc', expNodeDesc(n, p, { ...ctx.data.rules, story: !!(v.zone && v.zone.story) })));
     const hd = !n.done && !n.lost && !n.dimmed && ctx.bridge.hardFight ? ctx.bridge.hardFight(n.id) : undefined; // danger cue (draft)
     if (hd && hd.hard) box.appendChild(h('div.tt-warn.danger.tt-hard', hardLine(hd)));
     if (idleTrainer(n, v) && !n.lost) box.appendChild(h('div.tt-warn.tt-idle', idleTrainerLine(v)));

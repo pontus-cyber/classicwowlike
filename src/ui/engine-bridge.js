@@ -837,7 +837,7 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
     const exitLevel = C.ZONE_LEVELS * z; // rules 1.3: a zone's band ends at its exit level
     return { idx: z, id: `z${z}`, camp: false, name: zc ? zc.name : `Zone ${z}`, hubName: zc ? zc.hubName : 'Hub', hubText: zc ? zc.hubText : '', blurb: zc ? zc.theme : '',
       theme: THEMES[z - 1] || 'farmland', band: [exitLevel - C.ZONE_LEVELS + 1, exitLevel], exitLevel, travelLevel: R.travelLevel(s) ?? exitLevel, rows,
-      pos: { row: s.zone.pos.r, lane: s.zone.pos.l }, path, questsDone: s.zone.questsDone || 0, storyDone: !!s.zone.storyDone, next: mv ? mv.next : [],
+      pos: { row: s.zone.pos.r, lane: s.zone.pos.l }, path, questsDone: s.zone.questsDone || 0, storyDone: !!s.zone.storyDone || (s.zone.questsDone || 0) >= C.STORY_QUESTS, story: true, next: mv ? mv.next : [],
       travelTime: travelTime(s), danger: dangerOf(exitLevel, 'normal', td), ...(mv && mv.tierDmg != null ? { tierDmg: mv.tierDmg } : {}) };
   }
   /**
@@ -849,9 +849,11 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
     const lb = s.legacy && mv.bands && mv.bands.length ? [Math.min(...mv.bands.map((b) => b[0])), Math.max(...mv.bands.map((b) => b[1]))] : null;
     const exitLevel = lb ? lb[1] : C.ZONE_LEVELS * z;
     const nodes = mv.nodes.map((n) => ({ ...n, heat: n.done ? local.nodeHeat.get(`${z}:#${n.id}`) || null : null }));
+    // R7-2 items 6, 8 and 11 (draft): whether the zone story pays in this run (R.storyChain), and the zone's goal (R.zoneGoalView)
+    const story = R.storyChain ? R.storyChain(s) : false;
     return { idx: z, id: `z${z}`, camp: false, name: zc ? zc.name : mv.name || `Zone ${z}`, hubName: zc ? zc.hubName : 'Hub', hubText: zc ? zc.hubText : '', blurb: zc ? zc.theme : '',
       theme: THEMES[z - 1] || 'farmland', band: lb || [exitLevel - C.ZONE_LEVELS + 1, exitLevel], exitLevel, travelLevel: null, rows: [], pos: { row: 0, lane: null }, path: [],
-      questsDone: s.zone.questsDone || 0, storyDone: !!s.zone.storyDone, next: [], travelTime: null,
+      questsDone: s.zone.questsDone || 0, storyDone: !!s.zone.storyDone || (story && (s.zone.questsDone || 0) >= C.STORY_QUESTS), story, goal: R.zoneGoalView ? R.zoneGoalView(s) : null, next: [], travelTime: null,
       // Legacy (legacy.md 2.2): zone danger × the zone tier's factor (mapView.tierDmg; absent outside a Legacy run)
       danger: dangerOf(exitLevel, 'normal', mv.tierDmg != null ? mv.tierDmg : 1), ...(mv.tierDmg != null ? { tierDmg: mv.tierDmg } : {}),
       exp: { ...mv, nodes } };

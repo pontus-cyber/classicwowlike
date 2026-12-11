@@ -15,7 +15,7 @@ import { buildMap } from './screens.js';
 import { settings } from './settings.js';
 import { DEMO_TEXT, demoOn } from './demo.js';
 import { buildContractLog } from './prep.js';
-import { resurrectText, econLine, AUTO_MODE, AUTO_PICK_LABEL, AUTO_PICK_NOTE, RESUME_TEXT } from './ui-text.js';
+import { resurrectText, econLine, AUTO_MODE, AUTO_PICK_LABEL, AUTO_PICK_NOTE, RESUME_TEXT, QUEST_LOG } from './ui-text.js';
 import { flags } from './engine-bridge.js';
 import { hints } from './onboarding.js';
 
@@ -81,6 +81,30 @@ export function stableBag(prev, bag) {
     placed.add(u);
   });
   return { uids: slots, order };
+}
+
+/**
+ * R7-2 items 6 and 11 (draft): the quest log's block for an expedition zone: its known quest places (open first, then done, then
+ * lost to the Dimming), each with its title and level, and the zone story's line where it pays (the zone's `story`: R.storyChain),
+ * with its count and, once told, that the rare reward was given; sq: STORY_QUESTS (the rules table). Read from the map view only.
+ */
+function zoneQuests(v, sq = 3) {
+  const z = v.zone; const mv = z.exp;
+  const here = v.node && v.node.type === 'quest' ? v.node : null;
+  const places = (mv.nodes || []).filter((n) => n.type === 'quest' && n.know !== 'none');
+  const state = (n) => (n.done ? 'done' : n.lost || n.dimmed ? 'lost' : 'open');
+  const order = { open: 0, done: 1, lost: 2 };
+  places.sort((a, b) => order[state(a)] - order[state(b)] || (a.hops || 0) - (b.hops || 0));
+  const box = h('div.ql', { style: { marginTop: '.4rem' } });
+  box.appendChild(h('div.title.ql-h', { style: { fontSize: '1.5rem' } }, QUEST_LOG.head(z.name)));
+  if (here) box.appendChild(h('div.ql-now', QUEST_LOG.now(here.title)));
+  if (!places.length) box.appendChild(h('div.muted.ql-none', QUEST_LOG.none));
+  for (const n of places) {
+    const st = state(n);
+    box.appendChild(h(`div.ql-row.${st}`, { dataset: { node: n.id, status: st } }, h('span.ql-t', n.title || QUEST_LOG.untitled), n.cl ? h('span.ql-l', ` · level ${lv(n.cl)}`) : null, h('span.ql-s', ` · ${QUEST_LOG.status[st]}`)));
+  }
+  if (z.story) box.appendChild(h('div.dim.ql-story', { dataset: { done: String(Math.min(sq, z.questsDone)), story: z.storyDone ? 'told' : 'open' } }, QUEST_LOG.storyLine(Math.min(sq, z.questsDone), sq, !!z.storyDone)));
+  return box;
 }
 
 export function createWindows(root, ctx) {
@@ -216,14 +240,18 @@ export function createWindows(root, ctx) {
       return frame('talents', 'Talents', `${p.className} · level ${lv(p.level)}`, h('div', trees, foot));
     },
     questlog(v) {
-      // a run with the start camp (expedition.md 9.3): the quest log is the contract tracker, every contract by status
-      if (v.contracts) return frame('questlog', 'Contracts', v.zone ? v.zone.name : null, buildContractLog(v, ctx));
-      const z = v.zone; const n = v.node;
+      // R7-2 item 11 (draft; blind round 7 returning: "the quest log always read 'No active quest'"): on the expedition map a
+      // quest is one fight at its place, so the log lists the zone's known quest places (open, done, lost) and the zone story
+      // (only where it pays: R.storyChain via the zone's `story`; item 6); a run with the start camp keeps its contracts first
+      // (expedition.md 9.3), the zone's quests under them
+      const z = v.zone; const exp = !!(z && z.exp);
+      if (v.contracts) return frame('questlog', 'Contracts', z ? z.name : null, h('div', buildContractLog(v, ctx), exp ? zoneQuests(v, ctx.data.rules.storyQuests) : null));
+      const n = v.node;
       const body = h('div.col', { style: { padding: '1.2rem 1.6rem 1.6rem' } });
       if (n && n.type === 'quest') body.appendChild(h('div', h('div.title', { style: { fontSize: '1.6rem' } }, n.title), h('div.dim', n.text)));
-      else body.appendChild(h('div.muted', 'No active quest. Quests are taken at quest places on the zone map.'));
-      const sq = ctx.data.rules.storyQuests;
-      if (z) body.appendChild(h('div', h('div.title', { style: { fontSize: '1.5rem', marginTop: '.6rem' } }, `${z.name}: story`), h('div.dim', `Complete ${sq} quests in this zone for a rare reward and bonus experience. Done: ${Math.min(sq, z.questsDone)} / ${sq}${z.storyDone ? ' (finished)' : ''}.`)));
+      else if (!exp) body.appendChild(h('div.muted', 'No active quest. Quests are taken at quest places on the zone map.'));
+      if (exp) body.appendChild(zoneQuests(v, ctx.data.rules.storyQuests));
+      else if (z) { const sq = ctx.data.rules.storyQuests; body.appendChild(h('div', h('div.title', { style: { fontSize: '1.5rem', marginTop: '.6rem' } }, `${z.name}: story`), h('div.dim', `Complete ${sq} quests in this zone for a rare reward and bonus experience. Done: ${Math.min(sq, z.questsDone)} / ${sq}${z.storyDone ? ' (finished)' : ''}.`))); }
       return frame('questlog', 'Quest log', null, body);
     },
     settings() {

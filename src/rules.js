@@ -37,7 +37,7 @@
 // R5-2b B (draft; the demo hall, GATES.hallDemo): demoHall, hallDemo, bearingView, chimeTarget.
 // R6-6 (draft; GATES.bagsDemo): spareView's old gear and list rows; rewardRoom (how a chosen reward reaches full bags).
 // R7-2 (blind round 7, draft): thawSpell (the hero's spell that ends a freeze: Thawfire) and spellInfo's `thaws`; windupView's
-// `again` and the predicted cancel's `thaw`.
+// `again` and the predicted cancel's `thaw`; storyChain (the zone story pays: the classic map, a demo run) and zoneGoalView.
 import * as C from './constants.js';
 import { normaliseSeed } from './rng.js';
 import { cloneState, deepFreeze, IllegalActionError } from './engine/util.js';
@@ -48,6 +48,8 @@ import { autoAction as auto } from './engine/autoplay.js';
 export { walkAction, zoneGoalsDone } from './engine/autoplay.js';
 // R7-2 item 1 (draft): the hero's spell that ends a freeze now (Thawfire), or null (engine-api.md 6.2)
 export { thawSpell } from './engine/track.js';
+// R7-2 items 6 and 8 (draft): whether the zone story pays in this run, and the zone's goal for the map header
+export { storyChain, zoneGoalView } from './engine/nodes.js';
 import { summary as sum } from './engine/summary.js';
 import { newProfile, metaOffers, buyMeta, applyRunToProfile, parTime, migrateProfile, setGuide, noDeathblowMet, demoHall } from './engine/meta.js';
 import { tutorialView as guidedView } from './engine/tutorial.js';
