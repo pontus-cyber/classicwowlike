@@ -543,7 +543,9 @@ export function createOnboarding(root, ctx) {
 
   // ---------------------------------------------------------------- placement (spec 2.5)
   // R5-2b B3 (draft): the start camp's Bearing cards (Style Token) stay clear of a line too
-  const PROTECT = ['#actionbar', '#actionbar .ctrl .letgo', '#engage .eg-opt, #engage button', '#heat', '#target-frame', '#pp-go', '#boss-frame', '#turnprompt', '#prep .pp-bear'];
+  // R7-1 item 6 (blind round 7 skipper: the start camp's line lay over the supplies rows, the hall's over Stillchime and Style
+  // Token): the camp's contract cards and supply rows, and every card of the Legacy hall, stay clear of a line too
+  const PROTECT = ['#actionbar', '#actionbar .ctrl .letgo', '#engage .eg-opt, #engage button', '#heat', '#target-frame', '#pp-go', '#boss-frame', '#turnprompt', '#prep .pp-bear', '#prep .pp-opt', '#prep .pp-card', '#prep .pp-sh', '#meta .mcard', '#meta .mg-h', '#meta .mhead', '#meta .mhist'];
   // demo blind round 1 D (newcomer s0029-s0102: bubbles over the action): in a fight a line also keeps clear of the control row
   // (Autoplay, Pass, Flee, Speed), the flee ask, and every enemy's nameplate with its intent track
   const FIGHT_PROTECT = ['#actionbar .ctrl', '#fleeask', '#nameplates .np'];
@@ -575,7 +577,20 @@ export function createOnboarding(root, ctx) {
     const hits = (x, y) => rects.find((k) => x < k.right + 2 && x + w > k.left - 2 && y < k.bottom + 2 && y + hh > k.top - 2);
     // the one place: bottom centre, its bottom edge BOTTOM_REM over the window's bottom (over the bar's control row)
     let x = (W - w) / 2; let y = H - BOTTOM_REM * rem - hh;
-    if (cur.kind === 'nudge' && ar) { x = Math.min(Math.max(ar.left + ar.width / 2 - w / 2, gap), W - w - gap); y = ar.bottom + gap; if (y + hh > H - gap) y = ar.top - hh - gap; }
+    // R7-1 item 6: the nearest spot (a coarse grid) to (x0, y0) where the line covers nothing it must keep clear of, or null
+    const freeNear = (x0, y0) => {
+      let best = null; let bd = Infinity;
+      for (let yy = gap; yy <= H - hh - gap; yy += 12) for (let xx = gap; xx <= W - w - gap; xx += 16) {
+        if (hits(xx, yy)) continue;
+        const d = Math.hypot(xx - x0, yy - y0); if (d < bd) { bd = d; best = [xx, yy]; }
+      }
+      return best;
+    };
+    let placed = false;
+    if (cur.kind === 'nudge' && ar) {
+      x = Math.min(Math.max(ar.left + ar.width / 2 - w / 2, gap), W - w - gap); y = ar.bottom + gap; if (y + hh > H - gap) y = ar.top - hh - gap;
+      if (hits(x, y)) { const f = freeNear(x, y); if (f) { [x, y] = f; placed = true; } }
+    }
     // demo blind round 3 R3-6 (draft): over the Legacy hall the line sits in the hall's own footer strip (its middle is empty), not at
     // the bottom centre, where it covered an entry's Buy button; the footer's text and button stay clear
     const foot = cur.kind === 'hint' && cur.id === 'H37' ? visible(document.querySelector('#meta .mfoot') || document.createElement('i')) : null;
@@ -589,8 +604,13 @@ export function createOnboarding(root, ctx) {
       const side = xs.find((c) => !hits(c, y));
       if (side !== undefined) x = side;
     }
-    for (let i = 0; i < 10; i++) { const k = hits(x, y); if (!k) break; y = k.top - hh - gap; }
-    if (y < gap) { y = H - BOTTOM_REM * rem - hh; for (let i = 0; i < 10; i++) { const k = hits(x, y); if (!k) break; y = k.bottom + gap; } }
+    // R7-1 item 6: off a fight, a line whose place covers something takes the nearest free spot (with an anchor, nearest to the
+    // spot over the anchor at the line's own x), not the first spot up the screen
+    if (!placed && !fightNow && !foot && hits(x, y)) { const f = freeNear(x, ar ? ar.top - hh - gap : y); if (f) { [x, y] = f; placed = true; } }
+    if (!placed) {
+      for (let i = 0; i < 10; i++) { const k = hits(x, y); if (!k) break; y = k.top - hh - gap; }
+      if (y < gap) { y = H - BOTTOM_REM * rem - hh; for (let i = 0; i < 10; i++) { const k = hits(x, y); if (!k) break; y = k.bottom + gap; } }
+    }
     y = Math.min(Math.max(gap, y), H - hh - gap);
     el.style.left = `${Math.round(x)}px`; el.style.top = `${Math.round(y)}px`; el.style.bottom = 'auto';
     // the arrow towards the anchor
