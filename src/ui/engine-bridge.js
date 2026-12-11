@@ -90,6 +90,16 @@
 // content ability by its content name), never an id; the summary's Killed by and the combat log use it.
 // bridge.talentInfo(id) = R.talentInfo (talent totals, owner feedback 2026-11-11 08:14); mock: null.
 // bridge.damageView() = R.damageView (the character sheet's damage block, owner feedback 2026-11-11 11:58); mock: null.
+// R7-3 (draft; blind round 7 returning, problem 1; engine-api.md 17): the run in progress is saved after every step that
+//   succeeds (src/ui/run-save.js: R.serialize with its random streams, plus the presentation state above), next to the profile
+//   (tbwcr.run.v1 / .v3; the demo's tbwcr.demo.*), and cleared when the run ends (the summary; D175 stored the profile then).
+//   On load a saved run waits on the title: view.meta.saved (the card: name, class, zone, level; abandon: starting over ends it
+//   as Abandon run does) and the UI actions RESUME_RUN (the run lands where it was: map, hub, camp, the fight round, a window),
+//   NEW_RUN (Legacy: ABANDON_RUN and END_RUN, the profile and the run log stored, as a death; without Legacy the run is
+//   dropped) and SAVE_QUIT (the Esc menu: saved, back to the title). A save that cannot be read (an older version, damaged) is
+//   removed and view.meta.savedNote says so once. The first run started or continued on a page after earlier play gets a
+//   `welcome` event (where the hero is, the "Since last run" recap). The title pre-selects the last hero played
+//   (tbwcr.history `last`). createBridge({ save }) turns saving on or off (default: on in a page, off in Node tests).
 
 import * as R from '../rules.js';
 import { CONTENT } from '../content/index.js';
@@ -99,6 +109,7 @@ import { heatKey } from './heat.js';
 import { createDangerCue } from './danger-cue.js';
 import { setDisplay } from './util.js';
 import { store } from './store.js';
+import { packRun, unpackRun, runKeyFor, inRun } from './run-save.js';
 import { DEMO_BUILD } from '../build-flags.js';
 
 /** A line of the guided run's `guide` table (content, draft), or null. */
@@ -400,6 +411,12 @@ function saveProfile(p) { try { store.set(profileKey(), JSON.stringify(p)); } ca
  * stage: 1..ZONE_COUNT a zone, then the camp, the boss reached, the boss defeated.
  */
 const HISTORY_KEY_V1 = 'tbwcr.history.v1';
+/**
+ * R7-3 (draft): a page opened this long after the last play on the profile (a saved run's last step, or the run log's `played`,
+ * written at a run's start, continue and end) is a return: the first new run it starts gets the welcome. A continued run always
+ * gets it. Presentation only (15 minutes).
+ */
+export const RETURN_GAP_MS = 15 * 60 * 1000;
 // Legacy (D154): its run log apart, best levels on the hero scale
 const historyKey = () => (legacyGate() ? 'tbwcr.history.v3' : HISTORY_KEY_V1);
 const newHistory = () => ({ v: 1, logged: 0, classes: {} });
@@ -445,13 +462,25 @@ export function actionName(id) {
 const SRC_TALENT = { ignite: 'm_a5', heat_haze: 'm_a8', shared_wounds: 'h_a8', deaths_sidestep: 'r_b9', fire_snare: 'h_c7' };
 const SRC_OTHER = { unique_proc: 'Unique item', unique: 'Unique item', dev_kill: 'Dev tools' };
 
-function engineBackend(seedOpt, runOpts = {}) {
+function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
   const C = R.C;
   let profile = loadProfile();
   // newRun's map options for this session, always explicit ({ mapMode: 'rows' } or { mapMode: 'expedition', prep, dimming? };
   // D116: the expedition with the start camp unless ?classic=1, ?expedition=1, the setting); the Dev menu can switch it
   let runMode = { ...runOpts };
   let history = loadHistory();
+  // R7-3 (draft): the run in progress in storage. saving: this page saves and loads it (createBridge's `save`). pending: the
+  // saved run waiting on the title ({ state, local, card, stored (storage holds it) }); savedNote: why a saved run could not be
+  // loaded (the title says it once); welcomeDue: the first run started or continued on this page gets the welcome
+  const saving = !!saveOpts.save;
+  const runKey = () => runKeyFor(legacyGate());
+  const canStore = store.ok();
+  let pending = null; let savedNote = null;
+  const read0 = saving ? readSaved() : null;
+  if (read0 && read0.ok) pending = { state: read0.state, local: read0.local, card: null, stored: true };
+  // a return: the last play on this profile (the saved run's last step, else the run log's `played`) RETURN_GAP_MS ago or more
+  const lastAt = Math.max((read0 && read0.ok && read0.at) || 0, history.played || 0);
+  let welcomeDue = !!(profile && profile.runs > 0) && lastAt > 0 && Date.now() - lastAt >= RETURN_GAP_MS;
   // M3 guided first run (m3-onboarding.md 2.1, 2.2; E1, E6): the run being created is guided while the profile's guide is
   // 'todo', the class select toggle is on (guideOn; ?guide=0 starts it off, a test switch) and the run is an expedition with
   // the start camp. START_RUN with the toggle off sets the profile's guide to 'skipped' (a normal run).
@@ -468,7 +497,10 @@ function engineBackend(seedOpt, runOpts = {}) {
       }
     }
   };
-  let st = mkRun(seedOpt ?? randomSeed());
+  // R7-3 (blind round 7 returning: "the title pre-selects Rogue, not the last hero"): the class of the saved run, else the
+  // last one played on this profile (history `last`, written at START_RUN and RESUME_RUN)
+  const last0 = pending && pending.state.player ? { classId: pending.state.player.classId, petId: pending.state.player.pet ? pending.state.player.pet.id : null } : (saving && history.last) || {};
+  let st = mkRun(seedOpt ?? randomSeed(), C.CLASS[last0.classId] ? last0 : {});
   // Legacy (legacy.md 4.6): what the migration gave back, shown on this page's class select until the first run starts,
   // then never again (stored as shown at once)
   let refund = null;
@@ -483,7 +515,73 @@ function engineBackend(seedOpt, runOpts = {}) {
   const local = { introSeen: new Set(), spoils: null, hold: null, reward: null, fightNo: 0, lastRun: null, runNo: 0, engineLog: [], heatUp: new Map(), nodeHeat: new Map(), lostSeen: new Set() };
   const dangerCue = createDangerCue(R); // map nodes autoplay is unlikely to win (ui-2026-11-28, draft)
   /** A new run on screen: the presentation state and the engine log start afresh. */
-  const resetLocal = () => { local.ended = null; local.secondCamp = false; local.introSeen.clear(); local.spoils = null; local.hold = null; local.reward = null; local.engineLog = []; local.heatUp.clear(); local.nodeHeat.clear(); local.lostSeen.clear(); };
+  const resetLocal = () => { local.ended = null; local.secondCamp = false; local.introSeen.clear(); local.spoils = null; local.hold = null; local.reward = null; local.engineLog = []; local.heatUp.clear(); local.nodeHeat.clear(); local.lostSeen.clear(); local.bounty = null; local.fightXp = 0; };
+
+  // ---------------------------------------------------------------- R7-3: the run in progress in storage (draft)
+  /**
+   * The presentation state a saved run keeps, as plain JSON: the intros read, the map's entry heat, items heat raised, the
+   * contracts said lost, the windows on screen (spoils, an unopened chest or the rest screen, a reward's numbers, Gorrak's
+   * bounty) and the fight's XP so far. Not kept: the second camp's line (once per profile: it does not show again after a
+   * reload), the run end (never saved) and the engine log (a loaded run starts its log with a LOAD entry).
+   */
+  const snapLocal = () => JSON.parse(JSON.stringify({ introSeen: [...local.introSeen], nodeHeat: [...local.nodeHeat], heatUp: [...local.heatUp], lostSeen: [...local.lostSeen],
+    spoils: local.spoils || null, hold: local.hold || null, reward: local.reward || null, bounty: local.bounty || null, fightNo: local.fightNo || 0, fightXp: local.fightXp || 0 }));
+  const restoreLocal = (x) => {
+    resetLocal();
+    if (!x) return;
+    const list = (v) => (Array.isArray(v) ? v : []);
+    for (const k of list(x.introSeen)) local.introSeen.add(k);
+    for (const [k, v] of list(x.nodeHeat)) local.nodeHeat.set(k, v);
+    for (const [k, v] of list(x.heatUp)) local.heatUp.set(k, v);
+    for (const k of list(x.lostSeen)) local.lostSeen.add(k);
+    local.spoils = x.spoils || null; local.hold = x.hold || null; local.reward = x.reward || null; local.bounty = x.bounty || null;
+    local.fightNo = x.fightNo || 0; local.fightXp = x.fightXp || 0;
+  };
+  /**
+   * What the title and the welcome say of a run: { classId, petId, className, name (null: the class name, no name of its
+   * own), zone (the zone's or the Camp's name; null at the start camp), zoneIdx, level (as shown: the hero level in a Legacy
+   * run), fight (a fight is on), legacy, demo }.
+   */
+  function cardOf(s) {
+    const p = s.player; const cls = C.CLASS[p.classId]; const z = s.zone;
+    const camp = !!(z && (z.camp || z.z > C.ZONE_COUNT));
+    const zone = !z || s.phase === 'PREP' ? null : camp ? (CONTENT.camp && CONTENT.camp.name) || 'the camp' : (zoneContent(z.z) || {}).name || `Zone ${z.z}`;
+    const named = p.name && p.name.toLowerCase() !== cls.name.toLowerCase() ? p.name : null;
+    return { classId: p.classId, petId: p.pet ? p.pet.id : null, className: cls.name, name: named, zone, zoneIdx: z ? (camp ? C.ZONE_COUNT + 1 : z.z) : 0,
+      level: s.legacy && p.heroLevel != null ? p.heroLevel : p.level, fight: !!(s.fight && !s.fight.over), legacy: !!s.legacy, demo: !!s.demo };
+  }
+  /** The saved record read back (run-save.js unpackRun); one that cannot be loaded is removed and noted for the title. */
+  function readSaved() {
+    const raw = store.get(runKey());
+    if (!raw) return null;
+    const r = unpackRun(raw, { R, content: CONTENT });
+    // a run of another rule set (a demo run in a page without the demo, a Legacy run without Legacy) is not this page's
+    if (r.ok && (!!r.state.demo !== !!C.GATES.demo || !!r.state.legacy !== !!C.GATES.legacy)) Object.assign(r, { ok: false, why: 'old', detail: 'another rule set' });
+    if (!r.ok) { store.remove(runKey()); savedNote = { why: r.why, text: r.why === 'old' ? TXT.RESUME_TEXT.old : TXT.RESUME_TEXT.bad, detail: r.detail }; console.info(`[save] saved run cleared: ${r.detail}`); }
+    return r;
+  }
+  /**
+   * Save the run in progress after a step (a run's every phase from START_RUN to its end), clear it once the run has ended
+   * (the summary: the run end's profile is stored, D175), and leave a run that waits on the title alone. A write the storage
+   * refuses (full, blocked) removes the older record, so a reload never brings back an earlier moment of the run.
+   */
+  function saveRun() {
+    if (!saving) return;
+    if (st.phase === 'CREATE') return;
+    if (!inRun(st)) { store.remove(runKey()); return; }
+    let ok = false;
+    try { ok = store.set(runKey(), packRun({ R, state: st, local: snapLocal(), content: CONTENT, build: globalThis.__BUILD__ || null, at: Date.now() })); } catch { ok = false; }
+    if (!ok) { store.remove(runKey()); if (canStore && !local.saveFailed) local.saveFailed = 'new'; }
+  }
+  /** The welcome of a run started or continued after earlier play (the `welcome` event; once a page). */
+  function welcomeOf(s, how) {
+    welcomeDue = false;
+    const hv = s.legacy && R.heroView ? R.heroView(s) : null;
+    const since = hv && hv.since ? { levels: hv.since.levels, maxHp: hv.since.maxHp, spells: hv.since.spells.map((id) => actionName(id)).filter(Boolean) } : null;
+    return { t: 'welcome', how, card: cardOf(s), since };
+  }
+  /** The last hero played (the title pre-selects it) and when (a later page's return), in the run log. */
+  const noteLast = (s) => { if (!saving || !s.player) return; history.last = { classId: s.player.classId, petId: s.player.pet ? s.player.pet.id : null }; history.played = Date.now(); saveHistory(history); };
 
   // ---------------------------------------------------------------- static data for the UI
   const treeId = (cls, i) => C.CLASS[cls].trees[i].toLowerCase().replace(/\W+/g, '');
@@ -706,7 +804,10 @@ function engineBackend(seedOpt, runOpts = {}) {
     return { lo: Math.min(...d), hi: Math.max(...d) };
   }
   function convZone(s) {
-    const z = s.zone ? s.zone.z : 1;
+    // R7-3: a run that ended at the start camp (Abandon run there, or New run over a run saved there) has no zone: none shown
+    // (the summary's view threw here before)
+    if (!s.zone) return null;
+    const z = s.zone.z;
     if (z > C.ZONE_COUNT || (s.zone && s.zone.camp)) {
       const camp = CONTENT.camp || {};
       // Legacy (legacy.md 2.4): the Camp's level is fixed at the hero's arrival (state.hero.camp); else MAX_LEVEL
@@ -1288,6 +1389,7 @@ function engineBackend(seedOpt, runOpts = {}) {
     c.bestLevel = Math.max(c.bestLevel || 0, (sum.hero ? sum.hero.level : sum.level) || 0); // Legacy: the hero level
     if (stage > (c.bestStage || 0) || (stage === c.bestStage && phase > (c.bestPhase || 0))) { c.bestStage = stage; c.bestPhase = phase; }
     history.logged = (history.logged || 0) + 1;
+    if (saving) history.played = Date.now(); // R7-3: the last play on the profile (a later page's welcome)
     saveHistory(history);
   }
   /** After a purchase: the run being created takes the new profile; class, pet, name, seed and Oaths stay. */
@@ -1318,6 +1420,10 @@ function engineBackend(seedOpt, runOpts = {}) {
       lastRun: local.lastRun,
       next: create ? nextRun(s) : null,
       after: s.phase === 'SUMMARY' ? afterRun(s) : null,
+      // R7-3 (draft): the saved run waiting on the title (cardOf, with abandon: New run ends it as Abandon run does, a Legacy
+      // run; stored: the storage holds it, so closing the game keeps it), and why a saved run could not be loaded (once)
+      saved: create && pending ? { ...(pending.card || (pending.card = cardOf(pending.state))), abandon: R.isLegal(pending.state, { type: 'ABANDON_RUN' }), stored: !!pending.stored } : null,
+      savedNote: create && savedNote ? { why: savedNote.why, text: savedNote.text } : null,
     };
   }
 
@@ -1761,7 +1867,19 @@ function engineBackend(seedOpt, runOpts = {}) {
     return [...(full.length ? [TXT.leftBehindLine(full.map(nm))] : []), ...(carried.length ? [TXT.leftCarriedLine(carried.map(nm))] : [])];
   }
 
+  /**
+   * A UI action (step0), then the run saved (R7-3: after every step that succeeds; saveRun). The first write the storage
+   * refuses adds one warning line (a toast and the log), once a page.
+   */
   function step(action) {
+    const r = step0(action);
+    if (r && r.ok) {
+      saveRun();
+      if (local.saveFailed === 'new') { local.saveFailed = true; r.events = [...(r.events || []), { t: 'msg', text: TXT.RESUME_TEXT.cannotSave, kind: 'warn' }]; }
+    }
+    return r;
+  }
+  function step0(action) {
     const prev = view();
     const events = [];
     const tail = []; // UI events said after the step's own (convEvents)
@@ -1884,6 +2002,8 @@ function engineBackend(seedOpt, runOpts = {}) {
         case 'META_BUY': {
           // a meta unlock (rules 11.2), between runs only; the engine's offers say what can be bought
           if (st.phase !== 'CREATE') return { ok: false, error: 'Unlocks are bought between runs' };
+          // R7-3: the saved run carries its own copy of the profile, and its end would write over a purchase made now
+          if (pending) return { ok: false, error: 'Unlocks are bought between runs: continue your saved run, or choose New run first.' };
           const p0 = profile || R.newProfile();
           const was = R.metaOffers(p0);
           const o0 = was.find((o) => o.id === action.id);
@@ -1907,8 +2027,9 @@ function engineBackend(seedOpt, runOpts = {}) {
           // the demo's Settings, "Start over" (demo.md 2.4): every demo key cleared (profile, hints, history, settings) and
           // hero select with a new profile; the guided first run is offered again. Demo only (C.GATES.demo).
           if (!C.GATES.demo) return { ok: false, error: 'Start over is a demo setting' };
-          store.clearDemo();
+          store.clearDemo(); // R7-3: the saved run too (tbwcr.demo.run.*)
           profile = null; history = newHistory(); refund = null; guideOn = true; local.lastRun = null; local.runNo = 0;
+          pending = null; savedNote = null; welcomeDue = false;
           refreshPets();
           st = mkRun(randomSeed()); resetLocal();
           return { ok: true, events: [] };
@@ -1923,12 +2044,56 @@ function engineBackend(seedOpt, runOpts = {}) {
           if (st.phase === 'CREATE') rebuildCreate();
           return { ok: true, events: [], now: st.phase === 'CREATE' };
         }
+        // R7-3 (draft): the saved run on the title. RESUME_RUN: the run lands where it was saved (its presentation state too), its
+        // engine log starts with { type: 'LOAD', state } (a Node twin starts there), and the welcome says where the hero is
+        case 'RESUME_RUN': {
+          if (!pending || st.phase !== 'CREATE') return { ok: false, error: 'No saved run to continue' };
+          const p0 = pending; pending = null; savedNote = null;
+          st = p0.state; restoreLocal(p0.local);
+          local.engineLog = [{ type: 'LOAD', state: R.serialize(st) }];
+          noteLast(st);
+          return { ok: true, events: [welcomeOf(st, 'resume')] };
+        }
+        // NEW_RUN: the title's "New run" (asked once there): a Legacy run ends as ABANDON_RUN ends it, as a death where the hero
+        // stands (its Legacy points paid, the hero kept, the run logged); a run without Legacy (no Abandon run) is dropped
+        case 'NEW_RUN': {
+          if (!pending || st.phase !== 'CREATE') return { ok: false, error: 'No saved run' };
+          const s0 = pending.state; pending = null; savedNote = null;
+          let ended = false;
+          if (R.isLegal(s0, { type: 'ABANDON_RUN' })) {
+            const before = s0.profile ? balanceOf(s0.profile) : 0;
+            const s2 = R.step(R.step(s0, { type: 'ABANDON_RUN' }).state, { type: 'END_RUN' }).state;
+            const sum = s2.result.summary;
+            profile = s2.result.profile; saveProfile(profile); refreshPets();
+            if (!sum.dev) recordRun(sum);
+            local.lastRun = { n: ++local.runNo, name: sum.name, classId: sum.classId, className: sum.className, outcome: sum.outcome, level: sum.hero ? sum.hero.level : sum.level, from: sum.hero && sum.hero.start ? sum.hero.start.level : null,
+              gained: s2.result.echoes, before, after: balanceOf(profile), firstKill: false, dev: !!sum.dev, abandoned: true };
+            ended = true;
+          }
+          store.remove(runKey());
+          st = mkRun(randomSeed(), { classId: s0.player.classId, petId: s0.player.pet ? s0.player.pet.id : null }); resetLocal();
+          return { ok: true, events: [{ t: 'msg', text: ended ? TXT.RESUME_TEXT.ended : TXT.RESUME_TEXT.dropped, kind: 'info' }] };
+        }
+        // SAVE_QUIT: the Esc menu's "Save and quit to title": the run saved as it stands and kept for the title's Continue (also
+        // when the storage refused it: then until the page closes); the title shows class select's run underneath
+        case 'SAVE_QUIT': {
+          if (!inRun(st)) return { ok: false, error: 'No run in progress' };
+          saveRun();
+          const kept = saving ? !!store.get(runKey()) : false;
+          pending = { state: st, local: snapLocal(), card: null, stored: kept };
+          st = mkRun(randomSeed(), { classId: st.player.classId, petId: st.player.pet ? st.player.pet.id : null }); resetLocal();
+          return { ok: true, events: [] };
+        }
         case 'START_RUN': {
+          // R7-3: a saved run waits on the title: it is continued or ended there first (RESUME_RUN, NEW_RUN), never lost here
+          if (pending) return { ok: false, error: 'A saved run is waiting: continue it, or choose New run.' };
           // the toggle off at the start of a new profile's first run: a normal run, and the guide is 'skipped' (2.2)
           if (st.phase === 'CREATE' && !guideOn && guideTodo() && runMode.mapMode === 'expedition' && runMode.prep !== false) {
             profile = R.setGuide(profile || R.newProfile(), 'skipped'); saveProfile(profile); rebuildCreate();
           }
-          apply({ type: 'START_RUN' }, events); refund = null;
+          apply({ type: 'START_RUN' }, events); refund = null; savedNote = null;
+          noteLast(st);
+          if (welcomeDue && st.player) tail.push(welcomeOf(st, 'new'));
           // the second camp's line (legacy.md 4.7 E6.2), once per profile: shown in this camp, the profile marked at once
           // (the run's copy too, so the zone checkpoints and END_RUN keep the mark)
           local.secondCamp = false;
@@ -2082,6 +2247,7 @@ function engineBackend(seedOpt, runOpts = {}) {
           const o = { ...map, ...args, seed: args.seed ?? (st.create ? st.create.seed : st.seed), profile: profile || null };
           const r = D.build({ ...o, content: CONTENT });
           st = r.state; resetLocal(); fresh = true;
+          pending = null; // R7-3: the dev run takes the saved run's place (it is saved over it below)
           local.engineLog = [{ type: 'DEV', fn: 'build', args: [copy(o)] }];
           runMode = modeOf(st.mapMode, !!(st.exp && st.exp.prep)); // the next runs keep the map mode (and the start camp)
           break;
@@ -2138,9 +2304,19 @@ function engineBackend(seedOpt, runOpts = {}) {
     }
     if (fresh) { local.spoils = null; local.hold = null; local.reward = null; } else afterStep(prev, events);
     storeRunEnd(); // D175: a dev op that ends the run (or changes it on the summary) stores the run end as a step does
+    saveRun(); // R7-3: a dev run is saved as any run
     const bad = R.debug.validate(st, { steps: false });
     if (bad.length) console.error(`[dev] ${op}: the state fails the engine's checks: ${bad.join('; ')}`);
     return { ok: true, note };
+  }
+
+  // R7-3: a saved run must also give a view (every part the screens read); one that throws is cleared as a damaged save
+  if (pending) {
+    const st0 = st;
+    try { st = pending.state; restoreLocal(pending.local); view(); pending.card = cardOf(pending.state); } catch (e) {
+      pending = null; store.remove(runKey()); savedNote = { why: 'bad', text: TXT.RESUME_TEXT.bad, detail: e.message }; console.info(`[save] saved run cleared: the view failed (${e.message})`);
+    }
+    st = st0; resetLocal();
   }
 
   return {
@@ -2508,7 +2684,10 @@ export function createBridge(opts = {}) {
   if (!DEMO_BUILD && !useMock && (opts.legacy ?? params.get('legacy') === '1')) { R.C.GATES.legacy = true; R.C.GATES.oruvathLegacy = true; R.C.GATES.economyV2 = true; R.C.GATES.eliteSpread = true; } // D158: Legacy number; R2-6: no elite twice in a zones need both
   // demo.md 2.1: ?demo=1 (or opts.demo) gives a team build the demo's rules for the team's own checks (the demo build has them already)
   if (!DEMO_BUILD && !useMock && (opts.demo ?? params.get('demo') === '1')) R.applyDemo();
-  return new Bridge(useMock ? mockBackend(seed) : engineBackend(seed, runOpts));
+  // R7-3 (draft): the run in progress is saved and offered on the title in a page; opts.save turns it on or off (Node tests
+  // turn it on where they test it: a test file's storage is shared with the others in one process)
+  const save = opts.save ?? !!globalThis.document;
+  return new Bridge(useMock ? mockBackend(seed) : engineBackend(seed, runOpts, { save }));
 }
 
 export const flags = {

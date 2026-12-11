@@ -1,6 +1,7 @@
 // Centre screens by phase: class select, hub/camp, zone map, node dialogs, loot, quest rewards,
 // vendor, trainer, shrine, rest, treasure and the run summary (its Killed by line names the killing blow, never an id).
 // Every button sends an action.
+// R7-3 (draft): with a saved run class select is the title's saved-run panel first (buildResume: Continue, New run asked once).
 // Start camp and contracts (docs/specs/expedition.md 9.1, 9.3; prep.js): the prep screen in phase PREP, the hub's contract
 // offer, a completed contract's reward choice, the site marks and the Spyglass on the expedition map.
 // Heat (docs/specs/expedition.md H.4): every time-costing choice (map node, Travel on, hub and camp service, Camp wave,
@@ -31,7 +32,7 @@ import { EXIT_WORDS, bellLabel, bellLine, bellCharges, roadLine, leaveFightLine,
 import { createMeta, buildOaths, echoAmt } from './meta.js';
 import { heatKey, previewBlock, costText, heatBadge, buildHeatSummary, fmtTime, HEAT_NAME, dimsLine, arrivalLine, atArrival } from './heat.js';
 import { createPrepScreen, buildHubOffer, siteBadge, siteLines, contractTip, kindIcon } from './prep.js';
-import { contractTitle, keptLine } from './ui-text.js';
+import { contractTitle, keptLine, RESUME_TEXT, continueLabel } from './ui-text.js';
 import { gateLine, closedRoadLine, shows as run1Shows } from './onboarding.js'; // R6-4: the first run's terms, one per screen
 import { token, artStyle } from './theme.js';
 import * as FXL from './fx-lantern.js'; // art overhaul A5 (Lantern only): panel entrances, Legacy points flying to the total
@@ -290,8 +291,11 @@ function buildCreate(ctx) {
   root.appendChild(h('div.ctitle', h('div.t1', 'A classic fantasy roguelike'), h('div.t2', 'Choose your hero'),
     h('div.t3', d.demo ? demoFill('heroIntro', { cap: d.demo.heroMax }) : legacyShown() ? `Your hero keeps its level, 1 to ${d.rules.heroMaxLevel}, from run to run. ${cap(numWord(d.rules.zoneCount))} zones, then Oruvath.` : `Level from 1 to ${d.rules.maxLevel} across ${numWord(d.rules.zoneCount)} zones, then face Oruvath.`),
     h('div.t4.refund.hidden'),
+    // R7-3 (draft): a saved run that could not be loaded was cleared (filled by updateCreate; the line stays until a run starts)
+    h('div.t4.savenote.hidden'),
     // the demo (demo.md 2.4, draft): storage blocked or missing: one line, and the game plays on without saving
     d.demo && !d.demo.canSave ? h('div.t4.nosave', DEMO_TEXT.cannotSave) : null));
+  root.appendChild(buildResume(ctx));
   const classes = h('div.classes');
   for (const id of ['rogue', 'mage', 'hunter']) {
     const c = d.classes[id];
@@ -348,6 +352,45 @@ function buildCreate(ctx) {
 }
 
 /**
+ * R7-3 (draft; blind round 7 returning, problem 1): the saved run on the title, its first choice. While a run is saved the
+ * title shows only this panel (class select's cards, details and bar wait under #create.saved): "Continue: Rowan, Greywater
+ * Fens, level 3" (Enter too), the line that the run is saved, and "New run", asked once: the second click ends the saved run
+ * (a Legacy run as Abandon run ends it, as a death; else it is dropped; the line says which) and class select shows. Filled
+ * by updateCreate (view.meta.saved).
+ */
+function buildResume(ctx) {
+  const go = h('button.btn.primary.big.rs-go', { type: 'button', dataset: { resume: 'go' } }, ''); // its label: updateResume
+  go.addEventListener('click', () => { go.blur(); ctx.act({ type: 'RESUME_RUN' }); });
+  const nb = h('button.btn.small.rs-newb', { type: 'button', dataset: { resume: 'new' } }, RESUME_TEXT.newRun);
+  const ask = h('div.rs-ask.hidden');
+  nb.addEventListener('click', () => {
+    const m = ctx.view.meta; if (!m || !m.saved) return;
+    if (nb.dataset.resume !== 'sure') { nb.dataset.resume = 'sure'; nb.classList.add('danger'); nb.textContent = RESUME_TEXT.confirm; ask.textContent = m.saved.abandon ? RESUME_TEXT.askAbandon : RESUME_TEXT.askDrop; ask.classList.remove('hidden'); return; }
+    nb.disabled = true; ctx.act({ type: 'NEW_RUN' });
+  });
+  return h('div.resume.panel', { role: 'group', 'aria-label': 'Saved run' }, go, h('div.rs-saved', RESUME_TEXT.saved), h('div.rs-new', nb, ask));
+}
+/** R7-3: the saved run's panel and class select's state under it (view.meta.saved, savedNote). */
+function updateResume(root, m) {
+  const sv = m && m.saved ? m.saved : null;
+  root.classList.toggle('saved', !!sv);
+  const box = root.querySelector('.resume');
+  if (box) {
+    const key = sv ? JSON.stringify(sv) : '';
+    if (box.dataset.key !== key) {
+      box.dataset.key = key;
+      if (sv) box.querySelector('.rs-go').textContent = continueLabel(sv);
+      // a run the storage could not keep is kept until the page closes: no "saved" line then
+      box.querySelector('.rs-saved').classList.toggle('hidden', !(sv && sv.stored));
+      const nb = box.querySelector('.rs-newb'); nb.dataset.resume = 'new'; nb.disabled = false; nb.classList.remove('danger'); nb.textContent = RESUME_TEXT.newRun;
+      const ask = box.querySelector('.rs-ask'); ask.textContent = ''; ask.classList.add('hidden');
+    }
+  }
+  const note = root.querySelector('.ctitle .savenote');
+  if (note) { const t = m && m.savedNote ? m.savedNote.text : ''; note.textContent = t; note.classList.toggle('hidden', !t); }
+}
+
+/**
  * Art overhaul A3 (Lantern only, draft): the title beat. Once a page load, class select opens looking up into the dusk sky
  * over the muster yard with the game's line large in it (no new words: the class select's own title), holds TITLE_HOLD s,
  * tilts down to the fire where the three heroes wait (TITLE_TILT_S s; scene.js titleBeat) while the panels come in. Any key
@@ -380,6 +423,7 @@ function endTitle(now) { if (title.end) title.end(now); }
 
 function updateCreate(root, v, ctx) {
   const d = ctx.data; const c = v.create; const cls = d.classes[c.classId];
+  updateResume(root, v.meta); // R7-3: the saved run waiting on the title
   const mc = root.querySelector('.modechip'); const rm = ctx.bridge.runMode ? ctx.bridge.runMode() : {};
   const odd = rm.mapMode === 'rows' ? 'Classic map (old)' : rm.mapMode === 'expedition' && rm.prep === false ? 'Expedition map without start camp' : '';
   if (mc) { mc.textContent = odd; mc.classList.toggle('hidden', !odd); }

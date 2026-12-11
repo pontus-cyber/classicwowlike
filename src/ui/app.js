@@ -19,6 +19,8 @@
 // Furnace cues after it); a click on a button or card, an error toast and a window opening or closing have their cues.
 // D150 (owner 2026-11-14, text pass): on the zone map X presses the Pass through offer shown on a node (screens.js); a bar
 // key refused for lack of resource while the guide's G15 is open shows G15's coach line in place of the refusal toast.
+// R7-3 (draft): the saved run's actions (RESUME_RUN, NEW_RUN, SAVE_QUIT) show their result at once (jumpTo); a continued run, or
+// the first run started after earlier play, gets the welcome (welcome: the level-up banner's form); Enter on the title continues.
 import { createBridge, flags } from './engine-bridge.js';
 import { Scene } from './scene.js';
 import { createHud, nextSpeed } from './hud.js';
@@ -38,9 +40,13 @@ import { enemyLook } from './art-actors.js';
 // (an unknown school: magic's), a wind-up in ember red
 import { TELE, TELE_CAST, artStyle, onTheme } from './theme.js';
 import * as FXL from './fx-lantern.js'; // art overhaul A5 (Lantern only): status marks, a Deathblow's build-up, the page's motion state
-import { HEAT_WORDS, setTimeWords, tolls, BAGS_FULL, AUTO_DIM_LINE, BELL_FIGHT_LOG, AUTO_HOLD, autoHoldLine, recapLine, AUTO_MODE } from './ui-text.js';
+import { HEAT_WORDS, setTimeWords, tolls, BAGS_FULL, AUTO_DIM_LINE, BELL_FIGHT_LOG, AUTO_HOLD, autoHoldLine, recapLine, AUTO_MODE, RESUME_TEXT, runPlace, sinceLastLine } from './ui-text.js';
 /** R5-2c E1 (design-2026-12-02-r5.md 6, D195, draft): the walking mode hands over when the hero's health share is under this. */
 export const AUTO_ROUTE_HP = 0.50;
+/** R7-3 (draft): the UI actions of the saved run, shown as a loaded state (App.jumpTo). */
+const JUMPS = new Set(['RESUME_RUN', 'NEW_RUN', 'SAVE_QUIT']);
+/** R7-3 (draft): how long the welcome stays when no key or click closes it first (ms). */
+export const WELCOME_MS = 9000;
 /** R5-2c E2 (draft): the recap line follows a fight autoplay played at this speed or faster (0: Instant). */
 export const RECAP_SPEED = 4;
 /** R5-2c E1: the walking mode's pause between its map steps at speed 1 (ms; divided by the speed, never under WALK_MIN_MS). */
@@ -212,6 +218,8 @@ export class App {
     };
     requestAnimationFrame(loop);
     globalThis.__ui = this.testApi();
+    // R7-3 (draft): a saved run that could not be loaded was cleared: said once (the title keeps the line until a run starts)
+    if (this.shown.meta && this.shown.meta.savedNote) this.toast(this.shown.meta.savedNote.text, 'err');
     const boot = document.getElementById('boot'); if (boot) { boot.classList.add('gone'); setTimeout(() => boot.remove(), 700); }
   }
 
@@ -251,6 +259,7 @@ export class App {
         const t0 = performance.now(); // the round's time budget starts before the engine step
         const res = this.bridge.dispatch(action);
         if (!res.ok) { if (res.error) { this.toast(res.error, 'err'); console.info(`[ui] action ${action.type} refused: ${res.error}`); } return res; }
+        if (JUMPS.has(action.type)) { this.jumpTo(res, action); return res; } // R7-3: the saved run, shown as a loaded state
         if (action.type === 'START_RUN' || action.type === 'END_RUN') this.ui.target = null;
         this.playStart = performance.now();
         const rec = { type: action.type === 'ENGINE' ? action.action.type : action.type, input: tIn, t0, events: res.events.map((e) => e.t), round: null, end: null, skippedAt: null, hitSkips: [], queued: null };
@@ -271,6 +280,7 @@ export class App {
         this.keepAutoplay(action, res.view);
         this.noteAutoHold(prev, res.view, action);
         this.noteRecap(prev, res.view, res.events); // R5-2c E2
+        const wel = res.events.find((e) => e.t === 'welcome'); if (wel) this.welcome(wel); // R7-3: a new run after earlier play
         return res;
       } catch (err) { console.error(err); this.shown = this.bridge.view; this.queueRender(); return { ok: false, error: String(err) }; } finally {
         this.pending--;
@@ -507,6 +517,42 @@ export class App {
     const a = { type: 'SET_AUTOPLAY', on: true };
     this.ownActions.push(a);
     this.act(a);
+  }
+
+  /**
+   * R7-3 (draft): the saved run's actions (RESUME_RUN, NEW_RUN, SAVE_QUIT) change the whole screen at once, as a loaded state
+   * (devAct): no animation, no queued action, the scene, screens and windows built again, the log cleared. A continued run
+   * lands where it was, with autoplay off (an own action the Node twins mirror; the player's choice for new runs is kept) and
+   * the welcome; NEW_RUN's line says what became of the saved run.
+   */
+  jumpTo(res, action) {
+    clearTimeout(this.autoTimer); this.next = null; this.hud.setQueued(null);
+    this.ui.target = null; this.ui.preview = null; this.ui.precastArmed = false; this.ui.wuHover = null; this.ui.fleeArmed = false;
+    this.scene.clearFx(); this.showDeath(false); hideTip(); this.hideBanner(); this.windows.closeAll();
+    if (this.ui.metaOpen) this.screens.meta.close();
+    this.hud.clearLog(); this.runStartItems = false;
+    this.shown = res.view; this.syncScene(this.shown, { instant: true, enter: true }); this.retarget(this.shown);
+    this.screens.refresh(); this.render(); // drawn now: the welcome below is placed clear of the panels now on screen
+    this.noteAutoHold(null, res.view);
+    for (const e of res.events) {
+      if (e.t === 'welcome') this.welcome(e);
+      else if (e.t === 'msg') { this.toast(e.text, e.kind === 'warn' ? 'err' : e.kind || 'info'); this.hud.log(e.text, 'lg-sys'); }
+    }
+    if (action.type === 'RESUME_RUN' && res.view.autoplay) { const a = { type: 'SET_AUTOPLAY', on: false }; this.ownActions.push(a); this.act(a); }
+  }
+
+  /**
+   * R7-3 (draft; blind round 7 returning: "no welcome back", the recap "did not appear on return"): the welcome of a run
+   * continued from the title or started after earlier play: "Welcome back", where the hero is ("Rowan, Greywater Fens,
+   * level 3"; a new run: no place) and the run's "Since last run" recap when the engine gives one (heroView `since`). Shown as
+   * the level-up banner is: in the upper third, clear of the screen's panels, until the next key or click (or WELCOME_MS).
+   */
+  welcome(e) {
+    const since = sinceLastLine(e.since);
+    const place = runPlace(e.card, e.how === 'resume');
+    const title = place.charAt(0).toUpperCase() + place.slice(1);
+    this.levelBanner(title, since ? [since] : [], WELCOME_MS, { head: RESUME_TEXT.welcome, kind: 'welcome' });
+    this.hud.log(`${RESUME_TEXT.welcome}: ${title}.${since ? ` ${since}.` : ''}`, 'lg-sys');
   }
 
   /**
@@ -911,19 +957,21 @@ export class App {
    * "Level 7 (+2)") and its lines, for exactly ms (2.5 s; 1.2 s in Autoplay and Speedrun, the director's choice). Any key or
    * click closes it early (the click or key still does what it does).
    */
-  levelBanner(title, lines, ms = 2500) {
+  levelBanner(title, lines, ms = 2500, o = {}) {
     const b = this.bannerEl;
-    b.className = 'on level hero';
-    b.querySelector('.b0').textContent = 'Level up';
+    const kind = o.kind || 'level'; // R7-3: 'welcome' (the welcome back, o.head) shares the banner and its rules
+    b.className = `on ${kind} hero`;
+    b.querySelector('.b0').textContent = o.head || 'Level up';
     b.querySelector('.b1').textContent = title;
     const sub = b.querySelector('.b2'); sub.textContent = '';
     for (const l of lines) { const d = document.createElement('div'); d.className = 'bl'; d.textContent = l; sub.appendChild(d); }
     this.placeBanner(); this.placeToasts();
     clearTimeout(this.bannerT);
+    const tok = (this.heroBannerTok = (this.heroBannerTok || 0) + 1); // R7-3: a later hero banner (welcome, level up) is not closed by this one's timer
     const done = () => {
       removeEventListener('keydown', done, true); removeEventListener('pointerdown', done, true);
-      if (!b.classList.contains('hero') || !b.classList.contains('on')) return; // another banner took its place
-      clearTimeout(this.bannerT); b.className = 'level' + (b.classList.contains('side') ? ' side' : ''); this.flushToasts(); this.placeToasts();
+      if (this.heroBannerTok !== tok || !b.classList.contains('hero') || !b.classList.contains('on')) return; // another banner took its place
+      clearTimeout(this.bannerT); b.className = kind + (b.classList.contains('side') ? ' side' : ''); this.flushToasts(); this.placeToasts();
     };
     this.bannerT = setTimeout(done, ms);
     // the next input closes it (armed after this frame, so the click or key that caused the step does not)
@@ -1130,7 +1178,12 @@ export class App {
       else this.windows.toggle('settings');
       hideTip(); return;
     }
-    if (v.phase === 'CREATE') { if (code === 'Enter' && !this.ui.metaOpen && !e.repeat) this.act({ type: 'START_RUN' }); return; }
+    // R7-3: with a saved run on the title Enter continues it (its first choice); a focused button keeps its own Enter
+    if (v.phase === 'CREATE') {
+      const saved = !!(v.meta && v.meta.saved);
+      if (code === 'Enter' && !this.ui.metaOpen && !e.repeat && !(saved && e.target && e.target.tagName === 'BUTTON')) this.act({ type: saved ? 'RESUME_RUN' : 'START_RUN' });
+      return;
+    }
     // the start camp (prep.js): 1-8 contracts, A-I supplies and sight, R reroll, Enter set out; Tab and a focused card's
     // Space or Enter as the browser's own
     if (v.phase === 'PREP') { if (prepKey(e, this.ctx) === 'native') return; return; }

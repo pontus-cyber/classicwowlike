@@ -735,6 +735,14 @@ body:not(.in-fight) #actionbar .ctrl .letgo:not(.hidden) { display: inline-flex;
 .pet.sel { box-shadow: inset 0 0 0 2px #8fd16a, 0 0 1.2rem rgba(140, 210, 100, .35); }
 .pet.locked { opacity: .4; cursor: default; }
 #create .bottom { position: absolute; left: 50%; bottom: 3rem; transform: translateX(-50%); width: max-content; display: flex; gap: var(--sp-120); align-items: center; padding: var(--sp-110) var(--sp-160); }
+/* R7-3 (draft): the saved run on the title (screens.js buildResume): its own panel in the middle; class select's cards, details,
+   bar and heading wait under it until "New run" */
+#create .resume { display: none; position: absolute; left: 50%; top: 36%; transform: translate(-50%, -50%); flex-direction: column; align-items: center; gap: var(--sp-110); padding: var(--sp-160) var(--sp-180); text-align: center; max-width: 64rem; }
+#create.saved .resume { display: flex; }
+#create.saved .classes, #create.saved .details, #create.saved .bottom, #create.saved .ctitle .t2, #create.saved .ctitle .t3 { display: none; }
+#create .resume .rs-saved { font: var(--fw-semibold) var(--fs-body-5) var(--font-ui); color: var(--ink-dim); text-shadow: 0 1px 2px var(--shade); }
+#create .resume .rs-new { display: flex; flex-direction: column; align-items: center; gap: var(--sp-50); margin-top: var(--sp-40); }
+#create .resume .rs-ask { font: var(--fw-semibold) var(--fs-small-8) var(--font-ui); color: var(--accent-pale); max-width: 46rem; }
 .field { display: flex; flex-direction: column; gap: var(--sp-30); }
 .field label { font: var(--fw-bold) var(--fs-small-1) var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-mute); }
 .field input { font: var(--fw-semibold) var(--fs-label-6) var(--font-ui); color: var(--ink); background: var(--surface-well); border: 1px solid var(--shade); box-shadow: inset 0 0 0 1px var(--edge-hi-35); border-radius: var(--radius-sm-2); padding: var(--sp-60) var(--sp-80); width: 20rem; outline: none; user-select: text; -webkit-user-select: text; }
@@ -1901,6 +1909,8 @@ body.coach-up #skiphint { visibility: hidden; }
 #banner.hero .b2 { margin-top: var(--sp-50); }
 #banner.hero .b2 .bl { font: var(--fw-semibold) var(--fs-body-6) var(--font-ui); line-height: var(--lh-snug-3); }
 #banner.hero .b2 .bl:last-child { color: var(--gold); }
+/* R7-3 (draft): the welcome back (app.js welcome): the hero's place is a line, not a title; the recap under it */
+#banner.welcome .b1 { font-size: var(--fs-display-1); }
 #xpbar.lvflash { animation: lvflash 1s ease-out; }
 @keyframes lvflash { 0% { filter: brightness(2.4); box-shadow: 0 0 1.4rem var(--gold-90); } 100% { filter: none; } }
 #player-frame.lvglow { animation: lvglow 1s ease-out; }

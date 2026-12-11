@@ -4,6 +4,7 @@
 // volumes, saved like every setting.
 // D150 (owner 2026-11-14, text pass): talents show their points one way (no gate numbers or tree totals); the
 // spellbook keeps the bar's "right-click a slot to clear it" (spell tooltips do not).
+// R7-3 (draft): the menu's first row in a run is "Save and quit to title" (SAVE_QUIT: the run saved, the title offers it first).
 import { h, clear, fmtNum, moneyEl, pct, lv, lvLearn, econShown } from './util.js'; // lv, lvLearn: Legacy's hero scale (identity off)
 import { spellIcon, itemIcon, slotIcon, talentIcon, icon } from './icons.js'; // art A1: Lantern icons behind ?art=lantern
 import { drawHumanoid, HERO_LOOKS } from './art-actors.js';
@@ -14,7 +15,7 @@ import { buildMap } from './screens.js';
 import { settings } from './settings.js';
 import { DEMO_TEXT, demoOn } from './demo.js';
 import { buildContractLog } from './prep.js';
-import { resurrectText, econLine, AUTO_MODE, AUTO_PICK_LABEL, AUTO_PICK_NOTE } from './ui-text.js';
+import { resurrectText, econLine, AUTO_MODE, AUTO_PICK_LABEL, AUTO_PICK_NOTE, RESUME_TEXT } from './ui-text.js';
 import { flags } from './engine-bridge.js';
 import { hints } from './onboarding.js';
 
@@ -264,6 +265,14 @@ export function createWindows(root, ctx) {
         });
         abandonRow = h('div.setrow.abandon', h('div', h('div', 'Abandon run'), note), ab);
       }
+      // R7-3 (draft; blind round 7 returning: "no Save and quit"): every run in progress, one click (nothing is lost): the run is
+      // saved as it stands and the title offers it first (Continue)
+      let quitRow = null;
+      if (ctx.bridge.mode === 'engine' && vv.player && !['CREATE', 'SUMMARY'].includes(vv.phase)) {
+        const qb = h('button.btn.small', { type: 'button', dataset: { savequit: '1' } }, 'Save and quit');
+        qb.addEventListener('click', () => { qb.disabled = true; close('settings'); ctx.act({ type: 'SAVE_QUIT' }); });
+        quitRow = h('div.setrow.savequit', h('div', h('div', RESUME_TEXT.quit), h('div.muted', RESUME_TEXT.quitNote)), qb);
+      }
       // the demo (demo.md 2.4; draft lines): "Start over", asked once: the first click asks, the second clears the demo's keys
       // (heroes, Legacy unlocks, hints, history, settings) and returns to hero select with a new profile
       let startOverRow = null;
@@ -283,6 +292,7 @@ export function createWindows(root, ctx) {
         startOverRow = h('div.setrow.startover', h('div', h('div', DEMO_TEXT.startOver), note), so);
       }
       const body = h('div.col', { style: { padding: '1rem 1.6rem 1.6rem', gap: 0 } },
+        quitRow,
         abandonRow,
         h('div.setrow', h('div', h('div', 'Animation speed'), h('div.muted', 'Space or a click skips to the end of the hit on screen. A key pressed while a round plays becomes your next action.')), seg('speed', [[1, '1×'], [2, '2×'], [4, '4×'], [0, 'Instant']])),
         h('div.setrow', h('div', h('div', 'Speedrun mode'), h('div.muted', 'Instant animations, no travel scenes, fast autoplay.')), tog('speedrun')),

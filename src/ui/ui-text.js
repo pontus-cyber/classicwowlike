@@ -1212,3 +1212,38 @@ export const autoHoldLine = (id, vars = {}) => AUTO_HOLD[id].replace(/\{(\w+)\}/
 export function hardLine(h) {
   return `Hard fight for your level. Autoplay lost ${h.lost} of ${h.tries} tries here.`;
 }
+
+// ------------------------------------------------------------------ R7-3: the saved run, the title and the welcome (draft)
+// docs/handoffs/engine-2026-12-11-r7-3.md; docs/review/demo-text-review.md rows R7-3.1 to R7-3.12. Every line is a draft for
+// the owner. The run in progress is saved as it is played (src/ui/run-save.js); the title offers it first.
+export const RESUME_TEXT = {
+  saved: 'Your run is saved.',
+  newRun: 'New run',
+  // a Legacy run (the demo): starting over ends the saved run as Abandon run does, as a death where the hero stands
+  askAbandon: 'Start a new run? Your saved run ends here, as a death: your hero keeps its level and experience. Click again to start.',
+  // a run without Legacy (the full game's level 1-60 game has no Abandon run): the saved run is dropped
+  askDrop: 'Start a new run? Your saved run will be lost. Click again to start.',
+  confirm: 'New run: click again',
+  ended: 'Your saved run has ended. Your hero keeps its level and experience.',
+  dropped: 'Your saved run is gone.',
+  old: 'Your saved run was made by an older version of the game and cannot be continued. It has been cleared.',
+  bad: 'Your saved run could not be read and has been cleared.',
+  cannotSave: 'Your run cannot be saved: this browser\'s storage is full or blocked.',
+  quit: 'Save and quit to title',
+  quitNote: 'Your run is saved. Continue it from the title.',
+  welcome: 'Welcome back',
+  startCamp: 'the start camp',
+  // the hero's place on the title and on the welcome when the hero has no name of its own: "your Hunter"
+  yourClass: 'your {class}',
+};
+/**
+ * The saved run on the title and on the welcome: "Rowan, Greywater Fens, level 3" (no zone: a new run's welcome). card: the
+ * bridge's view of the run ({ name (null: no name of its own), className, zone (null at the start camp), level }).
+ */
+export function runPlace(card, withZone = true) {
+  const who = card.name || RESUME_TEXT.yourClass.replace('{class}', card.className);
+  const where = withZone ? card.zone || RESUME_TEXT.startCamp : null;
+  return [who, where, `level ${card.level}`].filter(Boolean).join(', ');
+}
+/** The title's first choice: "Continue: Rowan, Greywater Fens, level 3". */
+export const continueLabel = (card) => `Continue: ${runPlace(card)}`;
