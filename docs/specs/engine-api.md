@@ -69,6 +69,7 @@ inner-ring quests keep zone 1's cap, `C.QUEST_CAP_Z2_RINGS` and the switch `C.GA
 switch `C.GATES.z1Dmg`, on (rules 7.6); marked "(D147)"); 2026-11-14b (D149: the guided zone's marked wind-up on the enemy's
 turn `C.ONB_WINDUP_TURN` (1), 14.1, marked "(D149)"; draft, docs/handoffs/engine-2026-11-14b.md: G8's joint line gives way
 after the engage round (ui-2026-11-14 finding 1), 14.4; content `guide.rescueLeftLine` and `guide.skipLine` for the UI, 14.2); 2026-11-14c (draft, docs/handoffs/engine-2026-11-14c.md: from round 2 G8's own line only while `windupView` lists an answer, 14.4; content `guide.roadsOpenLine`, 14.2); 2026-11-14f (D152, docs/specs/changes-m3-v2.md, docs/handoffs/engine-2026-11-14f.md: the lean first run, `prepView.first` and `unspent`, `contractView` null, no hub offer, `mapView.bell.hidden`, summary `firstRun`, 13.1-13.4, 10.3-10.4; Gorrak's bounty and event `bounty`, every fight counts (`tutorial.fights`, `tutorialView.elite.fights` and `left`), the held corridor (`mapView` node `held`, `tutorialView.hold`), 14.1-14.4; the steady Dimming (`mapView.dim` `steady`, `maxPerToll`, `nextIn`, `nextCount`, `count`, `total`, `shift`, texts `dimming_pace`) and the rescue's pause and fall-back (event `dimBack`), section 5; switches `C.GATES.firstRunLean`, `gorrakBounty`, `guidedHold`, `steadyDim`, `rescueDim`, all on; marked "(M3 v2)"); 2026-11-18 (Legacy phase 1, engine side, D154-D155, docs/specs/legacy.md, draft: the switch `C.GATES.legacy`, **off**; with it on, a Legacy run (`state.legacy`) and the version 3 profile, `heroView`, `heroesView`, `shownLevel`, `powerOfLevel`, `heroXpToNext`, `ABANDON_RUN`, the events `heroMax` and `abandon`, `levelUp.heroLevel`, `zone.band`, `camp.level`, `debug.setHero`; section 15; marked "(Legacy)"; with it off every run, profile and view is as before, checked run for run in qa/engine/s23).
+2026-12-11 (R7-3, draft, docs/handoffs/engine-2026-12-11-r7-3.md: saving the run in progress, section 17; no rule changed).
 Units: every time value of the API is a whole number of tolls (1 toll = 1 former in-game hour, D69); there are no hours.
 Rules authority:
 docs/specs/rules.md (section numbers below refer to it).
@@ -1424,3 +1425,46 @@ Read at each use, as `oruvathLegacy` (legacy.js `econV2(state)`: `state.legacy` 
   unchanged (`sim/blindahash.mjs`).
 - The first contract (demo.md 4.3, R4-2 item 5, draft): the one offer of a demo profile's small board (its second run) is a
   Cull (`C.DEMO_FIRST_CONTRACT`): `drawOffer(content, rng, z, only)` makes the kind draw as always, then takes `only`.
+
+## 17. Saving the run in progress (R7-3, draft; blind round 7 returning, problem 1)
+No rule changes: the engine already saves and loads with `serialize` / `deserialize`; this section is the contract the client
+builds on, and the client's behaviour (src/ui/run-save.js, src/ui/engine-bridge.js). Draft until the owner approves it.
+- **The state is the save.** `serialize(state)` is JSON of every field but `content`. The random streams are in it (rules 0;
+  `src/rng.js`: every stream in use is an array of four uint32 numbers inside the state, such as the zone's `siteRng`, the
+  node's `lootRng` and a fight's `rng`; a new one is made from the run's seed and its keys when it is first needed), so `deserialize(serialize(s), CONTENT)` plays the same future:
+  the same `legalActions`, `autoAction`, events and states for the same actions (qa/engine/s43: every step of autoplay runs in
+  the full game, Legacy and the demo, and of runs drawn from `legalActions`). A state holds `undefined` fields (track entries'
+  `reduce`, `below`, `tickPct`, `rounds`, `pct`); JSON drops them and the engine reads them as absent, so nothing changes.
+- **What cannot be loaded.** `deserialize` refuses another `STATE_VERSION` (and content of another `CONTENT.version`). A rule
+  change that a saved state of the old rules cannot play must bump `STATE_VERSION` (the client then clears the old save and
+  says so). Content that renames or removes an id a run may hold must bump `CONTENT.version` likewise.
+- **When the client saves.** After every UI step that succeeds in a run in progress (any phase from START_RUN until the run
+  ends: the start camp, a hub, the map, a node, every fight round, a loot or reward window, the Camp, Oruvath), and after a dev
+  op. It is cleared when the run ends (phase SUMMARY): the run end is then stored in the profile (D175), so a reload on the
+  summary shows class select. One record per profile kind, beside the profile: `tbwcr.run.v1` (the full game) and
+  `tbwcr.run.v3` (Legacy); in the demo `tbwcr.demo.run.v3` (src/ui/store.js). The record (src/ui/run-save.js):
+  `{ v: 1, engine: STATE_VERSION, content, build, at, local, state }`; `local` is the bridge's presentation state (intros read,
+  the map's entry heat, items heat raised, contracts said lost, the spoils, chest, rest and reward windows, the fight's XP so
+  far). A write the storage refuses removes the older record (a reload never brings back an earlier moment) and says once
+  that the run cannot be saved. Simulators and the engine never save.
+- **Reading.** On load the record is checked (its `v`, `engine`, `content`; JSON; `deserialize`; a run in progress; the rule
+  set of the page: `state.demo` and `state.legacy` as `C.GATES`; `legalActions`, `summary`, `mapView` and the client's view
+  must work). A record that fails is removed and the title says why once (`view.meta.savedNote`: `old` or `bad`).
+- **The title.** A saved run is the title's first choice: `view.meta.saved` = { classId, petId, className, name (null: the
+  class's name), zone (null at the start camp), zoneIdx, level (the hero level in a Legacy run), fight, legacy, demo, abandon,
+  stored }. UI actions: `RESUME_RUN` (the run and its windows land where they were; the engine log starts with
+  `{ type: 'LOAD', state }`; event `welcome`), `NEW_RUN` (asked once on the title) and, in a run, `SAVE_QUIT` (the menu's "Save
+  and quit to title": saved, back to the title). `START_RUN` and `META_BUY` are refused while a saved run waits (the saved
+  run's own copy of the profile would write over a purchase). The title pre-selects the last hero played (the run log's
+  `last`).
+- **One rule for the profile.** Closing or reloading changes nothing: the run waits on the title and goes on where it was.
+  A run ends only by its own end (death, victory, the demo's end) or by Abandon run; `NEW_RUN` over a saved Legacy run is
+  Abandon run (`ABANDON_RUN` then `END_RUN`: a death where the hero stands; its Legacy points are paid, the hero keeps its
+  level and XP, `profile.runs` + 1, the run is logged). A run without Legacy (the full game's level 1-60 game) has no Abandon
+  run: `NEW_RUN` drops it and it pays nothing (open question for the Lead: make `ABANDON_RUN` legal in every run). The zone
+  checkpoints of 15.2 stay (a save that is lost or cleared keeps at most the zone in progress).
+- **The welcome.** `RESUME_RUN` always, and the first `START_RUN` of a page opened `RETURN_GAP_MS` (15 minutes) or more after
+  the last play on the profile (the saved run's last step or the run log's `played`), add the event `welcome` { how: 'resume'
+  | 'new', card (as `meta.saved`), since (heroView's `since` with spell names, or null) }: the client shows "Welcome back", where
+  the hero is and the "Since last run" recap. A continued run starts with autoplay off (the client's own SET_AUTOPLAY).
+
