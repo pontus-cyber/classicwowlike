@@ -11,7 +11,7 @@ import {
 } from '../constants.js';
 import { tr } from './stats.js';
 import { addStatus, petAlive } from './damage.js';
-import { isEngageRound, isSingle } from './track.js';
+import { isEngageRound, isSingle, thawSpell } from './track.js';
 import { base, pHit, addCp, control, cast, castError, twinFangs, knowsSpell, chillValue } from './spells.js';
 
 /**
@@ -197,7 +197,8 @@ const PRECAST_CONTROL = { hexbind: ['HEXED', 'hex'], rime_burst: ['FROZEN', 'fre
  * enemy will be OFF_BALANCE), `window` = turns it is FROZEN (counts as OFF_BALANCE), `pet` = turns whose
  * single-target entries go to the pet (Send the Pet), `stagger` (combat v2.1) = cancelled turns whose entry is a
  * wind-up (answered: STAGGERED), `disrupt` = the option is a Disrupt on this CC-immune enemy (its one cancelled turn
- * is the first visible wind-up). Damage options change no entry.
+ * is the first visible wind-up), `thaw` (R7-2 item 1, draft) = a freeze the hero's Thawfire can end (the spell's id: the
+ * cancels hold while it does not hit that enemy). Damage options change no entry.
  */
 export function engagePreview(s, a) {
   if (!a || a.type !== 'ENGAGE' || engageError(s, a)) return null;
@@ -207,7 +208,9 @@ export function engagePreview(s, a) {
   const big = (e, t) => { const x = at(e, t); return !!(x && (x.heavy || x.cast)); };
   const wind = (e, t) => { const x = at(e, t); return !!(x && x.windup); };
   const turns = (n) => Array.from({ length: Math.max(0, n) }, (_, i) => i + 1);
-  const item = (e, ts, frozen, pet, disrupt) => ({ u: e.idx, cancelled: ts, offBalance: ts.filter((t) => big(e, t)), window: frozen ? ts : [], pet, stagger: ts.filter((t) => wind(e, t)), disrupt });
+  // R7-2 item 1 (draft): a freeze the hero's own Thawfire can end holds only while it is not thawed (`thaw`: the spell)
+  const thaw = thawSpell(s);
+  const item = (e, ts, frozen, pet, disrupt) => ({ u: e.idx, cancelled: ts, offBalance: ts.filter((t) => big(e, t)), window: frozen ? ts : [], pet, stagger: ts.filter((t) => wind(e, t)), disrupt, ...(frozen && thaw ? { thaw } : {}) });
   const cancel = (e, ts, frozen) => out.push(item(e, ts, frozen, [], false));
   const o = ENGAGE_OPTION[a.option];
   if (isDisrupt(s, a)) out.push(item(f.enemies[a.target], [windupTurn(f.enemies[a.target])], false, [], true));

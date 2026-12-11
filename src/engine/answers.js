@@ -13,7 +13,7 @@
 
 import { SPELL, ENGAGE_OPTION, ENGAGE_OPTIONS, DEATHBLOW_EMPOWER, EMPOWER_DMG, STAGGER_DMG, MAIM_HEAL, GATES, CONSUMABLE } from '../constants.js';
 import { findSt, hasSt, petAlive } from './damage.js';
-import { isEngageRound, isSingle, turnOf, hitWorst, windupWord } from './track.js';
+import { isEngageRound, isSingle, turnOf, hitWorst, windupWord, nextReturn } from './track.js';
 import { dangerDemo } from './legacy.js';
 import { engageAct, engageError, engagePreview, isDisrupt, windupTurn } from './engage.js';
 import { castError, passKeepsStealth, spellHitChance, wardAmount, chimeTarget, chimeError } from './spells.js';
@@ -185,7 +185,9 @@ function savesFrom(s, x, crit, a, R) {
  * worst roll and as a crit at its worst roll (track.js hitWorst); every answer's `saves` (savesFrom: the player lives
  * through the crit with it). firstDeathblow (M3 v3, D153, on a Deathblow
  * only): the class has ended no fight with a Deathblow on this profile (profile `deathblowMet`), so the prompt names the
- * answer and its key; false from the next such fight on ("Stop it.", changes-m3-v3.md 4).
+ * answer and its key; false from the next such fight on ("Stop it.", changes-m3-v3.md 4). R7-2 item 1 (draft): a cancel by
+ * FROZEN that the hero's Thawfire can end carries `thaw` (its spell: the cancel holds while that spell does not hit the
+ * enemy); `again` on a Deathblow that comes back later in the fight (A2): the round of its next return.
  */
 export function windupView(s) {
   const f = s.fight;
@@ -214,6 +216,8 @@ export function windupView(s) {
         empower: x.deathblow ? DEATHBLOW_EMPOWER : EMPOWER_DMG, maims: !!x.deathblow && !maimed, maimHeal: x.deathblow ? MAIM_HEAL : 0,
         stagger: STAGGER_DMG, cancel, answers, ready: answers.length > 0 || !!(cancel && cancel.stagger && !cancel.breaks),
         ...(x.deathblow ? { firstDeathblow: first } : {}),
+        // R7-2 item 1 (draft): a Deathblow that comes back later in this fight (A2): the round of its next return
+        ...(x.deathblow && nextReturn(s, e, x.turn) ? { again: e.turn0 + nextReturn(s, e, x.turn) - 1 } : {}),
         ...(danger ? { word: windupWord(x, true), ...(x.deathblow ? { firstEver, repeat: !!x.repeat } : {}) } : {}),
       });
     }

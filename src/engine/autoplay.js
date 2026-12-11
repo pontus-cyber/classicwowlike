@@ -414,10 +414,14 @@ function oocPolicy(s) {
   }
   const up = bestUpgrade(s, p.bag);
   if (up) return { type: 'EQUIP', itemId: up.uid };
-  const bar = desiredBar(s);
-  for (let i = 0; i < SPELL_BAR_SLOTS; i++) if (p.bar[i] !== bar[i]) return { type: 'SET_BAR', slot: i, spellId: bar[i] };
-  const ib = desiredItemBar(s);
-  for (let i = 0; i < ITEM_BAR_SLOTS; i++) if (p.itemBar[i] !== ib[i]) return { type: 'SET_ITEM_BAR', slot: i, itemId: ib[i] };
+  // R7-2 item 9 (blind round 7 returning: the Hunter's bar reordered itself twice under walking): walkAction never moves the
+  // player's spell bar or item bar (a spell learned at a trainer still takes the first empty slot, nodes.js learnSpell)
+  if (!keepBars) {
+    const bar = desiredBar(s);
+    for (let i = 0; i < SPELL_BAR_SLOTS; i++) if (p.bar[i] !== bar[i]) return { type: 'SET_BAR', slot: i, spellId: bar[i] };
+    const ib = desiredItemBar(s);
+    for (let i = 0; i < ITEM_BAR_SLOTS; i++) if (p.itemBar[i] !== ib[i]) return { type: 'SET_ITEM_BAR', slot: i, itemId: ib[i] };
+  }
   const low = p.hp < AUTO_FOOD_HP * p.d.maxHp || (p.d.maxMana > 0 && p.mana < AUTO_FOOD_HP * p.d.maxMana);
   if (low && countConsumable(s, 'trail_rations') > 0) return { type: 'USE_ITEM', itemId: 'trail_rations' };
   if (p.hp < AUTO_POTION_HP * p.d.maxHp) {
@@ -685,6 +689,8 @@ function expMapPolicy(s) {
 
 /** R6-1 item 2: set only while walkAction asks autoAction (expScore then skips these places); null otherwise. */
 let walkAvoid = null;
+/** R7-2 item 9 (draft): true while walkAction asks autoAction: the out-of-fight policy leaves the player's bars as they are. */
+let keepBars = false;
 /** R6-1 item 2 (draft): an unbeaten dungeon whose boss, or an elite, is more than WALK_SPECIAL_GAP levels above the hero. */
 function tooHardToWalk(s, n) {
   const lvl = n.type === 'dungeon' ? n.bossLevel : n.type === 'elite' ? n.eliteLevel : null;
@@ -739,11 +745,12 @@ export function zoneGoalsDone(s) {
  * R5-2d (draft): the walking mode's step: once the zone's goals are done (zoneGoalsDone), the way out (the leaving branch
  * of the expedition map policy: TAKE_ROAD on the Road, the Bell when the way out crosses the Dimming and a charge is left,
  * else the next step of the cheapest way); otherwise autoAction. autoAction itself is unchanged (the bots, the sims).
+ * R7-2 item 9 (draft): walking never moves the player's bars: autoAction's SET_BAR and SET_ITEM_BAR steps are left out.
  */
 export function walkAction(s) {
   let a;
-  walkAvoid = tooHardToWalk;
-  try { a = autoAction(s); } finally { walkAvoid = null; }
+  walkAvoid = tooHardToWalk; keepBars = true;
+  try { a = autoAction(s); } finally { walkAvoid = null; keepBars = false; }
   // only a map step is replaced (loot, talents, rations and the other out-of-fight steps stay autoAction's)
   if (!a || !WALK_STEPS.has(a.type)) return a;
   // R6-1 item 8 (blind round 6: a paid contract lost to the Dimming under walking): the held contract's open sites first

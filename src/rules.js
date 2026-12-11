@@ -36,6 +36,8 @@
 // ABANDON_RUN; debug.setHero. R5-1 (blind round 5, draft): spareView (what SELL_SPARE sells at a vendor, and its total).
 // R5-2b B (draft; the demo hall, GATES.hallDemo): demoHall, hallDemo, bearingView, chimeTarget.
 // R6-6 (draft; GATES.bagsDemo): spareView's old gear and list rows; rewardRoom (how a chosen reward reaches full bags).
+// R7-2 (blind round 7, draft): thawSpell (the hero's spell that ends a freeze: Thawfire) and spellInfo's `thaws`; windupView's
+// `again` and the predicted cancel's `thaw`.
 import * as C from './constants.js';
 import { normaliseSeed } from './rng.js';
 import { cloneState, deepFreeze, IllegalActionError } from './engine/util.js';
@@ -44,6 +46,8 @@ import { checkAction, applyAction, legalActions as legal } from './engine/action
 import { autoAction as auto } from './engine/autoplay.js';
 // R5-2d (draft): the UI's walking mode: the way out once the zone's goals are done (engine-api.md 7)
 export { walkAction, zoneGoalsDone } from './engine/autoplay.js';
+// R7-2 item 1 (draft): the hero's spell that ends a freeze now (Thawfire), or null (engine-api.md 6.2)
+export { thawSpell } from './engine/track.js';
 import { summary as sum } from './engine/summary.js';
 import { newProfile, metaOffers, buyMeta, applyRunToProfile, parTime, migrateProfile, setGuide, noDeathblowMet, demoHall } from './engine/meta.js';
 import { tutorialView as guidedView } from './engine/tutorial.js';
@@ -61,7 +65,7 @@ import { heatView as heatMeter, heatPreview as previewHeat } from './engine/heat
 import { prepView as prepScreen, contractView as contractTracker } from './engine/contracts.js';
 import { createDebug } from './engine/debug.js';
 import { windupView as windups, autoplayEngage as autoEngage } from './engine/answers.js';
-import { deathblowOf, deathblowType, signalPlan, fightSignal as fightSignalOf, hitWorst, windupWord } from './engine/track.js';
+import { deathblowOf, deathblowType, signalPlan, fightSignal as fightSignalOf, hitWorst, windupWord, thawFrees } from './engine/track.js';
 import { damageView as dmgView } from './engine/damageview.js';
 import { heroView as heroNow, heroesView as heroList, shownLevelOf, powerOf, heroXpToNext, learnHeroLevel, zoneTierDmg as tierDmgOf, econV2, xpRef, dangerDemo, hallDemo, bagsDemo } from './engine/legacy.js';
 
@@ -263,6 +267,9 @@ export function spellCooldown(state, spellId) {
  * else null. est (D150, wrong-text list): in a fight, the average damage of its direct hit on `target` now, after the
  * level difference, crits as an average and the target's armour (spells.js spellHitEstimate; a finisher at the fight's
  * combo points), else null; amount.cp: the combo points a finisher's amount counts (it is a total, not per point).
+ * thaws (R7-2 item 1, draft): in a fight, the wind-up of `target` that this cast would free by ending the freeze that holds
+ * it back (Thawfire: Ember Bolt on a Frozen enemy ends the freeze; track.js thawFrees): { u, turn, round, id, name, deathblow },
+ * else null.
  */
 export function spellInfo(state, spellId, target = null) {
   const sp = C.SPELL[spellId];
@@ -277,6 +284,7 @@ export function spellInfo(state, spellId, target = null) {
   const live = (i) => !!(f && f.enemies[i] && f.enemies[i].alive);
   return {
     window,
+    thaws: f && typeof target === 'number' ? thawFrees(state, spellId, target) : null,
     hit: direct && sp.target === 'enemy' && typeof target === 'number' && live(target) ? spellHitChance(state, spellId, target) : null,
     est: direct && sp.target === 'enemy' && typeof target === 'number' && live(target) ? spellHitEstimate(state, spellId, target) : null,
     hitAll: direct && sp.target === 'all' ? f.enemies.filter((e) => e.alive).map((e) => ({ u: e.idx, chance: spellHitChance(state, spellId, e.idx) })) : null,

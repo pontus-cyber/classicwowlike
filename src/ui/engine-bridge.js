@@ -53,7 +53,7 @@
 //   camp:    { par, asc } at the camp (asc: the engine's Ascendancy if the boss were faced now), else null
 //   zone.danger, node.danger { lo, hi }: zone danger (rules 7.6) from R.zoneDanger; the zone's at its highest level;
 //   in a Legacy run × zone.tierDmg (mapView.tierDmg, R.zoneTierDmg at the Camp; legacy.md 2.2)
-//   legal:   { lanes, travelOn, mustTravel, outOfCombat, spells: { id: { ok, reason, cd, window } }, items: [{ ok, reason, count, cd, free }],
+//   legal:   { lanes, travelOn, mustTravel, outOfCombat, spells: { id: { ok, reason, cd, window, thaws } }, items: [{ ok, reason, count, cd, free }],
 //              attack, flee, fleeChance?, services, talents, trainer, trainAll }   window (combat v2): the enemies on which the spell
 //              (trainAll, D150 item 21: TRAIN_ALL is legal, a rank or a lesson the gold covers; trainAllCost: the gold it spends)
 //              lands in an OFF_BALANCE window (R.spellInfo(...).window per enemy; 'all' for an area spell), else null;
@@ -916,7 +916,8 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
    * that control cancelled, a later entry a control status still covers, the turns a laid trap's STUN covers). Without it
    * (the mock engine) it is inferred: the now-entry from intent.cancelled, later entries from the control status's rounds
    * left (rules 7.4: a status with n rounds left is on at the start of the next n - 1 rounds), the trap from TRAP.turn.
-   * breaks: SAPPED and HEXED end on any damage. offBalance: the cancelled entry is a heavy or a cast (rules 7.13).
+   * breaks: SAPPED and HEXED end on any damage. offBalance: the cancelled entry is a heavy or a cast (rules 7.13). thaw (R7-2
+   * item 1, draft): a FROZEN cancel the hero's own Thawfire can end (the spell's id, 'ember_bolt').
    * The end boss's entries (rules 10.3) carry boss { actions, brand, shards, ifPhase, alt }.
    * Combat v2.1 (rules 7.12): windup = the entry is a wind-up (the engine's flag, set from the round it enters the track;
    * a replaced now-entry keeps it: the wind-up that did not happen); heavy and cast are the ability's own flags (a wind-up
@@ -945,7 +946,8 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
       let cancel = null;
       const wu = !!x.windup;
       if ('cancel' in x) { // D52: the engine predicts it
-        if (x.cancel) cancel = { by: x.cancel.by, offBalance: !!x.cancel.offBalance, breaks: !!x.cancel.breaks, stagger: !!x.cancel.stagger, ...(x.cancel.done ? { done: true } : {}) };
+        // R7-2 item 1 (draft): `thaw`, a freeze the hero's own Thawfire can end (the spell's id)
+        if (x.cancel) cancel = { by: x.cancel.by, offBalance: !!x.cancel.offBalance, breaks: !!x.cancel.breaks, stagger: !!x.cancel.stagger, ...(x.cancel.done ? { done: true } : {}), ...(x.cancel.thaw ? { thaw: x.cancel.thaw } : {}) };
       } else if (now && it.cancelled) cancel = { by: it.cancelled.by, offBalance: !!(it.cancelled.cast || it.cancelled.heavy), breaks: false, stagger: wu, done: true };
       else if (trap && trap.turn === x.turn && x.turn >= T) cancel = { by: 'TRAP', offBalance: !!(x.cast || x.heavy), breaks: false, stagger: wu };
       else if (ctl && ctl.dur != null && x.turn >= Math.max(1, T) && x.turn - Math.max(1, T) < ctl.dur - (T >= 1 ? 0 : 1)) cancel = { by: ctl.id, offBalance: !!(x.cast || x.heavy), breaks: BREAKS.has(ctl.id), stagger: wu };
@@ -1144,11 +1146,17 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
         return w.length ? w : null;
       } catch { return null; }
     };
+    // R7-2 item 1 (draft): the enemies whose held-back wind-up a cast of the spell would free (R.spellInfo thaws: Thawfire ends
+    // the freeze), [{ u, round, name, deathblow }] or null
+    const thawsOf = (id) => {
+      if (!f || !p.bar.includes(id) || !(R.thawSpell && R.thawSpell(s) === id)) return null;
+      try { const t = f.enemies.filter((e) => e.alive).map((e) => R.spellInfo(s, id, e.idx)).filter((i) => i && i.thaws).map((i) => ({ u: i.thaws.u, round: i.thaws.round, name: i.thaws.name, deathblow: i.thaws.deathblow })); return t.length ? t : null; } catch { return null; }
+    };
     for (const id of Object.keys(p.spells)) {
       if (!f) { L.spells[id] = { ok: false, reason: 'Only in combat' }; continue; }
       const ok = has('CAST', (a) => a.spellId === id);
       const cd = f.p.cds && f.p.cds[id] ? Math.max(0, f.p.cds[id] - f.round) : 0;
-      if (ok) L.spells[id] = { ok: true, cd, window: windowOf(id) };
+      if (ok) L.spells[id] = { ok: true, cd, window: windowOf(id), thaws: thawsOf(id) };
       else {
         const target = C.SPELL[id] && C.SPELL[id].target === 'enemy' ? tgt : null;
         L.spells[id] = { ok: false, cd, window: null, reason: p.bar.includes(id) ? castReason(s, R.whyIllegal(s, { type: 'CAST', spellId: id, target }) || 'Not usable now') : 'Not on the action bar' };
@@ -1694,7 +1702,7 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
           break;
         // M3 guided run (engine-api.md 14): the beats (onboarding.js reads them), the rescue, the skip and the guide's end
         case 'beat': out.push({ t: 'beat', id: e.id, what: e.what, line: e.line ?? null }); break;
-        case 'rescue': out.push({ t: 'rescue', tolls: e.tolls, to: e.to, node: e.node }); break;
+        case 'rescue': out.push({ t: 'rescue', tolls: e.tolls, to: e.to, node: e.node, kept: e.kept || [] }); break; // R7-2 item 4: the charges it spared
         // D147 (engine-2026-11-14, UI need 1): why 'rescues' when ONB_RESCUE_MAX rescues ended the guide, with the count
         case 'guideSkipped': out.push({ t: 'guideSkipped', why: e.why || null, rescues: e.rescues ?? null }); break;
         case 'guideEnd': out.push({ t: 'guideEnd' }); break;

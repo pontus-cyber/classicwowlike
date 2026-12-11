@@ -1,0 +1,169 @@
+// R7-2 (docs/feedback/2026-12-11-blind-demo-r7-newcomer.md, 2026-12-04 skipper, 2026-12-11 returning; draft), the engine's
+// side, every case in a demo run (C.DEMO_GATES):
+// item 1  the newcomer's case reproduced: a guided run-1 Mage opens Gorrak's fight with Binding Glyph (his Deathblow on turn 2
+//         is frozen), then casts Ember Bolt, whose Thawfire ends the freeze, and the Deathblow lands. The predicted cancel of
+//         a freeze the hero can thaw says `thaw`; spellInfo's `thaws` names what a cast would free; windupView's `again` the
+//         round a Deathblow comes back (A2); without Thawfire nothing changes.
+// Later items add their checks below.
+import { describe, test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import * as R from '../../src/rules.js';
+import { CONTENT } from '../../src/content/index.js';
+
+const C = R.C;
+/** The demo's switches for the enclosing describe (and `extra` on top); every switch restored after it. */
+function demoGates(extra = {}) {
+  let saved = null;
+  before(() => { saved = { ...C.GATES }; R.applyDemo(); Object.assign(C.GATES, extra); });
+  after(() => { R.setGates(saved); });
+}
+/** A fresh profile's guided first run (the demo's run 1) of a Mage, played by autoplay up to the start of Gorrak's fight. */
+function toGorrak(seed = 1) {
+  let s = R.step(R.newRun({ classId: 'mage', seed, content: CONTENT, profile: R.newProfile(), mapMode: 'expedition', prep: true, tutorial: true }), { type: 'START_RUN' }).state;
+  for (let n = 0; n < 5000; n++) {
+    if (s.fight && s.fight.tut && s.fight.tut.kind === 'elite') return s;
+    assert.ok(s.phase !== 'SUMMARY' && s.phase !== 'ENDED', 'the guided run reaches Gorrak');
+    s = R.step(s, R.autoAction(s)).state;
+  }
+  throw new Error('no Gorrak fight');
+}
+const play = (s, a) => { const r = R.step(s, a); return { s: r.state, ev: r.events }; };
+const dbEntry = (s) => s.fight.enemies[0].track.find((x) => x.deathblow) || null;
+
+describe('R7-2 item 1: a freeze the hero can thaw is no sure stop (blind round 7 newcomer, Gorrak)', () => {
+  demoGates();
+  test('the newcomer\'s case: Binding Glyph, then Ember Bolt: the forecast said the freeze could be undone, and the Deathblow lands', () => {
+    let s = toGorrak();
+    assert.equal(s.fight.enemies[0].name, 'Gorrak the Fieldbreaker');
+    assert.ok(s.player.bar.includes('ember_bolt') && s.player.bar.includes('frost_lance'));
+    const db0 = dbEntry(s);
+    assert.ok(db0 && db0.turn === C.SIGNATURE_TURN, 'his Deathblow on turn 2 (round 3)');
+    ({ s } = play(s, { type: 'ENGAGE', option: 'binding_glyph', target: 0 }));
+    const db = dbEntry(s);
+    // the freeze covers it, but the hero's own Ember Bolt (Thawfire, R6-2) can end the freeze: the cancel says so
+    assert.deepEqual({ by: db.cancel.by, stagger: db.cancel.stagger, breaks: db.cancel.breaks, done: db.cancel.done, thaw: db.cancel.thaw }, { by: 'FROZEN', stagger: true, breaks: false, done: false, thaw: 'ember_bolt' });
+    assert.equal(R.thawSpell(s), 'ember_bolt');
+    const w = R.windupView(s).find((y) => y.deathblow);
+    assert.equal(w.cancel.thaw, 'ember_bolt', 'windupView passes the conditional cancel on');
+    const t = R.spellInfo(s, 'ember_bolt', 0).thaws;
+    assert.deepEqual({ round: t.round, deathblow: t.deathblow, u: t.u }, { round: 3, deathblow: true, u: 0 }, 'Ember Bolt would free the round-3 Deathblow');
+    assert.equal(R.spellInfo(s, 'frost_lance', 0).thaws, null, 'Frost Lance thaws nothing');
+    // the thaw: the freeze ends, the cancel is gone, and the Deathblow lands in round 3 (MAIMED, EMPOWERED)
+    let ev;
+    ({ s, ev } = play(s, { type: 'CAST', spellId: 'ember_bolt', target: 0 }));
+    assert.ok(ev.some((e) => e.t === 'thaw' && e.u === 0), 'Thawfire');
+    assert.ok(!s.fight.enemies[0].st.some((x) => x.id === 'FROZEN'), 'the freeze ended');
+    assert.equal(dbEntry(s).cancel, null, 'no cancel any more: the forecast is open');
+    assert.equal(s.fight.round, 3);
+    ({ s, ev } = play(s, { type: 'CAST', spellId: 'frost_lance', target: 0 }));
+    assert.ok(ev.some((e) => e.t === 'empower' && e.deathblow), 'the Deathblow lands');
+    assert.ok(s.fight.p.st.some((x) => x.id === 'MAIMED'));
+  });
+  test('without the thaw the freeze holds: Frost Lance keeps it, the Deathblow is stopped (STAGGERED), nothing maims', () => {
+    let s = toGorrak();
+    let ev;
+    ({ s } = play(s, { type: 'ENGAGE', option: 'binding_glyph', target: 0 }));
+    // round 2 is the one action that could thaw it; Frost Lance keeps the freeze, and round 3 opens with the Deathblow cancelled
+    ({ s, ev } = play(s, { type: 'CAST', spellId: 'frost_lance', target: 0 }));
+    assert.ok(ev.some((e) => e.t === 'cancel' && e.by === 'FROZEN' && e.turn === C.SIGNATURE_TURN), 'cancelled at its turn');
+    assert.ok(ev.some((e) => e.t === 'stagger' && e.deathblow), 'stopped: staggered');
+    const done = dbEntry(s).cancel;
+    assert.ok(done.done && done.thaw === undefined, 'cancelled now: a sure stop, nothing can undo it');
+    assert.equal(R.spellInfo(s, 'ember_bolt', 0).thaws, null, 'a thaw now frees nothing');
+    ({ s, ev } = play(s, { type: 'CAST', spellId: 'ember_bolt', target: 0 }));
+    assert.ok(!ev.some((e) => e.t === 'empower' && e.deathblow));
+    assert.ok(!s.fight.p.st.some((x) => x.id === 'MAIMED'));
+  });
+  test('autoplay never thaws a freeze that holds a wind-up back (R5-2b B2, R6-2), so the bots never met this case', () => {
+    let s = toGorrak();
+    ({ s } = play(s, { type: 'ENGAGE', option: 'binding_glyph', target: 0 }));
+    const a = R.autoAction(s);
+    assert.ok(!(a.type === 'CAST' && a.spellId === 'ember_bolt' && a.target === 0), JSON.stringify(a));
+  });
+  test('the Glyph\'s preview says the freeze can be thawed; Frost Lance and a hero without Thawfire carry no `thaw`', () => {
+    const s = toGorrak();
+    const pv = R.engagePreview(s, { type: 'ENGAGE', option: 'binding_glyph', target: 0 });
+    assert.equal(pv.enemies[0].thaw, 'ember_bolt');
+    assert.ok(pv.enemies[0].stagger.includes(C.SIGNATURE_TURN));
+    // Ember Bolt off the bar: no thaw (the player cannot cast it)
+    const off = { ...s, player: { ...s.player, bar: s.player.bar.map((id) => (id === 'ember_bolt' ? null : id)) } };
+    assert.equal(R.thawSpell(off), null);
+    const t = R.step(off, { type: 'ENGAGE', option: 'binding_glyph', target: 0 }).state;
+    assert.equal(dbEntry(t).cancel.thaw, undefined, 'a sure stop');
+  });
+});
+
+describe('R7-2 item 1: without Thawfire (rotationDemo off, no Finer Training) a freeze is a sure stop, as before', () => {
+  demoGates({ rotationDemo: false });
+  test('no `thaw` on the cancel, no `thaws` on Ember Bolt', () => {
+    let s = toGorrak();
+    assert.equal(R.thawSpell(s), null);
+    s = R.step(s, { type: 'ENGAGE', option: 'binding_glyph', target: 0 }).state;
+    assert.equal(dbEntry(s).cancel.thaw, undefined);
+    assert.equal(R.spellInfo(s, 'ember_bolt', 0).thaws, null);
+  });
+});
+
+describe('R7-2 item 1: a Deathblow that comes back (A2, from hero DEATHBLOW_REPEAT_HERO) says when (windupView `again`)', () => {
+  demoGates();
+  test('hero 3: the turn-2 Deathblow returns on turn 2 + DEATHBLOW_REPEAT_TURNS; hero 1-2: no return', () => {
+    const later = (H) => R.debug.setHero({ ...R.newProfile(), runs: 2, welcome: true, guide: 'done' }, 'mage', { level: H, xp: 0 });
+    const fightAt = (H) => {
+      const s = R.debug.build({ content: CONTENT, classId: 'mage', zone: 1, level: R.powerOfLevel(H), seed: 9000, profile: later(H) }).state;
+      return R.debug.encounter(s, { ids: ['z1_gorrak'], level: R.powerOfLevel(H) }).state;
+    };
+    const s3 = fightAt(C.DEATHBLOW_REPEAT_HERO);
+    const w3 = R.windupView(s3).find((y) => y.deathblow);
+    const e = s3.fight.enemies[0];
+    assert.equal(w3.again, e.turn0 + C.SIGNATURE_TURN + C.DEATHBLOW_REPEAT_TURNS - 1);
+    const s2 = fightAt(2);
+    assert.equal(R.windupView(s2).find((y) => y.deathblow).again, undefined);
+  });
+});
+
+describe('R7-2 item 9: walking never moves the player\'s bars (blind round 7 returning: the Hunter\'s bar reordered itself)', () => {
+  demoGates();
+  const later = (cls, H, bar) => {
+    const p = R.debug.setHero({ ...R.newProfile(), runs: 2, welcome: true, guide: 'done' }, cls, { level: H, xp: 0 });
+    return bar ? { ...p, heroes: { ...p.heroes, [cls]: { ...p.heroes[cls], bar } } } : p;
+  };
+  test('a Hunter whose bar is not in autoplay\'s order: autoAction would reorder it, walkAction never sends SET_BAR or SET_ITEM_BAR, and no spell changes its slot over a whole run', () => {
+    const bar = ['keen_shot', 'barbed_arrow', 'mark_prey', 'mend_companion', 'muzzle_shot', null, null];
+    let checked = 0;
+    for (const seed of [9401, 9402, 9403]) {
+      let s = R.step(R.newRun({ classId: 'hunter', petId: 'ridgewolf', seed, content: CONTENT, profile: later('hunter', 3, bar), mapMode: 'expedition', prep: true }), { type: 'START_RUN' }).state;
+      const slot = new Map();
+      for (let n = 0; n < 6000 && s.phase !== 'SUMMARY' && s.phase !== 'ENDED'; n++) {
+        if (s.player && s.player.bar) s.player.bar.forEach((id, i) => { if (!id) return; if (slot.has(id)) assert.equal(i, slot.get(id), `${id} moved from slot ${slot.get(id) + 1} to ${i + 1} (seed ${seed}, step ${n})`); else slot.set(id, i); });
+        const a = R.walkAction(s);
+        assert.ok(!a || (a.type !== 'SET_BAR' && a.type !== 'SET_ITEM_BAR'), `walking sent ${a && a.type}`);
+        if (s.phase === 'MAP' && !s.fight && R.autoAction(s).type === 'SET_BAR') checked += 1;
+        s = R.step(s, a).state;
+      }
+      assert.deepEqual(s.player.bar.slice(0, 5), bar.slice(0, 5), 'the bar as the player set it');
+    }
+    assert.ok(checked > 0, 'autoAction would have moved it');
+  });
+});
+
+describe('R7-2 item 4: the guided rescue comes before the Ember of Return, which is kept and said (rescue event `kept`)', () => {
+  demoGates();
+  test('run 1: a death in Gorrak\'s fight is a rescue; the Ember of Return stays in the bags and the event names it', () => {
+    let s = toGorrak();
+    const embers = (st) => st.player.bag.reduce((n, it) => n + (it && it.id === 'ember_of_return' ? it.qty || 1 : 0), 0);
+    const before = embers(s);
+    assert.ok(before >= 1, 'run 1 carries the camp default Ember of Return (firstCampDemo)');
+    s = R.deserialize(R.serialize(s), CONTENT);
+    s.player.hp = 1;
+    let rescue = null;
+    for (let n = 0; n < 20 && !rescue && s.fight; n++) {
+      const r = R.step(s, { type: 'PASS' });
+      rescue = r.events.find((e) => e.t === 'rescue') || null;
+      assert.ok(!r.events.some((e) => e.t === 'resurrect'), 'no Ember used');
+      s = r.state;
+    }
+    assert.ok(rescue, 'rescued');
+    assert.deepEqual(rescue.kept, Array(before).fill('ember'));
+    assert.equal(embers(s), before, 'Ember count unchanged');
+  });
+});

@@ -792,10 +792,12 @@ function playerDeath(s, ev, killer, spell) {
   const f = s.fight;
   const p = s.player;
   // M3 guided run (m3-onboarding.md 2.6, E3): in the guided zone a death is a rescue, before any resurrect charge.
+  // R7-2 item 4 (draft; blind round 7 newcomer: "Ember of Return did not trigger"): the event names the resurrect charges the
+  // rescue spared (`kept`, in resurrectOrder's order), so the screen can say they are kept for later
   if (rescueCovers(s)) {
     f.over = 'rescue';
     const r = rescueTarget(s);
-    ev.push({ t: 'rescue', tolls: ONB_RESCUE_TOLLS, node: r.node, to: r.to, hp: p.d.maxHp, mana: p.d.maxMana });
+    ev.push({ t: 'rescue', tolls: ONB_RESCUE_TOLLS, node: r.node, to: r.to, hp: p.d.maxHp, mana: p.d.maxMana, kept: resurrectOrder(s, f.kind === 'boss') });
     return;
   }
   // In the end-boss fight Second Breath is skipped; it stays unused (M2 v3).

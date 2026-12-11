@@ -942,3 +942,10 @@ All rows are draft (D188). Names are the clash-free names on the owner page. Han
 | R6-2.6 | A DoT's tooltip: About 13 physical damage per round for 4 rounds (52 in all). | draft | changed (R6-2, design 2.3) | ui/engine-bridge.js |
 | R6-2.7 | Log when the base Thawfire acts: Thawfire: the Hedge Ogre thaws; the hit dealt 25 % more. | draft | new (R6-2) | lessonLog |
 
+| R7-2.1 | Chip and track-row flag of a stop the hero's own Thawfire can undo (replaces STOPPED / Stopped there): If not thawed | draft | new (R7-2 item 1; blind round 7 newcomer) | ui/tracks.js SOFT_TAG.thaw |
+| R7-2.2 | Line over the enemy and the row's line: frozen: stopped if not thawed / Frozen: stopped if not thawed | draft | new (R7-2 item 1) | ui/tracks.js SOFT_WORDS.thaw |
+| R7-2.3 | Wind-up tooltip: Frozen: stopped if not thawed. Ember Bolt on it ends the freeze (Thawfire), and then the Deathblow lands in round 3. Engage preview: With this opening it is stopped while it stays frozen: Ember Bolt on it ends the freeze. Track entry: Cancelled while it lasts: frozen. Ember Bolt on it ends the freeze. | draft | new (R7-2 item 1) | ui/tracks.js thawLine, windupLines, entryTip |
+| R7-2.4 | Ember Bolt key mark (in place of +25 % and the window chip): Ends freeze; its label: It ends the freeze: the Deathblow in round 3 would land. | draft | new (R7-2 item 1) | ui/ui-text.js THAW_TAG, thawWarn |
+| R7-2.5 | Turn prompt (head "Frozen"): Frozen: its Deathblow in round 3 stays stopped unless you thaw it. [2] Ember Bolt would thaw it; [3] Frost Lance keeps the freeze. | draft | new (R7-2 item 1; replaces "Off-balance: [2] Ember Bolt hits +50%" there) | ui/ui-text.js thawPrompt |
+| R7-2.6 | A stopped Deathblow that comes back (hero 3 and up): frozen: stopped · returns R7; tooltip: It comes back in round 7. | draft | new (R7-2 item 1) | ui/tracks.js |
+| R7-2.7 | Rescue banner, second line, when the guide's rescue spared a charge: Your Ember of Return is kept for later: the guide rescued you first. (also "Your 2 Embers of Return are ...", "... and your Boon of Return are ...") | draft | new (R7-2 item 4) | ui/ui-text.js rescueKeptLine |

@@ -69,7 +69,7 @@ function previewOf(pv, e, x) {
   const p = pv && pv.enemies ? pv.enemies.find((q) => q.u === e.idx) : null;
   if (!p) return null;
   const has = (list) => !!(list && list.includes(x.turn));
-  const out = { cancel: has(p.cancelled), ob: has(p.offBalance), window: has(p.window), pet: has(p.pet), stagger: has(p.stagger), disrupt: !!p.disrupt };
+  const out = { cancel: has(p.cancelled), ob: has(p.offBalance), window: has(p.window), pet: has(p.pet), stagger: has(p.stagger), disrupt: !!p.disrupt, thaw: has(p.window) && p.thaw ? p.thaw : null }; // R7-2 item 1: a freeze the hero's Thawfire ends
   return out.cancel || out.ob || out.window || out.pet ? out : null;
 }
 
@@ -83,7 +83,7 @@ function cancelOf(e, x, p, ctx) {
   if (x.now && e.intent && e.intent.interrupted) return { by: 'INTERRUPT', offBalance: !!x.cast, breaks: false, stagger: !!x.windup };
   if (!(p && p.cancel)) return null;
   const by = p.disrupt ? 'TRAP' : ctx.ui.preview.ctl || 'PREVIEW';
-  return { by, offBalance: p.ob, preview: true, breaks: by === 'SAPPED' || by === 'HEXED', option: ctx.ui.preview.name || null, stagger: !!p.stagger, disrupt: !!p.disrupt };
+  return { by, offBalance: p.ob, preview: true, breaks: by === 'SAPPED' || by === 'HEXED', option: ctx.ui.preview.name || null, stagger: !!p.stagger, disrupt: !!p.disrupt, ...(p.thaw ? { thaw: p.thaw } : {}) };
 }
 
 // ------------------------------------------------------------------ combat v2.1: wind-ups (combat-v2.md 16.2, rules 7.12)
@@ -98,7 +98,8 @@ export function windupState(e, x, cancel, p) {
   if (!x.windup) return null;
   if (x.replaced && !cancel) return x.replaced.reason === 'silenced' ? { kind: 'answered', by: 'SILENCED' } : { kind: 'void', why: x.replaced.reason };
   // QA 2026-11-12: a TRAP on an enemy immune to control is Disrupt (any class): the answered line says "Disrupt", not "your trap"
-  if (cancel && cancel.stagger) return cancel.preview ? { kind: 'preview', by: cancel.by, disrupt: !!cancel.disrupt } : { kind: 'answered', by: cancel.by, soft: !!cancel.breaks, disrupt: cancel.by === 'TRAP' && !!(cancel.disrupt || (e && e.ccImmune)) };
+  // R7-2 item 1 (draft; blind round 7 newcomer): a freeze the hero's own Thawfire can end is a soft answer too (`thaw`)
+  if (cancel && cancel.stagger) return cancel.preview ? { kind: 'preview', by: cancel.by, disrupt: !!cancel.disrupt, ...(cancel.thaw ? { thaw: cancel.thaw } : {}) } : { kind: 'answered', by: cancel.by, soft: !!cancel.breaks || !!cancel.thaw, ...(cancel.thaw ? { thaw: cancel.thaw } : {}), disrupt: cancel.by === 'TRAP' && !!(cancel.disrupt || (e && e.ccImmune)) };
   if (p && p.pet && x.heavy) return { kind: 'preview', by: 'PET' };
   return { kind: 'open' };
 }
@@ -114,19 +115,26 @@ const whenText = (x) => (x.now ? 'now' : x.round != null ? `R${x.round}` : '');
 /**
  * QA 2026-11-12 (finding 2): a wind-up answered by a soft cancel (Sap, Hex: any damage breaks it) that has not cancelled
  * it yet: 'wait' when waiting is the answer (windupView's PASS answer: every living enemy is sapped), 'nohit' otherwise
- * (it holds while that enemy takes no damage); null when the state is not such an answer.
+ * (it holds while that enemy takes no damage); null when the state is not such an answer. R7-2 item 1 (draft; blind round 7
+ * newcomer: "frozen: stopped", then Ember Bolt thawed Gorrak and the Deathblow landed): 'thaw' for a freeze the hero's own
+ * Thawfire can end (it holds while that spell does not hit the enemy).
  */
 export function softPending(v, e, x, st) {
   if (!st || st.kind !== 'answered' || !st.soft || x.now) return null;
+  if (st.thaw) return 'thaw';
   const w = windupItem(v, e, x);
   return w && w.answers.some((a) => a.via === 'pass') ? 'wait' : 'nohit';
 }
 /** The wind-ups that waiting answers now (windupView's PASS answers), as a key for the redraw checks. */
 const waitKey = (v) => ((v && v.combat && v.combat.windups) || []).filter((w) => w.answers.some((a) => a.via === 'pass')).map((w) => `${w.u}:${w.turn}`).join(',');
-/** The short label of a pending soft answer: "If you wait" / "If not hit" (the chip, the row's flag, the ruler). */
-export const SOFT_TAG = { wait: 'If you wait', nohit: 'If not hit' };
-/** Its words: "stopped if you wait" / "stopped if not hit". */
-export const SOFT_WORDS = { wait: 'stopped if you wait', nohit: 'stopped if not hit' };
+/** The short label of a pending soft answer: "If you wait" / "If not hit" / "If not thawed" (the chip, the row's flag, the ruler). */
+export const SOFT_TAG = { wait: 'If you wait', nohit: 'If not hit', thaw: 'If not thawed' };
+/** Its words: "stopped if you wait" / "stopped if not hit" / "stopped if not thawed" (R7-2 item 1, draft). */
+export const SOFT_WORDS = { wait: 'stopped if you wait', nohit: 'stopped if not hit', thaw: 'stopped if not thawed' };
+/** R7-2 item 1 (draft): the name of the spell that thaws (a cancel's or state's `thaw` id), "Ember Bolt". */
+const thawName = (ctx, id) => ((ctx && ctx.data && ctx.data.spells && ctx.data.spells[id]) || { name: 'Ember Bolt' }).name;
+/** R7-2 item 1 (draft): the tooltip line of a freeze the hero's Thawfire can end, with the round the wind-up then lands. */
+export const thawLine = (spell, label, round) => `Frozen: ${SOFT_WORDS.thaw}. ${spell} on it ends the freeze (Thawfire), and then the ${label} lands${round != null ? ` in round ${round}` : ''}.`;
 /** The warning while waiting answers a Deathblow (QA 2026-11-12): attacking breaks Sap and the Deathblow lands. */
 export const SAP_BREAK_WARN = 'Attacking breaks Sap: the Deathblow will land';
 /**
@@ -149,7 +157,7 @@ export function critLethal(v, x, crit) {
 /** ", up to 240 on a crit" (R4-2, draft): the worst case beside an estimate; '' without one. */
 export const critText = (crit) => (crit ? `, up to ${fmtNum(crit)} on a crit` : '');
 /** A hard cancel (not soft, not a preview) stops the entry: it cannot be lethal. */
-const hardCancel = (c) => !!(c && !c.breaks && !c.preview);
+const hardCancel = (c) => !!(c && !c.breaks && !c.thaw && !c.preview); // R7-2 item 1: a freeze the hero can thaw is not hard
 /**
  * R4-4 (draft; newcomer s0331, s0548: "MAIMS if it lands" was never explained): the tooltip of that word (wi: the windupView
  * item, for the number). R5-2 D2 (draft, `plain`: a danger demo run): "your healing is halved" when the cut is a half.
@@ -299,8 +307,12 @@ export function windupLines(e, x, ctx, st) {
   else if (critLethal(v, x, w ? w.crit : x.crit) && !(st && st.kind === 'answered' && !st.soft)) lines.push(h('div.tt-warn.lethal', `LETHAL ON A CRIT: about ${fmtNum(w ? w.est : x.est)}${critText(w ? w.crit : x.crit)} against your ${fmtNum(v.player.hp)} health.`));
   const soft = softPending(v, e, x, st);
   if (soft === 'wait') lines.push(h('div.tt-hint.ans', `${cap(answeredBy(st))}: ${SOFT_WORDS.wait} (press Pass); it will be staggered. ${SAP_BREAK_WARN}.`));
+  // R7-2 item 1 (draft): a freeze the hero's own Thawfire can end: what ends it, and the round the wind-up then lands
+  else if (soft === 'thaw') lines.push(h('div.tt-warn.thaw', thawLine(thawName(ctx, st.thaw), windupLabel(x), x.round)));
   else if (st && st.kind === 'answered') lines.push(h('div.tt-hint.ans', st.by === 'SILENCED' ? 'Silenced: it cannot cast it. Stopped: staggered.' : `${answeredBy(st)[0].toUpperCase()}${answeredBy(st).slice(1)}: stopped${st.soft ? ' while it takes no damage' : ''}; it will be staggered.`));
-  if (st && st.kind === 'preview') lines.push(h('div.tt-hint.ans', st.by === 'PET' ? 'With this opening your pet takes it: stopped while the pet lives.' : 'With this opening it is stopped: staggered.'));
+  if (st && st.kind === 'preview') lines.push(h('div.tt-hint.ans', st.by === 'PET' ? 'With this opening your pet takes it: stopped while the pet lives.' : st.thaw ? `With this opening it is stopped while it stays frozen: ${thawName(ctx, st.thaw)} on it ends the freeze.` : 'With this opening it is stopped: staggered.'));
+  // R7-2 item 1 (draft): a Deathblow that comes back later in the fight (A2) says when, so a stop is not read as the end of it
+  if (w && w.again && st && st.kind !== 'open') lines.push(h('div.tt-sub.again', `It comes back in round ${w.again}.`));
   if (st && st.kind === 'void') lines.push(h('div.tt-sub', `Replaced (${st.why}): neither stopped nor landed.`));
   return lines;
 }
@@ -333,7 +345,7 @@ export function stoppedText(e, x) {
 export function windupBanner(box, e, ctx) {
   const w = e.alive ? firstWindup(e, ctx) : null;
   const wi = w && w.x.deathblow ? windupItem(ctx.view, e, w.x) : null;
-  const key = w ? JSON.stringify([e.idx, w.x.turn, w.x.round, w.x.now, w.state, w.x.name, w.x.word, !!(w.cancel && w.cancel.done), w.cancel && w.cancel.by, w.x.deathblow, wi && [wi.est, wi.ready, wi.maims, wi.empower],
+  const key = w ? JSON.stringify([e.idx, w.x.turn, w.x.round, w.x.now, w.state, w.x.name, w.x.word, !!(w.cancel && w.cancel.done), w.cancel && w.cancel.by, w.x.deathblow, wi && [wi.est, wi.ready, wi.maims, wi.empower, wi.again],
     w.x.target, w.x.est, isLethal(ctx.view, w.x, wi ? wi.est : w.x.est), critLethal(ctx.view, w.x, wi ? wi.crit : w.x.crit), !!e.offBalance, softPending(ctx.view, e, w.x, w.state)]) : '';
   if (box.dataset.key === key) return;
   box.dataset.key = key; clear(box);
@@ -358,18 +370,23 @@ export function windupBanner(box, e, ctx) {
     const maybe = !lethal && critLethal(ctx.view, x, wi ? wi.crit : x.crit) && (state.kind === 'open' || !!soft); // R4-2
     box.dataset.lethal = lethal ? '1' : maybe ? 'crit' : '';
     if (wi) box.dataset.ready = wi.ready ? '1' : '';
-    if (state.kind === 'open' || soft) {
+    if (soft === 'thaw') {
+      // R7-2 item 1 (draft; blind round 7 newcomer): a freeze the hero's Thawfire can end is no "stopped": it holds if not thawed
+      if (lethal) box.append(lethalBadge());
+      else if (maybe) box.append(critBadge());
+      box.append(h('span.wu-t.thaw', `${answeredBy(state)}: ${SOFT_WORDS.thaw}`));
+    } else if (state.kind === 'open' || soft) {
       if (lethal) box.append(lethalBadge());
       else if (maybe) box.append(critBadge());
       if (x.target === 'pet' && isDamage(x)) box.append(h('span.db-pet', '▸ your pet'));
       const plain = !!(ctx.view.combat && ctx.view.combat.danger); // R5-2 D2 (draft): "halves your healing if it lands"
       if (!wi || wi.maims) { const mm = h('span.db-m', maimsText(x.target, plain)); tip(mm, () => maimTip(wi, plain)); box.append(mm); } // R4-4 (draft): "MAIMS" explained on hover
       else box.append(h('span.db-m', `+${Math.round((wi.empower || 0) * 100)} % if it lands`));
-    } else box.append(h('span.wu-t', `${answeredBy(state)}: stopped`));
+    } else box.append(h('span.wu-t', `${answeredBy(state)}: stopped${wi && wi.again ? ` · returns R${wi.again}` : ''}`)); // R7-2 item 1: it comes back (A2)
   } else {
     const lethal = state.kind === 'open' && isLethal(ctx.view, x);
     box.dataset.lethal = lethal ? '1' : '';
-    const msg = state.kind === 'open' ? null : state.kind === 'preview' ? (state.by === 'PET' ? 'your pet takes it' : 'this opening stops it') : `${answeredBy(state)}: stopped${state.soft ? ' if not hit' : ''}`;
+    const msg = state.kind === 'open' ? null : state.kind === 'preview' ? (state.by === 'PET' ? 'your pet takes it' : 'this opening stops it') : `${answeredBy(state)}: ${state.thaw ? SOFT_WORDS.thaw : `stopped${state.soft ? ' if not hit' : ''}`}`; // R7-2 item 1
     // blind panel 2026-11-13 ("WIND-UP R3 null"): Element.append prints a null child as the text "null"; add() skips it
     add(box, h('span.wu-b', h('img', { src: windupIcon(), alt: '' }), `${windupLabel(x)} ${whenText(x)}`), lethal ? lethalBadge() : null, msg ? h('span.wu-t', msg) : null);
   }
@@ -623,7 +640,7 @@ export function entryTip(e, x, ctx, o = {}) {
   if (o.cancel) {
     const word = CONTROL_WORD[o.cancel.by] || 'controlled';
     if (o.cancel.preview) lines.push(h('div.tt-hint', `With this opening: cancelled${o.ob ? ', and it is off-balance afterwards' : ''}.`));
-    else lines.push(h('div.tt-hint', `${x.now ? 'Cancelled this round' : 'Cancelled while it lasts'}: ${word}${o.cancel.breaks ? '. Any damage wakes it' : ''}.${o.ob ? ' A cancelled heavy blow or cast leaves it off-balance.' : ''}`));
+    else lines.push(h('div.tt-hint', `${x.now ? 'Cancelled this round' : 'Cancelled while it lasts'}: ${word}${o.cancel.breaks ? '. Any damage wakes it' : ''}${o.cancel.thaw ? `. ${thawName(ctx, o.cancel.thaw)} on it ends the freeze` : ''}.${o.ob ? ' A cancelled heavy blow or cast leaves it off-balance.' : ''}`)); // R7-2 item 1
   }
   if (o.preview && o.preview.window) lines.push(h('div.tt-hint', 'With this opening: frozen on that turn, which counts as off-balance.'));
   if (o.petHit) lines.push(h('div.tt-hint', 'With this opening: your pet takes this hit.'));

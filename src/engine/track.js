@@ -23,6 +23,9 @@
 // it back); windupWord, the badge word of a wind-up.
 // R5-2b B1 (design 3, D188, draft; the demo hall): an entry Stillchime marked (`hushed`) is cancelled at its turn's start (by
 // 'HUSH', the intent "Stilled") and answered (why 'hush'), and its cancel is predicted.
+// R7-2 item 1 (blind round 7 newcomer: "frozen: stopped", then the Deathblow landed): a freeze the hero's own Thawfire can end
+// (Ember Bolt on the bar with the demo rotation or Finer Training) is a conditional cancel: the predicted cancel says `thaw`
+// (the spell that ends it), and thawFrees names the wind-up a cast would free. nextReturn: the turn a Deathblow comes back (A2).
 import {
   ARCHETYPE, ABILITY_TEMPLATE, PET, INTENT_TRACK_LEN, OPENING_TURNS, SIGNATURE_TURN, SIGNATURE_TURN_2,
   HEAVY_SCRIPT_MULT, CAST_SCRIPT_MULT, OPENING_SCRIPT, SCRIPT_ACTION, OFFBAL_DURATION, DEATHBLOW_MULT, DMG_VARIANCE, CRIT_MULT,
@@ -35,6 +38,7 @@ import {
 } from './damage.js';
 import { SHARD_ACTION, bossEntry } from './boss.js';
 import { templateAbilities } from './content.js';
+import { rotationDemo } from './legacy.js';
 
 const SINGLE = ['hit', 'rend'];
 /** Kinds that deal damage (rules 7.12, D60: only their pct takes the script multipliers; heals and shields keep theirs). */
@@ -161,6 +165,44 @@ function repeatTurn(s, sig, t) {
   if (!d || !d.repeat || !sig || t <= SIGNATURE_TURN || (t - SIGNATURE_TURN) % DEATHBLOW_REPEAT_TURNS !== 0) return false;
   const ab = s.content.abilities[sig];
   return DAMAGING.includes(ABILITY_TEMPLATE[ab.template].kind);
+}
+
+/**
+ * R7-2 item 1 (draft): the turn after turn t on which enemy e's Deathblow comes back (A2: SIGNATURE_TURN + k ×
+ * DEATHBLOW_REPEAT_TURNS), or null when it does not (no `repeat` in this fight, no damaging signature, an unscripted enemy).
+ * Read only: whether turn t's Deathblow is stopped or lands, the return comes on its turn.
+ */
+export function nextReturn(s, e, t) {
+  if (!e || e.unscripted || e.kind === 'shard' || e.kind === 'boss') return null;
+  const [sig] = signatures(s, e);
+  const d = s.fight && s.fight.danger;
+  if (!sig || !d || !d.repeat) return null;
+  const k = Math.max(1, Math.floor((t - SIGNATURE_TURN) / DEATHBLOW_REPEAT_TURNS) + 1);
+  const next = SIGNATURE_TURN + k * DEATHBLOW_REPEAT_TURNS;
+  return repeatTurn(s, sig, next) ? next : null;
+}
+
+/**
+ * R7-2 item 1 (draft): the spell of the hero's that ends a freeze now, or null: Ember Bolt on the bar of a Mage with Thawfire
+ * (the demo rotation, R6-2, or Finer Training, R5-2b B2; spells.js: Ember Bolt on a Chilled or Frozen target ends the freeze).
+ */
+export function thawSpell(s) {
+  const p = s.player;
+  if (!p || p.classId !== 'mage' || !p.bar.includes('ember_bolt') || !p.spells.ember_bolt) return null;
+  return rotationDemo(s) || (s.meta && s.meta.lesson) ? 'ember_bolt' : null;
+}
+
+/**
+ * R7-2 item 1 (draft): what casting `spellId` on enemy t now would free: the first wind-up on t's track that its freeze holds
+ * back (the predicted cancel by FROZEN, not yet done), when that spell is the hero's thaw (thawSpell) and t is FROZEN:
+ * { u, turn, round, id, name, deathblow }, else null. A miss leaves the freeze (spells.js: only a hit thaws).
+ */
+export function thawFrees(s, spellId, t) {
+  const f = s.fight;
+  const e = f && Number.isInteger(t) ? f.enemies[t] : null;
+  if (!e || !e.alive || !e.track || !spellId || spellId !== thawSpell(s) || !hasSt(e.st, 'FROZEN')) return null;
+  const x = e.track.find((y) => y.windup && y.cancel && y.cancel.by === 'FROZEN' && !y.cancel.done);
+  return x ? { u: e.idx, turn: x.turn, round: roundOf(e, x.turn), id: x.id, name: x.name, deathblow: !!x.deathblow } : null;
 }
 
 /** Id of the scripted action of enemy e on its turn t (rules 7.12), or null for a weighted pick. */
@@ -544,7 +586,8 @@ export function nowIntent(s, ev, e) {
  * the start of its round (rounds left > rounds from now, rules 7.4). breaks: HEXED and SAPPED end on any damage, so
  * the prediction holds only if the enemy takes none. offBalance: a cancelled heavy or cast leaves it OFF_BALANCE (7.13).
  * stagger (combat v2.1): the entry is a wind-up, so the cancel answers it (STAGGERED, 7.12). Actions still to come (an
- * interrupt, new control) are not predicted.
+ * interrupt, new control) are not predicted. R7-2 item 1 (draft): a FROZEN cancel the hero's own Thawfire can end carries
+ * `thaw` (thawSpell: 'ember_bolt'): it holds only while that spell does not hit the enemy.
  */
 function cancelOf(s, e, x) {
   const k = roundOf(e, x.turn) - s.fight.round;
@@ -557,7 +600,13 @@ function cancelOf(s, e, x) {
   const trap = findSt(e.st, 'TRAP');
   if (trap && x.turn >= trap.turn && x.turn < trap.turn + (trap.stun || 1)) return { by: 'TRAP', offBalance: big, stagger, breaks: false, done: false };
   if (x.hushed) return { by: 'HUSH', offBalance: big, stagger, breaks: false, done: false }; // R5-2b B1 (draft): Stillchime
-  for (const id of CONTROL) if (activeIn(e.st, id, k)) return { by: id, offBalance: big, stagger, breaks: id === 'HEXED' || id === 'SAPPED', done: false };
+  for (const id of CONTROL) {
+    if (!activeIn(e.st, id, k)) continue;
+    const c = { by: id, offBalance: big, stagger, breaks: id === 'HEXED' || id === 'SAPPED', done: false };
+    const thaw = id === 'FROZEN' ? thawSpell(s) : null; // R7-2 item 1 (draft)
+    if (thaw) c.thaw = thaw;
+    return c;
+  }
   return null;
 }
 

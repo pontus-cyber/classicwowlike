@@ -512,6 +512,28 @@ export function rotationLine(id, r) {
 }
 /** R6-2 (draft): the Ember Bolt key's chip while the target is Chilled or Frozen: "+25 %". */
 export const thawChip = (share) => `+${pct(share)}`;
+/**
+ * R7-2 item 1 (draft; blind round 7 newcomer: Binding Glyph read "frozen: stopped", then Ember Bolt's "+25 %" thawed Gorrak and
+ * his Deathblow landed): the bar's mark on a spell that would end the freeze holding back the target's wind-up, its line, and
+ * the turn prompt's line ({ what: 'Deathblow' or the wind-up's name, round, key, spell, other: [key, name] of another window
+ * spell or null }).
+ */
+export const THAW_TAG = 'Ends freeze';
+/**
+ * R7-2 item 4 (draft; blind round 7 newcomer: "Ember of Return did not trigger on death; a Bellwright rescue came instead"): the
+ * rescue banner's line for the resurrect charges the guide's rescue spared (the rescue event's `kept`: 'ember', 'boon',
+ * 'second_breath'), "Your Ember of Return is kept for later."; '' when none.
+ */
+const KEPT_NAME = { ember: ['Ember of Return', 'Embers of Return'], boon: ['Boon of Return', 'Boons of Return'], second_breath: ['Second Breath', 'Second Breaths'] };
+export function rescueKeptLine(kept) {
+  const n = {}; for (const k of kept || []) if (KEPT_NAME[k]) n[k] = (n[k] || 0) + 1;
+  const parts = Object.keys(KEPT_NAME).filter((k) => n[k]).map((k) => (n[k] === 1 ? `your ${KEPT_NAME[k][0]}` : `your ${n[k]} ${KEPT_NAME[k][1]}`));
+  if (!parts.length) return '';
+  const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+  return `${list[0].toUpperCase()}${list.slice(1)} ${parts.length === 1 && n[Object.keys(KEPT_NAME).find((k) => n[k])] === 1 ? 'is' : 'are'} kept for later: the guide rescued you first.`;
+}
+export const thawWarn = (t) => `It ends the freeze: the ${t.deathblow ? 'Deathblow' : t.name} in round ${t.round} would land.`;
+export const thawPrompt = ({ what, round, key, spell, other }) => [`Frozen: its ${what || 'Deathblow'} in round ${round} stays stopped unless you thaw it. `, key, ` ${spell} would thaw it`, ...(other ? ['; ', ...other, ' keeps the freeze'] : []), '.'];
 export function lessonLine(cls, H) {
   const l = H.lessons[cls]; const n = H.lesson;
   if (!l) return '';

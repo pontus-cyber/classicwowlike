@@ -38,7 +38,7 @@ import { drawPortrait, heroLook, petLook, foeLook, foeBeastLook } from './looks.
 import { THEMES } from './art-world.js';
 import { tip, spellTip, basicTip, itemTip, statusTip, refreshTip } from './tooltip.js';
 import { settings } from './settings.js';
-import { linkedText, resurrectText, dangerRule, freeActionText, AUTO_MODE, AUTO_MODE_SHORT, AUTO_HOLD, thawChip } from './ui-text.js';
+import { linkedText, resurrectText, dangerRule, freeActionText, AUTO_MODE, AUTO_MODE_SHORT, AUTO_HOLD, thawChip, THAW_TAG, thawWarn, thawPrompt } from './ui-text.js';
 import { trackChips, trackRows, roleBadge, roleTags, offBalanceText, offBalanceTip, createEngagePanel, windupBanner, stackBadges, entriesOf, answerKind, answersToShow, isLethal, critLethal, critText, windupItem, SAP_BREAK_WARN, stoppedNow, deathblowPrompt } from './tracks.js';
 import { createHeatMeter, bossText } from './heat.js';
 import { trackerContracts } from './prep.js';
@@ -716,7 +716,11 @@ export function createHud(root, ctx) {
       b.classList.toggle('hint', !!intr);
       // OFF_BALANCE window (combat v2, rules 7.13): the spell lands in a window on the current target (an area spell: on
       // any enemy), from R.spellInfo(...).window; "elsewhere" when only another enemy is off-balance
-      const w = fight && ok && s ? s.window : null;
+      // R7-2 item 1 (draft; blind round 7 newcomer: the "+25 %" chip and the off-balance prompt led to Ember Bolt on a frozen
+      // Gorrak, whose Deathblow then landed): a cast that would end the freeze holding back the target's wind-up (the engine's
+      // `thaws`) is marked "Ends freeze" and is no window spell for the prompt
+      const thawW = fight && ok && s && s.thaws ? s.thaws.find((q) => q.u === tgtNow) || null : null;
+      const w = fight && ok && s && !thawW ? s.window : null;
       const here = !!(w && (w === 'all' || w.includes(ctx.ui.target)));
       const there = !!(w && !here && w.length);
       b.classList.toggle('window', here); b.classList.toggle('window-else', there);
@@ -728,7 +732,7 @@ export function createHud(root, ctx) {
         wt.textContent = wText;
       } else if (wt) wt.remove();
       // R6-2 (design-2026-12-03-r6.md 2.6, draft): Ember Bolt's Thawfire chip while the target is Chilled or Frozen ("+25 %")
-      { const te = fight && c.thaw && id === 'ember_bolt' ? c.enemies.find((x) => x.idx === ctx.ui.target && x.alive) : null;
+      { const te = fight && c.thaw && id === 'ember_bolt' && !thawW ? c.enemies.find((x) => x.idx === ctx.ui.target && x.alive) : null;
         const cold = !!(te && (te.statuses || []).some((x) => x.id === 'CHILLED' || x.id === 'FROZEN'));
         let tt = b.querySelector('.thawtag');
         if (cold) { if (!tt) { tt = h('span.thawtag'); b.appendChild(tt); } const txt = thawChip(c.thaw); if (tt.textContent !== txt) tt.textContent = txt; } else if (tt) tt.remove(); }
@@ -747,6 +751,15 @@ export function createHud(root, ctx) {
       b.classList.toggle('wu-ans', stop && onTgt); b.classList.toggle('wu-else', stop && !onTgt); b.classList.toggle('wu-avoid', avoid);
       b.classList.toggle('wu-hl', !!(hvX && answerKind(sp.raw, hvX)));
       sapMark(b, !!(sapW && ok && harms(sp.raw)), `Slot ${i + 1}: ${sp.name}`);
+      // R7-2 item 1 (draft): the freeze warning, in the Sap warning's place and look
+      b.classList.toggle('thaws', !!thawW);
+      if (thawW) {
+        b.classList.add('breaks-sap');
+        let tw = b.querySelector('.sapw'); if (!tw) { tw = h('span.sapw'); b.appendChild(tw); }
+        if (tw.textContent !== THAW_TAG) tw.textContent = THAW_TAG;
+        b.dataset.thaw = `${thawW.round}|${thawW.deathblow ? 'Deathblow' : thawW.name}`;
+        b.setAttribute('aria-label', `Slot ${i + 1}: ${sp.name}. ${thawWarn(thawW)}`);
+      } else delete b.dataset.thaw;
       const db = dbSp[id] || null;
       b.classList.toggle('db-now', !!(db && db.now)); b.classList.toggle('db-soon', !!(db && !db.now));
       b.dataset.db = db ? `${db.now ? 'now' : `r${db.round}`}${db.sure ? '' : '?'}` : '';
@@ -851,6 +864,7 @@ export function createHud(root, ctx) {
     const first = (cls) => [...els.spells, ...els.items].find((b) => b.classList.contains(cls) && !b.classList.contains('empty'));
     let k = 'Your turn'; let parts;
     const ans = first('wu-ans'); const els2 = first('wu-else'); const avoid = first('wu-avoid'); const pot = first('pulse'); const win = first('window');
+    const thw = first('thaws'); // R7-2 item 1 (draft): a spell that would thaw the target's held-back wind-up
     // QA 2026-11-12 (finding 3): a usable healing potion and what it restores now (the engine's amount: cut while MAIMED)
     const L = v.legal || {}; const p = v.player;
     const healSlot = p ? p.itemBar.findIndex((id, i) => id && ctx.data.consumables[id] && ctx.data.consumables[id].heal && L.items && L.items[i] && L.items[i].ok && L.items[i].heal > 0) : -1;
@@ -897,6 +911,8 @@ export function createHud(root, ctx) {
     else if (els2) parts = ['Wind-up on another enemy: ', kb('Tab'), ' to it, then ', kb(key(els2)), ` ${name(els2)}`];
     else if (avoid) parts = ['Heavy wind-up now: ', kb(key(avoid)), ` ${name(avoid)} can stop it`];
     else if (wuLive) parts = ['Wind-up now: nothing on your bar can stop it this round'];
+    // R7-2 item 1 (draft; blind round 7 newcomer): the freeze holds the target's wind-up back; the thawing spell would free it
+    else if (thw) { k = 'Frozen'; const [r, what] = (thw.dataset.thaw || '').split('|'); parts = thawPrompt({ what, round: r, key: kb(key(thw)), spell: name(thw), other: win ? [kb(key(win)), ` ${name(win)}`] : null }); }
     else if (lethalHit && !lethalHit.x.deathblow) { k = 'Lethal'; parts = [`${lethalHit.e.name}'s ${lethalHit.x.name} ${lethalHit.x.now ? 'this round' : `in round ${lethalHit.x.round}`}: about ${fmtNum(lethalHit.est)}${critText(lethalHit.crit)} on your ${fmtNum(p.hp)} health`, ...healHint('. Heal: ')]; }
     // R4-2 (draft): a hit that kills you only on a crit is said too, with its worst case
     else if (critHit && !critHit.x.deathblow && !c.engage) { k = 'Danger'; parts = [`${critHit.e.name}'s ${critHit.x.name} ${critHit.x.now ? 'this round' : `in round ${critHit.x.round}`}: about ${fmtNum(critHit.est)}${critText(critHit.crit)}, on your ${fmtNum(p.hp)} health`, ...healHint('. Heal: ')]; }
@@ -914,7 +930,7 @@ export function createHud(root, ctx) {
     kEl.textContent = dbKind ? k : `${k} · R${c.round}`; // D150 (Lead): a Deathblow line says its own round ("Round 3: ..."), no "· R1"
     const sig = parts.map((x) => (typeof x === 'string' ? x : `[${x.textContent}]`)).join('');
     if (tEl.dataset.sig !== sig) { tEl.dataset.sig = sig; clear(tEl); tEl.append(...parts); }
-    els.turn.dataset.kind = dbKind || (c.engage ? 'engage' : ans || els2 || avoid || wuLive ? 'windup' : k === 'Lethal' || k === 'Danger' ? 'lethal' : pot ? 'potion' : win ? 'window' : 'plain');
+    els.turn.dataset.kind = dbKind || (c.engage ? 'engage' : ans || els2 || avoid || wuLive ? 'windup' : thw ? 'thaw' : k === 'Lethal' || k === 'Danger' ? 'lethal' : pot ? 'potion' : win ? 'window' : 'plain');
   }
 
   /**

@@ -20,7 +20,7 @@
 // floats not with the fight's (its window shows it), so the fight's floats add up to the spoils' experience.
 import { wait, SkipToken, fmtNum, deepClone, lv, econShown } from './util.js'; // lv: Legacy's hero scale (identity off)
 import { settings } from './settings.js';
-import { linkedText, dangerBanner, replaceLine, stoppedLine, CONTROL_WORD as CONTROL_LOG, HEAT_WORDS, freeActionText, trainerWaiting, econLine, goldLogLine, sellLogLine, chimeLog, lessonLog } from './ui-text.js';
+import { linkedText, dangerBanner, replaceLine, stoppedLine, CONTROL_WORD as CONTROL_LOG, HEAT_WORDS, freeActionText, trainerWaiting, econLine, goldLogLine, sellLogLine, chimeLog, lessonLog, rescueKeptLine } from './ui-text.js';
 import { capLevelText, fill, DEMO_TEXT, shortName } from './demo.js';
 import { timeline, roundPace, hitShare, STATUS_LABEL } from './combat-feel.js';
 import { CAST, token as themeToken } from './theme.js'; // not `token`: play() has its own SkipToken of that name
@@ -470,9 +470,11 @@ export class Director {
           // nothing extra (onboarding.js: the cap line's toast says the guide ends)
           case 'rescue': {
             const line = rescueLine(ctx, e.tolls);
-            const left = rescueLeftLine(next.tutorial, ctx.data.tutorial && ctx.data.tutorial.table);
+            // R7-2 item 4 (draft; blind round 7 newcomer): the guide's rescue comes before the Ember of Return, which is kept: said
+            const kept = rescueKeptLine(e.kept);
+            const left = [rescueLeftLine(next.tutorial, ctx.data.tutorial && ctx.data.tutorial.table), kept].filter(Boolean).join(' ');
             scene.revive('player'); scene.aura('player', themeToken('--accent-hi'), 1.2);
-            ctx.ui.banner(line, left, 'rescue', 2200); hud.log(line, 'lg-loot'); if (left) hud.log(left, 'lg-sys');
+            ctx.ui.banner(line, left, 'rescue', kept ? 3200 : 2200); hud.log(line, 'lg-loot'); if (left) hud.log(left, 'lg-sys');
             scene.setMode('map'); scene.clearEnemies(); await WM(M.resurrect); break;
           }
           case 'flee': if (e.ok) { scene.float('player', 'Escaped!', { color: themeToken('--accent-pale'), size: 22 }); hud.log('You flee from the fight.', 'lg-warn'); scene.setMode('map'); scene.clearEnemies(); await W(tm.wait); } else { scene.float('player', 'Flee failed', { color: L ? LF.warn() : '#ff9a8a', size: 20 }); hud.log('You fail to escape!', 'lg-warn'); await W(tm.wait); } break;
