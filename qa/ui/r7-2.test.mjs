@@ -81,7 +81,7 @@ test('R7-2 items 6, 8, 11: zone 1\'s goal lines, the quest log\'s lines, and the
   assert.equal(D.fill('goalQuestsGate', { need: 3, done: 0, elite: 'Gorrak the Fieldbreaker' }), 'Zone goal: 3 quests here (0 of 3 done), and Gorrak the Fieldbreaker.');
   assert.doesNotMatch(D.fill('goalQuestsGate', { need: 3, done: 0, elite: 'Gorrak' }), /\bRoads?\b/, 'no Road before the Roads open (R6-4)');
   assert.doesNotMatch(D.DEMO_TEXT.goalGate, /\bRoads?\b/);
-  assert.equal(T.QUEST_LOG.storyLine(1, 3, false), 'Zone story: 3 quests here give a rare reward and bonus experience. Done: 1 of 3.');
+  assert.equal(T.QUEST_LOG.storyLine(1, 3, false), 'Zone story: 3 quests here give a rare reward. Done: 1 of 3.');
   assert.equal(T.QUEST_LOG.storyLine(3, 3, true), 'Zone story told: 3 quests done here, and its rare reward was yours.');
   const { readFileSync } = await import('node:fs');
   const scr = readFileSync(new URL('../../src/ui/screens.js', import.meta.url), 'utf8');

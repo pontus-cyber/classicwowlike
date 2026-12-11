@@ -476,11 +476,15 @@ export function hitEst(s, e, a, tgt) {
  * The worst rolls of a hit whose estimate is `est` over `hits` hits (rules 7.2: the estimate is the middle roll; variance
  * ±DMG_VARIANCE, an enemy crit × CRIT_MULT at ENEMY_CRIT): { hi: every hit at the top roll, crit: every hit a crit at the
  * top roll }. Pure arithmetic on the estimate (R4-2, demo blind round 4: "about 179" crit for 240 after a ward's 55).
+ * R7-2 item 1 (draft; an honest worst case): the estimate is rounded per hit, so the hit it stands for can be up to half a
+ * point more; the worst rolls are taken from that (per + 0.5), so no roll exceeds them (a top roll of 104 against "up to 103").
  */
 export function hitWorst(est, hits = 1) {
   const n = Math.max(1, hits || 1);
   const per = (est || 0) / n;
-  return { hi: rnd(per * (1 + DMG_VARIANCE)) * n, crit: rnd(per * CRIT_MULT * (1 + DMG_VARIANCE)) * n };
+  if (per <= 0) return { hi: 0, crit: 0 };
+  const top = per + 0.5;
+  return { hi: rnd(top * (1 + DMG_VARIANCE)) * n, crit: rnd(top * CRIT_MULT * (1 + DMG_VARIANCE)) * n };
 }
 
 function estOf(s, e, x) {

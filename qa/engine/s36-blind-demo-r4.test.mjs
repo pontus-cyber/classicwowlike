@@ -145,8 +145,9 @@ describe('R4-2 item 2: the lethal forecast\'s worst case and the answers that sa
     throw new Error('no Deathblow with a ward answer');
   }
   test('hitWorst: the top roll and the top crit roll of the estimate (rules 7.2: ±DMG_VARIANCE, × CRIT_MULT)', () => {
-    assert.deepEqual(R.hitWorst(179), { hi: Math.round(179 * (1 + C.DMG_VARIANCE)), crit: Math.round(179 * C.CRIT_MULT * (1 + C.DMG_VARIANCE)) });
-    assert.deepEqual(R.hitWorst(100, 2), { hi: 2 * Math.round(50 * (1 + C.DMG_VARIANCE)), crit: 2 * Math.round(50 * C.CRIT_MULT * (1 + C.DMG_VARIANCE)) });
+    // R7-2 item 1: from the estimate's per-hit value plus the half point its rounding can hide (an upper bound)
+    assert.deepEqual(R.hitWorst(179), { hi: Math.round(179.5 * (1 + C.DMG_VARIANCE)), crit: Math.round(179.5 * C.CRIT_MULT * (1 + C.DMG_VARIANCE)) });
+    assert.deepEqual(R.hitWorst(100, 2), { hi: 2 * Math.round(50.5 * (1 + C.DMG_VARIANCE)), crit: 2 * Math.round(50.5 * C.CRIT_MULT * (1 + C.DMG_VARIANCE)) });
     assert.deepEqual(R.hitWorst(0), { hi: 0, crit: 0 });
   });
   test('windupView items carry hi and crit of their estimate', () => {

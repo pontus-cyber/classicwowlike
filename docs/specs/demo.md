@@ -286,9 +286,9 @@ The guided first run and its beats; first-time hints; the lean first run; the st
 
 ### 4.3a Zone 1's goal and the zone story (R7-2 items 6, 8 and 11, draft)
 [source: docs/feedback/2026-12-11-blind-demo-r7-newcomer.md ("zone 1 never states a goal", "where the rare reward for 3 of 3 zone quests went"); docs/feedback/2026-12-11-blind-demo-r7-returning.md ("the quest log always read 'No active quest'").]
-- **The zone story pays in the demo:** the STORY_QUESTS (3)-th quest done in a zone pays the story of rules 2.1 (event `story`, STORY_XP_FRAC experience, a choice of STORY_REWARD_CHOICES rare items; the reward window "<zone>: the story is told"), on the expedition map with the start camp too (`R.storyChain`; the full game's expedition map keeps it retired, and its quest log and quest tooltips no longer promise it).
+- **The zone story pays in the demo:** the STORY_QUESTS (3)-th quest done in a zone pays the story of rules 2.1 (event `story`, a choice of STORY_REWARD_CHOICES rare items; the reward window "<zone>: the story is told"), on the expedition map with the start camp too (`R.storyChain`; the full game's expedition map keeps it retired, and its quest log and quest tooltips no longer promise it). Its experience share is STORY_XP_FRAC_DEMO (0): with STORY_XP_FRAC (0.90) the planner reached the cap 6.6 pace minutes sooner (DM1 55.5 to 48.9), and the promise the testers read was the rare reward.
 - **Zone 1 states its goal** under its levels, as zone 2's chip does (`R.zoneGoalView`): "Zone goal: 3 quests here (1 of 3 done), then a Road to Greywater Fens." / "Zone goal done: take a Road to Greywater Fens."; in the guided zone while its Roads are closed (no "Road" before they open, 1.2d): "Zone goal: 3 quests here (1 of 3 done), and Gorrak the Fieldbreaker." / "Zone goal: Gorrak the Fieldbreaker opens the way on." The quests part is done at 3 quests, or when no quest place is left that the Dimming has not taken.
-- **The quest log** (L) lists the zone's known quest places (open first, then done, then lost to the Dimming; title and level) and the zone story's line ("Zone story: 3 quests here give a rare reward and bonus experience. Done: 1 of 3." / "Zone story told: 3 quests done here, and its rare reward was yours."), under the contracts in a run that holds some.
+- **The quest log** (L) lists the zone's known quest places (open first, then done, then lost to the Dimming; title and level) and the zone story's line ("Zone story: 3 quests here give a rare reward. Done: 1 of 3." / "Zone story told: 3 quests done here, and its rare reward was yours."), under the contracts in a run that holds some.
 - Measure (the hand-off): the story's experience moves DM1 (pace minutes to the cap) and DM4; numbers in docs/handoffs/engine-2026-12-11-r7-2.md.
 
 ### 4.4 Quests (draft; blind demo round 1, group A)
@@ -448,6 +448,7 @@ Oruvath's B6 does not gate the demo: no demo run meets him. DM4 is the demo's cl
 | FINALE_LEGACY | 10 | Legacy points of a won finale, the line "Finale won" (1.2c, draft) |
 | FINALE_WEIR_STAGGER | 1 | STAGGERED stacks the finale boss starts with when zone 2's dungeon was cleared this run (1.2c, draft) |
 | FINALE_FIRST_WIN_MIN | 85 % | DM12: the finale's first-run win rate, planner and greedy, at least (1.2c, draft) |
+| STORY_XP_FRAC_DEMO | 0 | the zone story's experience share in a demo run, where the story pays on the expedition map too (4.3a, R7-2 item 6, draft; STORY_XP_FRAC 0.90 elsewhere) |
 | DEMO_RARE_MIN_STEPS | 3 | a zone 1 Elite node fewer steps than this from the hub is no rare for a hero who started at level 1-2 (3.7 A4, draft) |
 | DEMO_RARE_HERO_MAX | 2 | the highest hero level at the run's start for which DEMO_RARE_MIN_STEPS applies (3.7 A4, draft) |
 | DEMO_HERO_XP_FIRST | 900 | hero XP to level 2 in the demo (3.5, draft); full game 1 800 |

@@ -100,7 +100,7 @@ export const QUEST_LOG = {
   none: 'No quest place known yet. Quest places show on the zone map as you explore.',
   untitled: 'A quest',
   status: { open: 'open', done: 'done', lost: 'lost to the Dimming' },
-  storyLine: (done, need, told) => (told ? `Zone story told: ${need} quests done here, and its rare reward was yours.` : `Zone story: ${need} quests here give a rare reward and bonus experience. Done: ${done} of ${need}.`),
+  storyLine: (done, need, told) => (told ? `Zone story told: ${need} quests done here, and its rare reward was yours.` : `Zone story: ${need} quests here give a rare reward. Done: ${done} of ${need}.`),
 };
 /**
  * R7-2 item 5 (draft; blind round 7 newcomer: a Pass through left the hero on Gorrak's place, "You are here" and no action): the

@@ -277,7 +277,8 @@ export function createHud(root, ctx) {
   els.turn = h('div#turnprompt.hidden', { 'aria-live': 'polite' }, h('span.tp-k'), h('span.tp-t'));
   els.actionbar.append(
     h('div.grp', els.basic), h('div.sep'), h('div.grp', els.spells), h('div.sep'), h('div.grp', els.items),
-    h('div.ctrl.panel', els.auto, els.letgo, els.speed, els.pass, els.flee), els.autoMenu, els.qtag, els.turn, els.fleeAsk);
+    h('div.ctrl.panel', els.auto, els.letgo, els.speed, els.pass, els.flee), els.qtag, els.turn, els.fleeAsk);
+  document.body.appendChild(els.autoMenu); // R7-2 item 7: over every screen (the map window covered it inside the action bar)
   // ------------------------------------------------------------ xp bar
   els.xp = h('div#xpbar', h('div.rested'), h('div.fill'), h('div.ticks'), h('div.txt'));
   // ------------------------------------------------------------ minimap
@@ -330,6 +331,14 @@ export function createHud(root, ctx) {
       const c = ctx.view.combat;
       // OFF_BALANCE window (combat v2): where this spell would land in a window (legal.spells[id].window, R.spellInfo)
       let win = null;
+      // R7-2 item 1 (draft): a cast that would end the freeze holding back the target's wind-up says so first, in danger red,
+      // in place of the window's line (the bar's "Ends freeze" mark; legal.spells[id].thaws)
+      const thawT = L && L.ok && L.thaws && c && !c.over ? L.thaws.find((q) => q.u === (ctx.ui.target ?? c.target)) || null : null;
+      if (thawT) {
+        const tipEl0 = spellTip(id, ctx, { reason: null, hint: `Key: ${i + 1}` });
+        if (tipEl0) tipEl0.insertBefore(h('div.tt-warn.thaw', thawWarn(thawT)), tipEl0.children[2] || null);
+        return tipEl0;
+      }
       if (L && L.ok && L.window && c && !c.over) {
         const names = (L.window === 'all' ? c.enemies.filter((e) => e.alive && e.offBalance) : c.enemies.filter((e) => L.window.includes(e.idx))).map((e) => e.name);
         const onTarget = L.window === 'all' || L.window.includes(ctx.ui.target);
@@ -383,8 +392,8 @@ export function createHud(root, ctx) {
       b.addEventListener('click', (e) => { e.stopPropagation(); autoMenuOpen(false); ctx.ui.setAutoMode(m); });
       return b;
     }), h('div.am-k', AUTO_MENU.keys));
-    const r = els.auto.getBoundingClientRect(); const ab = els.actionbar.getBoundingClientRect();
-    els.autoMenu.style.left = `${Math.round(r.left - ab.left)}px`; els.autoMenu.style.bottom = `${Math.round(ab.bottom - r.top + 6)}px`;
+    const r = els.auto.getBoundingClientRect();
+    els.autoMenu.style.left = `${Math.round(r.left)}px`; els.autoMenu.style.bottom = `${Math.round(window.innerHeight - r.top + 6)}px`;
   };
   els.auto.addEventListener('click', (e) => {
     if (e.target.closest && e.target.closest('.amenu')) { autoMenuOpen(els.autoMenu.classList.contains('hidden')); return; }

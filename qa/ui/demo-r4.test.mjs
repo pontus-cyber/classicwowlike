@@ -46,7 +46,7 @@ const ctx = (v) => ({ view: v, data: { spells: { arcane_ward: { name: 'Arcane Wa
 const flat = (parts) => (parts || []).map((x) => (typeof x === 'string' ? x : `[${x.key}]`)).join('');
 
 test('R4-2 item 2: the worst case reads "up to N on a crit" (the engine\'s R.hitWorst)', () => {
-  assert.equal(crit, Math.round(179 * 1.5 * 1.1));
+  assert.equal(crit, Math.round(179.5 * 1.5 * 1.1)); // R7-2 item 1: from the estimate plus the half point its rounding can hide
   assert.equal(TR.critText(crit), `, up to ${crit} on a crit`);
   assert.equal(TR.critText(0), '');
 });

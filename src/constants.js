@@ -71,6 +71,12 @@ export const QUEST_GOLD_V = 2;
 export const QUEST_REWARD_CHOICES = 2;
 export const STORY_QUESTS = 3;
 export const STORY_XP_FRAC = 0.90;
+/**
+ * R7-2 item 6 (draft; demo.md 4.3a): the zone story's XP share in a demo run, where the story pays on the expedition map too
+ * (nodes.js storyChain): 0, so it pays its rare item choice only (with STORY_XP_FRAC the planner reached the demo's cap 6.6
+ * pace minutes sooner, DM1 55.5 -> 48.9; hand-off engine-2026-12-11-r7-2).
+ */
+export const STORY_XP_FRAC_DEMO = 0;
 export const STORY_REWARD_CHOICES = 3;
 export const GRIND_MAX_WAVES = 3;
 export const GRIND_WAVE_SIZE = 2;

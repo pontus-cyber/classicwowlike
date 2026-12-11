@@ -228,7 +228,7 @@ describe('R7-2 item 5: a place passed through can be fought where the hero stand
 
 describe('R7-2 items 6 and 8: the zone story pays in a demo run (its rare reward); the zone\'s goal view', () => {
   demoGates();
-  test('item 6: a demo run (the guided run 1) gives the zone story at STORY_QUESTS quests in a zone: event story, its XP and a rare item choice', () => {
+  test('item 6: a demo run (the guided run 1) gives the zone story at STORY_QUESTS quests in a zone: event story and a rare item choice (no XP: STORY_XP_FRAC_DEMO 0)', () => {
     let s = R.step(R.newRun({ classId: 'mage', seed: 1, content: CONTENT, profile: R.newProfile(), mapMode: 'expedition', prep: true, tutorial: true }), { type: 'START_RUN' }).state;
     assert.equal(R.storyChain(s), true);
     let story = null; let set = null;
@@ -239,7 +239,8 @@ describe('R7-2 items 6 and 8: the zone story pays in a demo run (its rare reward
     }
     assert.ok(story, 'the story event');
     assert.equal(s.zone.questsDone, C.STORY_QUESTS);
-    assert.ok(story.xp && story.xp.amount > 0, 'its experience');
+    assert.equal(C.STORY_XP_FRAC_DEMO, 0);
+    assert.ok(!story.xp, 'no story experience in the demo (DM1)');
     assert.ok(set && set.kind === 'items' && set.items.length === C.STORY_REWARD_CHOICES, 'the story\'s item choice');
     assert.ok(set.items.every((it) => it.rarity === 'rare' || it.rarity === 2 || /rare/i.test(String(it.rarity))), JSON.stringify(set.items.map((it) => it.rarity)));
   });

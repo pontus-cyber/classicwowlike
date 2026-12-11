@@ -25,7 +25,7 @@
 import {
   CLASS, PET, SPELL, TALENT, META, SLOT_IDS, START_GOLD, START_RATIONS, SPELL_BAR_SLOTS, ITEM_BAR_SLOTS, ZONE_COUNT,
   ZONE_LEVELS, ZONE_CHOICE_ROWS, TIME_REST, TIME_VENDOR, TIME_TRAINER, TIME_TRAVEL, QUEST_TURNIN_XP_FRAC, QUEST_GOLD_V,
-  QUEST_REWARD_CHOICES, STORY_QUESTS, STORY_XP_FRAC, STORY_REWARD_CHOICES, GRIND_WAVE_XP_FRAC, GRIND_DROP_MULT,
+  QUEST_REWARD_CHOICES, STORY_QUESTS, STORY_XP_FRAC, STORY_XP_FRAC_DEMO, STORY_REWARD_CHOICES, GRIND_WAVE_XP_FRAC, GRIND_DROP_MULT,
   GRIND_WAVE_SIZE, DUNGEON_CLEAR_XP_FRAC, DUNGEON_GOLD_V, TREASURE_GOLD_V,
   TREASURE_TRAP_CHANCE, TREASURE_TRAP_PCT, REST_RESTED_FRAC, BOON, BOON_GOLD_V, BOON_NODES, CAMP_GRIND_LEVEL,
   MAX_LEVEL, TRAIN_NEW_V, TRAIN_RANK_V, TRAVEL_EARLY_LEVELS,
@@ -1107,7 +1107,8 @@ export function finishFight(s, ev) {
     if (storyChain(s) && s.zone.questsDone === STORY_QUESTS) {
       s.stats.stories += 1;
       ev.push({ t: 'story', z: s.zone.z });
-      gainXp(s, ev, eventXp(s, STORY_XP_FRAC, n.cl), 'story');
+      const storyXp = isDemo(s) ? STORY_XP_FRAC_DEMO : STORY_XP_FRAC; // R7-2 item 6 (draft): the demo's story pays its rare item only
+      if (storyXp > 0) gainXp(s, ev, eventXp(s, storyXp, n.cl), 'story');
       n.rewards.push({ kind: 'items', items: genChoices(s, 'story', STORY_REWARD_CHOICES, n.cl), story: true });
     }
     n.rewards.push(...sites());
