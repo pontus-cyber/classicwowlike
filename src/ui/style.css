@@ -1449,6 +1449,10 @@ body.in-fight #heat .ht-calm, body.in-fight #heat .ht-core::before, body.in-figh
 .hubc .hc-head img { flex: none; width: 3.6rem; height: 3.6rem; border-radius: var(--radius-sm-3); box-shadow: 0 0 0 1px var(--shade); }
 .hubc .hc-t { font: var(--fw-semibold) var(--fs-label-7) var(--font-title); color: var(--gold); } .hubc .hc-s { font-size: var(--fs-body-3); line-height: var(--lh-normal-2); color: var(--ink); }
 .hubc .hc-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-80); margin-top: var(--sp-55); }
+/* R7-1 (blind round 7 returning player: the hub panel cut off the Inn row with an offer shown, its reward squeezed to five lines):
+   the buttons stand beside the reward while the reward keeps at least 16rem; else they go to the next line and the reward
+   takes one line */
+.hubc .hc-row { flex-wrap: wrap; row-gap: var(--sp-40); } .hubc .hc-row > .hc-rw { flex: 1 1 16rem; } .hubc .hc-acts { margin-left: auto; }
 .hubc .hc-rw { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-20) var(--sp-80); font-size: var(--fs-small-8); color: var(--ink-dim); }
 .hubc .hc-rw .it { font-weight: var(--fw-bold); color: var(--ink); } .hubc .hc-rw .it i { font-style: normal; }
 .hubc .hc-rw .xp { color: #d0a8ff; font-weight: var(--fw-bold); }

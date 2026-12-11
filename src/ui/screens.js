@@ -1422,20 +1422,29 @@ function declutterRoads(disc) {
   const D = disc.getBoundingClientRect(); const k = D.width / (disc.offsetWidth || D.width || 1) || 1;
   const P = (disc.closest('.mbody') || disc).getBoundingClientRect();
   const rings = [...disc.querySelectorAll(':scope > .mnode .ring')].map((r) => r.getBoundingClientRect());
-  const hit = (a) => rings.reduce((t, b) => t + Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)), 0);
+  // R7-1 (blind round 7 returning player: in Greywater Fens the signs lay over the Dimming panel's text): the map's side panels
+  // (the Dimming, the Key, Regions) count too, more than a ring, and so do the signs already placed
+  const panels = [...((disc.closest('.mbody') || document).querySelectorAll('.xside .xpanel'))].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
+  const placed = [];
+  const over = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+  const hit = (a) => rings.reduce((t, b) => t + over(a, b), 0) + (panels.reduce((t, b) => t + over(a, b), 0) + placed.reduce((t, b) => t + over(a, b), 0)) * SIGN_PANEL_WEIGHT;
+  const inP = (r) => r.left >= P.left + 2 && r.right <= P.right - 2 && r.top >= P.top + 2 && r.bottom <= P.bottom - 2;
   for (const sign of disc.querySelectorAll(':scope > .xroad')) {
     sign.style.translate = '';
-    const r0 = sign.getBoundingClientRect(); if (!r0.width || !hit(r0)) continue;
+    const r0 = sign.getBoundingClientRect(); if (!r0.width) continue;
+    if (!hit(r0) && inP(r0)) { placed.push(r0); continue; }
     const a = (Number(sign.dataset.angle) * Math.PI) / 180; const ux = Math.cos(a); const uy = Math.sin(a);
-    let best = null; let bestK = hit(r0);
-    for (const out of [8, 16, 24, 32, 40, 52, 64]) for (const side of [0, 10, -10, 20, -20]) {
+    // along its angle (out and a little in) and sideways, inside the map's panel; the least covered, then the nearest
+    let best = null; let bestK = inP(r0) ? hit(r0) : Infinity; let bestD = 0;
+    for (let out = -24; out <= 64; out += 8) for (let side = -SIGN_SIDE_MAX; side <= SIGN_SIDE_MAX; side += 10) {
       const dx = ux * out - uy * side; const dy = uy * out + ux * side;
       const r = { left: r0.left + dx, right: r0.right + dx, top: r0.top + dy, bottom: r0.bottom + dy };
-      if (r.left < P.left || r.right > P.right || r.top < P.top || r.bottom > P.bottom) continue;
-      const kk = hit(r); if (kk < bestK - 0.5) { best = [dx, dy]; bestK = kk; }
-      if (bestK <= 0) break;
+      if (!inP(r)) continue;
+      const kk = hit(r); const d = Math.hypot(dx, dy);
+      if (kk < bestK - 0.5 || (Math.abs(kk - bestK) <= 0.5 && best && d < bestD)) { best = [dx, dy]; bestK = kk; bestD = d; }
     }
     if (best) sign.style.translate = `${(best[0] / k).toFixed(1)}px ${(best[1] / k).toFixed(1)}px`;
+    placed.push(sign.getBoundingClientRect());
   }
   // R6-5 (draft): a sign of two or three lines (its Road's name, where it leads) is kept inside the map's panel, which clips
   for (const sign of disc.querySelectorAll(':scope > .xroad')) {
@@ -1446,7 +1455,19 @@ function declutterRoads(disc) {
     const [tx, ty] = (sign.style.translate || '0px 0px').split(' ').map((x) => parseFloat(x) || 0);
     sign.style.translate = `${(tx + dx / k).toFixed(1)}px ${(ty + dy / k).toFixed(1)}px`;
   }
+  // R7-1: the post line keeps to its sign: its sign end moves with the sign (the svg's 1000 units span the disc)
+  const u = 1000 / (disc.offsetWidth || 1000);
+  for (const sign of disc.querySelectorAll(':scope > .xroad')) {
+    const [tx, ty] = (sign.style.translate || '0px 0px').split(' ').map((x) => parseFloat(x) || 0);
+    for (const ln of disc.querySelectorAll(`.xroadln[data-road="${sign.dataset.road}"]`)) {
+      if (ln.dataset.x1 == null) { ln.dataset.x1 = ln.getAttribute('x1'); ln.dataset.y1 = ln.getAttribute('y1'); }
+      ln.setAttribute('x1', (Number(ln.dataset.x1) + tx * u).toFixed(1)); ln.setAttribute('y1', (Number(ln.dataset.y1) + ty * u).toFixed(1));
+    }
+  }
 }
+/** R7-1: how much a sign over a side panel or another sign weighs against one over a ring, and how far it may move sideways (px). */
+const SIGN_PANEL_WEIGHT = 4;
+const SIGN_SIDE_MAX = 160;
 /** Degrees kept between two region names on the rim. */
 const RIM_GAP_DEG = 4;
 /**
