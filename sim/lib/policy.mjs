@@ -222,6 +222,27 @@ export function learnOrderBar(s) {
   return bar;
 }
 
+/**
+ * R7-2 item 9 (draft): the UI's Autoplay "fights and walking" as a bot (sim/demo-danger --bot walk, sim/walk-reach): R.walkAction,
+ * which never moves the bars since R7-2, plus what the UI does on its own (app.js placeNewItems): out of a fight, a combat
+ * consumable in the bags that is not on the item bar goes to the first free item slot (a Mage's mana items only for a Mage).
+ */
+export function uiWalkAction(s) {
+  const p = s.player;
+  if (p && !s.fight && ['ZONE_HUB', 'MAP', 'NODE', 'CAMP'].includes(s.phase)) {
+    const free = p.itemBar.findIndex((id) => !id);
+    if (free >= 0) {
+      for (const it of p.bag) {
+        const c = it && it.kind === 'cons' ? C.CONSUMABLE[it.id] : null;
+        if (!c || p.itemBar.includes(it.id) || !(c.use === 'combat' || c.use === 'any') || (c.mana && C.CLASS[p.classId].resource !== 'mana')) continue; // the engine's 'any' is the UI's 'both'
+        const a = { type: 'SET_ITEM_BAR', slot: free, itemId: it.id };
+        if (legal(s, a)) return a;
+      }
+    }
+  }
+  return R.walkAction(s);
+}
+
 export function desiredItemBar(s, { noTonic = false } = {}) {
   const heal = countCons(s, 'greater_healing_draught') > 0 ? 'greater_healing_draught' : 'healing_draught';
   const tonic = noTonic ? null : 'purifying_tonic';

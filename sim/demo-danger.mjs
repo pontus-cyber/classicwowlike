@@ -59,6 +59,7 @@ const { C, R, newRunFor } = await import('./lib/engine.mjs');
 const { createBot } = await import('./bots/index.mjs');
 const { setGates, followsGuide, cellPet } = await import('./lib/runner.mjs');
 const { buildTable } = await import('./lib/risk.mjs');
+const { uiWalkAction } = await import('./lib/policy.mjs');
 
 const ARM = args.single ? 'r5' : args.arm || 'r5';
 if (!['base', 'a14', 'r5', 'rot', 'r6'].includes(ARM)) throw new Error(`--arm base|a14|r5|rot|r6, not ${ARM}`); // R6-2/3: rot (the rotation alone), r6 (as built: rotation and the finale from hero 5)
@@ -111,7 +112,8 @@ function playRun(cls, seed, profile, guided) {
   const H = profile.heroes && profile.heroes[cls] ? profile.heroes[cls].level : 1;
   const cell = { bot: BOT, cls, tree: TREES[cls], guided };
   // R6-1: --bot walk plays the UI's Autoplay "fights and walking" (R.walkAction; its pace on the autoplay clock)
-  const bot = BOT === 'walk' ? { choose: (st) => R.walkAction(st) } : createBot(BOT, { classId: cls, seed, risk: risk(cls, H), tree: TREES[cls], dot: !!args.dot });
+  // R7-2 item 9: walking never moves the bars; the bot also does what the UI does on its own (policy.mjs uiWalkAction)
+  const bot = BOT === 'walk' ? { choose: (st) => uiWalkAction(st) } : createBot(BOT, { classId: cls, seed, risk: risk(cls, H), tree: TREES[cls], dot: !!args.dot });
   const s = newRunFor({ classId: cls, petId: cellPet(cell), seed, profile, mapMode: 'expedition', prep: true, tutorial: guided });
   const fights = [];
   let cur = null; let n = 0; let err = null; let minHp = 1; let potions = 0; let potionsFight = 0;

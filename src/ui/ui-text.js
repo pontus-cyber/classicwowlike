@@ -82,6 +82,14 @@ export const AUTO_MODE_SHORT = { fights: 'fights', walk: 'fights + walking' };
  * the menu's items and the switch's tooltip line.
  */
 export const AUTO_OFF = 'Autoplay off';
+/** R7-2 item 12 (draft; blind round 7: UNAWARE, NEW and the rank tags had no tooltip): what each nameplate or frame tag means. */
+export const TAG_TIPS = {
+  unaware: { name: 'Unaware', text: 'It has not noticed you yet and does not act this round. Your first move is free; it acts from round 2.' },
+  newMeet: { name: 'New', text: 'The first time you meet this kind of enemy: its big move comes as a wind-up you can see on its track and stop.' },
+  elite: { name: 'Elite', text: 'A strong enemy with a Deathblow, its one huge hit: stop it, or be ready to take it.' },
+  rare: { name: 'Rare', text: 'A rare elite: stronger than an elite, with a Deathblow and better loot.' },
+  boss: { name: 'Boss', text: 'A dungeon boss: immune to control, with a Deathblow and a second wind-up. Interrupts and stuns still stop its wind-ups.' },
+};
 /**
  * R7-2 items 6 and 11 (draft; blind round 7: "the quest log always read 'No active quest'" and "the rare reward for 3 of 3 zone
  * quests never came"): the quest log's lines on the expedition map.
@@ -390,7 +398,7 @@ export function engageLine(o, n = {}) {
   }
 }
 /** R6-4 (draft): the demo Engage panel's title (it says what G7's and H01's cards said) and the mark of the option that stops a wind-up. */
-export const ENGAGE_DEMO = { title: 'Round 1 is yours.', sub: 'They act from round 2.', stops: 'Stops it' };
+export const ENGAGE_DEMO = { title: 'Round 1 is yours.', sub: 'They act from round 2.', stops: 'Stops it', disrupt: 'Immune to control: a trap stops its wind-up.' }; // R7-2 item 2 (draft): Disrupt's one line says why
 /** Kind of an engage option in words (strike, control, setup). */
 export const ENGAGE_KIND = { strike: 'Strike', control: 'Control', setup: 'Setup' };
 

@@ -39,7 +39,7 @@ import { canTravel, exitLevel, trainerSpells, learnCost, trainerUseful, availabl
 import { isExpedition, grindMaxWaves, nodeTime, zoneTime, dimmedAt, outwardStep, dimFightTime, bellHidden, leanFirst, ringRule, zoneTop } from './expedition.js';
 import { takeContractError, buyPrepError, hubContractError, prepLeft } from './contracts.js';
 import { closedRoadsGoal } from './tutorial.js';
-import { isLegacy, oruvathRules, heatLayer, zoneBand, rotationDemo } from './legacy.js';
+import { isLegacy, oruvathRules, heatLayer, zoneBand, rotationDemo, isDemo } from './legacy.js';
 
 /**
  * Whether autoplay casts Living Flame or Barbed Arrow on e (rules 7.9): target HP at least autoTargetHp. D156 (legacy.md
@@ -157,6 +157,21 @@ function autoTarget(s, id, foc) {
   }
 }
 
+/**
+ * R7-2 item 9 (draft; blind round 7 returning: the Hunter's bar reordered itself under walking): the order in which rules E and
+ * 5 try the bar's spells. The full game: the bar's slot order (rules 7.9). A demo run: the bar's spells in autoplay's own order
+ * (autoBarOrder; a spell it does not list keeps its place after them), so autoplay plays well whatever the player's layout and
+ * never needs to move the bar (walkAction leaves it alone). A bar arranged by the default policy (desiredBar) is already in that
+ * order, so the bots play as before.
+ */
+function barOrder(s) {
+  const bar = s.player.bar;
+  if (!isDemo(s)) return bar;
+  const ord = autoBarOrder(s);
+  const at = (id) => { const i = ord.indexOf(id); return i < 0 ? ord.length : i; };
+  return bar.filter(Boolean).map((id, i) => [id, i]).sort((a, b) => at(a[0]) - at(b[0]) || a[1] - b[1]).map(([id]) => id);
+}
+
 /** R5-2b B2 (draft): enemy e is FROZEN and its track shows a wind-up the freeze will cancel (Thawfire would end it). */
 const thawBreaks = (e) => hasSt(e.st, 'FROZEN') && !!e.track && e.track.some((x) => x.windup && x.cancel && x.cancel.by === 'FROZEN' && !x.cancel.done);
 
@@ -229,7 +244,7 @@ function engagePolicy(s) {
   }
   const foc = defaultTarget(s);
   if (ENGAGE_OPTION[strike].target === 'spell') {
-    for (const id of p.bar) {
+    for (const id of barOrder(s)) {
       if (!id) continue;
       const t = autoTarget(s, id, foc);
       if (t === undefined || (SPELL[id].target === 'enemy' && t === null)) continue;
@@ -327,9 +342,9 @@ function combatPolicy(s) {
       if (id && CONSUMABLE[id].mana && itemUsableInCombat(s, id)) return { type: 'USE_ITEM', slot: i, target: null };
     }
   }
-  // 5. Bar slots in order
+  // 5. Bar slots in order (R7-2 item 9, a demo run: in autoplay's own order, barOrder)
   const foc = defaultTarget(s);
-  for (const id of p.bar) {
+  for (const id of barOrder(s)) {
     if (!id) continue;
     const t = autoTarget(s, id, foc);
     if (t === undefined) continue;

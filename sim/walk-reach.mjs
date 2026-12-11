@@ -6,6 +6,7 @@
 import { writeFileSync } from 'node:fs';
 const { C, R, newRunFor } = await import('./lib/engine.mjs');
 const { CONTENT } = await import('../src/content/index.js');
+const { uiWalkAction } = await import('./lib/policy.mjs'); // R7-2 item 9
 const argv = process.argv.slice(2); const arg = (k, d) => { const i = argv.indexOf(`--${k}`); return i >= 0 ? argv[i + 1] : d; };
 const SEEDS = Number(arg('seeds', 60)); const SEED0 = Number(arg('seed', 9600)); const HEROES = arg('hero', '1,3,5').split(',').map(Number);
 R.applyDemo();
@@ -34,7 +35,7 @@ const out = { A: [], B: [] };
 for (const cls of ['rogue', 'mage', 'hunter']) for (const H of HEROES) for (let k = 0; k < SEEDS; k++) {
   const seed = SEED0 + k;
   out.A.push(play(cls, H, seed, (s) => R.autoAction(s)));
-  out.B.push(play(cls, H, seed, (s) => R.walkAction(s)));
+  out.B.push(play(cls, H, seed, (s) => uiWalkAction(s))); // R7-2 item 9: the UI's walking (bars kept, new items placed)
 }
 const pct = (a, b) => (b ? `${(100 * a / b).toFixed(1)} %` : '-');
 const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);

@@ -91,3 +91,28 @@ test('R7-2 items 6, 8, 11: zone 1\'s goal lines, the quest log\'s lines, and the
   assert.match(win, /if \(z\.story\) box\.appendChild/, 'the quest log promises the story only where it pays');
   assert.doesNotMatch(win, /'\.cl-row'/, 'the quest rows are not contract rows (ui-regress M-track counts .cl-row)');
 });
+
+test('R7-2 item 2: the Disrupt card says why it is no freeze, in one line of at most 8 words (ENGAGE_LINE_WORDS)', () => {
+  assert.equal(T.ENGAGE_DEMO.disrupt, 'Immune to control: a trap stops its wind-up.');
+  assert.ok((T.ENGAGE_DEMO.disrupt.match(/[A-Za-z0-9+][\w'%+-]*/g) || []).length <= 8);
+});
+
+test('R7-2 item 10: "Walk there" stays reachable: the hover timer never redraws a pinned path, the way into the tag keeps it, the button pins it', async () => {
+  const { readFileSync } = await import('node:fs');
+  const scr = readFileSync(new URL('../../src/ui/screens.js', import.meta.url), 'utf8');
+  assert.match(scr, /if \(el\.isConnected && !pathShown\.pinned\) showPath\(n\.id, false\);/, 'no unpinned redraw over a pinned path');
+  assert.match(scr, /e\.relatedTarget\.closest\('\.xpathtag'\)/, 'moving into the tag keeps the path');
+  assert.match(scr, /walkBtn\.addEventListener\('pointerenter', \(\) => \{ if \(pathShown\.id === id\) pathShown\.pinned = true; \}\);/);
+});
+
+test('R7-2 item 12: Unaware, New and the rank tags have tooltips; Ward, Guards and Signal tags show the role\'s tooltip', async () => {
+  for (const k of ['unaware', 'newMeet', 'elite', 'rare', 'boss']) assert.ok(T.TAG_TIPS[k] && T.TAG_TIPS[k].name && T.TAG_TIPS[k].text, k);
+  const { readFileSync } = await import('node:fs');
+  const hud = readFileSync(new URL('../../src/ui/hud.js', import.meta.url), 'utf8');
+  const trk = readFileSync(new URL('../../src/ui/tracks.js', import.meta.url), 'utf8');
+  assert.match(hud, /tip\(el\.querySelector\('\.zz'\), \(\) => tagTip\('unaware'\)\);/);
+  assert.match(hud, /tip\(el\.querySelector\('\.newtag'\), \(\) => tagTip\('newMeet'\)\);/);
+  assert.match(hud, /tip\(h\('span\.rank-tag\.rare', 'Rare'\), \(\) => tagTip\('rare'\)\)/);
+  assert.match(trk, /roleTipOf\(h\('span\.rtag\.ward', 'Ward'\)\)/);
+  assert.match(trk, /roleTipOf\(h\('span\.rtag\.ward', `Guards /);
+});

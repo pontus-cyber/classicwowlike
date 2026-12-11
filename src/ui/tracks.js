@@ -658,9 +658,11 @@ export function roleBadge(e, ctx) {
 /** Short pack-role tags beside the name: Lookout (Signal round), Ward / Protector, Bloodlust, immune to control. */
 export function roleTags(e, ctx) {
   const v = ctx.view; const r = e.role; const out = [];
-  if (r && r.lookout) out.push(h('span.rtag.look', `Signal R${r.lookout}`));
-  if (r && r.ward != null) out.push(h('span.rtag.ward', `Guards ${shortName(v, r.ward)}`));
-  if (r && r.guardedBy && r.guardedBy.length) out.push(h('span.rtag.ward', 'Ward'));
+  // R7-2 item 12 (draft; blind round 7: "hovering WARD showed nothing"): every tag explains itself (the role's tooltip)
+  const roleTipOf = (el) => tip(el, () => roleTip(e, ctx));
+  if (r && r.lookout) out.push(roleTipOf(h('span.rtag.look', `Signal R${r.lookout}`)));
+  if (r && r.ward != null) out.push(roleTipOf(h('span.rtag.ward', `Guards ${shortName(v, r.ward)}`)));
+  if (r && r.guardedBy && r.guardedBy.length) out.push(roleTipOf(h('span.rtag.ward', 'Ward')));
   // D150: the growing "+10 %" badge says what it is in one short line
   if (r && r.bloodlust) out.push(tip(h('span.rtag.blood', `+${pct(r.bloodlust)}`), () => h('div.tt-line', `Bloodlust: it deals +${pct(r.bloodlust)} damage, more each turn it acts.`)));
   return out;
@@ -808,7 +810,9 @@ export function createEngagePanel(root, ctx) {
   const pctOf = (x) => `${Math.round((x || 0) * 100)} %`;
   /** Disrupt's line on the card (rules 7.10): the wind-up its trap stops, from R.engagePreview (ans), and the result. */
   const disruptText = (v, t, ans) => {
-    if (demoPanel(ctx.data)) return 'A trap stops its first wind-up.'; // R6-4 (draft): one line, the whole text on the card's tooltip
+    // R6-4 (draft): one line, the whole text on the card's tooltip. R7-2 item 2 (draft; blind round 7 newcomer: the same opener
+    // was "Binding Glyph: freeze" on Gorrak and "Disrupt" on Gulmar, and why was never clear): the line says why
+    if (demoPanel(ctx.data)) return ENGAGE_DEMO.disrupt;
     const n = (ctx.data.v2 && ctx.data.v2.num) || {};
     const w = ans[0];
     const what = w ? `${w.x.name} in round ${w.x.round}` : 'its first visible wind-up';

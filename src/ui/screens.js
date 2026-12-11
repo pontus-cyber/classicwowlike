@@ -1148,8 +1148,11 @@ function buildExpMap(v, ctx, readOnly) {
     // R6-5 (design 5.2, draft): resting on a place more than one step away for PATH_HOVER_MS draws its path (showPath)
     if (!readOnly && !m && !here) {
       let t = null;
-      el.addEventListener('pointerenter', () => { clearTimeout(t); t = setTimeout(() => { if (el.isConnected && !(pathShown.pinned && pathShown.id !== n.id)) showPath(n.id, false); }, PATH_HOVER_MS); });
-      el.addEventListener('pointerleave', () => { clearTimeout(t); if (pathShown.id === n.id && !pathShown.pinned) clearPath(); });
+      // R7-2 item 10 (draft; blind round 7 returning: "Walk there ignored the first two clicks"): a click within PATH_HOVER_MS of
+      // entering the place pinned the path, then the hover timer drew it again unpinned, so the way to the button cleared it.
+      // The timer never redraws a pinned path, and the way from the place to the path's tag keeps it
+      el.addEventListener('pointerenter', () => { clearTimeout(t); t = setTimeout(() => { if (el.isConnected && !pathShown.pinned) showPath(n.id, false); }, PATH_HOVER_MS); });
+      el.addEventListener('pointerleave', (e) => { clearTimeout(t); const into = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.xpathtag'); if (pathShown.id === n.id && !pathShown.pinned && !into) clearPath(); });
     }
     tip(el, () => expNodeTip(n, mv, v, ctx, m, here, readOnly, act), { avoid: '.xpass.on, .expmap .xside .xpanel, .expmap .xroad.rclosed' }); // R4-4 (draft): a node's tip also keeps off the side panels (Regions, Key, the Dimming) and a Closed sign
     disc.appendChild(el);
@@ -1185,6 +1188,8 @@ function buildExpMap(v, ctx, readOnly) {
     const goal = nodeEls.get(id);
     const fights = plan.fights.map((f) => ({ name: f.title || NODE_NAME[f.type] || 'A fight', level: f.level != null ? lv(f.level) : null }));
     const walkBtn = plan.walk && plan.path.length > 1 ? btn(PATH_TEXT.walk, (e) => { e.stopPropagation(); clearPath(); walkPath(ctx, plan, id); }, '.small.primary.xwalkthere') : null;
+    // R7-2 item 10 (draft): a hover path whose button is reached stays (pinned) until the next click elsewhere
+    if (walkBtn) walkBtn.addEventListener('pointerenter', () => { if (pathShown.id === id) pathShown.pinned = true; });
     const tag = h('div.xpathtag' + (goal && parseFloat(goal.style.top) < 50 ? '.below' : ''), { role: 'status', style: goal ? { left: goal.style.left, top: goal.style.top } : {}, dataset: { steps: String(plan.steps), time: String(plan.time), fights: String(plan.fights.length), ...(plan.dimFirst != null ? { dimFirst: String(plan.dimFirst) } : {}) } },
       h('div.xp-line', pathLine(plan.steps, plan.time, fights)), plan.dimFirst != null ? h('div.xp-warn.danger', PATH_TEXT.dimFirst) : null, walkBtn);
     disc.appendChild(tag); // beside the place, not in it: the place is a button and the tag holds one

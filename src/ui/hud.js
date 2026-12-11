@@ -38,7 +38,7 @@ import { drawPortrait, heroLook, petLook, foeLook, foeBeastLook } from './looks.
 import { THEMES } from './art-world.js';
 import { tip, spellTip, basicTip, itemTip, statusTip, refreshTip } from './tooltip.js';
 import { settings } from './settings.js';
-import { linkedText, resurrectText, dangerRule, freeActionText, AUTO_MODE, AUTO_MODE_SHORT, AUTO_HOLD, thawChip, THAW_TAG, thawWarn, thawPrompt, AUTO_MENU, autoSwitchLine } from './ui-text.js';
+import { linkedText, resurrectText, dangerRule, freeActionText, AUTO_MODE, AUTO_MODE_SHORT, AUTO_HOLD, thawChip, THAW_TAG, thawWarn, thawPrompt, AUTO_MENU, autoSwitchLine, TAG_TIPS } from './ui-text.js';
 import { trackChips, trackRows, roleBadge, roleTags, offBalanceText, offBalanceTip, createEngagePanel, windupBanner, stackBadges, entriesOf, answerKind, answersToShow, isLethal, critLethal, critText, windupItem, SAP_BREAK_WARN, stoppedNow, deathblowPrompt } from './tracks.js';
 import { createHeatMeter, bossText } from './heat.js';
 import { trackerContracts } from './prep.js';
@@ -143,6 +143,11 @@ export function dotTip(dot, who, name) {
  * red frame with a corner notch (shape and place tell them apart without colour). Rounds left sit in the lower right
  * corner (gold on the last round), stacks in the upper left; the tooltip states the exact effect (statusTip).
  */
+/** R7-2 item 12 (draft): the tooltip of a nameplate or target-frame tag (TAG_TIPS: Unaware, New, Elite, Rare, Boss). */
+function tagTip(id) {
+  const t = TAG_TIPS[id];
+  return t ? h('div', h('div.tt-name', t.name), h('div.tt-line.desc', t.text)) : null;
+}
 function statusRow(container, statuses, ctx) {
   const list = statuses || [];
   const key = list.map((s) => `${s.id}:${s.rounds}:${s.stacks}:${s.value}:${s.tick}:${s.amount}`).join('|');
@@ -388,7 +393,8 @@ export function createHud(root, ctx) {
   document.addEventListener('pointerdown', (e) => { if (!els.autoMenu.classList.contains('hidden') && !(e.target.closest && e.target.closest('#automenu, .amenu'))) autoMenuOpen(false); }, true);
   document.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !els.autoMenu.classList.contains('hidden')) { autoMenuOpen(false); e.stopPropagation(); } }, true);
   els.letgo.addEventListener('click', () => ctx.ui.releaseHold && ctx.ui.releaseHold());
-  tip(els.auto, () => h('div', h('div.tt-name', 'Autoplay'), h('div.tt-line.desc', 'When on, the game picks each combat action for you (bar order is the priority). You can switch at any time, also mid-fight.'), h('div.tt-line', autoSwitchLine(!!settings.get('autoWalk'))), h('div.tt-sub', 'Keys: Z, Shift+Z'))); // R5-2c E1, R7-2 item 7 (draft)
+  // R7-2 item 9 (draft): in the demo autoplay uses the bar's spells in its own order, so the line no longer says "bar order"
+  tip(els.auto, () => h('div', h('div.tt-name', 'Autoplay'), h('div.tt-line.desc', ctx.data.demo ? 'When on, the game picks each combat action for you from the spells on your bar; your bar stays as you set it. You can switch at any time, also mid-fight.' : 'When on, the game picks each combat action for you (bar order is the priority). You can switch at any time, also mid-fight.'), h('div.tt-line', autoSwitchLine(!!settings.get('autoWalk'))), h('div.tt-sub', 'Keys: Z, Shift+Z'))); // R5-2c E1, R7-2 item 7 (draft)
   els.speed.addEventListener('click', () => { nextSpeed(); showSpeed(); refreshTip(); });
   tip(els.speed, () => h('div', h('div.tt-name', 'Animation speed'), h('div.tt-line.desc', 'How fast a fight plays: 1×, 2×, 4×, Instant, or Speedrun (instant, no travel scenes, fast autoplay). Click for the next. Settings has the same choice.'),
     h('div.tt-sub', 'Now: ' + SPEED_LABELS[speedIdx()]), settings.held ? h('div.tt-warn', 'At 1× for this fight (the Bell\'s fight in the Dimming).') : null, h('div.tt-sub', 'Key: V')));
@@ -494,9 +500,10 @@ export function createHud(root, ctx) {
       const tagKey = JSON.stringify([tgt.uid, tgt.rank, tgt.role, tgt.ccImmune, tgt.firstMeet]);
       if (tag.dataset.key !== tagKey) {
         tag.dataset.key = tagKey; clear(tag);
-        if (tgt.firstMeet) tag.appendChild(h('span.rank-tag.new', 'New')); // M2b v13: a first meeting (rules 7.12, gated)
-        if (tgt.rank === 'elite' || tgt.rank === 'dboss') tag.appendChild(h('span.rank-tag', tgt.rank === 'dboss' ? 'Boss' : 'Elite'));
-        if (tgt.rank === 'rare') tag.appendChild(h('span.rank-tag.rare', 'Rare'));
+        // R7-2 item 12 (draft): each rank tag explains itself
+        if (tgt.firstMeet) tag.appendChild(tip(h('span.rank-tag.new', 'New'), () => tagTip('newMeet'))); // M2b v13: a first meeting (rules 7.12, gated)
+        if (tgt.rank === 'elite' || tgt.rank === 'dboss') tag.appendChild(tip(h('span.rank-tag', tgt.rank === 'dboss' ? 'Boss' : 'Elite'), () => tagTip(tgt.rank === 'dboss' ? 'boss' : 'elite')));
+        if (tgt.rank === 'rare') tag.appendChild(tip(h('span.rank-tag.rare', 'Rare'), () => tagTip('rare')));
         add(tag, roleTags(tgt, ctx));
         const rb = clear(els.target.querySelector('.rb')); const badge = roleBadge(tgt, ctx); if (badge) rb.appendChild(badge);
       }
@@ -590,6 +597,9 @@ export function createHud(root, ctx) {
           el = h('div.np', h('div.wub.hidden'), h('div.trk'), h('div.castbar.hidden', h('i')), h('div.nm', h('span.rb'), h('span.lv'), h('span.n'), h('span.newtag.hidden', 'New')),
             bar('hp enemy'), h('div.under', h('div.obal.hidden'), h('div.ntag.hidden', h('span.zz.hidden', 'Unaware'), h('span.rtags')), h('div.wstk.hidden'), h('div.sts')));
           el.addEventListener('click', (ev) => { ev.stopPropagation(); ctx.ui.setTarget(e.idx); });
+          // R7-2 item 12 (draft; blind round 7: UNAWARE and NEW unexplained): the nameplate's tags explain themselves
+          tip(el.querySelector('.zz'), () => tagTip('unaware'));
+          tip(el.querySelector('.newtag'), () => tagTip('newMeet'));
           el.addEventListener('pointerenter', () => { ctx.scene.hover = `enemy:${e.idx}`; listOn(true); });
           el.addEventListener('pointerleave', () => { ctx.scene.hover = null; listOn(false); });
           tip(el.querySelector('.obal'), () => { const x = ctx.view.combat && ctx.view.combat.enemies.find((q) => q.idx === Number(el.dataset.idx)); return x ? offBalanceTip(x) : null; });
