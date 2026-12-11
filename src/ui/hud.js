@@ -36,7 +36,7 @@ import { h, add, clear, fmtNum, moneyEl, clamp, rgba, lv as shownLv } from './ut
 import { spellIcon, basicIcon, consumableIcon, statusIcon, abilityIcon, icon, named, nodeIcon, NODE_COLORS, PX, questIcon, petAbilityIcon } from './icons.js'; // art A1: Lantern icons behind ?art=lantern; A4: quest objectives, pet abilities
 import { drawPortrait, heroLook, petLook, foeLook, foeBeastLook } from './looks.js';
 import { THEMES } from './art-world.js';
-import { tip, spellTip, basicTip, itemTip, statusTip, refreshTip } from './tooltip.js';
+import { tip, spellTip, basicTip, itemTip, statusTip, refreshTip, quietTips } from './tooltip.js';
 import { settings } from './settings.js';
 import { linkedText, resurrectText, dangerRule, freeActionText, AUTO_MODE, AUTO_MODE_SHORT, AUTO_HOLD, thawChip, THAW_TAG, thawWarn, thawPrompt, AUTO_MENU, autoSwitchLine, TAG_TIPS } from './ui-text.js';
 import { trackChips, trackRows, roleBadge, roleTags, offBalanceText, offBalanceTip, createEngagePanel, windupBanner, stackBadges, entriesOf, answerKind, answersToShow, isLethal, critLethal, critText, windupItem, SAP_BREAK_WARN, stoppedNow, deathblowPrompt } from './tracks.js';
@@ -52,6 +52,11 @@ const WINDUP_STACKS = new Set(['EMPOWERED', 'STAGGERED']);
 const FINALE_FLEE = 'Try to escape. On success you step back from the causeway; the next Road or Bell brings this fight back.';
 /** M2b v13: MAIMED is drawn as its own large badge on the player frame (maimBadge), not as a small status icon. */
 const PLAYER_BADGES = new Set(['MAIMED']);
+/** R7-1 item 5 (draft): the control row's tips (Autoplay, Speed, Pass, Flee) keep clear of the action slots (tooltip.js avoid). */
+const CTRL_TIP = { avoid: '#actionbar .grp .ab' };
+/** R7-1 item 4: the gap between the control row and the turn prompt (px). */
+const TURN_GAP_PX = 10;
+
 export function conColor(cl, level) {
   const d = cl - level;
   if (d <= -6) return CON.trivial;
@@ -401,19 +406,21 @@ export function createHud(root, ctx) {
   });
   document.addEventListener('pointerdown', (e) => { if (!els.autoMenu.classList.contains('hidden') && !(e.target.closest && e.target.closest('#automenu, .amenu'))) autoMenuOpen(false); }, true);
   document.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !els.autoMenu.classList.contains('hidden')) { autoMenuOpen(false); e.stopPropagation(); } }, true);
-  els.letgo.addEventListener('click', () => ctx.ui.releaseHold && ctx.ui.releaseHold());
-  tip(els.auto, () => h('div', h('div.tt-name', 'Autoplay'), h('div.tt-line.desc', 'When on, the game picks each combat action for you (bar order is the priority). You can switch at any time, also mid-fight.'), h('div.tt-line', autoSwitchLine(!!settings.get('autoWalk'))), h('div.tt-sub', 'Keys: Z, Shift+Z'))); // R5-2c E1, R7-2 item 7 (draft)
+  // R7-1 item 5 (blind round 7 skipper: the button goes and the pointer rests on Autoplay, whose tip covered slots 1-7): no tip
+  // comes up until the pointer moves
+  els.letgo.addEventListener('click', () => { quietTips(); if (ctx.ui.releaseHold) ctx.ui.releaseHold(); });
+  tip(els.auto, () => h('div', h('div.tt-name', 'Autoplay'), h('div.tt-line.desc', 'When on, the game picks each combat action for you (bar order is the priority). You can switch at any time, also mid-fight.'), h('div.tt-line', autoSwitchLine(!!settings.get('autoWalk'))), h('div.tt-sub', 'Keys: Z, Shift+Z')), CTRL_TIP); // R5-2c E1, R7-2 item 7 (draft)
   els.speed.addEventListener('click', () => { nextSpeed(); showSpeed(); refreshTip(); });
   tip(els.speed, () => h('div', h('div.tt-name', 'Animation speed'), h('div.tt-line.desc', 'How fast a fight plays: 1×, 2×, 4×, Instant, or Speedrun (instant, no travel scenes, fast autoplay). Click for the next. Settings has the same choice.'),
-    h('div.tt-sub', 'Now: ' + SPEED_LABELS[speedIdx()]), settings.held ? h('div.tt-warn', 'At 1× for this fight (the Bell\'s fight in the Dimming).') : null, h('div.tt-sub', 'Key: V')));
+    h('div.tt-sub', 'Now: ' + SPEED_LABELS[speedIdx()]), settings.held ? h('div.tt-warn', 'At 1× for this fight (the Bell\'s fight in the Dimming).') : null, h('div.tt-sub', 'Key: V')), CTRL_TIP);
   /** The button's word follows the setting (also when Settings or Speedrun mode changes it); held at 1×, it says so. */
   function showSpeed() { const i = speedIdx(); els.speed.querySelector('b').textContent = settings.held ? '1×' : SPEED_LABELS[i]; els.speed.classList.toggle('fast', i !== 0 && !settings.held); els.speed.classList.toggle('held', !!settings.held); }
   showSpeed();
   els.pass.addEventListener('click', () => ctx.ui.pass());
   els.flee.addEventListener('click', () => ctx.ui.flee());
   // R5-2b C (draft): fleeing the demo's finale is not the end of it: the next way out starts his fight again
-  tip(els.flee, () => h('div', h('div.tt-name', 'Flee'), h('div.tt-line.desc', ctx.view.combat && ctx.view.combat.kind === 'finale' ? FINALE_FLEE : 'Try to escape. On success you leave the place with no further rewards, and it counts as done: no second try.'), ctx.view.legal.fleeChance != null ? h('div.tt-line.num', `Chance: ${Math.round(ctx.view.legal.fleeChance * 100)} %`) : null, h('div.tt-sub', 'Key: F (press twice)')));
-  tip(els.pass, () => h('div', h('div.tt-name', 'Pass'), h('div.tt-line.desc', 'Do nothing this round. Resources still regenerate.'), h('div.tt-sub', 'Key: X')));
+  tip(els.flee, () => h('div', h('div.tt-name', 'Flee'), h('div.tt-line.desc', ctx.view.combat && ctx.view.combat.kind === 'finale' ? FINALE_FLEE : 'Try to escape. On success you leave the place with no further rewards, and it counts as done: no second try.'), ctx.view.legal.fleeChance != null ? h('div.tt-line.num', `Chance: ${Math.round(ctx.view.legal.fleeChance * 100)} %`) : null, h('div.tt-sub', 'Key: F (press twice)')), CTRL_TIP);
+  tip(els.pass, () => h('div', h('div.tt-name', 'Pass'), h('div.tt-line.desc', 'Do nothing this round. Resources still regenerate.'), h('div.tt-sub', 'Key: X')), CTRL_TIP);
   els.minimap.querySelector('.disc').addEventListener('click', () => ctx.ui.toggleWin('map'));
   tip(els.minimap.querySelector('.disc'), () => {
     const v = ctx.view; if (!v.zone) return null; const R = ctx.data.rules;
@@ -860,6 +867,19 @@ export function createHud(root, ctx) {
     const held = !!(ctx.ui && ctx.ui.autoHeld);
     els.auto.classList.toggle('held', !!(v.autoplay && held));
     turnPrompt(v, fight && (!v.autoplay || held), fight && v.autoplay && !held);
+    fitTurn();
+  }
+
+  /**
+   * R7-1 item 4 (blind round 7 skipper: with "fights + walking" the control row grew under the Deathblow line, which covered
+   * Flee): the turn prompt stands at the bar's right end and is never wider than the room right of the control row (it wraps).
+   */
+  function fitTurn() {
+    const t = els.turn; const ctrl = els.actionbar.querySelector('.ctrl');
+    if (t.classList.contains('hidden') || !ctrl) return;
+    const room = els.actionbar.clientWidth - (ctrl.offsetLeft + ctrl.offsetWidth) - TURN_GAP_PX;
+    const mw = room > 0 ? `${Math.floor(room)}px` : '';
+    if (t.style.maxWidth !== mw) t.style.maxWidth = mw;
   }
 
   /** The flee ask over the control row (app.js ui.flee): the chance, how to run, how to stay. */

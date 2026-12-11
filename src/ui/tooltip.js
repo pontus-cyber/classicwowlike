@@ -16,15 +16,20 @@ let spot = -1; // the spot the tip took last (kept while it stays free)
 let last = null; // the pointer's last position ({ x, y })
 let parked = null; // a tip a key put away: { target, avoid, build }, shown again when the pointer moves on its element
 let movedAt = -Infinity; // R5-1 item 11: when the pointer last really moved (pointermove)
+let realAt = -Infinity; // R7-1 item 5: when the pointer last moved to a new position (not the browser's own event after a layout change)
+let quietAt = -Infinity; // R7-1 item 5: when quietTips() was called; a tip entered before the next real move waits (parked)
 
 export function initTooltip(root) {
   el = h('div.tooltip', { role: 'tooltip' });
   root.appendChild(el);
   document.addEventListener('pointermove', (e) => {
-    last = { x: e.clientX, y: e.clientY };
+    // R7-1 item 5: a move to a new position is a real move (the browser's own move event after a layout change keeps the position)
+    const real = !last || last.x !== e.clientX || last.y !== e.clientY;
     movedAt = performance.now();
+    if (real) realAt = movedAt;
+    last = { x: e.clientX, y: e.clientY };
     // blind round 2: a tip put away by a key comes back, built anew, when the pointer moves on its element again
-    if (!current && parked) {
+    if (!current && parked && (real || !parked.quiet)) {
       const pk = parked; parked = null;
       if (pk.target.isConnected && (e.target === pk.target || pk.target.contains(e.target))) { hover = { target: pk.target, avoid: pk.avoid, self: pk.self }; show(pk.build, e.clientX, e.clientY, true); }
       return;
@@ -152,6 +157,7 @@ export function tip(target, build, opts = null) {
   target.addEventListener('pointerenter', (e) => {
     const o = { target, avoid: opts && opts.avoid, self: !!(opts && opts.self) };
     if (movedAt < born) { parked = { ...o, build }; return; }
+    if (realAt < quietAt) { parked = { ...o, build, quiet: true }; return; }
     hover = o; show(build, e.clientX, e.clientY, true);
   });
   target.addEventListener('pointerleave', hide);
@@ -168,6 +174,12 @@ export function show(build, x, y, keepHover = false) {
   spot = -1;
   place(x, y);
 }
+/**
+ * R7-1 item 5 (blind round 7 skipper: after "Let autoplay play" the button went and the pointer rested on the Autoplay switch,
+ * whose tip covered slots 1-7): the tip on screen goes, and an element that comes under the resting pointer shows its tip only
+ * after the pointer really moves (as a tip a key put away).
+ */
+export function quietTips() { quietAt = performance.now(); hide(); }
 export function hide() { current = null; hover = null; spot = -1; parked = null; if (el) el.classList.remove('on'); }
 
 // ------------------------------------------------------------------ once per screen

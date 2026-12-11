@@ -215,7 +215,7 @@
 /* the turn prompt: board; the Deathblow's and LETHAL's are flat madder bands (danger), a wind-up's burnt orange */
 :root[data-art="lantern"] #turnprompt { background: linear-gradient(180deg, rgba(46, 35, 24, .95), rgba(24, 18, 12, .95)); box-shadow: inset 0 0 0 1px rgba(242, 197, 107, .55); }
 :root[data-art="lantern"] #turnprompt .tp-k, :root[data-art="lantern"] #autohold .ah-b { background: linear-gradient(180deg, #fbe6b0, var(--lg-lantern)); color: var(--lg-ink); }
-:root[data-art="lantern"] #turnprompt kbd { background: #2a2016; color: var(--lg-paper); box-shadow: inset 0 0 0 1px rgba(242, 197, 107, .7); }
+:root[data-art="lantern"] #autohold .ah-k kbd, :root[data-art="lantern"] #turnprompt kbd { background: #2a2016; color: var(--lg-paper); box-shadow: inset 0 0 0 1px rgba(242, 197, 107, .7); }
 :root[data-art="lantern"] #turnprompt[data-kind="windup"] { box-shadow: inset 0 0 0 1px var(--tele-windup-ring); }
 :root[data-art="lantern"] #turnprompt[data-kind="potion"] { box-shadow: inset 0 0 0 1px var(--good); }
 :root[data-art="lantern"] #turnprompt[data-kind="deathblow"], :root[data-art="lantern"] #turnprompt[data-kind="deathblow-no"], :root[data-art="lantern"] #turnprompt[data-kind="auto-db"], :root[data-art="lantern"] #turnprompt[data-kind="lethal"] { background: linear-gradient(180deg, rgba(64, 26, 18, .96), rgba(36, 14, 10, .96)); box-shadow: inset 0 0 0 2px #b8432f; }

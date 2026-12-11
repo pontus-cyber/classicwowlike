@@ -28,7 +28,7 @@ import { createScreens, disarmSpyglass, elitePeril } from './screens.js';
 import { prepKey } from './prep.js';
 import { createWindows } from './windows.js';
 import { Director } from './director.js';
-import { initTooltip, hide as hideTip, refreshTip } from './tooltip.js';
+import { initTooltip, hide as hideTip, refreshTip, quietTips } from './tooltip.js';
 import { createDevMenu } from './dev-menu.js';
 import { createOnboarding } from './onboarding.js';
 import { noOpenerPanel } from './tracks.js'; // R6-4: fight 1 of a demo first run has no opener panel
@@ -41,7 +41,7 @@ import { giverRole } from './looks.js'; // R7-1: a quest giver's figure by its t
 // (an unknown school: magic's), a wind-up in ember red
 import { TELE, TELE_CAST, artStyle, onTheme } from './theme.js';
 import * as FXL from './fx-lantern.js'; // art overhaul A5 (Lantern only): status marks, a Deathblow's build-up, the page's motion state
-import { HEAT_WORDS, setTimeWords, tolls, BAGS_FULL, AUTO_DIM_LINE, BELL_FIGHT_LOG, AUTO_HOLD, autoHoldLine, recapLine, AUTO_MODE, RESUME_TEXT, runPlace, sinceLastLine, AUTO_OFF, autoModeOffToast } from './ui-text.js';
+import { HEAT_WORDS, setTimeWords, tolls, BAGS_FULL, AUTO_DIM_LINE, BELL_FIGHT_LOG, AUTO_HOLD, autoHoldLine, holdKeyLine, recapLine, AUTO_MODE, RESUME_TEXT, runPlace, sinceLastLine, AUTO_OFF, autoModeOffToast } from './ui-text.js';
 /** R5-2c E1 (design-2026-12-02-r5.md 6, D195, draft): the walking mode hands over when the hero's health share is under this. */
 export const AUTO_ROUTE_HP = 0.50;
 /** R7-3 (draft): the UI actions of the saved run, shown as a loaded state (App.jumpTo). */
@@ -198,7 +198,8 @@ export class App {
     this.next = null; // the one queued next action during a combat round: { make, key, label }
     this.deathEl = h('div.hidden', h('div.overlay-dark'), h('div.deathmsg', h('div.d1', 'You have died'), h('div.d2', 'No resurrection remains. Your journey ends here.')));
     // demo blind round 4 R4-2 items 1 and 3 (draft): the in-fight banner while autoplay waits for the player (noteAutoHold)
-    this.holdEl = h('div#autohold.hidden', { role: 'status' }, h('span.ah-t'), h('button.ah-b', { type: 'button' }, AUTO_HOLD.button));
+    // R7-1 item 1 (draft): .ah-k, the keys that go on ("[Space] or [Enter] lets autoplay play"; ui-text holdKeyLine)
+    this.holdEl = h('div#autohold.hidden', { role: 'status' }, h('span.ah-t'), h('span.ah-k.hidden'), h('button.ah-b', { type: 'button' }, AUTO_HOLD.button));
     this.holdEl.querySelector('.ah-b').addEventListener('click', () => this.releaseHold());
     this.autoHeld = null; this.holdFree = new Set(); this.fightSeq = 0; this.freeFight = -1;
     this.root.append(this.bannerEl, this.toasts, this.skipHint, this.deathEl, this.holdEl);
@@ -648,6 +649,10 @@ export class App {
     const t = autoHoldLine(hold.kind, hold.vars);
     const te = el.querySelector('.ah-t');
     if (te.textContent !== t) te.textContent = t;
+    // R7-1 item 1 (draft): the keys that go on, after the line
+    const kl = holdKeyLine(hold.kind); const ke = el.querySelector('.ah-k');
+    ke.classList.toggle('hidden', !kl);
+    if (kl && ke.dataset.kind !== hold.kind) { ke.dataset.kind = hold.kind; ke.replaceChildren(...kl.keys.flatMap((k, i) => [i ? ' or ' : '', h('kbd', k)]).filter(Boolean), ` ${kl.text}`); }
     if (!was || was.key !== hold.key) { clearTimeout(this.autoTimer); if (hold.kind !== 'bell') this.hud.log(t, 'lg-sys'); }
     requestAnimationFrame(() => this.placeHold());
   }
@@ -660,7 +665,9 @@ export class App {
   placeHold() {
     const el = this.holdEl;
     if (!el || el.classList.contains('hidden') || document.documentElement.dataset.art !== 'lantern' || !document.body.classList.contains('in-fight')) { if (el) delete el.dataset.place; return; }
-    const rects = [...document.querySelectorAll('#nameplates .np, #nameplates .tk, #target-frame:not(.hidden), #engage:not(.hidden), #minimap, #turnprompt:not(.hidden)')]
+    // R7-1 item 4 (blind round 7 skipper: the banner lay over the status tag under Gulmar's plate): a plate's row under its
+    // health bar (.under: statuses, tags, the off-balance chip) hangs outside the plate's box, so its parts count too
+    const rects = [...document.querySelectorAll('#nameplates .np, #nameplates .tk, #nameplates .np .under > :not(.hidden), #nameplates .np .sts > *, #target-frame:not(.hidden), #engage:not(.hidden), #minimap, #turnprompt:not(.hidden)')]
       .map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
     const hit = (a) => rects.some((b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top);
     // checked again every 0.6 s while it shows: nameplates come and move as the fight goes (cheap: a few rects)
@@ -670,6 +677,8 @@ export class App {
     for (const p of ['top', 'right', 'left', 'low']) { el.dataset.place = p; if (!hit(el.getBoundingClientRect())) return; }
     el.dataset.place = 'right';
   }
+  /** R7-1 item 1: Space or Enter at an autoplay stop: as the button, and no tip comes up under a pointer that has not moved. */
+  resumeByKey() { quietTips(); this.releaseHold(); }
   /** The banner's button: this boss fight or this Deathblow goes back to autoplay (and to the Speed setting). */
   releaseHold() {
     const h0 = this.autoHeld;
@@ -957,14 +966,30 @@ export class App {
   banner(title, sub, kind = '', ms = 2000) {
     const b = this.bannerEl;
     b.className = 'on ' + kind;
+    clearTimeout(this.bannerFadeT); this.bannerFadeUntil = 0; delete b.dataset.placed; b.style.left = ''; b.style.top = '';
     b.querySelector('.b0').textContent = kind === 'level' ? 'Level up' : kind === 'zone' ? 'Entering' : kind === 'boss' ? 'The end of the road' : '';
     b.querySelector('.b1').textContent = title;
     b.querySelector('.b2').textContent = sub || '';
     this.placeBanner(); this.placeToasts();
     clearTimeout(this.bannerT);
-    this.bannerT = setTimeout(() => { b.className = kind + (b.classList.contains('side') ? ' side' : ''); this.flushToasts(); this.placeToasts(); }, settings.instant ? Math.min(ms, 1200) : ms / Math.max(1, Math.min(2, settings.speedNow)));
+    this.bannerT = setTimeout(() => { b.className = kind + (b.classList.contains('side') ? ' side' : ''); this.afterBannerFade(); }, settings.instant ? Math.min(ms, 1200) : ms / Math.max(1, Math.min(2, settings.speedNow)));
   }
-  hideBanner() { clearTimeout(this.bannerT); this.bannerEl.classList.remove('on'); this.flushToasts(); this.placeToasts(); }
+  hideBanner() { clearTimeout(this.bannerT); this.bannerEl.classList.remove('on'); this.afterBannerFade(); }
+  /**
+   * R7-1 item 3 (blind round 7 skipper: the zone title drew under "You set out." and the item-slot toast): while the banner
+   * fades out the toasts keep their place under it (placeToasts reads bannerFading); the queue and the stack's own place come
+   * back once the fade is over.
+   */
+  afterBannerFade() {
+    const b = this.bannerEl;
+    const ms = (parseFloat(getComputedStyle(b).transitionDuration) || 0) * 1000;
+    clearTimeout(this.bannerFadeT);
+    this.bannerFadeUntil = performance.now() + ms;
+    const done = () => { this.bannerFadeUntil = 0; this.flushToasts(); this.placeToasts(); };
+    if (ms > 0) this.bannerFadeT = setTimeout(done, ms + 20); else done();
+  }
+  /** The banner is on screen: shown, or fading out (R7-1 item 3). */
+  bannerShown() { return this.bannerEl.classList.contains('on') || (this.bannerFadeUntil || 0) > performance.now(); }
   /**
    * Economy v2 (legacy.md 4.7 E6.4; draft): the hero's level-up banner in the upper third: "Level up", the title ("Level 7",
    * "Level 7 (+2)") and its lines, for exactly ms (2.5 s; 1.2 s in Autoplay and Speedrun, the director's choice). Any key or
@@ -999,16 +1024,19 @@ export class App {
   placeBanner() {
     const b = this.bannerEl;
     if (!b.classList.contains('on')) return; // a banner fading out stays where it was
-    b.style.left = ''; b.style.top = '';
     const fight = document.body.classList.contains('in-fight');
     // blind round 2 (casual re-run s0061: the rescue banner over the map's text): outside fights, with a screen's panel up
     // (the zone map, the hub), the banner moves aside of it; when no spot clears the panel (the map fills the middle) it
     // takes a smaller type in a side column
     const panel = !fight && b.classList.contains('on') && !!document.querySelector('#screens .panel, #screens .mapwin');
+    // R7-1 item 3: a banner placed aside of a panel stays there while the screen is built again (no panel for a moment)
+    if (!fight && !panel && b.dataset.placed) return;
+    b.style.left = ''; b.style.top = ''; delete b.dataset.placed;
     b.classList.remove('side');
     if (!b.classList.contains('on') || !(panel || fight)) return;
     const W = innerWidth; const H = innerHeight;
-    const keep = [...document.querySelectorAll(fight ? BANNER_KEEP : BANNER_KEEP_MAP)].filter((x) => !x.closest('.hidden')).map((x) => x.getBoundingClientRect()).filter((q) => q.width > 0 && q.height > 0);
+    // R7-1 item 3: a screen's panel is read where it settles, not where its entrance animation has it now (layoutRect)
+    const keep = [...document.querySelectorAll(fight ? BANNER_KEEP : BANNER_KEEP_MAP)].filter((x) => !x.closest('.hidden')).map((x) => (x.closest('#screens') ? layoutRect(x) : x.getBoundingClientRect())).filter((q) => q.width > 0 && q.height > 0);
     const best = (xs, ys) => {
       const r = b.getBoundingClientRect();
       const cost = ([cx, cy]) => keep.reduce((k, q) => k + Math.max(0, Math.min(cx + r.width / 2, q.right) - Math.max(cx - r.width / 2, q.left)) * Math.max(0, Math.min(cy + r.height / 2, q.bottom) - Math.max(cy - r.height / 2, q.top)), 0);
@@ -1022,6 +1050,7 @@ export class App {
     let pick = fight ? best(() => [0.5, 0.42, 0.58, 0.36], [0.3, 0.44, 0.5, 0.56, 0.38]) : best(() => [0.5, 0.42, 0.36, 0.3], [0.3, 0.24, 0.36]);
     if (!fight && pick.k > 0) { b.classList.add('side'); pick = best((r) => [1 - (r.width / 2 + 12) / W, (r.width / 2 + 12) / W], [0.55, 0.62, 0.48, 0.7, 0.4]); }
     b.style.left = `${Math.round(pick.at[0])}px`; b.style.top = `${Math.round(pick.at[1])}px`;
+    if (!fight) b.dataset.placed = '1';
   }
   /**
    * A short message in the toast stack. The same message while it is on screen merges into it ("Quest complete! ×2") and
@@ -1090,7 +1119,7 @@ export class App {
     if (!el.children.length) return;
     // blind panel 2026-11-13 (item 6): toasts drew over the centre banner ("Entering ...", "Level up"); while it shows, the
     // stack sits under it (then clear of the windows and panels as below)
-    const bn = this.bannerEl.classList.contains('on') ? this.bannerEl.getBoundingClientRect() : null;
+    const bn = this.bannerShown() ? this.bannerEl.getBoundingClientRect() : null; // R7-1 item 3: also while it fades out
     const base = () => (el.offsetParent || document.body).getBoundingClientRect();
     const put = (x0, y0, r) => { const b = base(); el.style.left = `${x0 + r.width / 2 - b.left}px`; el.style.top = `${y0 - b.top}px`; };
     const underBanner = () => {
@@ -1161,6 +1190,9 @@ export class App {
     // combat v2.1: a hovered wind-up whose element was redrawn (the round moved on) gives no pointerleave; drop it here
     window.addEventListener('pointerover', (e) => { if (this.ui.wuHover && !(e.target.closest && e.target.closest('.tk.wu, .tr.wu, .wub, .rl-x.wu'))) this.ui.setWindupHover(null); });
     window.addEventListener('keydown', (e) => this.onKey(e));
+    // R7-1 item 3 (blind round 7 skipper: the zone title ran under the hub's panel): a screen's panel rises into place (Lantern's
+    // entrance), so a banner placed while it moved is placed again where the panel settles, and the toasts with it
+    document.addEventListener('animationend', (e) => { if (this.bannerEl.classList.contains('on') && e.target && e.target.closest && e.target.closest('#screens')) { this.placeBanner(); this.placeToasts(); } });
     // sound: one document-level listener clicks for every button, card, slot or map node pressed (audio.js CLICKABLE)
     document.addEventListener('click', (e) => { if (e.isTrusted && e.target.closest && e.target.closest(CLICKABLE)) this.audio.cue('uiClick'); }, true);
   }
@@ -1171,10 +1203,20 @@ export class App {
     if (e.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
     const v = this.shown; const code = e.code;
     const inFight = v.combat && !v.combat.over;
+    // R7-1 item 1 (blind round 7 skipper: Space went on at a reward card, not at a map stop; draft): at every autoplay stop but
+    // the Bell's fight, Space or Enter goes on as "Let autoplay play" does; at the reward stop they take the default pick (below)
+    const hold = this.autoHeld && this.autoHeld.kind !== 'bell' ? this.autoHeld : null;
+    if ((code === 'Enter' || code === 'NumpadEnter') && hold && v.phase !== 'CREATE' && v.phase !== 'PREP') {
+      e.preventDefault();
+      if (e.repeat || this.director.playing) return;
+      if (hold.kind === 'walkReward') { const prim = this.root.querySelector('#screens .dialog .btn.primary'); if (prim && !prim.disabled) prim.click(); return; }
+      this.resumeByKey(); return;
+    }
     if (code === 'Space') {
       e.preventDefault();
       if (this.director.playing) { this.skipPlay(); return; }
       if (v.loot && v.loot.kind === 'loot') { this.act({ type: 'LOOT_TAKE_ALL' }); return; }
+      if (hold && hold.kind !== 'walkReward') { if (!e.repeat) this.resumeByKey(); return; }
       const prim = this.root.querySelector('#screens .dialog .btn.primary, #screens .side .btn.primary');
       if (prim && !prim.disabled) prim.click();
       return;
@@ -1379,6 +1421,13 @@ const AUTO_HINT_MS = 1600;
 const TOAST_MAX = 2;
 const TOAST_MS = 2700;
 const TOAST_QUEUE = 6;
+
+/** R7-1 item 3: an element's box in the page without the transforms on it or its ancestors (an entrance animation's slide). */
+function layoutRect(el) {
+  let x = 0; let y = 0;
+  for (let e = el; e; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
+  return { left: x, top: y, right: x + el.offsetWidth, bottom: y + el.offsetHeight, width: el.offsetWidth, height: el.offsetHeight };
+}
 
 function npcLook(theme, kind) {
   const base = enemyLook(kind === 'merchant' ? 'mender' : kind === 'trainer' ? 'caster' : 'mender', theme, 'normal');
