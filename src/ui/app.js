@@ -36,6 +36,7 @@ import { createAudio, CLICKABLE } from './audio.js';
 import { settings } from './settings.js';
 import { h, clear, lv } from './util.js'; // lv: Legacy's hero scale (identity off)
 import { enemyLook } from './art-actors.js';
+import { giverRole } from './looks.js'; // R7-1: a quest giver's figure by its title
 // telegraph colours (tokens.css --fx-tele-*): a heavy blow in orange (the target ring is red), a cast in its school's colour
 // (an unknown school: magic's), a wind-up in ember red
 import { TELE, TELE_CAST, artStyle, onTheme } from './theme.js';
@@ -881,7 +882,8 @@ export class App {
     if (v.phase === 'NODE' && v.node) {
       const n = v.node; const props = [];
       const th = theme;
-      if (n.type === 'quest') props.push({ kind: 'sign', at: 0.41 }, { kind: 'npc', at: 0.52, look: npcLook(th, 'giver'), role: 'giver', mark: n.step === 'reward' || n.step === 'story' ? '?' : '!' });
+      // R7-1 (draft): under Lantern the giver's figure follows the title in its name (looks.js giverRole: farmer, cleric, warden)
+      if (n.type === 'quest') props.push({ kind: 'sign', at: 0.41 }, { kind: 'npc', at: 0.52, look: npcLook(th, 'giver'), role: giverRole(n.giver), mark: n.step === 'reward' || n.step === 'story' ? '?' : '!' });
       if (n.type === 'rest') props.push({ kind: 'tent', at: 0.55 }, { kind: 'campfire', at: 0.44 });
       if (n.type === 'vendor') props.push({ kind: 'cart', at: 0.52 }, { kind: 'npc', at: 0.42, look: npcLook(th, 'merchant'), role: 'merchant' });
       if (n.type === 'trainer') props.push({ kind: 'banner', at: 0.42 }, { kind: 'npc', at: 0.5, look: npcLook(th, 'trainer'), role: 'trainer' });

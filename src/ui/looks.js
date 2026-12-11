@@ -26,7 +26,15 @@ export function foeLook(arch, theme, rank, name = '', alt = null) {
 }
 /** A beast enemy's look. */
 export function foeBeastLook(theme, name = '', rank = 'normal') { return lanternOn() ? lanternBeastLook(theme, name, rank) : beastLook(theme, name, rank); }
-/** A node NPC's Lantern figure by role ('giver', 'merchant', 'trainer'), cached per theme and role. */
+/**
+ * R7-1 (blind round 7 returning player: every quest giver was the same farmer; draft): the figure a quest giver is drawn as, by
+ * the title in its name: 'cleric' (a priestess, a brother, an elder, a healer, ...), 'warden' (a wardkeeper, a reeve, a captain,
+ * a harbour warden, ...), else 'giver' (the farmer; in the fens the fen guide). Presentation only: the content names the giver.
+ */
+const CLERIC = /^(Priestess|Priest|Brother|Sister|Elder|Healer|Hearth-Mother|Lorekeeper|Scholar|Gravekeeper)\b/;
+const WARDEN = /^(Wardkeeper|Harbourwarden|Warden|Captain|Reeve|Marshal|Thane|Hayward|Quartermaster|Scout)\b/;
+export function giverRole(name) { const n = String(name || ''); return CLERIC.test(n) ? 'cleric' : WARDEN.test(n) ? 'warden' : 'giver'; }
+/** A node NPC's Lantern figure by role ('giver', 'cleric', 'warden', 'merchant', 'trainer'), cached per theme and role. */
 const npcCache = new Map();
 export function npcLookFor(theme, role) { const k = `${theme}|${role}`; if (!npcCache.has(k)) npcCache.set(k, lanternNpcLook(theme, role)); return npcCache.get(k); }
 /** A figure look (art-figures.js) rather than a rig look (art-actors.js, today's or A0's). */

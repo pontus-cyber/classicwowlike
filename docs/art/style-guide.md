@@ -78,6 +78,7 @@ In code: art-actors.js `LANTERN_HERO_LOOKS`, `LANTERN_PET_LOOKS`, `LANTERN_ZONE`
 | Pets | Ridgewolf `#8a8c8e` with a ruff `#b9b4a6`; Thornback `#6b4a2e`; Duskcat `#33384a`; Stormhawk `#5b6f7c`; eyes `#f2c56b`, never glowing |
 | Zone 1 enemies (farmland) | Cloth `#6b5236`, `#8a6a44`; skin `#b8916a`; wood `#5a3f28`; fur `#8a7258`; the Scarecrow Hexer's sack `#cdb98e` and straw `#d9b45a` |
 | Zone 2 enemies (wetlands) | Cloth `#3f5a4c`, `#5d7a5a`; skin `#8a9a7a`; wood `#3d3226`; fur `#4f5a46`; Bargh's skin `#7f8f70`, cape `#2f4a4c`, crown `#9a6a2e` with verdigris `#4f8a8b` |
+| Quest givers (R7-1, draft; art-figures.js `lanternNpcLook`, looks.js `giverRole` by the title in the giver's name) | Farmer (zone 1): straw hat, moss shirt, a sealed letter. Fen guide (zone 2's own): oilskin rain hat `#8f7d45`, grey hair, water-green coat `#40696a`, wading boots, a wicker creel `#8a6a44`, a small lit lantern `#f2c56b`. Cleric (a priestess, brother, elder, healer): cream robe `#d8cfba`, stole `#5d7a8a` (fens `#4f8a8b`), ochre circlet and trim. Warden (a wardkeeper, reeve, captain, harbour warden): steel cap `#8a8478` with an ochre crest, padded coat `#5f6e3e` (fens `#2f4f63`), a spear. No red, no violet; each reads apart from the zone's enemies by its silhouette |
 
 ### 2.5 The HUD on dark panels (D129)
 

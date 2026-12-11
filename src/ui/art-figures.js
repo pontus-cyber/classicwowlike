@@ -930,6 +930,12 @@ function hatL(K, S, H, P, L) {
     pShape(K, S().m(-8.4, -8.2).q(-8.0, -16.0, -1.0, -16.8).q(6.0, -16.6, 7.4, -9.4).q(-1.0, -7.4, -8.4, -8.2).z(), shade(c, 0.05), 'part');
     if (H.band) pShape(K, S().m(-8.4, -8.6).q(-0.6, -6.8, 7.4, -9.6).l(7.2, -11.2).q(-0.6, -8.8, -8.2, -10.6).z(), H.band, 'part');
     for (let i = 0; i < 6; i++) mark(K, S().m(-14 + i * 5.2, -7.6 + Math.abs(i - 2.5) * 0.3).l(-15 + i * 5.2, -5.4), shade(c, -0.35), 0.6);
+  } else if (H.kind === 'oilskin') { // R7-1 item 7: the fen guide's rain hat: a round crown, the brim up at the front and long over the neck
+    pShape(K, S().m(-16.4, -3.4).q(-17.2, 3.0, -13.6, 5.6).q(-10.6, 2.4, -7.8, -4.6).q(2.0, -6.0, 11.8, -9.4).q(14.6, -11.4, 11.2, -11.8).q(0.4, -10.2, -11.8, -8.8).q(-16.0, -8.0, -16.8, -3.0).z(), c, 'part');
+    pShape(K, S().m(-8.8, -8.4).q(-9.0, -17.2, -0.8, -17.8).q(7.0, -17.4, 7.8, -9.8).q(-0.6, -7.6, -8.8, -8.4).z(), shade(c, 0.07), 'part');
+    if (H.band) pShape(K, S().m(-8.8, -8.8).q(-0.6, -7.0, 7.8, -10.0).l(7.6, -11.8).q(-0.6, -9.4, -8.6, -10.8).z(), H.band, 'part');
+    mark(K, S().m(-0.6, -17.4).q(-1.6, -13.0, -1.0, -9.2), shade(c, -0.3), 0.7); // the crown's seam
+    for (const [x0, y0, x1, y1] of [[-15.6, 1.0, -12.6, 6.4], [-13.0, -6.0, -10.8, -1.0], [3.6, -8.0, 6.6, -9.6]]) mark(K, S().m(x0, y0).l(x1, y1), shade(c, -0.28), 0.6);
   } else if (H.kind === 'helm') {
     pShape(K, S().m(-9.2, 0.4).q(-10.4, -11.4, -0.4, -11.8).q(9.0, -11.6, 9.4, -2.8).l(9.6, -1.0).l(1.6, -1.0).l(0.6, 3.4).l(-6.0, 4.2).z(), c, 'part');
     pShape(K, S().m(7.6, -3.0).l(9.4, -3.0).l(9.0, 4.6).l(7.8, 4.6).z(), shade(c, -0.1), 'part');
@@ -982,6 +988,17 @@ function heldL(K, wr, ang, W, mode, t = 0) {
     pShape(Kw, S().m(-2.4, -6).l(2.4, -6).l(2.4, 8).l(-2.4, 8).z(), W.paper || '#e8dcc0', mode);
     for (const y of [-6, 8]) pShape(Kw, S().ell(0, y, 2.6, 1.1), shade(W.paper || '#e8dcc0', -0.12), mode);
     mark(Kw, S().ell(1.6, 2, 1.3, 1.3), W.seal || '#9a6a2e');
+    return;
+  }
+  if (kind === 'handlamp') { // R7-1 item 7: a small lantern hung from the fist on a ring: it swings a little, its light warm
+    const sw = Math.sin(t * 1.4) * 0.08; const C = limbFrame(wr, sw); void ang; // it hangs straight down from the fist, whatever the hand's angle
+    const at = (x, y) => C.p(x, y); const Kl = { ...K, at: at(0, 9) }; const L2 = () => shape(Kl, C);
+    mark(Kl, L2().ell(0, 1.6, 1.6, 2.2), W.iron || '#56504a', 0.8); // the ring in the fist
+    const g = at(0, 10.6); glowBall(K.ctx, g[0], g[1], 4.6 * (1 + Math.sin(t * 3.1) * 0.06), W.glow || '#f2c56b');
+    pShape(Kl, L2().m(-3.6, 4.6).l(3.6, 4.6).l(4.2, 15.0).l(-4.2, 15.0).z(), rgba(W.glass || '#f6dc9a', 0.6), 'flat');
+    for (const x of [-3.9, 0, 3.9]) mark(Kl, L2().m(x * 0.93, 4.6).l(x, 15.0), W.iron || '#56504a', 0.7);
+    pShape(Kl, L2().m(-4.4, 4.8).l(0, 1.8).l(4.4, 4.8).z(), W.iron || '#56504a', mode);
+    pShape(Kl, L2().rect(-4.8, 14.6, 9.6, 1.8), W.iron || '#56504a', mode);
     return;
   }
   if (kind === 'box') { // a strongbox swung on a short chain
@@ -1040,6 +1057,11 @@ function heldL(K, wr, ang, W, mode, t = 0) {
     pShape(Kw, S().m(-2.2, up - 2).l(2.2, up - 2).l(2.0, up + 6).l(-2.0, up + 6).z(), W.wax || '#e8dcc0', mode);
     const at = F.p(0, up + 8.5); glowBall(K.ctx, at[0], at[1], 1.8 + Math.sin(t * 9) * 0.25, '#f2c56b');
     mark(Kw, S().m(-2.2, up).q(-3, up + 3, -2.4, up + 4), shade(W.wax || '#e8dcc0', -0.15), 0.8);
+  } else if (kind === 'spear') { // R7-1: a warden's spear: a leaf blade on a socket, a cloth tassel under it
+    pShape(Kw, S().m(-1.6, up - 1).l(-2.6, up + 5).l(0, up + 13).l(2.6, up + 5).l(1.6, up - 1).z(), W.steel || '#a9a596', mode);
+    mark(Kw, S().m(0, up + 1).l(0, up + 10), shade(W.steel || '#a9a596', -0.25), 0.6);
+    pShape(Kw, S().rect(-1.8, up - 3.4, 3.6, 2.6), W.socket || '#56504a', mode);
+    pStroke(Kw, S().m(0.8, up - 3).q(4.6, up - 7, 3.6, up - 11), 1.6, W.tassel || '#d9a441', mode);
   } else if (kind === 'staff' && W.orb) {
     const at = F.p(0, up + 3.4); glowBall(K.ctx, at[0], at[1], 2.6 * (1 + Math.sin(t * 3) * 0.08), W.orb);
     mark(Kw, S().m(-2.6, up + 5.2).q(-4.2, up, 0, up - 1).q(4.2, up, 2.6, up + 5.2), W.wood, 1.0);
@@ -1060,6 +1082,13 @@ function gearL(K, P, L, layer) {
     if ((G.layer || 'front') !== layer) continue;
     if (G.kind === 'cauldron') { const c = torsoAt(P, -11, -P.lo - 6); pShape(K, shape(K).m(c[0] - 8, c[1] - 6).l(c[0] + 6, c[1] - 6).q(c[0] + 8, c[1] + 8, c[0] - 1, c[1] + 9).q(c[0] - 10, c[1] + 8, c[0] - 8, c[1] - 6).z(), G.col || '#3d3a36', 'part'); mark(K, shape(K).m(c[0] - 8.4, c[1] - 6).l(c[0] + 6.4, c[1] - 6), '#56504a', 1.6); const m = [c[0] - 1, c[1] - 9]; mark(K, shape(K).ell(m[0], m[1], 3.4, 2.0), rgba(G.mist || '#9fc7b4', 0.45)); }
     else if (G.kind === 'pack') { const c = torsoAt(P, -11, -P.lo - 4); pShape(K, shape(K).m(c[0] - 9, c[1] - 14).q(c[0] + 2, c[1] - 18, c[0] + 4, c[1] - 12).l(c[0] + 5, c[1] + 12).q(c[0] - 3, c[1] + 15, c[0] - 10, c[1] + 11).z(), G.col, 'part'); pShape(K, shape(K).m(c[0] - 8, c[1] - 16).l(c[0] + 1, c[1] - 26).l(c[0] + 5, c[1] - 23).l(c[0] - 4, c[1] - 13).z(), G.roll || '#8a6a44', 'part'); mark(K, shape(K).m(c[0] - 10, c[1]).l(c[0] + 5, c[1] - 1), G.strap || '#3d2c20', 1.3); pShape(K, shape(K).ell(c[0] - 9, c[1] + 6, 3.5, 4), G.pot || '#56504a', 'part'); }
+    else if (G.kind === 'creel') { // R7-1 item 7: a wicker eel creel on the back, its lid tied down, a strap over the chest
+      const c = torsoAt(P, -11.5, -P.lo - 3); const col = G.col || '#8a6a44';
+      pShape(K, shape(K).m(c[0] - 8, c[1] - 13).q(c[0] - 1, c[1] - 16, c[0] + 4, c[1] - 13).q(c[0] + 6, c[1] + 2, c[0] + 3, c[1] + 13).q(c[0] - 3, c[1] + 15, c[0] - 9, c[1] + 12).q(c[0] - 11, c[1] - 1, c[0] - 8, c[1] - 13).z(), col, 'part');
+      for (let i = 1; i <= 4; i++) mark(K, shape(K).m(c[0] - 9.6, c[1] - 13 + i * 5.2).q(c[0] - 3, c[1] - 11 + i * 5.2, c[0] + 4.6, c[1] - 13 + i * 5.2), shade(col, -0.3), 0.7);
+      pShape(K, shape(K).m(c[0] - 9, c[1] - 14).q(c[0] - 2, c[1] - 19, c[0] + 5, c[1] - 14).q(c[0] - 2, c[1] - 12, c[0] - 9, c[1] - 14).z(), shade(col, -0.15), 'part');
+      mark(K, shape(K).m(c[0] - 2, c[1] - 16.6).l(c[0] - 1.6, c[1] - 12.4), G.tie || '#3d3226', 1.0);
+    }
     else if (G.kind === 'bottles') for (let i = 0; i < 4; i++) { const c = torsoAt(P, -5 + i * 3.4, -P.lo - P.hi + 10 + i * 2.6); pShape(K, shape(K).m(c[0] - 1.4, c[1] - 1.5).l(c[0] + 1.4, c[1] - 1.5).l(c[0] + 1.8, c[1] + 3).l(c[0] - 1.8, c[1] + 3).z(), G.cols[i % G.cols.length], 'part'); }
     else if (G.kind === 'keys') { const c = torsoAt(P, 1.0, 2.4); pStroke(K, shape(K).ell(c[0], c[1] + 3, 2.6, 2.6), 0.9, G.col || '#8a6a44'); for (let i = 0; i < 3; i++) mark(K, shape(K).m(c[0] - 1 + i, c[1] + 5).l(c[0] - 2 + i * 1.6, c[1] + 10), G.col || '#8a6a44', 0.9); }
     else if (G.kind === 'shackle') for (const wr of [P.wrN, P.wrF]) { const c = lerp2(wr === P.wrN ? P.elN : P.elF, wr, 0.88); pShape(K, shape(K).ell(c[0], c[1], 3.3, 3.3), G.col || '#7a5a3c', 'part'); for (let i = 1; i <= 3; i++) mark(K, shape(K).ell(c[0] - i * 0.6, c[1] + i * 2.6, 0.9, 1.3), G.col || '#7a5a3c'); }
@@ -1791,7 +1820,10 @@ const DEMO_FOES = [
   ['brute', 'wetlands', 'dboss', 'Gulmar the Lampdrinker'],
 ];
 
-/** The NPCs of the nodes: a farmer who gives the quest, a pedlar with his pack (the vendor), an old drillmaster (the trainer). */
+/**
+ * The NPCs of the nodes: a farmer who gives the quest (in the fens an old fen guide), a pedlar with his pack (the vendor), an
+ * old drillmaster (the trainer); R7-1: quest givers of the cloth (role 'cleric') and of the watch (role 'warden', looks.js giverRole).
+ */
 export function lanternNpcLook(theme, role) {
   const wet = theme === 'wetlands';
   if (role === 'merchant') return human({ key: 'npc:vendor', seed: 1.9, skin: '#c99a74', hair: '#6b5a48', stubble: true, build: 1.08, prop: { w: 1.08, stoop: 0.1, lean: 0.06 },
@@ -1802,6 +1834,32 @@ export function lanternNpcLook(theme, role) {
     prop: { h: 1.03, lean: 0.0 }, torso: { kind: 'robe', col: '#27313b', over: '#3d4a56', trim: '#d9a441', hem: '#d9a441', belt: { col: '#d9a441' }, book: { col: '#6b4a2e', clasp: '#d9a441' } },
     arms: { sleeve: '#3d4a56', cuff: '#d9a441' }, legs: { kind: 'robe', boot: '#2b2118' }, mantle: { col: '#6b5236', len: 9, rim: '#d9a441' },
     near: { kind: 'staff', plain: true, wood: '#5e4128', up: 50, down: 44, orb: null }, moves: 'staffM', gripN: 'fist', stance: { n: [11, -14], na: 1.0, nw: Math.PI * 0.98, f: [2, 2], fn: 5, ff: -4 } });
+  // R7-1 (blind round 7 returning player: every quest giver was the same straw-hat farmer, also the priestess and the harbour
+  // warden; draft): a giver of the cloth (a priestess, a brother, an elder, a healer) is a cleric in a cream robe with a water-blue
+  // stole and a book; a giver of the watch (a wardkeeper, a reeve, a captain, a harbour warden) is a warden in a steel cap with
+  // an ochre crest, a padded coat and a spear. The fens' wardens wear water blue, the farmland's moss
+  if (role === 'cleric') return human({ key: `npc:cleric${wet ? ':fens' : ''}`, seed: 4.6, skin: '#c99a74', hair: wet ? '#3d2c20' : '#8a6a44', hairBack: true, build: 0.96, top: 112,
+    prop: { w: 0.94, lean: 0.0, stoop: 0.02, headTilt: 0.04 }, hat: { kind: 'veil', col: wet ? '#d8cfba' : '#e8dcc0', circlet: '#d9a441' },
+    torso: { kind: 'robe', flare: 1.25, col: '#d8cfba', over: wet ? '#4f8a8b' : '#5d7a8a', trim: '#d9a441', belt: { col: '#6b5236' }, book: { col: '#6b4a2e', clasp: '#d9a441' } },
+    arms: { sleeve: '#d8cfba', cuff: '#d9a441' }, legs: { kind: 'robe', boot: '#3d2c20' }, mantle: { col: wet ? '#4f8a8b' : '#5d7a8a', len: 10, rim: '#d9a441' },
+    gripN: 'relaxed', stance: { n: [9, -12], na: 1.1, nw: 0.4, f: [3, 2], fn: 5, ff: -4 } });
+  if (role === 'warden') return human({ key: `npc:warden${wet ? ':fens' : ''}`, seed: 5.2, skin: '#c4a084', hair: '#5a4130', stubble: true, build: 1.04,
+    prop: { w: 1.04, lean: -0.01, stoop: 0, h: 1.02 }, hat: { kind: 'helm', col: '#8a8478', crest: '#d9a441' },
+    torso: { col: wet ? '#2f4f63' : '#5f6e3e', vest: { col: wet ? '#4f8a8b' : '#8a9a5b' }, strap: { col: '#3d2c20', from: -5.5, to: 8.0, buckle: '#d9a441', w: 2.0 }, belt: { col: '#3d2c20', buckle: '#d9a441' }, skirt: { col: wet ? '#2f4f63' : '#5f6e3e', len: 16, split: true } },
+    arms: { sleeve: wet ? '#2f4f63' : '#5f6e3e', bracer: '#6b4a2e' }, legs: { col: '#4a3d2c', boot: '#3d2c20', shaft: 0.6 },
+    near: { kind: 'spear', wood: '#6b4a2e', up: 64, down: 30, r: 1.4, steel: '#b8b29e', tassel: wet ? '#4f8a8b' : '#d9a441' }, gripN: 'fist', moves: 'staffM',
+    stance: { n: [10, -10], na: 0.9, nw: Math.PI * 0.97, f: [3, 2], fn: 5, ff: -4 } });
+  // R7-1 item 7 (blind round 7 skipper: the Greywater Fens quest giver looked the same as Amberfold's; draft): the fens' own
+  // giver, an old fen guide: an oilskin rain hat, grey hair to the shoulders, a long water-green coat, an oilskin cape,
+  // tall wading boots, a wicker creel on the back and a small lit lantern in the hand. Friendly paints only (no red, no violet)
+  if (role === 'giver' && wet) return human({ key: 'npc:giver:fens', seed: 2.3, skin: '#c4a084', hair: '#b8b2a2', brow: '#a8a292', hairBack: true, build: 0.98,
+    prop: { w: 0.98, stoop: 0.12, lean: 0.05, h: 0.98 },
+    hat: { kind: 'oilskin', col: '#8f7d45', band: '#3d3226' },
+    mantle: { col: '#8a7642', len: 8, rim: '#a8945a' },
+    torso: { col: '#40696a', belt: { col: '#3d2c20', buckle: '#a9a596', pouch: '#6b4a2e' }, skirt: { col: '#3a5f60', len: 27, split: true } },
+    arms: { sleeve: '#40696a', cuff: '#d8cfba' }, legs: { col: '#4a3d2c', boot: '#2f261e', shaft: 0.95 },
+    gear: [{ kind: 'creel', layer: 'back', col: '#8a6a44', tie: '#3d3226' }],
+    near: { kind: 'handlamp', iron: '#56504a', glow: '#f2c56b', glass: '#f6dc9a' }, gripN: 'fist', stance: { n: [8, -6], na: 0.5, nw: 0.15, f: [3, 2], fn: 5, ff: -5 } });
   return human({ key: 'npc:giver', seed: 0.6, skin: '#c99a74', hair: '#8a6a44', stubble: true, build: 1.0, prop: { w: 1.02, lean: 0.02 },
     hat: { kind: 'straw', col: '#d9b45a', band: wet ? '#3f5a4c' : '#6b4a2e' }, torso: { col: wet ? '#5d7a5a' : '#8a9a5b', vest: { col: '#6b5236' }, belt: { col: '#3d2c20', buckle: '#a9a596' }, skirt: { col: '#d8cfba', len: 12 } },
     arms: { sleeve: '#d8cfba', cuff: wet ? '#5d7a5a' : '#8a9a5b' }, legs: { col: '#54432e', boot: '#3d2c20', shaft: 0.5 },
@@ -1864,6 +1922,8 @@ export function figureLooks() {
     out.push({ group: theme === 'farmland' ? 'zone 1' : 'zone 2', name, rank, look, kind: arch === 'beast' ? 'beast' : 'humanoid' });
   }
   for (const [role, name] of [['giver', 'Quest giver'], ['merchant', 'Vendor'], ['trainer', 'Trainer']]) out.push({ group: 'NPCs', name, look: lanternNpcLook('farmland', role), kind: 'humanoid' });
+  out.push({ group: 'NPCs', name: 'Quest giver (fens)', look: lanternNpcLook('wetlands', 'giver'), kind: 'humanoid' }); // R7-1 item 7
+  for (const [theme, z] of [['farmland', ''], ['wetlands', ' (fens)']]) for (const [role, name] of [['cleric', 'Cleric'], ['warden', 'Warden']]) out.push({ group: 'NPCs', name: `${name}${z}`, look: lanternNpcLook(theme, role), kind: 'humanoid' }); // R7-1
   return out;
 }
 
