@@ -945,9 +945,10 @@ export class Scene {
     }
     if (windup && !settings.reduceMotion) tremble = Math.sin(t * 44) * 2 * u;
     // A3 (Lantern): at class select the hero holds its class's pose in the firelight, reached by a short flourish
+    let posed = false;
     if (!act && a.id === 'player' && this.mode === 'create' && this.bd && this.bd.place === 'select' && SELECT_POSE[a.classId]) {
       const P = SELECT_POSE[a.classId]; const k = settings.reduceMotion ? 1 : clamp((at - (a.poseT0 || 0)) / POSE_IN, 0, 1);
-      act = { kind: P.kind, p: P.p * ease.out(k) };
+      act = { kind: P.kind, p: P.p * ease.out(k) }; posed = true;
     }
     const lanternFx = this.art === 'lantern';
     // A5 (Lantern): a Deathblow building over its turns, under its owner (art-fx-lantern.js drawDeathblowBuild; app.js sets a.db)
@@ -964,7 +965,9 @@ export class Scene {
       if (spark) this.particles.push(spark);
     }
     let lunge = 0;
-    if (act && act.kind === 'melee' && (a.kind === 'humanoid') && a.id === 'player') lunge = Math.sin(clamp(act.p, 0, 1) * Math.PI) * (a.lungeDist || 120) * u;
+    // R7-1 item 2 (blind round 7 skipper: back at class select from the Legacy hall the Rogue stood behind the info panel): the
+    // class-select pose steps the fixed SELECT_LUNGE, never the reach of the last fight's strike (director.js lungeDist)
+    if (act && act.kind === 'melee' && (a.kind === 'humanoid') && a.id === 'player') lunge = Math.sin(clamp(act.p, 0, 1) * Math.PI) * (posed ? SELECT_LUNGE : (a.lungeDist || SELECT_LUNGE)) * u;
     if (act && act.kind === 'melee' && a.id === 'pet') lunge = Math.sin(clamp(act.p, 0, 1) * Math.PI) * 70 * u;
     if (act && (act.kind === 'melee' || act.kind === 'smash') && a.id.startsWith('enemy') && a.kind !== 'boss' && !(tele && !a.act)) lunge = -Math.sin(clamp(act.p, 0, 1) * Math.PI) * 60 * u;
     // recoil from a hit
@@ -1197,6 +1200,8 @@ export class Scene {
 /** A3: each class's pose at class select (Lantern): an action held part way (pose progress), reached in POSE_IN s. */
 const SELECT_POSE = { rogue: { kind: 'melee', p: 0.27 }, hunter: { kind: 'shoot', p: 0.5 }, mage: { kind: 'cast', p: 0.45 } };
 const POSE_IN = 0.75;
+/** R7-1 item 2: the class-select melee pose's step forward (actor units; the strike's reach before any fight sets its own). */
+const SELECT_LUNGE = 120;
 /** Held pose of a telegraph wind-up (pose progress): the weapon raised, or the hands up for a cast. */
 const TELE_POSE = { melee: 0.26, smash: 0.26, cast: 0.42 };
 /** Pose keys (pose progress) at contact: the melee strike lands, a cast or a bow is released. */
