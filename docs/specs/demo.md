@@ -309,6 +309,10 @@ The guided first run and its beats; first-time hints; the lean first run; the st
 
 ---
 
+### 4.5 Reward choices at the hero's level (R7-5a; docs/handoffs/design-2026-12-12-r7.md 3.1; D209, draft; with `lootDemo`)
+- A quest, story, contract or bounty reward choice rolls its items at max(the node's level, the hero's power level), never below uncommon, each in a different slot, the first where it gains most over the worn piece (rules 8.4 "Demo reward choices"). Mob, elite and dungeon drops stay at the zone's level (D180): only the prize for a finished quest keeps up with the hero.
+- Measures DM16 (panels with no upgrade and no new trait at most 5 %) and the guards of design 3.5.
+
 ## 5. Done when (the demo build)
 
 ### 5.1 Automated checks (QA, D.6; engine checks run headless with `applyDemo()`)

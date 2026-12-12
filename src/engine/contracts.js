@@ -30,10 +30,10 @@ import { STREAM, nextFloat, nextInt, weightedIndex } from '../rng.js';
 import { zoneContent } from './content.js';
 import { validEncounter, clampCl } from './map.js';
 import { flatXp, gainXp, gainGold } from './progress.js';
-import { V, rollDrop, makeConsumable, addToBag, countConsumable } from './items.js';
+import { V, rollDrop, rewardChoices, makeConsumable, addToBag, countConsumable } from './items.js';
 import { zoneRegions, setupExpNode, xpWeight, firstRun, leanFirst, ringRule, canEnter, dimAt, zoneTime } from './expedition.js';
 import { fixBoard } from './tutorial.js';
-import { isLegacy, econV2, contractLevelOf, legacyPerPrepPoint } from './legacy.js';
+import { isLegacy, econV2, contractLevelOf, legacyPerPrepPoint, lootDemo } from './legacy.js';
 
 // ---------------- Preparation points and the board (expedition.md 2.1, 2.2) ----------------
 /** Ranks of an expedition catalogue entry the profile owns (META, mapMode 'expedition'; capped at its ranks). */
@@ -621,6 +621,7 @@ function contractPay(s, ev, kind, z, why, xp = true) {
   const cl = contractLevel(z, s);
   if (xp) gainXp(s, ev, flatXp(s, k.xpFrac * xpWeight(s), cl), why);
   gainGold(s, ev, k.goldV * V(cl), why);
+  if (lootDemo(s)) return rewardChoices(s, s.lootRng, k.table, k.choices, clampCl(cl), s.zone.z); // R7-5a (draft)
   const items = [];
   for (let i = 0; i < k.choices; i++) items.push(...rollDrop(s, s.lootRng, k.table, clampCl(cl), s.zone.z));
   return items;

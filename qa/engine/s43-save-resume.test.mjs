@@ -118,7 +118,8 @@ describe('R7-3: the same in the demo (the zone 2 finale, the demo hall, the hero
   });
   test('runs whose actions are drawn from legalActions (vendors, trainers, rewards, chests): read back at every step', () => {
     const met = new Set();
-    for (const [classId, seed] of [['rogue', 11], ['mage', 12], ['hunter', 13]]) for (const k of checkRun('demo', classId, seed, drawn(seed))) met.add(k);
+    // R7-5a (lootDemo) moved the drawn walks: the Hunter's seed 13 met no guarded chest any more, seed 20 does
+    for (const [classId, seed] of [['rogue', 11], ['mage', 12], ['hunter', 20]]) for (const k of checkRun('demo', classId, seed, drawn(seed))) met.add(k);
     for (const k of ['service:vendor', 'service:trainer', 'reward', 'fight:treasure:start']) assert.ok(met.has(k), `the drawn runs met ${k} (met: ${[...met].join(', ')})`);
   });
   test('the random streams are in the state: a fight read back draws the same numbers (its rng array, then the round played)', () => {

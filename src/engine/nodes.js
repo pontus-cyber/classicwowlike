@@ -41,14 +41,14 @@ import { rnd, frac6, deepClone } from './util.js';
 import { refreshDerived, hasEffect } from './stats.js';
 import { eventXp, gainXp, gainGold, addRested, spendGold, addGoldRaw } from './progress.js';
 import {
-  V, rollDrop, makeFixedGear, makeConsumable, addToBag, bagIndex, sellValue, takeConsumable, spareItems, canAdd, oldGear, bagCapacity,
+  V, rollDrop, makeFixedGear, makeConsumable, addToBag, bagIndex, sellValue, takeConsumable, spareItems, canAdd, oldGear, bagCapacity, rewardChoices,
 } from './items.js';
 import { generateZone, contentLevel, vendorStock, composeEncounter, pickFrom } from './map.js';
 import { zoneContent, campEnemies, CAMP_Z } from './content.js';
 import { startFight, endFight, zoneDanger } from './combat.js';
 import {
   isLegacy, bagsDemo, firstCampDemo, heroOf, newHero, powerOf, checkpointHero, campLevelNow, clMax, oruvathScale, zoneBand, econV2, oruvathRules,
-  startSnap, sinceLast, isDemo, heatLayer, finaleDemo, hallDemo, dangerDemo,
+  startSnap, sinceLast, isDemo, heatLayer, finaleDemo, hallDemo, dangerDemo, lootDemo, dimCostDemo,
 } from './legacy.js';
 import { parTime } from './meta.js';
 import { makeBoss } from './boss.js';
@@ -1183,6 +1183,7 @@ function rescueEnd(s, ev, f) {
 }
 
 function genChoices(s, table, count, cl) {
+  if (lootDemo(s)) return rewardChoices(s, s.lootRng, table, count, cl, s.zone.z); // R7-5a (draft)
   const out = [];
   for (let i = 0; i < count; i++) out.push(...rollDrop(s, s.lootRng, table, cl, s.zone.z));
   return out;

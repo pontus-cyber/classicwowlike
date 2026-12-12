@@ -252,7 +252,7 @@ export const classBias = (table) => (GATES.rewardPrimary && REWARD_DROP_TABLES.i
  * of draws never depends on heat, on the rarity drawn or on the table's class bias (heat, rules 8.4). dropMult
  * multiplies item and junk chances (Grind). Returns the items (gear, then junk).
  */
-export function rollDrop(s, rng, table, level, z, dropMult = 1) {
+export function rollDrop(s, rng, table, level, z, dropMult = 1, pickSlot = null) {
   const t = DROP_TABLE[table];
   const rItem = nextFloat(rng);
   const rJunk = nextFloat(rng);
@@ -261,11 +261,14 @@ export function rollDrop(s, rng, table, level, z, dropMult = 1) {
     let ri = weightedIndex(rng, t.weights);
     if (nextFloat(rng) < rarityUpChance(s)) ri = Math.min(RARITY_ORDER.length - 1, ri + 1);
     const rarity = RARITY_ORDER[ri];
-    const slot = SLOT_IDS[nextInt(rng, SLOT_IDS.length)];
-    let item = buildGear(s, rng, { level, rarity, slot, pad: true, bias: classBias(table) });
+    let rarity2 = rarity;
+    let slot = SLOT_IDS[nextInt(rng, SLOT_IDS.length)];
+    // R7-5a (draft): a demo reward choice's slot and floor rarity (rewardChoices); the slot draw is made as before
+    if (pickSlot) ({ rarity: rarity2, slot } = pickSlot(rarity, slot));
+    let item = buildGear(s, rng, { level, rarity: rarity2, slot, pad: true, bias: classBias(table) });
     if (uniqueSource(s, table)) {
       const u = nextFloat(rng);
-      const uq = uniqueFor(s, table, z, rarity);
+      const uq = uniqueFor(s, table, z, rarity2);
       if (uq && u < UNIQUE_DROP_CHANCE) {
         s.player.uniquesFound.push(uq);
         item = makeUnique(s, uq, item.ilvl);
@@ -274,6 +277,42 @@ export function rollDrop(s, rng, table, level, z, dropMult = 1) {
     out.push(item);
   }
   if (rJunk < Math.min(1, t.junk * dropMult)) out.push(makeJunk(s, level, z));
+  return out;
+}
+
+/**
+ * R7-5a (docs/handoffs/design-2026-12-12-r7.md 3.1, D209, draft; GATES.lootDemo, a demo run): a reward choice of `count` rolls
+ * on drop table `table` (REWARD_DROP_TABLES) at level max(`level`, the hero's power level), never below uncommon, each gear
+ * piece in a different slot: each takes, among the slots no earlier piece of the choice took, the one where a piece of its
+ * rarity and level (the very piece the next draws build, read on a copy of the stream) gains most item score over the worn
+ * piece (an empty slot counts 0; the SLOT_IDS order on a tie). A unique keeps its own slot. Draws as rollDrop's.
+ */
+export function rewardChoices(s, rng, table, count, level, z) {
+  const L = clampLevel(Math.max(level, s.player.level));
+  const cls = s.player.classId;
+  const used = new Set();
+  const bias = classBias(table);
+  const pickSlot = (rarity, drawn) => {
+    const r = RARITY_ORDER.indexOf(rarity) < RARITY_ORDER.indexOf('uncommon') ? 'uncommon' : rarity;
+    const il = Math.min(ilvlMax(s), Math.max(1, L) + RARITY[r].ilvlBonus);
+    let best = null; let bestGain = -Infinity;
+    for (const slot of SLOT_IDS) {
+      if (used.has(slot)) continue;
+      const st = rollStats(rng.slice(), il, r, slot, CLASS[cls].primary, undefined, true, s.demo ? DEMO_CLASS_BIAS : bias);
+      const gain = itemScore({ kind: 'gear', ...st }, cls) - itemScore(s.player.equipped[slot], cls);
+      if (gain > bestGain) { best = slot; bestGain = gain; }
+    }
+    const slot = best || drawn;
+    used.add(slot);
+    return { rarity: r, slot };
+  };
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    for (const it of rollDrop(s, rng, table, L, z, 1, pickSlot)) {
+      if (it.kind === 'gear' && it.unique) used.add(it.slot); // a unique keeps its slot
+      out.push(it);
+    }
+  }
   return out;
 }
 

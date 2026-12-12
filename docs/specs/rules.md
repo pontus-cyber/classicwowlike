@@ -889,6 +889,8 @@ Heat step (heat, 1.7.3): whenever an item is rolled on a drop table (every sourc
 
 The loot stream does not depend on heat (heat): an item rolled on a drop table always makes the same draws whatever its rarity: its three stat draws of 8.3 (split, primary, affix) are all made and each is used only when the rarity needs it, and the unique draw is made whenever the profile makes the source a unique source (Cache of the Wanderer: elite, rare and treasure drops; Relics of the Deep: dungeon boss drops), whatever the rarity; it replaces the item only when an eligible unique of the final rarity exists (11.3). A rarity step therefore changes only that item's rarity and stats, never a later draw. Vendor stock (2.6) keeps the draws of 8.3.
 
+**Demo reward choices (R7-5a; docs/handoffs/design-2026-12-12-r7.md 3.1, D209, draft; a demo run with GATES.lootDemo only).** A reward choice (REWARD_DROP_TABLES: quest, story, contract, bounty) rolls each item at max(the node's level, the hero's power level) (contracts: the clamped contract level), never below uncommon, and each gear piece in a different slot: after the slot draw (made as above, then ignored), a piece takes, among the slots no earlier piece of the same choice took, the slot where the piece the next draws would build (its rarity and level) gains most item score over the worn piece (an empty slot 0; SLOT_IDS order on a tie); a unique keeps its slot (items.js `rewardChoices`). Mob, elite and dungeon drops are unchanged (zone level, D180).
+
 ### 8.5 Gold
 | Source | Copper |
 |---|---|

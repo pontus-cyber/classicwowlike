@@ -4,6 +4,8 @@
 //        Mend Companion stays at hero 3; the full game and fightsDemo off keep the old levels.
 // R7-4c  the lead enemy (fightsDemo): LEAD_ORDER, HP x LEAD_HP_DEMO, its turn-2 wind-up in every fight; none in special fights
 //        or the guided zone's overlay fights; answered (stopped or killed first): `leadStopped` and the drops one rarity up.
+// R7-5a  reward choices (lootDemo): at max(node level, hero power level), never below uncommon, every gear piece in its own slot,
+//        the first in the slot where it gains most; lootDemo off and the full game roll as before.
 // Later items add their checks below.
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -146,5 +148,55 @@ describe('R7-4c: the lead enemy (fightsDemo)', () => {
     const { rarityUpChance } = await import('../../src/engine/items.js');
     assert.equal(rarityUpChance({ fight: { leadAnswered: 'stop' }, node: null }), 1);
     assert.equal(rarityUpChance({ fight: {}, node: null }), 0);
+  });
+});
+
+describe('R7-5a: reward choices at the hero\'s level, one slot each (lootDemo)', () => {
+  demoGates();
+  const build = (cls, H, seed = 9200) => R.debug.build({ content: CONTENT, classId: cls, zone: 1, level: R.powerOfLevel(H), seed, profile: later(cls, H) }).state;
+  test('quest, story, contract and bounty tables: level max(node, hero), uncommon or better, all slots different, the first where it gains most', async () => {
+    const { rewardChoices, itemScore } = await import('../../src/engine/items.js');
+    let cases = 0; let ups = 0;
+    for (const cls of ['rogue', 'mage', 'hunter']) for (const table of ['quest', 'story', 'contract', 'bounty']) for (const seed of [1, 2, 3, 4, 5]) {
+      const s = build(cls, 5, seed);
+      const rng = [seed * 7 + 1, 99, 1234, 1];
+      const L = s.player.level;
+      const items = rewardChoices(s, rng, table, 3, 2, 1).filter((it) => it.kind === 'gear');
+      assert.equal(items.length, 3);
+      assert.equal(new Set(items.map((it) => it.slot)).size, 3, `${cls} ${table} ${seed}: three slots`);
+      for (const it of items) {
+        assert.ok(['uncommon', 'rare', 'epic'].includes(it.rarity), it.rarity);
+        if (!it.unique) assert.ok(it.ilvl >= L, `ilvl ${it.ilvl} at least the hero's level ${L} (node 2)`);
+      }
+      const first = items[0];
+      cases += 1;
+      if (first.unique || itemScore(first, cls) - itemScore(s.player.equipped[first.slot], cls) > 0) ups += 1;
+    }
+    assert.ok(ups / cases >= 0.7, `the first piece is an upgrade where it goes in most panels (${ups} of ${cases})`);
+  });
+  test('a demo run\'s quest rewards: three slots, none below the hero\'s level; lootDemo off: the old roll (a node-level piece)', () => {
+    const run = (gates) => {
+      const was = { ...C.GATES };
+      try {
+        Object.assign(C.GATES, gates);
+        let s = start('rogue', 13, later('rogue', 5));
+        const panels = [];
+        for (let n = 0; n < 6000 && !ended(s) && panels.length < 4; n++) {
+          if (s.node && s.node.stage === 'reward' && s.node.rewards && s.node.rewards[0] && s.node.rewards[0].kind === 'items' && !panels.some((p) => p.node === s.node.id && p.k === s.stats.quests)) {
+            panels.push({ node: s.node.id, k: s.stats.quests, items: s.node.rewards[0].items.filter((it) => it.kind === 'gear'), L: s.player.level });
+          }
+          s = R.step(s, R.autoAction(s)).state;
+        }
+        return panels;
+      } finally { R.setGates(was); }
+    };
+    const on = run({});
+    assert.ok(on.length >= 2);
+    for (const p of on) {
+      assert.equal(new Set(p.items.map((it) => it.slot)).size, p.items.length, 'one slot each');
+      for (const it of p.items) if (!it.unique) assert.ok(it.ilvl >= p.L, `ilvl ${it.ilvl} >= hero ${p.L}`);
+    }
+    const off = run({ lootDemo: false });
+    assert.ok(off.some((p) => p.items.some((it) => it.ilvl < p.L)), 'off: zone-level rewards trail the hero (D180)');
   });
 });

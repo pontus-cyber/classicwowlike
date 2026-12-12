@@ -60,6 +60,10 @@ export const rotationDemo = (s) => isDemo(s) && !!GATES.rotationDemo;
  * GATES.fightsDemo (DEMO_GATES): the next spells at hero 2 (constants DEMO_SPELL_FIGHTS) and the lead enemy (combat.js).
  */
 export const fightsDemo = (s) => isDemo(s) && !!GATES.fightsDemo;
+/** R7-5 (design-2026-12-12-r7.md 3, D209, draft): a demo run with GATES.lootDemo: reward choices at the hero's level, one slot each (items.js rewardChoices). */
+export const lootDemo = (s) => isDemo(s) && !!GATES.lootDemo;
+/** R7-8 (design 6, D209, draft): a demo run with GATES.dimCostDemo: a Dimmed step costs health, no Rest there, the Dimming's losses named. */
+export const dimCostDemo = (s) => isDemo(s) && !!GATES.dimCostDemo;
 /**
  * R5-2b B (docs/handoffs/design-2026-12-02-r5.md 3, D188, draft): the demo hall that changes play is sold and played in run
  * s: a demo run with GATES.hallDemo on (DEMO_GATES). The run reads META_DEMO's effects (Stillchime, Finer Training, Style
