@@ -7,7 +7,7 @@
 // one); with none free, the spot that covers least. Never under the pointer; it keeps its spot while that stays free.
 import { h, clear, moneyEl, pct, fmtNum, lv } from './util.js'; // lv: Legacy's hero scale (identity off)
 import { itemIcon } from './icons.js'; // art A1: Lantern icons behind ?art=lantern
-import { statusEffect, talentTotals, HEAT_WORDS } from './ui-text.js';
+import { statusEffect, talentTotals, HEAT_WORDS, deltaWords, otherGainWords } from './ui-text.js';
 
 let el = null;
 let current = null;
@@ -235,16 +235,25 @@ export function itemTip(item, ctx, opts = {}) {
       const same = eq.name === item.name;
       if (same) { const sub = box.querySelector('.tt-sub'); const bagged = ((ctx.view.player && ctx.view.player.bag) || []).some((x) => x && x.uid === item.uid); if (sub && bagged) sub.textContent += ' · In your bags'; }
       const other = same ? `the ${eq.name} you wear` : eq.name;
-      box.appendChild(h('div.tt-compare', U.off ? offLine() : diff > 0 ? h('span.up', `▲ Upgrade (+${diff} score)`) : diff < 0 ? h('span.down', `▼ Weaker than ${other} (${diff} score)`) : h('span', 'As good overall as what you wear')));
+      // R7-5c (design-2026-12-12-r7.md 3.3, draft): in a demo run the compare line says what the piece does for the hero
+      // (R.upgradeDelta: "▲ +4 % damage, +12 health", "▼ Weaker than X: -2 % damage") and "score" leaves the text
+      const dl = ctx.bridge.upgradeDelta ? ctx.bridge.upgradeDelta(item) : null;
+      const words = dl ? deltaWords(dl) || (diff > 0 ? otherGainWords(item, eq) : '') : '';
+      if (dl) box.appendChild(h('div.tt-compare', { dataset: { delta: '1' } }, U.off ? offLine() : diff > 0 ? h('span.up', `▲ ${words || 'Upgrade'}`) : diff < 0 ? h('span.down', `▼ Weaker than ${other}${words ? `: ${words}` : ''}`) : h('span', 'As good overall as what you wear')));
+      else box.appendChild(h('div.tt-compare', U.off ? offLine() : diff > 0 ? h('span.up', `▲ Upgrade (+${diff} score)`) : diff < 0 ? h('span.down', `▼ Weaker than ${other} (${diff} score)`) : h('span', 'As good overall as what you wear')));
       // R2-6 (draft): what the number is, said once where it first appears
-      if (!U.off && diff !== 0 && told(ctx, 'score', item.uid)) box.appendChild(h('div.tt-sub.tt-score', 'Score ranks the item for your class. Higher is better.'));
+      if (!dl && !U.off && diff !== 0 && told(ctx, 'score', item.uid)) box.appendChild(h('div.tt-sub.tt-score', 'Score ranks the item for your class. Higher is better.'));
       const deltas = [];
       for (const k of ['wd', 'armor', 'sta', 'agi', 'int', 'spi', 'power', 'crit']) {
         const dv = (item.stats[k] || 0) - (eq.stats[k] || 0);
         if (Math.abs(dv) > 1e-6) deltas.push(h('span.' + (dv > 0 ? 'up' : 'down'), `${dv > 0 ? '+' : ''}${k === 'crit' ? (dv * 100).toFixed(1) + ' %' : fmtNum(dv)} ${STAT_NAMES[k]}`));
       }
       if (deltas.length) box.appendChild(h('div.tt-deltas', deltas));
-    } else if (opts.compare !== false && !eq && ctx.view.player) box.appendChild(h('div.tt-compare', U.off ? offLine() : h('span.up', '▲ Empty slot: an upgrade')));
+    } else if (opts.compare !== false && !eq && ctx.view.player) {
+      // R7-5c (draft): in a demo run the empty slot's line names the gain ("▲ Empty slot: +4 % damage, +12 health")
+      const dl = ctx.bridge.upgradeDelta ? ctx.bridge.upgradeDelta(item) : null; const words = dl ? deltaWords(dl) || otherGainWords(item, null) : '';
+      box.appendChild(h('div.tt-compare', U.off ? offLine() : h('span.up', words ? `▲ Empty slot: ${words}` : '▲ Empty slot: an upgrade')));
+    }
   } else if (item.kind === 'consumable') {
     const c = d.consumables[item.id];
     if (c) box.appendChild(h('div.tt-line.use', c.text));

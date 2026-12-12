@@ -1317,3 +1317,40 @@ export function runPlace(card, withZone = true) {
 }
 /** The title's first choice: "Continue: Rowan, Greywater Fens, level 3". */
 export const continueLabel = (card) => `Continue: ${runPlace(card)}`;
+
+// ------------------------------------------------------------------ R7 phase 1 (draft): the upgrade line, the walking stops
+// docs/handoffs/design-2026-12-12-r7.md 3.3 (R7-5c) and 5 (R7-7), D209; text rows R7-P1.* in docs/review/demo-text-review.md.
+/**
+ * R7-5c (draft; blind round 7 newcomer: "+1 Intellect" with "+0.1 score"): what a gear piece does for the hero in the hero's own
+ * numbers, from the bridge's upgradeDelta (R.upgradeDelta d): "+4 % damage, +12 health", "-2 % damage". Damage in whole per
+ * cent (one decimal under 1 %), health in whole points; a part that rounds to nothing is left out; '' when neither changes.
+ */
+export function deltaWords(d) {
+  if (!d) return '';
+  const parts = [];
+  const pc = (d.dmg || 0) * 100;
+  const pr = Math.abs(pc) >= 0.95 ? Math.round(pc) : Math.round(pc * 10) / 10;
+  if (pr !== 0) parts.push(`${pr > 0 ? '+' : ''}${pr} % damage`);
+  if (d.hp) parts.push(`${d.hp > 0 ? '+' : ''}${fmtN(d.hp)} health`);
+  return parts.join(', ');
+}
+/**
+ * R7-5c (draft): a gain in neither damage nor health (Armor or Spirit only) is said by the stat that changed most: "+12 Armor".
+ * it, eq: view items (eq null: an empty slot); '' when no such stat changed.
+ */
+export function otherGainWords(it, eq) {
+  const a = (it && it.stats) || {}; const b = (eq && eq.stats) || {};
+  const rows = [['armor', 'Armor'], ['spi', 'Spirit']].map(([k, name]) => [name, (a[k] || 0) - (b[k] || 0)]).filter(([, dv]) => dv !== 0).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]));
+  return rows.length ? `${rows[0][1] > 0 ? '+' : ''}${fmtN(rows[0][1])} ${rows[0][0]}` : '';
+}
+/**
+ * R7-5c (docs/handoffs/design-2026-12-12-r7.md 3.3, draft): the reward card's upgrade line in a demo run, { cls, text }:
+ * "▲ +4 % damage, +12 health", "▲ Empty slot: +4 % damage", "▼ -2 % damage, -5 health"; another class's main stat stays
+ * "Not an upgrade". U: the bridge's upgrade() (the arrow: the item score ranks); d: its upgradeDelta (null: the score line).
+ */
+export function upgradeCardLine(U, d, it, eq) {
+  if (!U || U.off || !d) return null;
+  const words = deltaWords(d) || (U.up ? otherGainWords(it, eq) : '');
+  if (U.up) return { cls: 'good', text: U.empty ? `▲ Empty slot${words ? `: ${words}` : ''}` : `▲ ${words || 'Upgrade'}` };
+  return words ? { cls: 'bad', text: `▼ ${words}` } : { cls: 'muted', text: 'Not an upgrade' };
+}

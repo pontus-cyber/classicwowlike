@@ -32,7 +32,7 @@ import { EXIT_WORDS, bellLabel, bellLine, bellCharges, roadLine, leaveFightLine,
 import { createMeta, buildOaths, echoAmt } from './meta.js';
 import { heatKey, previewBlock, costText, heatBadge, buildHeatSummary, fmtTime, HEAT_NAME, dimsLine, arrivalLine, atArrival } from './heat.js';
 import { createPrepScreen, buildHubOffer, siteBadge, siteLines, contractTip, kindIcon } from './prep.js';
-import { contractTitle, keptLine, RESUME_TEXT, continueLabel } from './ui-text.js';
+import { contractTitle, keptLine, RESUME_TEXT, continueLabel, upgradeCardLine } from './ui-text.js';
 import { gateLine, closedRoadLine, shows as run1Shows } from './onboarding.js'; // R6-4: the first run's terms, one per screen
 import { token, artStyle } from './theme.js';
 import * as FXL from './fx-lantern.js'; // art overhaul A5 (Lantern only): panel entrances, Legacy points flying to the total
@@ -2079,12 +2079,15 @@ function buildReward(v, ctx) {
   };
   const cards = h('div.choice-cards', (L.choices || []).map((it, i) => {
     const U = ctx.bridge.upgrade(it); const up = U.diff; // blind Legacy v2 (s0502): another class's main stat is never an upgrade
+    // R7-5c (design-2026-12-12-r7.md 3.3, draft): in a demo run the line says what the piece does for the hero ("▲ +4 % damage,
+    // +12 health"), not its score; the full game keeps the score line
+    const dl = upgradeCardLine(U, ctx.bridge.upgradeDelta ? ctx.bridge.upgradeDelta(it) : null, it, p.equip[it.slot] || null);
     const stats = Object.entries(it.stats || {}).filter(([k, val]) => ['sta', 'agi', 'int', 'spi', 'power'].includes(k) && val > 0).map(([k, val]) => `+${val} ${STAT_NAMES[k] || k}`).join('  '); // D150: full stat names
     // blind panel 2026-11-13 (item 9): a reward that fills an empty slot or is an upgrade offers "Equip now": it is chosen
     // and put on at once (CHOOSE_REWARD, then EQUIP of the same item once it is in the bags)
     const offer = it.kind === 'gear' && U.up;
     const eq = offer ? h('button.btn.small.eqnow', { type: 'button', dataset: { uid: it.uid } }, 'Equip now') /* not .primary: Space keeps choosing nothing here */ : null;
-    const c = h('div.icard' + (pick && pick.i === i ? '.dflt' : ''), h('img', { src: itemIcon(it), alt: '' }), h('div', h('div.nm.r-' + it.rarity, it.name, it.heatUp ? heatBadge(it.heatUp, ctx, 'item') : null), h('div.meta', `${cap(it.slot)} · item level ${lv(it.ilvl)}`), h('div.stats', stats || ' '), h('div.upg.' + (U.up ? 'good' : 'muted'), !U.up ? 'Not an upgrade' : up > 0 ? `▲ Upgrade (+${Math.round(up * 10) / 10} score)` : '▲ Empty slot'),
+    const c = h('div.icard' + (pick && pick.i === i ? '.dflt' : ''), h('img', { src: itemIcon(it), alt: '' }), h('div', h('div.nm.r-' + it.rarity, it.name, it.heatUp ? heatBadge(it.heatUp, ctx, 'item') : null), h('div.meta', `${cap(it.slot)} · item level ${lv(it.ilvl)}`), h('div.stats', stats || ' '), dl ? h('div.upg.' + dl.cls, { dataset: { delta: '1' } }, dl.text) : h('div.upg.' + (U.up ? 'good' : 'muted'), !U.up ? 'Not an upgrade' : up > 0 ? `▲ Upgrade (+${Math.round(up * 10) / 10} score)` : '▲ Empty slot'),
       // R6-6 (draft): with full bags the card names the trade before the pick (R.rewardRoom: junk, the worst old piece, or as gold)
       it.room ? h('div.roomline', { dataset: { room: it.room.kind } }, roomLine(it.room)) : null, eq));
     c.addEventListener('click', () => ctx.act({ type: 'CHOOSE_REWARD', i }));

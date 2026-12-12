@@ -513,6 +513,7 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
   // heatUp: uid -> the heat state that raised the item one rarity (heatSteps); nodeHeat: node key -> its entry state
   const local = { introSeen: new Set(), spoils: null, hold: null, reward: null, fightNo: 0, lastRun: null, runNo: 0, engineLog: [], heatUp: new Map(), nodeHeat: new Map(), lostSeen: new Set() };
   const dangerCue = createDangerCue(R); // map nodes autoplay is unlikely to win (ui-2026-11-28, draft)
+  const deltaMemo = { of: null, m: new Map() }; // R7-5c: upgradeDelta per state and item uid
   /** A new run on screen: the presentation state and the engine log start afresh. */
   const resetLocal = () => { local.ended = null; local.secondCamp = false; local.introSeen.clear(); local.spoils = null; local.hold = null; local.reward = null; local.engineLog = []; local.heatUp.clear(); local.nodeHeat.clear(); local.lostSeen.clear(); local.bounty = null; local.fightXp = 0; };
 
@@ -2386,6 +2387,17 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
     },
     itemScore(it) { if (!it || it.kind !== 'gear' || !st.player) return 0; try { return R.itemScore(it._raw || it, st.player.classId); } catch { return 0; } },
     /**
+     * R7-5c (docs/handoffs/design-2026-12-12-r7.md 3.3, D209, draft): what a gear item does for the hero (R.upgradeDelta: the main
+     * attack's average hit and maximum health with it in its slot) in a demo run, unless the R7-5 switch (GATES.lootDemo) is
+     * off; null elsewhere, so the full game keeps its score line. Worked out once per state and item.
+     */
+    upgradeDelta(it) {
+      if (!it || it.kind !== 'gear' || !st.player || !st.demo || !R.upgradeDelta || C.GATES.lootDemo === false) return null;
+      if (deltaMemo.of !== st) { deltaMemo.of = st; deltaMemo.m = new Map(); }
+      if (!deltaMemo.m.has(it.uid)) { let d = null; try { d = R.upgradeDelta(st, it._raw || it); } catch { d = null; } deltaMemo.m.set(it.uid, d); }
+      return deltaMemo.m.get(it.uid);
+    },
+    /**
      * Danger cue on map nodes (ui-2026-11-28, draft; src/ui/danger-cue.js): the estimate of a fight node now, read only
      * (autoplay plays the node on copies of the run), or undefined while it is not worked out or the node gets none.
      * { hard, lost, tries }: hard when autoplay lost `lost` of `tries` tries (3 of up to 5). hardWarm(cb) works the map's
@@ -2616,6 +2628,11 @@ export class Bridge {
   travelPlan(id) { return this.backend.travelPlan ? this.backend.travelPlan(id) : null; }
   /** R6-5 (draft): the path to a far place with its steps, tolls, fights on the way and the Dimming's warning (engine mode only). */
   pathPlan(id) { return this.backend.pathPlan ? this.backend.pathPlan(id) : null; }
+  /**
+   * R7-5c (draft): what a gear item does for the hero, { dmg, hp, ... } (R.upgradeDelta), in a demo run; null in the full game
+   * and the mock (the upgrade line then says the item score). The arrow itself stays upgrade()'s (the item score ranks).
+   */
+  upgradeDelta(item) { return this.backend.upgradeDelta ? this.backend.upgradeDelta(item) : null; }
   /** The upgrade arrow of a gear item against the piece worn in its slot now (upgradeInfo). */
   upgrade(item) {
     const p = this._view && this._view.player;
