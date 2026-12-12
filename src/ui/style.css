@@ -1463,6 +1463,9 @@ body.in-fight #heat .ht-calm, body.in-fight #heat .ht-core::before, body.in-figh
 .hubc .hc-rw .xp { color: #d0a8ff; font-weight: var(--fw-bold); }
 .hubc .hc-acts { display: flex; gap: var(--sp-60); flex: none; } .hubc .hc-acts .btn { white-space: nowrap; }
 .hubc .hc-swap { display: flex; flex-direction: column; gap: var(--sp-30); margin-top: var(--sp-60); }
+/* R7-1: the Swap list opens beside the hub panel (prep.js buildHubOffer), so the services under the offer never move */
+.side > .hubc.hc-pop { position: absolute; right: calc(100% + 1.2rem); width: 40rem; margin: 0; z-index: var(--z-toast); }
+.hubc.hc-pop.hidden { display: none; } .hubc.hc-pop .hc-swap { margin-top: var(--sp-40); }
 .hubc .hc-give { display: flex; align-items: baseline; gap: var(--sp-20); text-align: left; padding: var(--sp-40) var(--sp-60); border: 0; border-radius: var(--radius-sm-2); cursor: pointer; font: var(--fs-small-8) var(--font-ui); color: var(--ink); background: var(--shade-35); box-shadow: inset .3rem 0 0 var(--cc), inset 0 0 0 1px var(--edge-hi-20); }
 .hubc .hc-give:hover { box-shadow: inset .3rem 0 0 var(--cc), inset 0 0 0 1px rgba(255, 140, 110, .8); color: #ffd8c8; }
 .hubc .hc-note { margin-top: var(--sp-45); font-size: var(--fs-small-5); color: var(--ink-mute); }

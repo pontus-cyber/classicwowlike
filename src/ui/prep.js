@@ -490,10 +490,22 @@ export function buildHubOffer(v, ctx, state = { swap: false }) {
     tip(b, () => contractTip(c, ctx, { warn: `Given up for the offer: no refund, ${c.progress ? `its ${c.progress} ${plural(c.progress, 'place')} won are lost` : 'nothing won yet'}.` }));
     return b;
   }));
-  swapBtn.addEventListener('click', () => { if (!o.swap.length) return; state.swap = !state.swap; list.classList.toggle('hidden', !state.swap); swapBtn.textContent = state.swap ? 'Keep my contracts' : 'Swap…'; });
+  // R7-1 (Lead, from blind round 7 returning: the open Swap list pushed the Inn row out of the hub panel): the list opens beside
+  // the panel, level with the Swap button (a .hubc of its own, so its rows keep their look), and moves nothing in the panel
+  list.classList.remove('hidden');
+  const pop = h('div.hubc.hc-pop' + (state.swap ? '' : '.hidden'), { role: 'menu', 'aria-label': 'Give up a contract for this offer' }, h('div.hc-t', 'Swap: give up one'), list);
+  const placePop = () => {
+    const side = box.closest('.side'); if (!side) return;
+    for (const x of side.querySelectorAll(':scope > .hc-pop')) if (x !== pop) x.remove();
+    if (pop.parentElement !== side) side.appendChild(pop);
+    const sr = side.getBoundingClientRect(); const br = swapBtn.getBoundingClientRect(); const k = sr.height / (side.offsetHeight || sr.height || 1) || 1;
+    pop.style.top = `${Math.max(0, (br.top - sr.top) / k)}px`;
+  };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(placePop);
+  swapBtn.addEventListener('click', () => { if (!o.swap.length) return; state.swap = !state.swap; pop.classList.toggle('hidden', !state.swap); swapBtn.textContent = state.swap ? 'Keep my contracts' : 'Swap…'; placePop(); });
   const pay = payLine(rw, 'div.hc-rw');
   tip(pay, () => h('div', h('div.tt-name', 'Reward when it is done'), h('div.tt-line', `${xpPayText(rw)} at level ${lv(rw.cl)}${typeof rw.xp === 'number' && !legacyShown() ? ` (${fmtNum(rw.xp)} XP)` : ''}, gold, and ${contractItemsText(rw)}.`)));
-  box.append(head, h('div.hc-row', pay, h('div.hc-acts', take, swapBtn)), list);
+  box.append(head, h('div.hc-row', pay, h('div.hc-acts', take, swapBtn)), pop);
   return box;
 }
 /**
