@@ -124,7 +124,8 @@ check(!(await page.evaluate(() => /\bSeed\b/.test(document.body.innerText))), 'h
 
 const CLASSES = ['rogue', 'mage', 'hunter'];
 let shotEnd = false; let shotHall = false; let shotFinale = false; let hubTip = null; let hubSaid = false; const signs = {}; const signLines2 = new Set(); const z2bell = []; // signLines2 (R6-5): every zone 2 sign line seen
-const finales = []; // R5-2b C: per run that met the finale: { held (autoplay paused for it), kind, title }
+const finales = []; // R5-2b C: per run that met the finale: { held (autoplay paused for it), kind, title }; R7-7: held = the first Deathblow the player's, after = then the finale's hold
+const heads = []; // R7-7: the demo end's heading per run that reached it ('cleared' below the cap, 'end' at it)
 let bought = []; // R5-2b B: the play-changing entries campaign B bought before its fourth run
 const playSeen = []; // R5-2b B: what a run after the purchase showed: { run, bears, sel, news, chime }
 let shotCamp = false; // R5-2b B: the start camp with the Bearing cards
@@ -219,9 +220,15 @@ async function oneRun(n, cls, reloadMid = false) {
       const f = await page.evaluate(() => { const x = window.__ui.view(); const c = x.combat; if (!c || c.kind !== 'finale' || c.over) return null; return { kind: c.kind, title: c.title, round: c.round, auto: !!x.autoplay }; });
       if (f) {
         finale = f;
-        const held = await page.evaluate(() => { const a = window.__ui.autoHeld(); const el = document.querySelector('#autohold'); return { kind: a ? a.kind : null, line: el && !el.classList.contains('hidden') ? el.innerText : '' }; });
-        finale.held = held.kind === 'finale' && /last fight of the demo/.test(held.line);
+        const heldNow = () => page.evaluate(() => { const a = window.__ui.autoHeld(); const el = document.querySelector('#autohold'); const g = document.querySelector('#actionbar .ctrl .letgo'); return { kind: a ? a.kind : null, line: el && !el.classList.contains('hidden') ? el.innerText : '', letgo: !!g && !g.classList.contains('hidden'), over: !!(window.__ui.view().combat && window.__ui.view().combat.over) || !window.__ui.view().combat }; });
+        // R7-7 (draft): Gulmar's first Deathblow is the player's: held with no "Let autoplay play" (the banner names the answer)
+        const held = await heldNow();
+        finale.held = held.kind === 'finaleDb' && !held.letgo && /Deathblow is yours/.test(held.line);
         if (!shotFinale) { await page.screenshot({ path: path.join(SHOTS, `finale-fight-${W}x${H}.png`) }); shotFinale = true; }
+        // the player plays to it (autoplay's choice sent as the player's step); after it, the finale's hold with its button
+        for (let i = 0; i < 12 && (await heldNow()).kind === 'finaleDb'; i++) { await page.evaluate(() => window.__ui.act({ type: 'AUTO' })); await idle(); }
+        const after = await heldNow();
+        finale.after = (after.kind === 'finale' && after.letgo && /last fight of the demo/.test(after.line)) || after.over;
         if (f.auto) { await page.evaluate(() => window.__ui.act({ type: 'SET_AUTOPLAY', on: false })); await idle(); }
       } else if (v.phase === 'MAP' && v.z === 2) {
         const due = await page.evaluate(() => { const x = window.__ui.view(); const de = x.zone && x.zone.exp && x.zone.exp.demoExit; const a = window.__ui.autoChoice(); const t = a && a.type === 'ENGINE' ? a.action.type : a && a.type; return !!(de && de.finale && de.finale.open) && !x.autoplay && (t === 'TAKE_ROAD' || t === 'RING_BELL'); });
@@ -247,6 +254,7 @@ async function oneRun(n, cls, reloadMid = false) {
       seedWord: /\bSeed\b/.test(document.querySelector('.summary') ? document.querySelector('.summary').innerText : ''),
       hero: s.hero ? s.hero.level : null, from: s.hero ? s.hero.from : null,
       finaleLine: /Finale won/.test(document.querySelector('.summary') ? document.querySelector('.summary').innerText : ''),
+      cap: s.cap === 'demo', // R7-7: the hero at the demo's highest level
     };
   });
   const words = (out.text.match(/[A-Za-z0-9][\w'’-]*/g) || []).length;
@@ -265,7 +273,11 @@ async function oneRun(n, cls, reloadMid = false) {
     // R5-2b C (draft): the demo end is the finale won: the run met him, and the screen opens with the epilogue
     finales.push(finale);
     check(!!finale && finale.title === 'Gulmar the Lampdrinker', `run ${n}: the demo end without the finale fight (${JSON.stringify(finale)})`);
-    check(/^The causeway lamps burn again\. Past them the road climbs to /.test(out.text.replace(/^End of the demo\s*/, '')) && !/made it through/.test(out.text), `run ${n}: the demo-end screen lacks the epilogue: ${out.text.slice(0, 160)}`);
+    check(/^The causeway lamps burn again\. Past them the road climbs to /.test(out.text.replace(/^(End of the demo|Greywater Fens cleared)\s*/, '')) && !/made it through/.test(out.text), `run ${n}: the demo-end screen lacks the epilogue: ${out.text.slice(0, 160)}`);
+    // R7-7 (design 5.4, draft): below the demo's last hero level the run end is a zone cleared and the demo goes on
+    if (out.cap) check(/^End of the demo\n/.test(out.text) && !/The demo goes on/.test(out.text), `run ${n}: at the cap the heading is "End of the demo": ${out.text.slice(0, 120)}`);
+    else check(/^Greywater Fens cleared\n/.test(out.text) && /The demo goes on\. Next: level \d+ brings /.test(out.text), `run ${n}: below the cap the heading is "Greywater Fens cleared" and the demo goes on: ${out.text.slice(0, 200)}`);
+    heads.push(out.cap ? 'end' : 'cleared');
     check(out.finaleLine, `run ${n}: the summary lacks the Legacy line "Finale won"`);
     check(words <= R.C.DEMO_END_MAX_WORDS, `run ${n}: the demo block has ${words} words (at most ${R.C.DEMO_END_MAX_WORDS})`);
     // R3-6 (draft; blind round 3 s0361, third report): the demo-end screen's Furnace card is whole at 1366x768: the body does not scroll
@@ -393,7 +405,8 @@ check(z2bell.filter((x) => x.bell).every((x) => /demoexit/.test(x.cls) && /^(End
 log(`finale fights met by runs that reached the demo end: ${JSON.stringify(finales)}`);
 log(`zone 2 with the finale open (chip, Bell): ${JSON.stringify(finChips.slice(0, 2))}`);
 check(finChips.length > 0 && finChips.every((x) => /^Gulmar the Lampdrinker holds the causeway out\. Beat him to finish the demo\./.test(x.chip || '') && (!x.bell || x.bell.trim() === 'Face Gulmar')), `zone 2 with the finale open: ${JSON.stringify(finChips.slice(0, 2))}`);
-check(finales.length > 0 && finales.every((f) => f && f.held), `autoplay did not wait for the player in the finale: ${JSON.stringify(finales)}`);
+check(finales.length > 0 && finales.every((f) => f && f.held), `autoplay did not wait for the player's Deathblow in the finale (R7-7): ${JSON.stringify(finales)}`);
+check(finales.length > 0 && finales.every((f) => f && f.after), `after Gulmar's first Deathblow the finale's hold with "Let autoplay play" did not come (R7-7): ${JSON.stringify(finales)}`);
 // R5-2b B (draft): the run after the purchase showed what was bought
 log(`hall purchase (campaign B): ${JSON.stringify(bought)}; seen: ${JSON.stringify(playSeen)}`);
 if (bought.length) {
@@ -443,12 +456,81 @@ async function earlyRun(cls) {
 let early = null;
 for (const cls of CLASSES) { early = await earlyRun(cls); if (early) break; }
 check(early !== null, 'no early-leave run could be played (no class reached zone 2 with a Bell charge)');
+
+// ---------------------------------------------------------------- campaign W: the autoplay player (R7-7)
+/**
+ * R7-7 (docs/handoffs/design-2026-12-12-r7.md 5, D209, draft): campaign W plays as the round 7 skipper did: Start over, then
+ * WALK_RUNS runs of one hero (the Rogue) with Autoplay "fights and walking" at instant speed, the UI's own walking and fights.
+ * At a stop the script does what that player does: a decision gets its first option (a talent point: autoplay's own pick sent
+ * as the player's; a place marked hard or an early end: "Let autoplay play"; Gulmar's first Deathblow: the player's move,
+ * autoplay's choice sent as the player's); a Deathblow held in a fight: the player's move; a dungeon boss or the finale after
+ * its Deathblow: "Let autoplay play"; any other walking stop: Space. Counts per run, by the hold's key: decisions (walkTalent,
+ * walkHard, walkEnd, finaleDb), small stops (walkReward, walkSpecial: none in the demo now) and the other stops and holds.
+ * DM19 (design 5.5): 4-8 decisions and at most one small stop a run; phase 2's rumour, spell pick and traits are not built yet.
+ */
+const WALK_RUNS = Number(arg('--walk-runs', '4'));
+const DECISIONS = new Set(['walkTalent', 'walkHard', 'walkEnd', 'finaleDb']);
+const SMALL = new Set(['walkReward', 'walkSpecial']);
+const walkRuns = [];
+async function walkRun(n) {
+  const t0 = Date.now();
+  await page.locator('#create .ccard[data-cls="rogue"]').click(); await idle();
+  await page.getByRole('button', { name: 'Enter the world' }).click(); await idle();
+  const seen = new Map(); const counts = {}; let last = ''; let still = 0; let polls = 0; let level0 = null;
+  const note = (k) => { counts[k] = (counts[k] || 0) + 1; };
+  for (; polls < 9000; polls++) {
+    const x = await page.evaluate(() => {
+      const v = window.__ui.view(); const a = window.__ui.autoHeld(); const g = document.querySelector('#actionbar .ctrl .letgo');
+      return { phase: v.phase, auto: !!v.autoplay, hold: a, letgo: !!g && !g.classList.contains('hidden'), fight: !!(v.combat && !v.combat.over), level: v.player ? v.player.level : null, tp: v.player ? v.player.talentPoints : 0, time: v.time, n: window.__ui.engineLog().length, busy: !!window.__ui.playingEvent() };
+    });
+    if (level0 === null && x.level != null) level0 = x.level;
+    if (x.phase === 'SUMMARY') break;
+    if (x.phase === 'PREP') { await page.locator('#pp-go').click().catch(() => null); await idle(); continue; }
+    if (x.phase !== 'CREATE' && !x.auto && !x.hold) { await page.evaluate(() => window.__ui.act({ type: 'SET_AUTOPLAY', on: true })); await idle(); continue; }
+    if (x.hold && !seen.has(x.hold.key)) { seen.set(x.hold.key, x.hold.kind); note(x.hold.kind); }
+    if (x.hold) {
+      const k = x.hold.kind;
+      if (k === 'walkTalent' || k === 'finaleDb' || k === 'deathblow' || k === 'bell') await page.evaluate(() => window.__ui.act({ type: 'AUTO' })); // the player's move (autoplay's choice)
+      else if ((k === 'boss' || k === 'finale') && x.letgo) await page.locator('#actionbar .ctrl .letgo').click().catch(() => null);
+      else if (k.startsWith('walk')) await page.keyboard.press('Space');
+      await idle(); still = 0; continue;
+    }
+    const key = `${x.phase}|${x.n}|${x.time}|${x.fight}`;
+    if (key === last && !x.busy) still += 1; else still = 0;
+    last = key;
+    // a moment with no step and no stop: the UI's walking waits on something the script does not press (a dialog): nudge it once
+    if (still > 60) { await page.evaluate(() => window.__ui.act({ type: 'AUTO' })); await idle(); still = 0; note('nudged'); }
+    await page.waitForTimeout(100);
+  }
+  await page.waitForSelector('.summary .sfoot button', { timeout: 15000 }).catch(() => null);
+  const out = await page.evaluate(() => { const s = window.__ui.view().summary || {}; return { outcome: s.outcome, hero: s.hero ? s.hero.level : null, from: s.hero ? s.hero.from : null, head: (document.querySelector('.summary .demoend .dm-h') || {}).innerText || null }; });
+  const dec = Object.entries(counts).filter(([k]) => DECISIONS.has(k)).reduce((a, [, c]) => a + c, 0);
+  const small = Object.entries(counts).filter(([k]) => SMALL.has(k)).reduce((a, [, c]) => a + c, 0);
+  const r = { n, outcome: out.outcome, hero: `${out.from} -> ${out.hero}`, head: out.head, decisions: dec, small, counts, polls, secs: Math.round((Date.now() - t0) / 1000) };
+  walkRuns.push(r);
+  log(`walk run ${n}: ${JSON.stringify(r)}`);
+  await page.locator('.summary [data-end="hero"]').click().catch(() => null); await idle();
+  return r;
+}
+if (WALK_RUNS > 0) {
+  await page.evaluate(() => window.__ui.openWin('settings')); await idle();
+  const so2 = page.locator('#win-settings [data-startover]'); await so2.click(); await so2.click(); await idle();
+  await page.evaluate(() => { const s = window.__ui.settings; s.set('speed', 0); s.set('skipTravel', true); s.set('autoDelay', 0); s.set('autoWalk', true); s.set('autoPick', false); s.set('autoplay', true); });
+  for (let i = 0; i < WALK_RUNS; i++) await walkRun(`W.${i + 1}`);
+  const runsW = walkRuns.length;
+  const avg = (f) => Math.round((walkRuns.reduce((a, r) => a + f(r), 0) / Math.max(1, runsW)) * 10) / 10;
+  log(`campaign W (walking, ${runsW} runs): decisions a run ${avg((r) => r.decisions)} (DM19 4-8 with phase 2), small stops a run ${avg((r) => r.small)} (DM19 at most 1), by kind ${JSON.stringify(walkRuns.map((r) => r.counts))}`);
+  check(walkRuns.every((r) => r.small <= 1), `R7-7: a walking run made more than one small stop (two upgrades, an elite not marked hard): ${JSON.stringify(walkRuns.map((r) => r.counts))}`);
+  check(walkRuns.every((r) => !r.counts.walkReward && !r.counts.walkSpecial), `R7-7: the demo's walking stopped for two upgrades or an elite not marked hard: ${JSON.stringify(walkRuns.map((r) => r.counts))}`);
+  check(walkRuns.every((r) => ['demo', 'death', 'left'].includes(r.outcome)), `campaign W: a walking run did not end (${JSON.stringify(walkRuns.map((r) => r.outcome))})`);
+  check(walkRuns.filter((r) => r.outcome === 'demo').every((r) => r.counts.finaleDb === 1), `R7-7: a walking run that won the finale did not hold Gulmar's first Deathblow for the player: ${JSON.stringify(walkRuns.map((r) => [r.outcome, r.counts.finaleDb]))}`);
+}
 const keys = await page.evaluate(() => Object.keys(localStorage));
 check(keys.length > 0 && keys.every((k) => k.startsWith('tbwcr.demo.')), `storage keys outside tbwcr.demo.: ${keys.filter((k) => !k.startsWith('tbwcr.demo.')).join(', ')}`);
 check(reloads.length === 2, `R7-3: each campaign reloaded and continued one run mid-fight (${JSON.stringify(reloads)})`);
 check(requests.length === 0, `requests besides the file: ${requests.slice(0, 3).join(', ')}`);
 check(errors.length === 0, `console: ${errors.slice(0, 3).join(' | ')}`);
 await browser.close();
-console.log(`demo campaign ${W}x${H}: A ${c1.join(', ')} · B ${c2.join(', ')} · early ${early} · reloads ${reloads.length} · keys ${keys.length} · ${fails.length ? `FAIL (${fails.length})` : 'pass'}`);
+console.log(`demo campaign ${W}x${H}: A ${c1.join(', ')} · B ${c2.join(', ')} · early ${early} · reloads ${reloads.length} · heads ${heads.join(', ')} · W ${walkRuns.map((r) => `${r.outcome} (decisions ${r.decisions}, small ${r.small})`).join(', ') || 'off'} · keys ${keys.length} · ${fails.length ? `FAIL (${fails.length})` : 'pass'}`);
 console.log(`screenshots: ${SHOTS}`);
 process.exitCode = fails.length ? 1 : 0;
