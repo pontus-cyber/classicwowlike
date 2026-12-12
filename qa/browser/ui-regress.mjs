@@ -3023,7 +3023,7 @@ async function partL(browser, W, H) {
       await page.locator('#create .ccard[data-cls="rogue"]').click(); await idle(page);
       await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
       await page.evaluate(() => window.__ui.openWin('settings')); await idle(page);
-      const segs = await page.locator('#win-settings .setrow').first().locator('.seg button').all();
+      const segs = await page.locator('#win-settings .setrow', { hasText: 'Animation speed' }).locator('.seg button').all(); // R7-3: Save and quit is the first row in a run
       const ps = []; for (const b of segs) ps.push({ t: await b.innerText(), p: await placement(b) });
       await shot(page, 'L-settings');
       check('OWN-L', 'settings window: Animation speed shows all four choices (1×, 2×, 4×, Instant) whole and in view', ps.length === 4 && ps.every((x) => fullyShown(x.p)) && ps.map((x) => x.t).join(',') === '1×,2×,4×,Instant',
