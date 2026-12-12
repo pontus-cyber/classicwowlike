@@ -24,7 +24,7 @@ import {
   MANA_REGEN_ROUND_PCT, PET_REVIVE_PCT, TALENT, UNIQUE_WARD_PCT, BRAND_DMG, MIN_HIT_DAMAGE,
   ZONE_DANGER_FROM, ZONE_DANGER_STEP, DUNGEON_DANGER_FRAC, ENGAGE_DMG_COMP, OFFBAL_DURATION, CONSUMABLE,
   EARLY_DMG_MULT, EARLY_DMG_MAX_LEVEL, Z1_DMG_MULT, Z1_DMG_MAX_LEVEL, RARE_HP_MULT_Z1, GATES, ONB_WINDUP_TURN,
-  DEATHBLOW_REPEAT_HERO, ABILITY_TEMPLATE,
+  DEATHBLOW_REPEAT_HERO, ABILITY_TEMPLATE, LEAD_ORDER, LEAD_HP_DEMO,
 } from '../constants.js';
 import { nextFloat, nextInt } from '../rng.js';
 import { rnd, deepClone, cloneState } from './util.js';
@@ -35,7 +35,7 @@ import {
 } from './damage.js';
 import { bossIntent, bossAct, bossStartRound, bossEndOfRound, mirrorImage, bossTrackView } from './boss.js';
 import { playerAction, petAction } from './spells.js';
-import { zoneTierDmg, dangerDemo } from './legacy.js';
+import { zoneTierDmg, dangerDemo, fightsDemo } from './legacy.js';
 import { templateAbilities } from './content.js';
 import {
   isEngageRound, updateTracks, fillTrack, nowIntent, refreshTrack, controlOf, lowestHpAlly, wardOf, assignWard,
@@ -221,7 +221,12 @@ function enemiesAct(s, ev) {
     if (!e.alive || !e.intent) continue;
     // `acted` counts the turns an enemy acted (Bloodlust, rules 7.12).
     if (e.kind === 'boss') bossAct(s, ev, e);
-    else if (enemyAct(s, ev, e)) e.acted += 1;
+    else {
+      // R7-4c (draft): the lead's wind-up is played (landed, missed or stopped): killing the lead later no longer answers it
+      const leadUp = e.lead && e.intent.windup && e.intent.firstMeet;
+      if (enemyAct(s, ev, e)) e.acted += 1;
+      if (leadUp) f.leadDone = true;
+    }
   }
 }
 
@@ -517,6 +522,7 @@ export function startFight(s, ev, spec) {
       else { delete e.firstMeet; delete e.windupTurn; }
     }
   }
+  if (!spec.windups && !spec.tut) pickLead(s, ev, f);
   s.stats.fights += 1;
   if (f.engage) s.stats.engages = (s.stats.engages || 0) + 1;
   ev.push({ t: 'fight', kind: f.kind, k: f.k, engage: f.engage, heat: f.heat, enemies: f.enemies.map((e) => ({ u: e.idx, name: e.name, level: e.level, hp: e.hp, kind: e.kind, arch: e.arch })) });
@@ -537,6 +543,24 @@ function hadDeathblow(s, f, e) {
   const [sig] = signatures(s, e);
   if (!sig) return false;
   return !f.danger || ['hit', 'rend', 'cleave'].includes(ABILITY_TEMPLATE[s.content.abilities[sig].template].kind);
+}
+
+/**
+ * R7-4c (design-2026-12-12-r7.md 2.3, D209, draft; fightsDemo): the lead of a demo quest or grind fight whose enemies are all
+ * normal: the first by archetype in LEAD_ORDER, then the lowest index. Its HP × LEAD_HP_DEMO; it plays the first-meeting
+ * wind-up on its turn 2 (`firstMeet`, track.js) in every fight; `lead: true` on the enemy and `f.lead` its index. Event
+ * `lead` { u, name, arch }. The guided zone's overlay fights (spec.windups or spec.tut) have none (startFight).
+ */
+function pickLead(s, ev, f) {
+  if (!fightsDemo(s) || (f.kind !== 'quest' && f.kind !== 'grind') || !f.enemies.length || f.enemies.some((e) => e.kind !== 'normal')) return;
+  const rank = (e) => { const i = LEAD_ORDER.indexOf(e.arch); return i < 0 ? LEAD_ORDER.length : i; };
+  let best = null;
+  for (const e of f.enemies) if (e.alive && (!best || rank(e) < rank(best))) best = e;
+  if (!best) return;
+  best.hp = Math.max(1, rnd(best.hp * LEAD_HP_DEMO)); best.maxHp = best.hp;
+  best.lead = true; best.firstMeet = true; delete best.windupTurn;
+  f.lead = best.idx;
+  ev.push({ t: 'lead', u: best.idx, name: best.name, arch: best.arch });
 }
 
 /** Fight kinds that never add to s.met and never play a first meeting (rules 7.12, M2b v13 row 6). */

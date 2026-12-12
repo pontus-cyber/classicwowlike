@@ -11,7 +11,7 @@ import {
   SPLIT2_MAIN, SPLIT3_MAIN, SPLIT3_SECOND, DROP_CLASS_BIAS, REWARD_CLASS_BIAS, REWARD_DROP_TABLES, GATES, WEAPON_DMG_BASE, WEAPON_DMG_PER_ILVL,
   ARMOR_PER_ILVL, STAT1_PRIMARY_CHANCE, STAT2_STA_CHANCE, AFFIX_KINDS, ITEM_SCORE, ITEM_SCORE_CRIT_UNIT,
   CLASS, CONSUMABLE, CONTENT_RANGE, STACK_JUNK, BAG_SLOTS, PREP_MULE_SLOTS, JUNK_V, BUY_MULT, UNIQUE_DROP_CHANCE, ZONE_COUNT, ZONE_LEVELS,
-  OATH_THRIFT_MULT, MAX_LEVEL, HEAT_RARITY_UP, DEMO_CLASS_BIAS,
+  OATH_THRIFT_MULT, MAX_LEVEL, HEAT_RARITY_UP, DEMO_CLASS_BIAS, LEAD_LOOT_STEP,
 } from '../constants.js';
 import { nextFloat, nextInt, weightedIndex, hash32 } from '../rng.js';
 import { rnd } from './util.js';
@@ -232,9 +232,10 @@ function uniqueFor(s, source, z, rarity) {
 
 /**
  * Chance that an item rolled now is one rarity step higher (rules 8.4, heat): HEAT_RARITY_UP of the state the current
- * node was entered in (rules 1.7.3); 0 outside such a node (the Camp, the boss, a Dimmed encounter).
+ * node was entered in (rules 1.7.3); 0 outside such a node (the Camp, the boss, a Dimmed encounter). R7-4c (draft): 1 in a
+ * fight whose lead's wind-up was answered (`fight.leadAnswered`, LEAD_LOOT_STEP: one step).
  */
-export const rarityUpChance = (s) => (s.node && s.node.heat ? HEAT_RARITY_UP[s.node.heat] : 0);
+export const rarityUpChance = (s) => (s.fight && s.fight.leadAnswered && LEAD_LOOT_STEP > 0 ? 1 : s.node && s.node.heat ? HEAT_RARITY_UP[s.node.heat] : 0);
 
 /**
  * The chance that an item rolled on drop table `table` has the class's primary stat (rules 8.3): REWARD_CLASS_BIAS for a

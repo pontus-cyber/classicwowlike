@@ -258,6 +258,11 @@ Left out of the demo hall by R5-2b B (each stays in the full game, unchanged): V
 - **Lines (draft, text review R6-2.1-7):** Ember Bolt "Rekindles in 3 rounds. +25 % on a Chilled or Frozen target (Thawfire).", Frost Lance "Chills for 2 rounds: it deals 20 % less, and your next Ember Bolt on it deals +25 %.", Keen Shot "Reloads in 3 rounds."; the Ember Bolt key's chip "+25 %" while the target is Chilled or Frozen; a DoT's tooltip gives its whole bleed; Finer Training (Mage) reads "... 50 % more instead of 25 % ...".
 - **Measure:** DM13 per class (the top spell's share of the hero's own damage, all fights at hero 3-7) at most DM13_TOP (60 %) on planner, greedy and the new keyhuman bot (sim/bots/keyhuman.mjs), read with sim/demo-danger.mjs; numbers in docs/reports/demo-r5-2b-2026-12-03.md, R6-2/3.
 
+### 3.10 The lead enemy (R7-4c; docs/handoffs/design-2026-12-12-r7.md 2.3; D209, draft; with `fightsDemo`)
+- In an ordinary demo fight (quest or grind, every enemy normal, not the guided zone's overlay fights) one enemy is the lead (rules 7.12 "The lead"): the first by LEAD_ORDER, HP × LEAD_HP_DEMO (1.6), its turn-2 move a wind-up on its track in every fight. Its nameplate tag reads "Lead" (tooltip: "The one to watch: its big move is on its track. Stop it, or take it.", draft).
+- Stopping that wind-up, or killing the lead before it, raises the fight's later drops one rarity step (LEAD_LOOT_STEP); the log and the recap say "Lead stopped: better loot." (draft). No XP changes (D172).
+- LEAD_HP_DEMO 2.0 is the lever if blind round 8 still reads one-spell kills.
+
 ## 4. Hidden or trimmed in the demo
 Rule: a system that pays off only after zone 2 is not shown; nothing is shown that the player cannot use in zones 1-2. The D150 rules hold for every line added here: one word per mechanic ("tolls", "the Dimming", "Oruvath", "Ember of Return", "camp points", "Legacy points"), no "Echoes", "Reserve", "par", "Ascendancy", "Pays", "Spoils", "the Star's line" or "ilvl" in player text, each instruction once on screen.
 
@@ -435,6 +440,7 @@ Oruvath's B6 does not gate the demo: no demo run meets him. DM4 is the demo's cl
 | DEMO_WELCOME_PARTS | 30, 20, 10 | the welcome's parts, one a run not left early, summing to LEGACY_WELCOME (1.2b, draft) |
 | DEMO_SPELL | arcane_ward lvl 1, rime_burst lvl 6, muzzle_shot lvl 6 | the demo's spell learn levels (3.4, 3.5, draft); full game 4, 10 and 12; muzzle_shot only with `dangerDemo` (DEMO_SPELL_GATE, R5-2 A3) |
 | DEMO_SPELL_FIGHTS | shadowstep_strike, throat_jab, rime_burst, mark_prey, muzzle_shot lvl 3 | the next spells at hero 2 with `fightsDemo` (3.5, R7-4a, draft); read over DEMO_SPELL |
+| LEAD_ORDER, LEAD_HP_DEMO, LEAD_LOOT_STEP | caster, mender, skulker, brute, beast, guardian; 1.6; 1 | the lead enemy with `fightsDemo` (3.10, R7-4c, draft) |
 | DEATHBLOW_FLOOR | 0.40 | a damaging Deathblow's plain estimate is at least this share of its target's maximum health at the fight's start (3.7 A1, draft) |
 | DEATHBLOW_REPEAT_TURNS | 4 | a special enemy's Deathblow comes back every this many turns after SIGNATURE_TURN (3.7 A2, draft); the design's 3, raised to its lever 4 by the first sim pass (DM4, docs/reports/demo-danger-2026-12-02.md) |
 | DEATHBLOW_REPEAT_HERO | 3 | hero level (at a fight's start) from which A2 applies (3.7, draft) |

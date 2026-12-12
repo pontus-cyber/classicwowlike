@@ -111,7 +111,7 @@ test('R7-2 item 12: Unaware, New and the rank tags have tooltips; Ward, Guards a
   const hud = readFileSync(new URL('../../src/ui/hud.js', import.meta.url), 'utf8');
   const trk = readFileSync(new URL('../../src/ui/tracks.js', import.meta.url), 'utf8');
   assert.match(hud, /tip\(el\.querySelector\('\.zz'\), \(\) => tagTip\('unaware'\)\);/);
-  assert.match(hud, /tip\(el\.querySelector\('\.newtag'\), \(\) => tagTip\('newMeet'\)\);/);
+  assert.match(hud, /tip\(el\.querySelector\('\.newtag'\), \(\) => tagTip\(el\.dataset\.lead === '1' \? 'lead' : 'newMeet'\)\);/); // R7-4c: the lead's tag
   assert.match(hud, /tip\(h\('span\.rank-tag\.rare', 'Rare'\), \(\) => tagTip\('rare'\)\)/);
   assert.match(trk, /roleTipOf\(h\('span\.rtag\.ward', 'Ward'\)\)/);
   assert.match(trk, /roleTipOf\(h\('span\.rtag\.ward', `Guards /);

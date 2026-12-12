@@ -1763,6 +1763,16 @@ export const DEMO_SPELL_GATE = { muzzle_shot: 'dangerDemo', ember_bolt: 'rotatio
  * Companion stays at hero 3. Read over DEMO_SPELL (fightsDemo off: DEMO_SPELL's values).
  */
 export const DEMO_SPELL_FIGHTS = { shadowstep_strike: { lvl: 3 }, throat_jab: { lvl: 3 }, rime_burst: { lvl: 3 }, mark_prey: { lvl: 3 }, muzzle_shot: { lvl: 3 } };
+/**
+ * R7-4c (design-2026-12-12-r7.md 2.3, D209, draft; GATES.fightsDemo): the lead enemy. In a demo fight of kind quest or grind
+ * whose enemies at the start are all normal (no elite, rare or boss; not the guided zone's overlay fights), the first enemy by
+ * archetype in LEAD_ORDER (then the lowest index) is the lead: HP × LEAD_HP_DEMO and the first-meeting wind-up on its turn 2
+ * in every fight. Stopping that wind-up, or killing the lead before it, raises the fight's later drops LEAD_LOOT_STEP rarity
+ * step (items.js rarityUpChance at 100 %). LEAD_HP_DEMO 2.0 is the design's lever.
+ */
+export const LEAD_ORDER = ['caster', 'mender', 'skulker', 'brute', 'beast', 'guardian'];
+export const LEAD_HP_DEMO = 1.6;
+export const LEAD_LOOT_STEP = 1;
 (function gateDemoNumbers() {
   const layer = (table, gateOf) => {
     for (const [id, now] of Object.entries(table)) {

@@ -516,7 +516,7 @@ export function createHud(root, ctx) {
       if (tag.dataset.key !== tagKey) {
         tag.dataset.key = tagKey; clear(tag);
         // R7-2 item 12 (draft): each rank tag explains itself
-        if (tgt.firstMeet) tag.appendChild(tip(h('span.rank-tag.new', 'New'), () => tagTip('newMeet'))); // M2b v13: a first meeting (rules 7.12, gated)
+        if (tgt.firstMeet) tag.appendChild(tip(h('span.rank-tag.new', tgt.lead ? TAG_TIPS.lead.name : 'New'), () => tagTip(tgt.lead ? 'lead' : 'newMeet'))); // R7-4c: Lead // M2b v13: a first meeting (rules 7.12, gated)
         if (tgt.rank === 'elite' || tgt.rank === 'dboss') tag.appendChild(tip(h('span.rank-tag', tgt.rank === 'dboss' ? 'Boss' : 'Elite'), () => tagTip(tgt.rank === 'dboss' ? 'boss' : 'elite')));
         if (tgt.rank === 'rare') tag.appendChild(tip(h('span.rank-tag.rare', 'Rare'), () => tagTip('rare')));
         add(tag, roleTags(tgt, ctx));
@@ -614,7 +614,7 @@ export function createHud(root, ctx) {
           el.addEventListener('click', (ev) => { ev.stopPropagation(); ctx.ui.setTarget(e.idx); });
           // R7-2 item 12 (draft; blind round 7: UNAWARE and NEW unexplained): the nameplate's tags explain themselves
           tip(el.querySelector('.zz'), () => tagTip('unaware'));
-          tip(el.querySelector('.newtag'), () => tagTip('newMeet'));
+          tip(el.querySelector('.newtag'), () => tagTip(el.dataset.lead === '1' ? 'lead' : 'newMeet')); // R7-4c (draft): the lead's tag
           el.addEventListener('pointerenter', () => { ctx.scene.hover = `enemy:${e.idx}`; listOn(true); });
           el.addEventListener('pointerleave', () => { ctx.scene.hover = null; listOn(false); });
           tip(el.querySelector('.obal'), () => { const x = ctx.view.combat && ctx.view.combat.enemies.find((q) => q.idx === Number(el.dataset.idx)); return x ? offBalanceTip(x) : null; });
@@ -631,6 +631,8 @@ export function createHud(root, ctx) {
         const lv = el.querySelector('.lv'); lv.textContent = e.rank === 'boss' ? '??' : shownLv(e.level); lv.style.color = conColor(e.level, v.player.level);
         el.querySelector('.n').textContent = e.name + (e.rank === 'elite' ? ' (Elite)' : e.rank === 'rare' ? ' (Rare)' : e.rank === 'dboss' ? ' (Boss)' : '');
         el.querySelector('.newtag').classList.toggle('hidden', !(e.firstMeet && e.alive)); // M2b v13: first meeting (gated)
+        // R7-4c (design-2026-12-12-r7.md 2.3, draft): the lead's tag reads "Lead" (its wind-up is the first-meeting one)
+        if ((el.dataset.lead === '1') !== !!e.lead) { el.dataset.lead = e.lead ? '1' : '0'; el.querySelector('.newtag').textContent = e.lead ? TAG_TIPS.lead.name : 'New'; el.querySelector('.newtag').classList.toggle('lead', !!e.lead); }
         setBar(el.querySelector('.bar'), e.hp, e.maxHp, `${Math.ceil((e.hp / e.maxHp) * 100)} %`, ((e.statuses || []).find((s) => s.id === 'WARD') || {}).value || 0, e.alive && !c.over ? e.dot : null);
         statusRow(el.querySelector('.sts'), (e.statuses || []).filter((s) => !WINDUP_STACKS.has(s.id)), ctx);
         // combat v2.1: the lasting stacks of its wind-ups, and the wind-up line over it (from the round its track shows one)

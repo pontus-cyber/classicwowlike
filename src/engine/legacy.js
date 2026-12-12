@@ -56,6 +56,11 @@ export const finaleDemo = (s) => isDemo(s) && !!GATES.finaleDemo;
  */
 export const rotationDemo = (s) => isDemo(s) && !!GATES.rotationDemo;
 /**
+ * R7-4 (docs/handoffs/design-2026-12-12-r7.md 2, D209, draft): the R7 fight rules apply to run s: a demo run with
+ * GATES.fightsDemo (DEMO_GATES): the next spells at hero 2 (constants DEMO_SPELL_FIGHTS) and the lead enemy (combat.js).
+ */
+export const fightsDemo = (s) => isDemo(s) && !!GATES.fightsDemo;
+/**
  * R5-2b B (docs/handoffs/design-2026-12-02-r5.md 3, D188, draft): the demo hall that changes play is sold and played in run
  * s: a demo run with GATES.hallDemo on (DEMO_GATES). The run reads META_DEMO's effects (Stillchime, Finer Training, Style
  * Token) from the profile (nodes.js metaFromProfile). Read at each use.

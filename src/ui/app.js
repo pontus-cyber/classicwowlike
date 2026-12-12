@@ -829,12 +829,13 @@ export class App {
       if (e.t === 'action' && e.src && e.src.side === 'player' && (e.kind === 'spell' || e.kind === 'attack') && e.name) t.casts.set(e.name, (t.casts.get(e.name) || 0) + 1);
       if (e.t === 'windup' && e.result === 'answered') t.stopped += 1;
       if (e.t === 'victory') t.won = true;
+      if (e.t === 'leadStopped') t.lead = true; // R7-4c (draft)
     }
     if (next.combat) t.rounds = Math.max(t.rounds, next.combat.round || 0);
     if (!next.autoplay) t.manual = true;
     if (prev && inF(prev) && !inF(next)) {
       const fast = settings.instant || (settings.speedNow || settings.get('speed') || 1) >= RECAP_SPEED;
-      this.ui.recap = t.won && !t.manual && fast ? recapLine({ rounds: t.rounds, taken: t.taken, stopped: t.stopped, casts: [...t.casts.entries()].sort((x, y) => y[1] - x[1]) }) : null;
+      this.ui.recap = t.won && !t.manual && fast ? recapLine({ rounds: t.rounds, taken: t.taken, stopped: t.stopped, lead: !!t.lead, casts: [...t.casts.entries()].sort((x, y) => y[1] - x[1]) }) : null;
       if (this.ui.recap) this.hud.log(this.ui.recap, 'lg-sys');
       this.tally = null;
     }

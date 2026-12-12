@@ -88,6 +88,7 @@ export const TAG_TIPS = {
   newMeet: { name: 'New', text: 'The first time you meet this kind of enemy: its big move comes as a wind-up you can see on its track and stop.' },
   elite: { name: 'Elite', text: 'A strong enemy with a Deathblow, its one huge hit: stop it, or be ready to take it.' },
   rare: { name: 'Rare', text: 'A rare elite: stronger than an elite, with a Deathblow and better loot.' },
+  lead: { name: 'Lead', text: 'The one to watch: its big move is on its track. Stop it, or take it.' }, // R7-4c (draft)
   boss: { name: 'Boss', text: 'A dungeon boss: immune to control, with a Deathblow and a second wind-up. Interrupts and stuns still stop its wind-ups.' },
 };
 /**
@@ -127,8 +128,11 @@ export function recapLine(r) {
   const parts = [`Won in ${r.rounds} ${plural(r.rounds, 'round')}`, `took ${r.taken} damage`];
   if (r.casts.length) parts.push(r.casts.map(([n, k]) => `${n} ×${k}`).join(', '));
   if (r.stopped) parts.push(`${r.stopped} ${plural(r.stopped, 'wind-up')} stopped`);
+  if (r.lead) parts.push(LEAD_STOPPED); // R7-4c (draft)
   return parts.join(' · ');
 }
+/** R7-4c (design-2026-12-12-r7.md 2.3, D209, draft): the lead's wind-up answered: the log line and the recap's part. */
+export const LEAD_STOPPED = 'Lead stopped: better loot.';
 /** R5-1 item 5 (draft): the button's tooltip line: what "unusable" means. */
 /**
  * R6-6 (design-2026-12-03-r6.md 6.1, draft): the vendor's button when the list may hold old gear (spareView `oldGear`, the demo):

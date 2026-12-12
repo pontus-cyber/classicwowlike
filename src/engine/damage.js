@@ -20,7 +20,7 @@ import {
   EMBER_ELITE_DROP_CHANCE, UNIQUE_HEAL_ON_KILL, ABILITY_TEMPLATE, DODGE_CAP, SPELL,
   SHARD_AOE_TAKEN, OFFBAL_TAKEN, OFFBAL_BOSS_TAKEN, OFFBAL_CRIT, BLOODLUST_STEP, BLOODLUST_MAX, DIM_XP_MULT,
   EMPOWER_DMG, STAGGER_DMG, DEATHBLOW_EMPOWER, MAIM_HEAL, ONB_RESCUE_TOLLS, STAGGER_CAP, CP_MAX, OFFBAL_DURATION, LESSON_ROGUE_CP, LESSON_ROGUE_CD,
-  LESSON_HUNTER_POUNCE,
+  LESSON_HUNTER_POUNCE, LEAD_LOOT_STEP,
 } from '../constants.js';
 import { nextFloat } from '../rng.js';
 import { rnd, clamp } from './util.js';
@@ -249,6 +249,17 @@ export function presetStagger(s, ev, u, stacks, why = null) {
  * intent (nothing unless x.windup); why: 'interrupt' | 'control' | 'trap' | 'disrupt' | 'silenced' | 'avoided'; by:
  * the spell or engage option, the control status, or null. Sends the status event and a `stagger` event.
  */
+/**
+ * R7-4c (draft): the lead's wind-up was answered (stopped, or the lead killed before it acted on it): the fight's drops from
+ * here roll one rarity step higher (items.js rarityUpChance). Event `leadStopped` { u, by: 'stop' | 'kill' }. Once a fight.
+ */
+export function leadAnswered(s, ev, e, by) {
+  const f = s.fight;
+  if (!f || f.leadAnswered || f.leadDone || !e || !e.lead) return;
+  f.leadAnswered = by;
+  ev.push({ t: 'leadStopped', u: e.idx, by, step: LEAD_LOOT_STEP });
+}
+
 export function answerWindup(s, ev, u, x, why, by) {
   const e = s.fight.enemies[u];
   if (!x || !x.windup || !e || !e.alive || s.fight.over) return;
@@ -258,6 +269,7 @@ export function answerWindup(s, ev, u, x, why, by) {
   if (db) out.deathblow = true; // M2b v13: "Deathblow answered: staggered"
   ev.push(out);
   lessonAnswer(s, ev, u, why, by);
+  if (e.lead && x.firstMeet) leadAnswered(s, ev, e, 'stop'); // R7-4c (draft)
 }
 
 /**
@@ -711,6 +723,7 @@ function enemyDeath(s, ev, idx) {
   e.intent = null;
   e.track = [];
   ev.push({ t: 'death', u: idx, name: e.name });
+  if (e.lead) leadAnswered(s, ev, e, 'kill'); // R7-4c (draft): killed before its wind-up was played
   if (e.kind === 'boss') {
     s.stats.kills.boss += 1;
     f.over = 'victory';

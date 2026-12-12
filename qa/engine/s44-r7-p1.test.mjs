@@ -2,6 +2,8 @@
 // unless it says otherwise:
 // R7-4a  the next spells at hero 2 (GATES.fightsDemo, DEMO_SPELL_FIGHTS): learned at the level-up to hero 2, free, on the bar;
 //        Mend Companion stays at hero 3; the full game and fightsDemo off keep the old levels.
+// R7-4c  the lead enemy (fightsDemo): LEAD_ORDER, HP x LEAD_HP_DEMO, its turn-2 wind-up in every fight; none in special fights
+//        or the guided zone's overlay fights; answered (stopped or killed first): `leadStopped` and the drops one rarity up.
 // Later items add their checks below.
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -69,5 +71,80 @@ describe('R7-4a: fightsDemo off and the full game keep the old learn levels', ()
       C.GATES.fightsDemo = true; // the switch alone (no demo) changes nothing
       assert.equal(C.SPELL.rime_burst.lvl, 10);
     } finally { R.setGates(saved); }
+  });
+});
+
+describe('R7-4c: the lead enemy (fightsDemo)', () => {
+  demoGates();
+  /** A dev encounter (kind grind for normal enemies) of a hero 3 of the class against templates `ids`. */
+  function meet(ids, { classId = 'rogue', seed = 9100, gates = null } = {}) {
+    const was = { ...C.GATES };
+    try {
+      if (gates) Object.assign(C.GATES, gates);
+      const s = R.debug.build({ content: CONTENT, classId, zone: 1, level: R.powerOfLevel(3), seed, profile: later(classId, 3) }).state;
+      return R.debug.encounter(s, { ids, level: R.powerOfLevel(3) });
+    } finally { R.setGates(was); }
+  }
+  test('the first by LEAD_ORDER is the lead (caster before mender before skulker before brute before beast before guardian); HP x 1.6', () => {
+    assert.deepEqual(C.LEAD_ORDER, ['caster', 'mender', 'skulker', 'brute', 'beast', 'guardian']);
+    assert.equal(C.LEAD_HP_DEMO, 1.6);
+    const cases = [[['z1_hedge_ogre', 'z1_scarecrow_hexer'], 1], [['z1_furrow_boar', 'z1_hedgerow_cutpurse'], 1], [['z1_bramble_herbalist', 'z1_scarecrow_hexer'], 1],
+      [['z1_stonewall_sentinel', 'z1_barn_wolf'], 1], [['z1_furrow_boar', 'z1_barn_wolf'], 0], [['z1_hedge_ogre'], 0]];
+    for (const [ids, want] of cases) {
+      const { state: s, events } = meet(ids);
+      const plain = meet(ids, { gates: { fightsDemo: false } }).state;
+      assert.equal(s.fight.lead, want, ids.join(' + '));
+      const e = s.fight.enemies[want];
+      assert.equal(e.lead, true);
+      assert.equal(e.firstMeet, true);
+      assert.equal(e.maxHp, Math.max(1, Math.round(plain.fight.enemies[want].maxHp * C.LEAD_HP_DEMO)), 'HP x LEAD_HP_DEMO');
+      assert.equal(s.fight.enemies.filter((x) => x.lead).length, 1);
+      assert.ok(events.some((x) => x.t === 'lead' && x.u === want));
+      assert.equal(plain.fight.lead, undefined, 'fightsDemo off: no lead');
+    }
+  });
+  test('its turn-2 action is a wind-up on its track in every fight (a grind fight too, and a template met before)', () => {
+    const { state: s } = meet(['z1_furrow_boar', 'z1_scarecrow_hexer']);
+    const lead = s.fight.enemies[s.fight.lead];
+    const w = lead.track.find((x) => x.turn === C.SIGNATURE_TURN);
+    assert.ok(w && w.windup && w.firstMeet, 'the wind-up on turn 2');
+    assert.ok(!s.fight.enemies[0].track.some((x) => x.windup), 'the other enemy has none');
+  });
+  test('no lead with an elite, rare or boss in the fight, nor in the guided zone\'s overlay fights', () => {
+    const elite = Object.keys(CONTENT.enemies).find((id) => CONTENT.enemies[id].kind === 'elite' && /^z1_/.test(id));
+    assert.equal(meet(['z1_scarecrow_hexer', elite]).state.fight.lead, undefined);
+    let s = R.step(R.newRun({ classId: 'mage', seed: 1, content: CONTENT, profile: R.newProfile(), mapMode: 'expedition', prep: true, tutorial: true }), { type: 'START_RUN' }).state;
+    let overlay = 0;
+    for (let n = 0; n < 3000 && !ended(s) && s.zone && s.zone.z === 1; n++) {
+      const r = R.step(s, R.autoAction(s)); s = r.state;
+      if (r.events.some((e) => e.t === 'fight') && s.fight && s.fight.tut) { overlay += 1; assert.equal(s.fight.lead, undefined, 'an overlay fight has no lead'); }
+    }
+    assert.ok(overlay >= 1);
+  });
+  test('answered: stopping its wind-up (or killing it first) says `leadStopped` once and raises the fight\'s later drops one rarity step', () => {
+    let stops = 0; let kills = 0; let answeredWith = 0;
+    for (const seed of [9100, 9101, 9102, 9103, 9104, 9105]) {
+      let { state: s } = meet(['z1_furrow_boar', 'z1_scarecrow_hexer'], { classId: 'mage', seed });
+      const evs = [];
+      for (let n = 0; n < 300 && s.fight && !s.fight.over; n++) { const r = R.step(s, R.autoAction(s)); evs.push(...r.events); s = r.state; }
+      const ls = evs.filter((e) => e.t === 'leadStopped');
+      assert.ok(ls.length <= 1, 'once a fight');
+      for (const e of ls) { if (e.by === 'stop') stops += 1; else kills += 1; }
+      if (ls.length) answeredWith += 1;
+    }
+    assert.ok(stops + kills >= 1, 'autoplay\'s Mage answers some leads');
+    assert.ok(answeredWith >= 1);
+    // killed before its wind-up: answered 'kill'; after its wind-up was played a kill no longer answers it
+    const { state: s } = meet(['z1_furrow_boar', 'z1_scarecrow_hexer']);
+    const k = R.debug.killTarget(s, s.fight.lead);
+    assert.equal(k.state.fight.leadAnswered, 'kill');
+    assert.ok(k.events.some((e) => e.t === 'leadStopped' && e.by === 'kill'));
+    const late = R.debug.killTarget({ ...s, fight: { ...s.fight, leadDone: true } }, s.fight.lead);
+    assert.ok(!late.state.fight.leadAnswered && !late.events.some((e) => e.t === 'leadStopped'));
+  });
+  test('the drop step: rarityUpChance reads fight.leadAnswered (1), else the heat state as before', async () => {
+    const { rarityUpChance } = await import('../../src/engine/items.js');
+    assert.equal(rarityUpChance({ fight: { leadAnswered: 'stop' }, node: null }), 1);
+    assert.equal(rarityUpChance({ fight: {}, node: null }), 0);
   });
 });

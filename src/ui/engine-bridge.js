@@ -1014,7 +1014,7 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
       return { idx: e.idx, uid: `${key}:${e.idx}`, tplId: e.tid, name: e.name, level: e.level, rank: rankOf(e), arch: e.arch || (e.kind === 'boss' ? 'boss' : 'shard'),
         hp: e.hp, maxHp: e.maxHp, alive: e.alive, statuses: statuses(e.st, f, e.shield, e.enraged), intent: e.alive ? convIntent(e.intent, e) : null,
         track, role: e.alive ? convRole(e, f, track) : null, offBalance: ob ? { status: ob.status, taken: ob.taken, crit: ob.crit, rounds: ob.rounds, shield: ob.shield || 0, absorbs: !!ob.absorbs, bigHit: ob.bigHit !== false } : null,
-        ccImmune: !!e.ccImmune, firstMeet: !!e.firstMeet, turn: e.turn || 0, added: !!(e.summoned || e.noReward || (e.unscripted && e.kind !== 'boss' && e.kind !== 'shard')),
+        ccImmune: !!e.ccImmune, firstMeet: !!e.firstMeet, lead: !!e.lead, turn: e.turn || 0, added: !!(e.summoned || e.noReward || (e.unscripted && e.kind !== 'boss' && e.kind !== 'shard')),
         // R5-2b C (draft): the content template's `look`, the template whose figure stands in for it (looks.js foeLook)
         ...(e.tid && CONTENT.enemies[e.tid] && CONTENT.enemies[e.tid].look ? { look: CONTENT.enemies[e.tid].look } : {}),
         dot: e.alive ? dotOf(s, e.idx) : null }; // the DoT preview (engine-api.md 6.1)
@@ -1705,6 +1705,8 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
         case 'learn': out.push({ t: 'learn', id: e.spellId || e.spell, name: spellName(e.spellId || e.spell), ...(e.free ? { free: true } : {}) }); break;
         // R7-4d (design-2026-12-12-r7.md 2.4, D208/D209, draft): a level-up's spells placed in autoplay's order: one toast
         case 'bar': if (e.by === 'level') { const text = TXT.barMovedLine(events.filter((x) => x.t === 'learn' && x.by === 'level').map((x) => ({ name: spellName(x.spellId || x.spell), key: e.bar.indexOf(x.spellId || x.spell) + 1 })).filter((x) => x.key > 0)); if (text) out.push({ t: 'msg', text, kind: 'info' }); } break;
+        // R7-4c (draft): the lead's wind-up answered (the fight's later drops one rarity step up): the log line; the recap reads the event
+        case 'leadStopped': out.push({ t: 'msg', text: TXT.LEAD_STOPPED, kind: 'good', quiet: true }); out.push({ t: 'leadStopped', u: e.u, by: e.by }); break;
         case 'train': out.push({ t: 'train', id: e.spellId || e.spell, name: spellName(e.spellId || e.spell), rank: e.rank || '' }); break;
         case 'buy': out.push({ t: 'buy', name: itemName(e.item), price: e.price || 0 }); break;
         case 'sell': if (roomSold.has(e.item)) break; out.push({ t: 'sell', name: itemName(e.item), gold: e.value || 0 }); break;

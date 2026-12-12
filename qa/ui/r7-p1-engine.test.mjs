@@ -1,5 +1,6 @@
 // R7 phase 1 engine items (docs/handoffs/design-2026-12-12-r7.md, D209, draft), the engine engineer's UI lines in Node: R7-4d, the toast of
-// a level-up that put its new spells where autoplay plays them. Later items add their checks here.
+// a level-up that put its new spells where autoplay plays them; R7-4c, the lead's tag, log line and recap part. Later items
+// add their checks here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -14,4 +15,18 @@ test('R7-4d: the bar toast names each new spell\'s key; the bridge sends it for 
   assert.equal(T.barMovedLine([]), '');
   const src = readFileSync(new URL('../../src/ui/engine-bridge.js', import.meta.url), 'utf8');
   assert.match(src, /case 'bar': if \(e\.by === 'level'\) \{ const text = TXT\.barMovedLine\(/);
+});
+
+test('R7-4c: the lead\'s tag and tooltip, its log line, the recap\'s part; the bridge and the hud read the engine\'s `lead`', () => {
+  assert.deepEqual(T.TAG_TIPS.lead, { name: 'Lead', text: 'The one to watch: its big move is on its track. Stop it, or take it.' });
+  assert.equal(T.LEAD_STOPPED, 'Lead stopped: better loot.');
+  assert.equal(T.recapLine({ rounds: 3, taken: 12, stopped: 1, lead: true, casts: [] }), 'Won in 3 rounds · took 12 damage · 1 wind-up stopped · Lead stopped: better loot.');
+  assert.equal(T.recapLine({ rounds: 3, taken: 12, stopped: 0, casts: [] }), 'Won in 3 rounds · took 12 damage');
+  const bridge = readFileSync(new URL('../../src/ui/engine-bridge.js', import.meta.url), 'utf8');
+  assert.match(bridge, /firstMeet: !!e\.firstMeet, lead: !!e\.lead,/);
+  assert.match(bridge, /case 'leadStopped': out\.push\(\{ t: 'msg', text: TXT\.LEAD_STOPPED/);
+  const hud = readFileSync(new URL('../../src/ui/hud.js', import.meta.url), 'utf8');
+  assert.match(hud, /tagTip\(el\.dataset\.lead === '1' \? 'lead' : 'newMeet'\)/);
+  const app = readFileSync(new URL('../../src/ui/app.js', import.meta.url), 'utf8');
+  assert.match(app, /if \(e\.t === 'leadStopped'\) t\.lead = true;/);
 });
