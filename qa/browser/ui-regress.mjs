@@ -368,6 +368,8 @@ const clockLabel = () => '';
 const timeLabelsBad = (page) => page.evaluate(() => [...document.querySelectorAll('#heat, #minimap, #tracker, .hrs, .mhrs, .bh, .sfoot, .mfoot, .mhead')].map((el) => el.innerText || '').join(' | ')
   .split(' | ').filter((t) => /\bDay \d|\d h\b|\d\.\d+ tolls?\b|\bhours?\b/i.test(t)));
 /** Wait until the fight's round passes `r` (or the fight is over); false on timeout. */
+/** R7-2 item 4 (draft): the rescue banner's kept-charges line (ui-text.js rescueKeptLine). */
+const KEPT_RE = /Your .* (is|are) kept for later: the guide rescued you first\.$/;
 async function autoOff(page) { for (let i = 0; i < 3 && (await page.evaluate(() => window.__ui.view().autoplay)); i++) { await page.keyboard.press('KeyZ'); await page.waitForFunction(() => !window.__ui.view().autoplay || window.__ui.settings.get('autoWalk'), null, { timeout: 4000 }).catch(() => null); } } // R6-1 item 7: Z cycles off, fights only, fights and walking
 const roundPast = (page, r, ms) => page.waitForFunction((r0) => { const x = window.__ui.view(); return !(x.combat && !x.combat.over) || x.combat.round > r0; }, r, { timeout: ms, polling: 50 }).then(() => true, () => false);
 
@@ -4420,7 +4422,8 @@ async function partR(browser, W, H) {
       // engine-2026-11-14b UI need 4: a rescue that leaves the guide on says how many are left (banner's second line, log)
       const leftLine = v ? fill(T.guide.rescueLeftLine, { rescuesLeft: v.rescueMax - v.rescues }) : '';
       check('M3-R', `rescue ${v && v.rescues} of ${R.C.ONB_RESCUE_MAX}: the banner's second line and the log say "${leftLine}"`,
-        !!v && v.rescues < v.rescueMax && sub === leftLine && log.includes(leftLine), `sub "${sub}" log ${JSON.stringify(log.slice(-3))}`);
+        // R7-2 item 4: the line may go on with the charges the rescue kept ("Your Ember of Return is kept for later: ...")
+        !!v && v.rescues < v.rescueMax && (sub === leftLine || (sub.startsWith(`${leftLine} `) && KEPT_RE.test(sub))) && log.some((x) => x === leftLine || x.startsWith(`${leftLine} `)), `sub "${sub}" log ${JSON.stringify(log.slice(-3))}`);
       // (3) skip from the coach line: one-line confirm, then SKIP_GUIDE
       for (let i = 0; i < 80 && ((await coach(page)).shown || {}).kind !== 'beat'; i++) { await page.evaluate(() => window.__ui.act({ type: 'AUTO' })); await idle(page); }
       const sh = (await coach(page)).shown;
@@ -4474,7 +4477,7 @@ async function partR(browser, W, H) {
       check('D147-1', `rescue ${max} of ${max} (ONB_RESCUE_MAX) ends the guide: the rescue's banner with no rescues-left line, then "${capLine}" as a toast (in the window, clear of the screen's panel) and in the log, not the skip line`,
         !!v && v.rescues === max && v.rescueMax === max && v.skipped && banner === fill(T.guide.rescueLine) && toasts.some((x) => x.startsWith(capLine)) && log.includes(capLine)
         && !log.some((x) => /skip the guide/i.test(x)) && v.hp === v.maxHp && !v.combat && !!tbox && tbox.inside && tbox.meets === 0
-        && sub === '' && !log.some((x) => x.startsWith(T.guide.rescueLeftLine.split('{')[0])),
+        && (sub === '' || /^Your .* (is|are) kept for later: the guide rescued you first\.$/.test(sub)) && !log.some((x) => x.startsWith(T.guide.rescueLeftLine.split('{')[0])), // R7-2 item 4: only the kept line, if any
         `${JSON.stringify(v)} banner "${banner}" second line "${sub}" toasts ${JSON.stringify(toasts)} toast box ${JSON.stringify(tbox)} log ${JSON.stringify(log.slice(-4))}`);
       let after = null;
       for (let i = 0; i < 20; i++) { await auto(); const x = (await coach(page)).shown; if (x && x.kind === 'beat') { after = x.id; break; } }

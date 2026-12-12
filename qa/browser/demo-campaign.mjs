@@ -413,7 +413,8 @@ async function earlyRun(cls) {
     await page.evaluate(() => window.__ui.act({ type: 'AUTO' })); await idle();
   }
   // the map screen is rebuilt after the zone travel's animation: wait for zone 2's header (its demo end chip) first
-  await page.waitForSelector('#screens .expmap .mhead .demoprog', { timeout: 15000 }).catch(() => null);
+  // R7-2 item 8: zone 1 has a goal chip too (.demoprog.zgoal), so wait for zone 2's own chip
+  await page.waitForSelector('#screens .expmap .mhead .demoprog:not(.zgoal)', { timeout: 15000 }).catch(() => null);
   const bell = page.locator('#screens .expmap .mhead [data-leave="RING_BELL"]');
   if (await bell.count() !== 1) {
     log(`early run (${cls}): no Bell button on zone 2's map (died, or the charge was rung in zone 1); next class`);
