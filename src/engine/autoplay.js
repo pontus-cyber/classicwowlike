@@ -40,7 +40,8 @@ import { canTravel, exitLevel, trainerSpells, learnCost, trainerUseful, availabl
 import { isExpedition, grindMaxWaves, nodeTime, zoneTime, dimmedAt, outwardStep, dimFightTime, bellHidden, leanFirst, ringRule, zoneTop } from './expedition.js';
 import { takeContractError, buyPrepError, hubContractError, prepLeft } from './contracts.js';
 import { closedRoadsGoal } from './tutorial.js';
-import { isLegacy, oruvathRules, heatLayer, zoneBand, rotationDemo } from './legacy.js';
+import { isLegacy, oruvathRules, heatLayer, zoneBand, rotationDemo, lootDemo } from './legacy.js';
+import { upgradeDelta } from './damageview.js';
 
 /**
  * Whether autoplay casts Living Flame or Barbed Arrow on e (rules 7.9): target HP at least autoTargetHp. D156 (legacy.md
@@ -787,9 +788,30 @@ function mapPolicy(s) {
   return { type: 'CHOOSE_NODE', lane: best };
 }
 
+/**
+ * R7-5d (docs/handoffs/design-2026-12-12-r7.md 3.4, D209, draft; lootDemo): autoplay's reward in a demo run is the piece with the
+ * biggest damage gain (upgradeDelta's `dmg`, to 0.1 %), then the biggest health gain, then the biggest item-score gain over the
+ * worn piece, then the first. Not gear: after every gear piece.
+ */
+function bestGainIndex(s, items) {
+  const cls = s.player.classId;
+  const key = (it) => {
+    if (!it || it.kind !== 'gear') return [-Infinity, -Infinity, -Infinity];
+    const d = upgradeDelta(s, it) || { dmg: 0, hp: 0 };
+    return [Math.round(d.dmg * 1000), d.hp, itemScore(it, cls) - itemScore(s.player.equipped[it.slot], cls)];
+  };
+  let bi = 0; let bk = key(items[0]);
+  for (let i = 1; i < items.length; i++) {
+    const k = key(items[i]);
+    if (k[0] > bk[0] || (k[0] === bk[0] && (k[1] > bk[1] || (k[1] === bk[1] && k[2] > bk[2])))) { bi = i; bk = k; }
+  }
+  return bi;
+}
+
 function rewardPolicy(s) {
   const set = s.node.rewards[0];
   if (set.kind === 'items') {
+    if (lootDemo(s)) return { type: 'CHOOSE_REWARD', index: bestGainIndex(s, set.items) }; // R7-5d (draft)
     let bi = 0;
     for (let i = 1; i < set.items.length; i++) if (itemScore(set.items[i], s.player.classId) > itemScore(set.items[bi], s.player.classId)) bi = i;
     return { type: 'CHOOSE_REWARD', index: bi };

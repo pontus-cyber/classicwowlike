@@ -30,3 +30,10 @@ test('R7-4c: the lead\'s tag and tooltip, its log line, the recap\'s part; the b
   const app = readFileSync(new URL('../../src/ui/app.js', import.meta.url), 'utf8');
   assert.match(app, /if \(e\.t === 'leadStopped'\) t\.lead = true;/);
 });
+
+test('R7-5d: the reward autoplay took is named with what it does; the bridge adds it to a demo AUTO_WALK step', () => {
+  assert.equal(T.tookLine('Fenreed Gloves', T.deltaWords({ dmg: 0.031, hp: 0 })), 'Took Fenreed Gloves: +3 % damage.');
+  assert.equal(T.tookLine('Fenreed Gloves', ''), 'Took Fenreed Gloves.');
+  const bridge = readFileSync(new URL('../../src/ui/engine-bridge.js', import.meta.url), 'utf8');
+  assert.match(bridge, /took = TXT\.tookLine\(it\.name, TXT\.deltaWords\(d\)\)/);
+});

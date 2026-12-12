@@ -1988,7 +1988,16 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
           if (local.spoils && !(st.loot && st.loot.length)) { local.spoils = null; return { ok: true, events: [] }; }
           if (st.node && st.fight && !local.introSeen.has(nodeKey(st)) && NEEDS_INTRO.has(st.node.type) && (st.node.k || 0) === 0) { local.introSeen.add(nodeKey(st)); return { ok: true, events: [] }; }
           const a = action.type === 'AUTO_WALK' ? R.walkAction(st) : R.autoAction(st); if (!a) return { ok: false, error: 'Nothing to do' };
-          return step({ type: 'ENGINE', action: a });
+          // R7-5d (design-2026-12-12-r7.md 3.4, draft): a demo reward autoplay takes is named with what it does ("Took Fenreed
+          // Gloves: +3 % damage.")
+          let took = null;
+          if (a.type === 'CHOOSE_REWARD' && R.lootDemo && R.lootDemo(st) && st.node && st.node.rewards && st.node.rewards[0] && st.node.rewards[0].kind === 'items') {
+            const it = st.node.rewards[0].items[a.index];
+            if (it && it.kind === 'gear') { let d = null; try { d = R.upgradeDelta(st, it); } catch { d = null; } took = TXT.tookLine(it.name, TXT.deltaWords(d)); }
+          }
+          const r = step({ type: 'ENGINE', action: a });
+          if (took && r && r.ok) r.events = [...(r.events || []), { t: 'msg', text: took, kind: 'good' }];
+          return r;
         }
         case 'ACCEPT':
           if (!st.node || !st.fight || local.introSeen.has(nodeKey(st))) return { ok: false, error: 'Nothing to accept' };

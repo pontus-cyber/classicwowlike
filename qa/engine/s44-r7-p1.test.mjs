@@ -6,6 +6,7 @@
 //        or the guided zone's overlay fights; answered (stopped or killed first): `leadStopped` and the drops one rarity up.
 // R7-5a  reward choices (lootDemo): at max(node level, hero power level), never below uncommon, every gear piece in its own slot,
 //        the first in the slot where it gains most; lootDemo off and the full game roll as before.
+// R7-5d  autoplay (and walking) takes the reward with the biggest damage gain (lootDemo), then health, then item score.
 // Later items add their checks below.
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -198,5 +199,30 @@ describe('R7-5a: reward choices at the hero\'s level, one slot each (lootDemo)',
     }
     const off = run({ lootDemo: false });
     assert.ok(off.some((p) => p.items.some((it) => it.ilvl < p.L)), 'off: zone-level rewards trail the hero (D180)');
+  });
+});
+
+describe('R7-5d: autoplay takes the reward with the biggest damage gain (lootDemo)', () => {
+  demoGates();
+  test('every reward panel of demo runs: autoAction and walkAction choose the best (damage, then health, then score gain)', () => {
+    let panels = 0;
+    for (const cls of ['rogue', 'mage', 'hunter']) {
+      let s = start(cls, 21, later(cls, 4));
+      for (let n = 0; n < 6000 && !ended(s); n++) {
+        if (s.phase === 'NODE' && s.node && s.node.stage === 'reward' && !(s.loot && s.loot.length) && s.node.rewards[0].kind === 'items') {
+          const items = s.node.rewards[0].items;
+          const a = R.autoAction(s);
+          if (a && a.type === 'CHOOSE_REWARD') {
+            panels += 1;
+            const d = items.map((it) => (it.kind === 'gear' ? R.upgradeDelta(s, it) : null));
+            const best = Math.max(...d.map((x) => (x ? Math.round(x.dmg * 1000) : -Infinity)));
+            assert.equal(Math.round(d[a.index].dmg * 1000), best, `${cls}: the biggest damage gain`);
+            assert.deepEqual(R.walkAction(s), a);
+          }
+        }
+        s = R.step(s, R.autoAction(s)).state;
+      }
+    }
+    assert.ok(panels >= 6, `${panels} panels`);
   });
 });

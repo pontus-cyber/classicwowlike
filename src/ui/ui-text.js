@@ -1349,6 +1349,8 @@ export const continueLabel = (card) => `Continue: ${runPlace(card)}`;
  * numbers, from the bridge's upgradeDelta (R.upgradeDelta d): "+4 % damage, +12 health", "-2 % damage". Damage in whole per
  * cent (one decimal under 1 %), health in whole points; a part that rounds to nothing is left out; '' when neither changes.
  */
+/** R7-5d (design-2026-12-12-r7.md 3.4, draft): the reward autoplay took for the player: "Took Fenreed Gloves: +3 % damage." */
+export const tookLine = (name, words) => `Took ${name}${words ? `: ${words}` : ''}.`;
 export function deltaWords(d) {
   if (!d) return '';
   const parts = [];
