@@ -20,6 +20,7 @@
 // that is now when no bar spell answers it (R5-2c, D195: any health); rule B opens with the run's Bearing; the item bar keeps Stillchime
 // on HUSHBELL_SLOT; with Finer Training (Thawfire) Ember Bolt is not cast on a target whose freeze holds back a wind-up.
 // SET_OUT carries no Bearing: the hero's last pick, else the class's control Bearing (nodes.js bearingOf).
+// R7-7 (design-2026-12-12-r7.md 5.2, D209, draft): walkAction spends no talent point in a demo run (the player's pick).
 import {
   SPELL, TALENT, CONSUMABLE, AUTO_POTION_HP, AUTO_TONIC_STACKS, AUTO_MANA_POTION, AUTO_FOOD_HP,
   ENGINE_ASSUMPTION as EA, SPELL_BAR_SLOTS, ITEM_BAR_SLOTS, MAX_LEVEL, PET, ENGAGE_OPTION, ENGAGE_OPTIONS,
@@ -408,7 +409,8 @@ function bestUpgrade(s, pool) {
 
 function oocPolicy(s) {
   const p = s.player;
-  if (talentPointsFree(s) > 0) {
+  // R7-7 (design-2026-12-12-r7.md 5.2, D209, draft): a talent point is the player's pick when walking in a demo run
+  if (talentPointsFree(s) > 0 && !keepTalents) {
     const t = nextTalent(s);
     if (t) return { type: 'SPEND_TALENT', talentId: t };
   }
@@ -691,6 +693,11 @@ function expMapPolicy(s) {
 let walkAvoid = null;
 /** R7-2 item 9 (draft): true while walkAction asks autoAction: the out-of-fight policy leaves the player's bars as they are. */
 let keepBars = false;
+/**
+ * R7-7 (docs/handoffs/design-2026-12-12-r7.md 5.2, D209, draft): true while walkAction asks autoAction in a demo run: the
+ * out-of-fight policy spends no talent point (the UI's walking mode stops for it: the player picks).
+ */
+let keepTalents = false;
 /** R6-1 item 2 (draft): an unbeaten dungeon whose boss, or an elite, is more than WALK_SPECIAL_GAP levels above the hero. */
 function tooHardToWalk(s, n) {
   const lvl = n.type === 'dungeon' ? n.bossLevel : n.type === 'elite' ? n.eliteLevel : null;
@@ -746,11 +753,13 @@ export function zoneGoalsDone(s) {
  * of the expedition map policy: TAKE_ROAD on the Road, the Bell when the way out crosses the Dimming and a charge is left,
  * else the next step of the cheapest way); otherwise autoAction. autoAction itself is unchanged (the bots, the sims).
  * R7-2 item 9 (draft): walking never moves the player's bars: autoAction's SET_BAR and SET_ITEM_BAR steps are left out.
+ * R7-7 (design-2026-12-12-r7.md 5.2, D209, draft): in a demo run walking spends no talent point (autoAction's SPEND_TALENT
+ * step is left out): the player makes that pick.
  */
 export function walkAction(s) {
   let a;
-  walkAvoid = tooHardToWalk; keepBars = true;
-  try { a = autoAction(s); } finally { walkAvoid = null; keepBars = false; }
+  walkAvoid = tooHardToWalk; keepBars = true; keepTalents = !!s.demo;
+  try { a = autoAction(s); } finally { walkAvoid = null; keepBars = false; keepTalents = false; }
   // only a map step is replaced (loot, talents, rations and the other out-of-fight steps stay autoAction's)
   if (!a || !WALK_STEPS.has(a.type)) return a;
   // R6-1 item 8 (blind round 6: a paid contract lost to the Dimming under walking): the held contract's open sites first
