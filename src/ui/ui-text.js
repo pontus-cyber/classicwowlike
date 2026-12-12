@@ -571,6 +571,16 @@ export function rescueKeptLine(kept) {
   const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
   return `${list[0].toUpperCase()}${list.slice(1)} ${parts.length === 1 && n[Object.keys(KEPT_NAME).find((k) => n[k])] === 1 ? 'is' : 'are'} kept for later: the guide rescued you first.`;
 }
+/**
+ * R7-4d (design-2026-12-12-r7.md 2.4, D208, draft): a level-up put its new spells where autoplay plays them, on a bar the player
+ * never edited: "Rime Burst is on key 2. Your other keys moved one place." ([{ name, key }]; '' when none).
+ */
+export function barMovedLine(spells) {
+  if (!spells || !spells.length) return '';
+  const on = spells.map((x, i) => `${x.name} ${i ? 'on' : 'is on'} key ${x.key}`);
+  const list = on.length === 1 ? on[0] : `${on.slice(0, -1).join(', ')} and ${on[on.length - 1]}`;
+  return `${list}. Your other keys moved ${spells.length === 1 ? 'one place' : 'along'}.`;
+}
 export const thawWarn = (t) => `It ends the freeze: the ${t.deathblow ? 'Deathblow' : t.name} in round ${t.round} would land.`;
 export const thawPrompt = ({ what, round, key, spell, other }) => [`Frozen: its ${what || 'Deathblow'} in round ${round} stays stopped unless you thaw it. `, key, ` ${spell} would thaw it`, ...(other ? ['; ', ...other, ' keeps the freeze'] : []), '.'];
 export function lessonLine(cls, H) {

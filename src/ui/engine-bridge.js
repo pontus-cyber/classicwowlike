@@ -1703,6 +1703,8 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
         case 'trap': out.push({ t: 'damage', src: ref(null), dst: ref('player'), amount: e.amount, name: 'Needle trap', school: 'phys', hpAfter: s.player.hp, maxHp: s.player.d.maxHp }); break;
         case 'rest': out.push({ t: 'rest', rested: e.rested }); break;
         case 'learn': out.push({ t: 'learn', id: e.spellId || e.spell, name: spellName(e.spellId || e.spell), ...(e.free ? { free: true } : {}) }); break;
+        // R7-4d (design-2026-12-12-r7.md 2.4, D208/D209, draft): a level-up's spells placed in autoplay's order: one toast
+        case 'bar': if (e.by === 'level') { const text = TXT.barMovedLine(events.filter((x) => x.t === 'learn' && x.by === 'level').map((x) => ({ name: spellName(x.spellId || x.spell), key: e.bar.indexOf(x.spellId || x.spell) + 1 })).filter((x) => x.key > 0)); if (text) out.push({ t: 'msg', text, kind: 'info' }); } break;
         case 'train': out.push({ t: 'train', id: e.spellId || e.spell, name: spellName(e.spellId || e.spell), rank: e.rank || '' }); break;
         case 'buy': out.push({ t: 'buy', name: itemName(e.item), price: e.price || 0 }); break;
         case 'sell': if (roomSold.has(e.item)) break; out.push({ t: 'sell', name: itemName(e.item), gold: e.value || 0 }); break;

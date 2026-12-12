@@ -122,8 +122,11 @@ Every switch at its main default, plus four on. One exported constant in src/con
 | `bagsDemo` (R6-6, D201, draft) | on | the vendor's SELL_SPARE also sells old gear, and a chosen reward always reaches the bags (rules.md 4.3, 8.7; off in the full game) |
 | `rotationDemo` (R6-2, D201, draft) | on | the rotation of 3.9: Ember Bolt and Keen Shot cool down, Thawfire for every Mage, autoplay's Mage rotation (off in the full game) |
 | `finaleLevelDemo` (R6-3, D201, draft) | on | the finale at the hero's power level from hero 5 (1.2c; off in the full game) |
+| `fightsDemo` (R7-4, D209, draft) | on | the next spells at hero 2 (3.5) and the lead enemy (3.10) (off in the full game; a level-up's spell placed in autoplay's bar order, design 2.4, is R7-2 Q1, D208, in every demo run) |
+| `lootDemo` (R7-5, D209, draft) | on | reward choices at the hero's level, one slot each (4.5) (off in the full game) |
+| `dimCostDemo` (R7-8, D209, draft) | on | a Dimmed step costs health, nothing heals there, the places the Dimming takes are named (3.11) (off in the full game) |
 
-When D.2 turns Legacy on by default, DEMO_GATES equals the main defaults plus `demo`, `dangerDemo`, `finaleDemo`, `hallDemo`, `bagsDemo`, `rotationDemo` and `finaleLevelDemo`.
+When D.2 turns Legacy on by default, DEMO_GATES equals the main defaults plus `demo`, `dangerDemo`, `finaleDemo`, `hallDemo`, `bagsDemo`, `rotationDemo`, `finaleLevelDemo`, `fightsDemo`, `lootDemo` and `dimCostDemo`.
 
 ### 2.3 Nothing for developers on screen
 In the demo build: no Dev menu (not created; the backquote key does nothing; the Settings toggle for it is not shown), no "Classic map (old)" setting, no mode chip, no Seed field at class select and no Seed row in the summary, no `mock` engine, no debug overlay. Dev runs cannot happen, so every run pays as a real run.
@@ -205,6 +208,7 @@ Left out of the demo hall by R5-2b B (each stays in the full game, unchanged): V
 - **Level 2 inside zone 1:** the guided zone pays about 1 150-1 250 hero XP and Gorrak's bounty 336 more on arrival in zone 2, so at 1 800 to level 2 every bot (and the newcomer) levelled on the Road or in zone 2. In the demo, level 2 costs DEMO_HERO_XP_FIRST (900): the hero levels at about 60 % of zone 1's wins, at Gorrak's fight for both bots. The 900 is spread over levels 2-6 (+180 each: HERO_XP_DEMO 900, 2 030, 2 080, 2 280, 2 330, 2 430), so level 7 still needs 12 050 (DM1 unchanged) and levels 3-6 come 720 / 540 / 360 / 180 XP sooner.
 - **A new spell by level 3 for every class:** the Rogue and the Hunter learn two spells at hero 3 (Shadowstep Strike and Throat Jab; Mark Prey and Mend Companion); the demo Mage, who has had Arcane Ward from hero 1 (3.4), learns Rime Burst at hero 3 (DEMO_SPELL, power 6 in place of 10, hero 5 in the full game): a second attack choice and a wind-up answer that stops it (freeze), on a hit roll.
 - **Muzzle Shot at hero 3 (R5-2 A3, D188, draft; with `dangerDemo`):** the Hunter also learns Muzzle Shot at hero 3 (DEMO_SPELL, power 6 in place of 12, hero 6 in the full game), so every class has a mid-fight answer to the Deathblow's return (3.7) by hero 3: the Hunter then learns Mark Prey, Mend Companion and Muzzle Shot at hero 3.
+- **The next spells at hero 2 (R7-4a, D209, draft; with `fightsDemo`):** Shadowstep Strike and Throat Jab (Rogue), Rime Burst (Mage), Mark Prey and Muzzle Shot (Hunter) are learned at hero 2 (DEMO_SPELL_FIGHTS, power 3); Mend Companion stays at hero 3. Level 2 comes at about 60 % of zone 1, so the new key plays the rest of run 1 (design-2026-12-12-r7.md 2.1).
 - **Learned at the level-up:** in the demo a level-up teaches the spells it opens at once, free, on the bar (the start camp did that only at the next run; a trainer visit cost gold and a toll, and the newcomer made none). The banner line reads "New spell learned: Rime Burst." (draft) in place of "New spell: Rime Burst. Learn it at a trainer." Ranks still come from a trainer, as before.
 - The full game is unchanged (HERO_XP_ECON2, Rime Burst at hero 5, the trainer).
 
@@ -430,6 +434,7 @@ Oruvath's B6 does not gate the demo: no demo run meets him. DM4 is the demo's cl
 | DEMO_END_WINS | 3 | fights won in zone 2 that the demo end needs; fewer: the run ends early, outcome `left` (1.2a, draft) |
 | DEMO_WELCOME_PARTS | 30, 20, 10 | the welcome's parts, one a run not left early, summing to LEGACY_WELCOME (1.2b, draft) |
 | DEMO_SPELL | arcane_ward lvl 1, rime_burst lvl 6, muzzle_shot lvl 6 | the demo's spell learn levels (3.4, 3.5, draft); full game 4, 10 and 12; muzzle_shot only with `dangerDemo` (DEMO_SPELL_GATE, R5-2 A3) |
+| DEMO_SPELL_FIGHTS | shadowstep_strike, throat_jab, rime_burst, mark_prey, muzzle_shot lvl 3 | the next spells at hero 2 with `fightsDemo` (3.5, R7-4a, draft); read over DEMO_SPELL |
 | DEATHBLOW_FLOOR | 0.40 | a damaging Deathblow's plain estimate is at least this share of its target's maximum health at the fight's start (3.7 A1, draft) |
 | DEATHBLOW_REPEAT_TURNS | 4 | a special enemy's Deathblow comes back every this many turns after SIGNATURE_TURN (3.7 A2, draft); the design's 3, raised to its lever 4 by the first sim pass (DM4, docs/reports/demo-danger-2026-12-02.md) |
 | DEATHBLOW_REPEAT_HERO | 3 | hero level (at a fight's start) from which A2 applies (3.7, draft) |

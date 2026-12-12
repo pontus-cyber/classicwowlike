@@ -1386,6 +1386,8 @@ Read at each use, as `oruvathLegacy` (legacy.js `econV2(state)`: `state.legacy` 
   A hero level-up in a demo run teaches every class spell its new power level allows and the hero does not know, free, at
   rank = the hero level, on the first free bar slot: event `learn` { spell, tl, free: true, by: 'level' } after the
   `levelUp` event (progress.js `levelLearns`; no gold, `stats.trainerTx` unchanged). The full game sends the hero to a trainer.
+  R7-4a (design-2026-12-12-r7.md 2.1, D209, draft; `C.GATES.fightsDemo`, in `C.DEMO_GATES`): Shadowstep Strike, Throat Jab,
+  Rime Burst, Mark Prey and Muzzle Shot read `C.DEMO_SPELL_FIGHTS` (lvl 3: hero 2) over `C.DEMO_SPELL`; Mend Companion stays at 6.
 - No heat layer (D186, demo.md 4.1a, R5-1 item 1, draft; `legacy.js heatLayer`): a demo run enters every place Clear (no `HEAT_GAIN`, no `HEAT_RARITY_UP` step, no `heat` Legacy line, no Ascendancy) and has no Dimmed encounters: the settle step starts none, so a Bell rung on a Dimmed node completes at once and a walk onto a Dimmed node costs only its toll. `heatView.off`, `summary.heat.off`, `mapView.dim.fights` false. The engine's autoplay escape route charges no Dimmed step.
 - Class gear (demo.md 4.3, R5-1 item 4, draft): every gear piece a demo run generates (drops, chests, rewards, vendor stock) carries the class's main stat (`C.DEMO_CLASS_BIAS` 1; the primary draw is still made), and a piece with no main stat takes its name from the class's list.
 - Danger and Deathblow naming (R5-2 A1-A4 and D1, docs/handoffs/design-2026-12-02-r5.md 2 and 5, D188, draft; `C.GATES.dangerDemo`,

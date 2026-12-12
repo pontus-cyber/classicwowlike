@@ -273,7 +273,7 @@ describe('R7-2 items 6 and 8: the zone story pays in a demo run (its rare reward
 });
 
 describe('R7-2 Q1 (D208): a level-up places its new spells once in autoplay\'s order on a bar the player never edited; an edited bar never moves', () => {
-  demoGates();
+  demoGates({ fightsDemo: false }); // the Rogue's level-up to hero 3 (R7-4a moves it to hero 2: s44)
   const later = (cls, H) => R.debug.setHero({ ...R.newProfile(), runs: 2, welcome: true, guide: 'done' }, cls, { level: H, xp: 0 });
   /** A demo run of a hero 2 Rogue walked (R.walkAction never edits the bar) until its level-up to hero 3; `edit`: a SET_BAR first. */
   function toLevel3(edit) {

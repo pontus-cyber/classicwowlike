@@ -537,8 +537,15 @@ export const RARE_HP_MULT_Z1 = 3.0;
  * R6-3 (design-2026-12-03-r6.md 3.2, D201, draft): finaleLevelDemo. **Off** by default; DEMO_GATES turns it on. On, with
  * finaleDemo, a hero at FINALE_LEVEL_FROM_HERO or more meets Gulmar at his power level and the Mudlings FINALE_ADD_LAG below it
  * (nodes.js finaleLevels); below it R5-2c's rule (at most the hero's power level, at the dungeon's levels).
+ * R7-4 (docs/handoffs/design-2026-12-12-r7.md 2, D209, draft): fightsDemo. **Off** by default; DEMO_GATES turns it on. On, in a
+ * demo run only: the next spells at hero 2 (DEMO_SPELL_FIGHTS) and the lead enemy of an ordinary fight (LEAD_*; combat.js). (A
+ * level-up's new spell placed in autoplay's bar order, design 2.4, is R7-2 Q1, D208: every demo run, progress.js.)
+ * R7-5 (design 3, D209, draft): lootDemo. **Off** by default; DEMO_GATES turns it on. On, in a demo run only: a reward choice
+ * rolls at the hero's level, each item in a different slot (nodes.js genChoices; items.js rewardSlots).
+ * R7-8 (design 6, D209, draft): dimCostDemo. **Off** by default; DEMO_GATES turns it on. On, in a demo run only: a step onto
+ * a Dimmed place costs DIM_STEP_HP of maximum health (never below 1), no Rest there, and the places the Dimming takes are named.
  */
-export const GATES = { rareHpMultZ1: true, firstMeetWindup: true, sapHold: true, passStealth: true, swiftRoad: false, campReroll: false, boardAcrossRun: true, autoEmberFirst: true, rewardPrimary: true, zone2InnerCap: true, z1Dmg: true, firstRunLean: true, gorrakBounty: true, guidedHold: true, steadyDim: true, rescueDim: true, gorrakLevel: true, bountyRoad: true, legacy: false, oruvathLegacy: false, economyV2: false, eliteSpread: false, demo: false, dangerDemo: false, finaleDemo: false, hallDemo: false, bagsDemo: false, firstCampDemo: false, rotationDemo: false, finaleLevelDemo: false };
+export const GATES = { rareHpMultZ1: true, firstMeetWindup: true, sapHold: true, passStealth: true, swiftRoad: false, campReroll: false, boardAcrossRun: true, autoEmberFirst: true, rewardPrimary: true, zone2InnerCap: true, z1Dmg: true, firstRunLean: true, gorrakBounty: true, guidedHold: true, steadyDim: true, rescueDim: true, gorrakLevel: true, bountyRoad: true, legacy: false, oruvathLegacy: false, economyV2: false, eliteSpread: false, demo: false, dangerDemo: false, finaleDemo: false, hallDemo: false, bagsDemo: false, firstCampDemo: false, rotationDemo: false, finaleLevelDemo: false, fightsDemo: false, lootDemo: false, dimCostDemo: false };
 // ---------------- The demo build (docs/specs/demo.md 1-4, 10; D170-D171, draft for the owner) ----------------
 /**
  * demo.md 2.2: the switches R.applyDemo() sets (src/rules.js): every switch at its main default, plus legacy, oruvathLegacy
@@ -549,7 +556,7 @@ export const GATES = { rareHpMultZ1: true, firstMeetWindup: true, sapHold: true,
  * Deathblow naming rules of the R5-2 design (A1-A4, D1), demo runs only; R5-2b (D188, draft): plus finaleDemo (the zone 2
  * finale, part C) and hallDemo (the demo hall that changes play, part B).
  */
-export const DEMO_GATES = Object.freeze({ ...GATES, legacy: true, oruvathLegacy: true, economyV2: true, eliteSpread: true, demo: true, dangerDemo: true, finaleDemo: true, hallDemo: true, bagsDemo: true, firstCampDemo: true, rotationDemo: true, finaleLevelDemo: true });
+export const DEMO_GATES = Object.freeze({ ...GATES, legacy: true, oruvathLegacy: true, economyV2: true, eliteSpread: true, demo: true, dangerDemo: true, finaleDemo: true, hallDemo: true, bagsDemo: true, firstCampDemo: true, rotationDemo: true, finaleLevelDemo: true, fightsDemo: true, lootDemo: true, dimCostDemo: true });
 /** demo.md 1.2: leaving this zone (a Road or the Bell) ends a demo run (event demoEnd, outcome 'demo'); zone 3 is never made. */
 export const DEMO_LAST_ZONE = 2;
 /** demo.md 3.1 [inference; DM1]: the hero level cap in a demo run (in place of HERO_MAX_LEVEL). */
@@ -1750,14 +1757,25 @@ export const DEMO_SPELL = {
 };
 /** R5-2 A3 (draft): the switch a DEMO_SPELL entry needs besides GATES.demo (an entry not named here needs GATES.demo only). */
 export const DEMO_SPELL_GATE = { muzzle_shot: 'dangerDemo', ember_bolt: 'rotationDemo', keen_shot: 'rotationDemo' };
+/**
+ * R7-4a (docs/handoffs/design-2026-12-12-r7.md 2.1, D209, draft; GATES.fightsDemo): the next spells at hero 2 (power level 3)
+ * in a demo run: Shadowstep Strike and Throat Jab (Rogue), Rime Burst (Mage), Mark Prey and Muzzle Shot (Hunter). Mend
+ * Companion stays at hero 3. Read over DEMO_SPELL (fightsDemo off: DEMO_SPELL's values).
+ */
+export const DEMO_SPELL_FIGHTS = { shadowstep_strike: { lvl: 3 }, throat_jab: { lvl: 3 }, rime_burst: { lvl: 3 }, mark_prey: { lvl: 3 }, muzzle_shot: { lvl: 3 } };
 (function gateDemoNumbers() {
-  for (const [id, now] of Object.entries(DEMO_SPELL)) {
-    const extra = DEMO_SPELL_GATE[id] || null;
-    for (const [k, v] of Object.entries(now)) {
-      const was = SPELL[id][k];
-      Object.defineProperty(SPELL[id], k, { get: () => (GATES.demo && (!extra || GATES[extra]) ? v : was), enumerable: true, configurable: true });
+  const layer = (table, gateOf) => {
+    for (const [id, now] of Object.entries(table)) {
+      const extra = gateOf(id);
+      for (const [k, v] of Object.entries(now)) {
+        const d = Object.getOwnPropertyDescriptor(SPELL[id], k);
+        const was = d.get ? d.get : (() => d.value);
+        Object.defineProperty(SPELL[id], k, { get: () => (GATES.demo && (!extra || GATES[extra]) ? v : was()), enumerable: true, configurable: true });
+      }
     }
-  }
+  };
+  layer(DEMO_SPELL, (id) => DEMO_SPELL_GATE[id] || null);
+  layer(DEMO_SPELL_FIGHTS, () => 'fightsDemo');
 }());
 // ---------------- R5-2 A: danger in special fights (docs/handoffs/design-2026-12-02-r5.md 2 and 12, D188, draft) ----------------
 // Demo runs with GATES.dangerDemo only (legacy.js dangerDemo); the full game reads none of them.

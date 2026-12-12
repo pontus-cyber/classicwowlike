@@ -981,3 +981,4 @@ All rows are draft (D188). Names are the clash-free names on the owner page. Han
 | R7-1.2 | Same, at the reward stop (two upgrades): [Space] or [Enter] takes the biggest upgrade | draft | new (R7-1 item 1) | HOLD_KEYS.walkReward |
 | R7-1.3 | In-fight hold banner (a Deathblow, a dungeon boss, the finale), after its line: Play it yourself, or press "Let autoplay play". | draft | new (R7-1, Lead review: no key releases an in-fight hold) | HOLD_KEYS.fight |
 | R7-1.4 | Hub offer's Swap list, beside the hub panel, its head: Swap: give up one | draft | new (R7-1, Lead review) | ui/prep.js buildHubOffer |
+| R7-4.1 | Toast when a level-up puts its new spells where autoplay plays them: Rime Burst is on key 2. Your other keys moved one place. (two spells: Shadowstep Strike is on key 1 and Throat Jab on key 4. Your other keys moved along.) | draft | new (R7-4d, design-2026-12-12-r7.md 2.4; D208) | ui/ui-text.js barMovedLine |

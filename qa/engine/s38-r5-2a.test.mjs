@@ -184,6 +184,7 @@ describe('R5-2 A3: Muzzle Shot at hero 3 in the demo', () => {
     const saved = { ...C.GATES };
     try {
       R.applyDemo();
+      C.GATES.fightsDemo = false; // R7-4a moves it to hero 2 (s44)
       assert.equal(C.SPELL.muzzle_shot.lvl, 6);
       assert.equal(R.powerOfLevel(3), 6);
       const s = R.step(R.newRun({ classId: 'hunter', petId: 'ridgewolf', seed: 5, content: CONTENT, profile: later('hunter', 3) }), { type: 'START_RUN' }).state;
@@ -202,6 +203,7 @@ describe('R5-2 A3: Muzzle Shot at hero 3 in the demo', () => {
     try {
       R.applyDemo();
       C.GATES.dangerDemo = false;
+      C.GATES.fightsDemo = false;
       assert.equal(C.SPELL.muzzle_shot.lvl, 12);
       R.setGates(saved);
       assert.equal(C.SPELL.muzzle_shot.lvl, 12);

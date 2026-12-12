@@ -62,7 +62,7 @@ const { buildTable } = await import('./lib/risk.mjs');
 const { uiWalkAction } = await import('./lib/policy.mjs');
 
 const ARM = args.single ? 'r5' : args.arm || 'r5';
-if (!['base', 'a14', 'r5', 'rot', 'r6'].includes(ARM)) throw new Error(`--arm base|a14|r5|rot|r6, not ${ARM}`); // R6-2/3: rot (the rotation alone), r6 (as built: rotation and the finale from hero 5)
+if (!['base', 'a14', 'r5', 'rot', 'r6', 'r7'].includes(ARM)) throw new Error(`--arm base|a14|r5|rot|r6|r7, not ${ARM}`); // R6-2/3: rot (the rotation alone), r6 (as built: rotation and the finale from hero 5)
 const SINGLE = args.single || null;
 if (SINGLE && !['none', 'hushbell', 'lesson', 'bearing_a', 'bearing_b'].includes(SINGLE)) throw new Error(`--single none|hushbell|lesson|bearing_a|bearing_b, not ${SINGLE}`);
 const HERO = Number(args.hero || 3);
@@ -85,7 +85,10 @@ function eagerChime(s) {
   return null;
 }
 /** The arm's switches: the R5 demo switches each arm plays (base none, a14 dangerDemo, r5 all three). */
-const ARM_GATES = { base: { dangerDemo: false, finaleDemo: false, hallDemo: false }, a14: { dangerDemo: true, finaleDemo: false, hallDemo: false }, r5: { dangerDemo: true, finaleDemo: true, hallDemo: true, rotationDemo: false, finaleLevelDemo: false }, rot: { dangerDemo: true, finaleDemo: true, hallDemo: true, rotationDemo: true, finaleLevelDemo: false }, r6: { dangerDemo: true, finaleDemo: true, hallDemo: true, rotationDemo: true, finaleLevelDemo: true } }; // R6-2/3: r5 as built before, rot the rotation alone, r6 both
+/** R7 phase 1 (design-2026-12-12-r7.md 9.1): the R7 switches, off in every arm before r7. */
+const R7_OFF = { fightsDemo: false, lootDemo: false, dimCostDemo: false };
+const ARM_GATES0 = { base: { dangerDemo: false, finaleDemo: false, hallDemo: false }, a14: { dangerDemo: true, finaleDemo: false, hallDemo: false }, r5: { dangerDemo: true, finaleDemo: true, hallDemo: true, rotationDemo: false, finaleLevelDemo: false }, rot: { dangerDemo: true, finaleDemo: true, hallDemo: true, rotationDemo: true, finaleLevelDemo: false }, r6: { dangerDemo: true, finaleDemo: true, hallDemo: true, rotationDemo: true, finaleLevelDemo: true } }; // R6-2/3: r5 as built before, rot the rotation alone, r6 both
+const ARM_GATES = { ...Object.fromEntries(Object.entries(ARM_GATES0).map(([k, g]) => [k, { ...g, ...R7_OFF }])), r7: { dangerDemo: true, finaleDemo: true, hallDemo: true, rotationDemo: true, finaleLevelDemo: true, fightsDemo: true, lootDemo: true, dimCostDemo: true } }; // R7: r6 plus the R7 switches
 
 const BOT = args.bot || 'planner';
 const CAMPAIGNS = Number(args.campaigns || 40);
@@ -301,7 +304,7 @@ function report(files) {
     const caps = camps.map((cp) => { let m = 0; for (const [k, r] of cp.runs.entries()) { m += r.pace || 0; if ((r.h1 || 0) >= HERO_MAX_DEMO) return { min: m, runs: k + 1 }; } return null; }).filter(Boolean);
     const mins = caps.map((x) => x.min).sort((a, b) => a - b);
     // DM5 and DM6: the hall prefix the Legacy earned so far covers after each run; the Legacy earned by the cap
-    const hall = arm === 'r5' ? DEMO_HALL : DEMO_HALL_R4;
+    const hall = ['r5', 'rot', 'r6', 'r7'].includes(arm) ? DEMO_HALL : DEMO_HALL_R4; // R7: every arm with hallDemo
     const owned = (L) => { let n = 0; let spent = 0; for (const id of hall) { spent += PRICE[id].costs[0]; if (spent > L) break; n++; } return n; };
     const after = [0, 1, 2, 3].map((k) => med(camps.map((cp) => owned(cp.runs.slice(0, k + 1).reduce((a, r) => a + (r.legacy || 0), 0)))));
     const atCap = camps.map((cp) => { let L = 0; for (const r of cp.runs) { L += r.legacy || 0; if ((r.h1 || 0) >= HERO_MAX_DEMO) return L; } return null; }).filter((x) => x !== null);
