@@ -38,6 +38,7 @@
 // R6-6 (draft; GATES.bagsDemo): spareView's old gear and list rows; rewardRoom (how a chosen reward reaches full bags).
 // R7-2 (blind round 7, draft): thawSpell (the hero's spell that ends a freeze: Thawfire) and spellInfo's `thaws`; windupView's
 // `again` and the predicted cancel's `thaw`; storyChain (the zone story pays: the classic map, a demo run) and zoneGoalView.
+// R7-5c (draft): upgradeDelta (what a gear piece does for the hero: the main attack's average hit and maximum health).
 import * as C from './constants.js';
 import { normaliseSeed } from './rng.js';
 import { cloneState, deepFreeze, IllegalActionError } from './engine/util.js';
@@ -68,7 +69,7 @@ import { prepView as prepScreen, contractView as contractTracker } from './engin
 import { createDebug } from './engine/debug.js';
 import { windupView as windups, autoplayEngage as autoEngage } from './engine/answers.js';
 import { deathblowOf, deathblowType, signalPlan, fightSignal as fightSignalOf, hitWorst, windupWord, thawFrees } from './engine/track.js';
-import { damageView as dmgView } from './engine/damageview.js';
+import { damageView as dmgView, upgradeDelta as upDelta } from './engine/damageview.js';
 import { heroView as heroNow, heroesView as heroList, shownLevelOf, powerOf, heroXpToNext, learnHeroLevel, zoneTierDmg as tierDmgOf, econV2, xpRef, dangerDemo, hallDemo, bagsDemo } from './engine/legacy.js';
 
 /**
@@ -499,6 +500,16 @@ export function pendingTicks(state, unit) {
  */
 export function damageView(state) {
   return dmgView(state);
+}
+
+/**
+ * R7-5c (docs/handoffs/design-2026-12-12-r7.md 3.3, D209, draft; engine-api.md 1): what gear item `item` does for the hero
+ * if put on in place of the piece worn in its slot: { dmg (the main attack's average hit, crits included, as a share: 0.04 =
+ * +4 %), hp (maximum health), dmgNow, dmgThen, hpNow, hpThen }, or null (not gear, no character). The upgrade line of the
+ * demo's reward cards and item tooltips reads it in place of the item score. Pure (src/engine/damageview.js).
+ */
+export function upgradeDelta(state, item) {
+  return upDelta(state, item);
 }
 
 /**

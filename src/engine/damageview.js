@@ -5,7 +5,7 @@
 import { CLASS, SPELL, PET, TALENT, DMG_VARIANCE, MIN_HIT_DAMAGE } from '../constants.js';
 import { snapshot, critChance, critMult, playerPct, petPct } from './damage.js';
 import { base, spellTl } from './spells.js';
-import { tr } from './stats.js';
+import { tr, refreshDerived } from './stats.js';
 import { rnd } from './util.js';
 
 const r4 = (x) => Math.round(x * 1e4) / 1e4;
@@ -65,4 +65,25 @@ export function damageView(s) {
     pet = { id: p.pet.id, name: PET[p.pet.id] ? PET[p.pet.id].name : p.pet.id, base: rnd(p.d.petDmg), pct: r4(petPct(sh)), ...hit(p.d.petDmg, pm, critChance(sh, 'pet', 0, po), critMult(sh, 'pet')) };
   }
   return { pct: r4(playerPct(sh, null)), main, pet, perPower: per('p'), perWd: r2(((sp.w || 0) + (sp.wFlat || 0)) * mult * (1 + Math.min(1, c) * (cm - 1))) };
+}
+
+/**
+ * R7-5c (docs/handoffs/design-2026-12-12-r7.md 3.3, D209, draft): what a gear piece does for the hero, said in the hero's own
+ * numbers rather than an item score. The piece is put in its slot on a copy of the player (refreshDerived on the copy; the
+ * state is never changed) and the two characters are read as damageView reads them:
+ * { dmg, hp, dmgNow, dmgThen, hpNow, hpThen }. dmg: the change of the class's main attack's average hit, crits included
+ * (damageView main.avg), as a share (0.04 = 4 % more); hp: the change of maximum health. The worn piece itself gives 0 and 0.
+ * null: not gear, or no character (CREATE). Pure.
+ */
+export function upgradeDelta(s, item) {
+  const p = s && s.player;
+  if (!p || !p.d || !CLASS[p.classId] || !item || item.kind !== 'gear' || !item.slot) return null;
+  const now = damageView(s);
+  const p2 = { ...p, equipped: { ...p.equipped, [item.slot]: item } };
+  const s2 = { ...s, player: p2 };
+  refreshDerived(s2); // sets p2.d, a new object: p.d is not touched
+  const then = damageView(s2);
+  if (!now || !then) return null;
+  const a = now.main.avg; const b = then.main.avg;
+  return { dmg: a > 0 ? r4(b / a - 1) : 0, hp: p2.d.maxHp - p.d.maxHp, dmgNow: a, dmgThen: b, hpNow: p.d.maxHp, hpThen: p2.d.maxHp };
 }
