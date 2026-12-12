@@ -22,6 +22,7 @@ This is every player-facing line, name and number a demo player can see, grouped
 | R5-1 (D190) and R5-2 (D188), 2026-12-02 | **56** new rows: R5-1.1 to R5-1.16, GR59, FT9 (R5-1) and R5-2.1 to R5-2.38 (parts A and D built: R5-2.10-12, 21-24, 35-38; R5-2b, 2026-12-03, built parts C and B: R5-2.1-9, 14-20, 26-30, 32-34; not built: R5-2.13, 25, 31). **24 Furnace rows and 5 part-rows are marked hidden in the demo (D186).** All draft |
 | R5-2b (2026-12-03), the finale and the demo hall as built | **30** new rows (R5-2b.1 to R5-2b.30): lines the build added beside the design's. All draft |
 | R5-2c (2026-12-03), the Lead's tuning calls (D195) and part E | **14** new rows (R5-2c.1 to R5-2c.14); R5-2.32's Wile half replaced by R5-2c.1. All draft |
+| R7 phase 1, the UI's items (2026-12-12, ui-2026-12-12-r7-p1) | **11** new rows (R7-P1.1 to R7-P1.11): the upgrade line, the walking stops, Gulmar's first Deathblow, the demo end's heading, the hall's suggestion. All draft |
 | R7-3, the saved run (2026-12-11, engine-2026-12-11-r7-3) | **12** new rows (R7-3.1 to R7-3.12). All draft |
 | R6-4, the first ten minutes (2026-12-03, ui-2026-12-03-r6-4) | **10** new rows (R6-4.1 to R6-4.10). All draft |
 | Blind round 6, R6-5 and R6-6 (2026-12-03, ui-2026-12-03-r6-5-6) | **14** new rows (R6-5.1 to R6-5.10, R6-6.1 to R6-6.4). All draft |
@@ -829,6 +830,24 @@ Built in docs/handoffs/engine-2026-12-11-r7-3.md (blind round 7 returning, probl
 | R7-3.10 | The welcome (after Continue, and on the first new run after a gap of 15 minutes or more): WELCOME BACK · {Hero}, {zone}, level {n} (a new run: {Hero}, level {n}) · Since last run: +1 level, +55 health (row R3-a's line, when there is one) | draft | new (R7-3 item 5) | ui/ui-text.js RESUME_TEXT.welcome, sinceLastLine; ui/app.js welcome |
 | R7-3.11 | Log line of the welcome: Welcome back: {Hero}, {zone}, level {n}. Since last run: ... | draft | new | ui/app.js welcome |
 | R7-3.12 | Refusals while a saved run waits on the title: A saved run is waiting: continue it, or choose New run. · Unlocks are bought between runs: continue your saved run, or choose New run first. | draft | new; the title's panel keeps both out of reach (it hides class select and the hall), so a player should not see them | ui/engine-bridge.js |
+
+## R7 phase 1 The upgrade line, the autoplay player's stops, the demo end, the hall's suggestion (draft)
+
+Built in docs/handoffs/ui-2026-12-12-r7-p1.md (design docs/handoffs/design-2026-12-12-r7.md 3.3, 4.2, 5; D209). Every line is a draft for the owner. `{name}` is the hall entry's name from the hall, the boss and zone names come from content, the keys from the hero's bar and the answers the engine offers. Demo only: the full game keeps its lines.
+
+| Id | Line | Status | Note | Source |
+|---|---|---|---|---|
+| R7-P1.1 | Reward card's upgrade line: ▲ +4 % damage, +12 health · ▲ Empty slot: +4 % damage · ▼ -2 % damage, -5 health · a change in neither damage nor health: ▲ +12 Armor / ▼ -3 Armor (damage in whole per cent, one decimal under 1 %: ▲ +0.4 % damage) | draft | changed (R7-5c; replaces "▲ Upgrade (+1.2 score)", and "Not an upgrade" when the numbers say it; "Not an upgrade" stays for nothing that changes and for another class's main stat) | ui/ui-text.js deltaWords, otherStatWords, upgradeCardLine |
+| R7-P1.2 | Item tooltip, the compare line: ▲ +4 % damage, +12 health · ▼ Weaker than {worn item}: -2 % damage · ▲ Empty slot: +4 % damage | draft | changed (R7-5c; replaces "(+1.2 score)", "(-1.2 score)" and the line "Score ranks the item for your class. Higher is better.") | ui/tooltip.js itemTip |
+| R7-P1.3 | Walking stop: Autoplay stopped: you have a talent point. Your pick. · its key line: [Space] or [Enter] lets autoplay play; the point waits. N opens your talents. | draft | new (R7-7, design 5.2) | ui/ui-text.js AUTO_HOLD.walkTalent, HOLD_KEYS.walkTalent |
+| R7-P1.4 | Walking stop before a Dimmed place while R7-8's rule is on (once a zone): Autoplay stopped: the next place is in the Dimming (-10 % health). Your move. | draft | new (R7-7, design 5.3; the cost from R7-8's DIM_STEP_HP) | ui/ui-text.js AUTO_HOLD.walkDimCost |
+| R7-P1.5 | Finale banner while Gulmar's first Deathblow is the player's: Autoplay paused: Gulmar's Deathblow is yours. · Stop it with [W] Disrupt, or take it. Autoplay can play on after it. · (no answer ready) Nothing ready stops it now: take it. Autoplay can play on after it. | draft | new (R7-7, design 5.2; no "Let autoplay play" until it is stopped or lands) | ui/ui-text.js AUTO_HOLD.finaleDb, finaleDbPre, finaleDbKey, finaleDbNone |
+| R7-P1.6 | Demo end heading below the hero's last demo level: Greywater Fens cleared | draft | changed (R7-7, design 5.4; "End of the demo" stays for the hero at level 7) | ui/demo.js DEMO_TEXT.cleared |
+| R7-P1.7 | Demo end, under the epilogue: The demo goes on. Next: level 4 brings Smoke Veil and your first talent points. | draft | changed (R7-7; replaces R5-2b's "Level 4 brings ...") | ui/demo.js DEMO_TEXT.goesOn, nextWhat |
+| R7-P1.8 | Run end, under "Next in the hall": why it names that entry: A Deathblow hit you this run. {name} stops one in every zone. · Your health fell under half in a fight. {name} stops one Deathblow in every zone. · Your hero fell this run. {name} stops one Deathblow in every zone. · You stopped {n} wind-ups. {name} makes your answer hit harder. · You drank {n} potions this run. {name} starts every run with 3. · You were rescued this run. {name} starts every run with 3 potions. · Your hero fell this run. {name} starts every run with 3 potions. · A new way to open your fights: {name} lets you pick a Bearing at every start camp. | draft | new (R7-6b, design 4.2) | ui/demo.js DEMO_TEXT.why*, hallWhyLine |
+| R7-P1.9 | Legacy hall, the suggested entry's mark: Suggested · its tooltip line: Suggested by your last run. {why} | draft | new (R7-6b) | ui/demo.js DEMO_TEXT.suggested, suggestedTip; ui/meta.js |
+| R7-P1.10 | Run end, the first nudge under Spend Legacy points when the suggestion is not Packed Satchel: Your first unlock is ready: {name}. | draft | new (R7-6b; Packed Satchel keeps the tutorial's line) | ui/demo.js DEMO_TEXT.firstUnlock |
+| R7-P1.11 | Legacy hall, the nudge's line over a suggested entry other than Packed Satchel: its why line (R7-P1.8) | draft | new (R7-6b; Packed Satchel keeps "Buy Packed Satchel: ...") | ui/onboarding.js lineFor NUDGE |
 
 ## Method and limits
 
