@@ -7,7 +7,7 @@
 // one); with none free, the spot that covers least. Never under the pointer; it keeps its spot while that stays free.
 import { h, clear, moneyEl, pct, fmtNum, lv } from './util.js'; // lv: Legacy's hero scale (identity off)
 import { itemIcon } from './icons.js'; // art A1: Lantern icons behind ?art=lantern
-import { statusEffect, talentTotals, HEAT_WORDS, deltaWords, otherGainWords } from './ui-text.js';
+import { statusEffect, talentTotals, HEAT_WORDS, deltaWords, otherStatWords } from './ui-text.js';
 
 let el = null;
 let current = null;
@@ -238,7 +238,7 @@ export function itemTip(item, ctx, opts = {}) {
       // R7-5c (design-2026-12-12-r7.md 3.3, draft): in a demo run the compare line says what the piece does for the hero
       // (R.upgradeDelta: "▲ +4 % damage, +12 health", "▼ Weaker than X: -2 % damage") and "score" leaves the text
       const dl = ctx.bridge.upgradeDelta ? ctx.bridge.upgradeDelta(item) : null;
-      const words = dl ? deltaWords(dl) || (diff > 0 ? otherGainWords(item, eq) : '') : '';
+      const words = dl ? deltaWords(dl) || otherStatWords(item, eq) : '';
       if (dl) box.appendChild(h('div.tt-compare', { dataset: { delta: '1' } }, U.off ? offLine() : diff > 0 ? h('span.up', `▲ ${words || 'Upgrade'}`) : diff < 0 ? h('span.down', `▼ Weaker than ${other}${words ? `: ${words}` : ''}`) : h('span', 'As good overall as what you wear')));
       else box.appendChild(h('div.tt-compare', U.off ? offLine() : diff > 0 ? h('span.up', `▲ Upgrade (+${diff} score)`) : diff < 0 ? h('span.down', `▼ Weaker than ${other} (${diff} score)`) : h('span', 'As good overall as what you wear')));
       // R2-6 (draft): what the number is, said once where it first appears
@@ -251,7 +251,7 @@ export function itemTip(item, ctx, opts = {}) {
       if (deltas.length) box.appendChild(h('div.tt-deltas', deltas));
     } else if (opts.compare !== false && !eq && ctx.view.player) {
       // R7-5c (draft): in a demo run the empty slot's line names the gain ("▲ Empty slot: +4 % damage, +12 health")
-      const dl = ctx.bridge.upgradeDelta ? ctx.bridge.upgradeDelta(item) : null; const words = dl ? deltaWords(dl) || otherGainWords(item, null) : '';
+      const dl = ctx.bridge.upgradeDelta ? ctx.bridge.upgradeDelta(item) : null; const words = dl ? deltaWords(dl) || otherStatWords(item, null) : '';
       box.appendChild(h('div.tt-compare', U.off ? offLine() : h('span.up', words ? `▲ Empty slot: ${words}` : '▲ Empty slot: an upgrade')));
     }
   } else if (item.kind === 'consumable') {

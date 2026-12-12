@@ -1345,10 +1345,10 @@ export function deltaWords(d) {
   return parts.join(', ');
 }
 /**
- * R7-5c (draft): a gain in neither damage nor health (Armor or Spirit only) is said by the stat that changed most: "+12 Armor".
- * it, eq: view items (eq null: an empty slot); '' when no such stat changed.
+ * R7-5c (draft): a change in neither damage nor health (Armor or Spirit only) is said by the stat that changed most: "+12 Armor",
+ * "-3 Armor". it, eq: view items (eq null: an empty slot); '' when no such stat changed.
  */
-export function otherGainWords(it, eq) {
+export function otherStatWords(it, eq) {
   const a = (it && it.stats) || {}; const b = (eq && eq.stats) || {};
   const rows = [['armor', 'Armor'], ['spi', 'Spirit']].map(([k, name]) => [name, (a[k] || 0) - (b[k] || 0)]).filter(([, dv]) => dv !== 0).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]));
   return rows.length ? `${rows[0][1] > 0 ? '+' : ''}${fmtN(rows[0][1])} ${rows[0][0]}` : '';
@@ -1360,7 +1360,7 @@ export function otherGainWords(it, eq) {
  */
 export function upgradeCardLine(U, d, it, eq) {
   if (!U || U.off || !d) return null;
-  const words = deltaWords(d) || (U.up ? otherGainWords(it, eq) : '');
+  const words = deltaWords(d) || otherStatWords(it, eq);
   if (U.up) return { cls: 'good', text: U.empty ? `▲ Empty slot${words ? `: ${words}` : ''}` : `▲ ${words || 'Upgrade'}` };
   return words ? { cls: 'bad', text: `▼ ${words}` } : { cls: 'muted', text: 'Not an upgrade' };
 }

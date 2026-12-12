@@ -44,7 +44,8 @@ test('R7-5c: the upgrade line in damage and health (draft): whole per cent, heal
   assert.deepEqual(T.upgradeCardLine({ up: true, empty: true }, { dmg: 0.04, hp: 0 }), { cls: 'good', text: '▲ Empty slot: +4 % damage' });
   assert.deepEqual(T.upgradeCardLine({ up: false }, { dmg: -0.021, hp: -5 }), { cls: 'bad', text: '▼ -2 % damage, -5 health' }, 'no "Not an upgrade" when the numbers say it');
   assert.deepEqual(T.upgradeCardLine({ up: true }, { dmg: 0, hp: 0 }, { stats: { armor: 20 } }, { stats: { armor: 8 } }), { cls: 'good', text: '▲ +12 Armor' }, 'a gain in neither: the stat that changed');
-  assert.deepEqual(T.upgradeCardLine({ up: false }, { dmg: 0, hp: 0 }), { cls: 'muted', text: 'Not an upgrade' });
+  assert.deepEqual(T.upgradeCardLine({ up: false }, { dmg: 0, hp: 0 }, { stats: { armor: 15 } }, { stats: { armor: 18 } }), { cls: 'bad', text: '▼ -3 Armor' }, 'a loss in neither: the stat that changed');
+  assert.deepEqual(T.upgradeCardLine({ up: false }, { dmg: 0, hp: 0 }), { cls: 'muted', text: 'Not an upgrade' }, 'nothing changes');
   assert.equal(T.upgradeCardLine({ up: false, off: true }, { dmg: 0.1, hp: 3 }), null, 'another class\'s main stat keeps its own line');
   assert.equal(T.upgradeCardLine({ up: true }, null), null, 'no delta (the full game): the score line');
   // "score" leaves the demo's lines: the reward card and the tooltip read the delta first
