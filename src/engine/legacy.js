@@ -143,6 +143,7 @@ export function heroRecord(s) {
   return {
     classId: p.classId, name: p.name, level: p.heroLevel, xp: p.xp, talents: { ...p.talents }, spells: deepClone(p.spells),
     spellOrder: p.spellOrder.slice(), bar: p.bar.slice(), runs: old ? old.runs : 0, wins: old ? old.wins : 0,
+    ...(isDemo(s) && p.barEdited ? { barEdited: true } : {}), // R7-2 Q1 (D208, draft): the player edited the bar
     // demo.md 3.3 (R3-2, draft): a demo run writes the hero as it was at this run's start (`last`), for the next camp's line
     ...(isDemo(s) && s.hero && s.hero.snap ? { last: deepClone(s.hero.snap) } : {}),
     // R4-3 (draft): a demo run writes the quests it completed (`quests`), offered last in the hero's next demo run

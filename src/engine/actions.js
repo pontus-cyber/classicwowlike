@@ -412,6 +412,7 @@ const A = {
       const j = a.spellId === null ? -1 : bar.indexOf(a.spellId);
       if (j >= 0) bar[j] = bar[a.slot];
       bar[a.slot] = a.spellId;
+      if (s.demo) s.player.barEdited = true; // R7-2 Q1 (D208, draft): the player's bar; level-ups no longer place spells in it
       ev.push({ t: 'bar', bar: bar.slice() });
     },
   },

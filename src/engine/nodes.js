@@ -250,6 +250,7 @@ function startHero(s, txt) {
   for (const id of Object.keys(p.talents)) if (TALENT[id].spell) know(TALENT[id].spell);
   teach.filter((id) => SPELL[id].lvl <= p.level).sort((a, b) => SPELL[a].lvl - SPELL[b].lvl || (a < b ? -1 : 1)).forEach(know);
   for (const id of Object.keys(p.spells)) if (SPELL[id].source !== 'talent') p.spells[id] = { tl: p.level, rank: hero.level };
+  if (isDemo(s) && hero.barEdited) p.barEdited = true; // R7-2 Q1 (D208, draft): an edited bar stays the player's
   if (own) p.bar = hero.bar.slice(0, SPELL_BAR_SLOTS).map((id) => (id && p.spells[id] ? id : null)).concat(new Array(SPELL_BAR_SLOTS).fill(null)).slice(0, SPELL_BAR_SLOTS);
   // R6-1 item 5 (blind round 6: the hub's 1 and 2 were the fight's 2 and 1): a demo hero without a bar of its own starts
   // with its spells in autoplay's bar order (ENGINE_ASSUMPTION.AUTO_BAR_ORDER), so Autoplay never swaps them at the hub

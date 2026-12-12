@@ -271,3 +271,43 @@ describe('R7-2 items 6 and 8: the zone story pays in a demo run (its rare reward
     assert.ok(done && done.quests.done >= Math.min(C.STORY_QUESTS, done.quests.done + done.quests.left), 'the quests part is done');
   });
 });
+
+describe('R7-2 Q1 (D208): a level-up places its new spells once in autoplay\'s order on a bar the player never edited; an edited bar never moves', () => {
+  demoGates();
+  const later = (cls, H) => R.debug.setHero({ ...R.newProfile(), runs: 2, welcome: true, guide: 'done' }, cls, { level: H, xp: 0 });
+  /** A demo run of a hero 2 Rogue walked (R.walkAction never edits the bar) until its level-up to hero 3; `edit`: a SET_BAR first. */
+  function toLevel3(edit) {
+    let s = R.step(R.newRun({ classId: 'rogue', seed: 9601, content: CONTENT, profile: later('rogue', 2), mapMode: 'expedition', prep: true }), { type: 'START_RUN' }).state;
+    for (let n = 0; n < 400 && !(s.phase === 'ZONE_HUB' || s.phase === 'MAP'); n++) s = R.step(s, R.walkAction(s)).state;
+    if (edit) { const b = s.player.bar; s = R.step(s, { type: 'SET_BAR', slot: 0, spellId: b[1] }).state; }
+    const bar0 = s.player.bar.slice();
+    let ev = null;
+    for (let n = 0; n < 6000 && s.phase !== 'SUMMARY' && !ev; n++) { const r = R.step(s, R.walkAction(s)); s = r.state; if (r.events.some((e) => e.t === 'learn' && e.by === 'level')) ev = r.events; }
+    assert.ok(ev, 'a level-up that teaches spells');
+    return { s, bar0, ev };
+  }
+  test('never edited: the new spells take autoplay\'s order (Shadowstep Strike before Gutting Jab); a bar event says so', () => {
+    const { s, ev } = toLevel3(false);
+    assert.ok(!s.player.barEdited);
+    const ord = R.C.ENGINE_ASSUMPTION.AUTO_BAR_ORDER.rogue.filter((id) => s.player.bar.includes(id));
+    assert.deepEqual(s.player.bar.filter(Boolean), ord);
+    assert.ok(s.player.bar.indexOf('shadowstep_strike') < s.player.bar.indexOf('gutting_jab'));
+    assert.ok(ev.some((e) => e.t === 'bar' && e.by === 'level'));
+  });
+  test('edited (one SET_BAR): the new spells take the first free slots, nothing moves; the hero record keeps the mark', () => {
+    const { s, bar0, ev } = toLevel3(true);
+    assert.equal(s.player.barEdited, true);
+    bar0.forEach((id, i) => { if (id) assert.equal(s.player.bar[i], id, `${id} stays on slot ${i + 1}`); });
+    assert.ok(!ev.some((e) => e.t === 'bar' && e.by === 'level'));
+  });
+  test('the full game keeps no mark', () => {
+    const was = { ...C.GATES };
+    try {
+      R.setGates({ ...was, demo: false });
+      let s = R.step(R.newRun({ classId: 'rogue', seed: 3, content: CONTENT, mapMode: 'expedition', prep: true }), { type: 'START_RUN' }).state;
+      for (let n = 0; n < 200 && !(s.phase === 'ZONE_HUB' || s.phase === 'MAP'); n++) s = R.step(s, R.autoAction(s)).state;
+      s = R.step(s, { type: 'SET_BAR', slot: 0, spellId: s.player.bar[1] }).state;
+      assert.equal(s.player.barEdited, undefined);
+    } finally { R.setGates(was); R.applyDemo(); }
+  });
+});

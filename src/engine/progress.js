@@ -16,6 +16,7 @@ import {
 } from '../constants.js';
 import { rnd, flr } from './util.js';
 import { refreshDerived } from './stats.js';
+import { autoBarOrder } from './autoplay.js'; // R7-2 Q1: a new spell's place on a bar never edited
 import { isLegacy, powerOf, heroXpToNext, econV2, xpRef, campWaveXp, heroCap, demoCapped } from './legacy.js';
 
 /** The levelling polynomial XP_A×L² + XP_B×L + XP_C (rules 4.3), defined for any level (event XP at CL 60). */
@@ -200,13 +201,23 @@ function heroLevelUps(s, ev) {
  */
 function levelLearns(s, ev) {
   const p = s.player;
+  let added = false;
   for (const sp of Object.values(SPELL)) {
     if (sp.cls !== p.classId || sp.source !== 'class' || p.spells[sp.id] || sp.lvl > p.level) continue;
     p.spells[sp.id] = { tl: p.level, rank: p.heroLevel };
     p.spellOrder.push(sp.id);
     const i = p.bar.indexOf(null);
-    if (i >= 0 && !p.bar.includes(sp.id)) p.bar[i] = sp.id;
+    if (i >= 0 && !p.bar.includes(sp.id)) { p.bar[i] = sp.id; added = true; }
     ev.push({ t: 'learn', spell: sp.id, tl: p.level, free: true, by: 'level' });
+  }
+  // R7-2 Q1 (D208, draft): on a bar the player has never edited (`barEdited`, set by SET_BAR in a demo run) the new spells
+  // take their places in autoplay's bar order once, at the level-up (as the first bar, R6-1 item 5); an edited bar never moves
+  if (added && !p.barEdited) {
+    const ord = autoBarOrder(s);
+    const at = (id) => { const k = ord.indexOf(id); return k < 0 ? ord.length : k; };
+    const list = p.bar.filter(Boolean).map((id, k) => [id, k]).sort((a, b) => at(a[0]) - at(b[0]) || a[1] - b[1]).map(([id]) => id);
+    const bar = [...list, ...new Array(p.bar.length).fill(null)].slice(0, p.bar.length);
+    if (bar.some((id, k) => id !== p.bar[k])) { p.bar = bar; ev.push({ t: 'bar', bar: bar.slice(), by: 'level' }); }
   }
 }
 
