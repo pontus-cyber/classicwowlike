@@ -36,6 +36,9 @@
  *   - R5-2b B (draft): the hall sells R.C.DEMO_HALL (Stillchime, Finer Training and Style Token in, their card lines); campaign
  *     B buys the play-changing entries its balance covers after its third run (Style Token first) and its fourth run's camp
  *     names each ("New: ...") and shows the two Bearing cards, one picked; Stillchime is on item slot 9 in its fights
+ *   - R7-3 (draft): the second run of each campaign is reloaded mid-fight: the title offers it first ("Continue: <hero>, <zone>,
+ *     level N" and "Your run is saved."), Continue lands it in the same fight round with the same engine state and the
+ *     welcome ("Welcome back"), and the run goes on to its end
  *   - storage: every key the page wrote starts with tbwcr.demo.
  *   - no request besides the file, no console error or page error; the file holds no <a href> and no window.open
  * Screenshots (--shots): the demo-end screen, the Legacy hall, (R5-2b C) the finale fight's first round and (R5-2b B) the start
@@ -136,7 +139,29 @@ async function heatTipText() {
   hubSaid = hubSaid || await page.evaluate((t) => document.body.innerText.includes(t), FURNACE_SENTENCE);
   return page.evaluate(() => { const v = (sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.closest('.hidden') ? e.innerText : null; }; return v('#heat') || v('#heat-intro') || 'hidden'; });
 }
-async function oneRun(n, cls) {
+/**
+ * R7-3 (draft): reload the page mid-run and continue: the title's saved-run panel, the same engine state and fight round after
+ * Continue, the welcome. Records { n, zone, round } in `reloads`.
+ */
+const reloads = [];
+async function reloadAndContinue(n) {
+  const before = await page.evaluate(() => window.__ui.state());
+  const v0 = await page.evaluate(() => { const v = window.__ui.view(); return { round: v.combat ? v.combat.round : null, zone: v.zone ? v.zone.name : null }; });
+  await page.reload(); await page.waitForFunction(() => !!window.__ui, null, { timeout: 20000 }); await idle();
+  // the Lantern title beat (A3) hides the panels until the camera has tilted down (campaign B plays at 1x after Start over)
+  await page.waitForSelector('#create:not(.intro)', { timeout: 15000 }).catch(() => null);
+  const t = await page.evaluate(() => { const box = document.querySelector('#create .resume'); const vis = !!box && box.getClientRects().length > 0; return { phase: window.__ui.view().phase, vis, cards: [...document.querySelectorAll('#create .ccard')].some((e) => e.getClientRects().length > 0), go: vis ? box.querySelector('.rs-go').innerText.trim() : '', saved: vis ? box.querySelector('.rs-saved').innerText.trim() : '' }; });
+  check(t.phase === 'CREATE' && t.vis && !t.cards && /^Continue: .+, level \d+$/.test(t.go) && t.go.includes(`, ${v0.zone}, `) && t.saved === 'Your run is saved.', `run ${n}: after a reload the title offers the run first: ${JSON.stringify(t)}`);
+  await page.locator('#create .resume .rs-go').click(); await idle();
+  const after = await page.evaluate(() => window.__ui.state());
+  const v1 = await page.evaluate(() => { const v = window.__ui.view(); return { round: v.combat ? v.combat.round : null, auto: !!v.autoplay }; });
+  const ban = await page.evaluate(() => { const b = document.querySelector('#banner'); return b.classList.contains('welcome') ? b.innerText.replace(/\s+/g, ' ').trim() : ''; });
+  check(after === before && v1.round === v0.round && !v1.auto, `run ${n}: Continue lands in the same fight (round ${v0.round} -> ${v1.round}) with the same engine state`);
+  check(/^welcome back /i.test(ban), `run ${n}: the welcome after Continue: "${ban}"`);
+  reloads.push({ n, zone: v0.zone, round: v0.round });
+  log(`  run ${n}: reloaded in ${v0.zone}, round ${v0.round}: ${t.go} | ${ban}`);
+}
+async function oneRun(n, cls, reloadMid = false) {
   await page.locator(`#create .ccard[data-cls="${cls}"]`).click(); await idle();
   if (cls === 'hunter') check(!(await page.evaluate(() => [...document.querySelectorAll('#create .pets .pet .pn')].some((x) => /stormhawk/i.test(x.textContent)))), 'hero select offers Stormhawk');
   await page.getByRole('button', { name: 'Enter the world' }).click(); await idle();
@@ -203,6 +228,8 @@ async function oneRun(n, cls) {
         if (due) { await page.evaluate(() => window.__ui.act({ type: 'SET_AUTOPLAY', on: true })); await idle(); }
       }
     }
+    // R7-3 (draft): the reload-and-continue step, once, mid-fight (not the finale: its own checks follow it)
+    if (reloadMid && v.phase === 'NODE' && await page.evaluate(() => { const c = window.__ui.view().combat; return !!(c && !c.over && c.round >= 2 && c.kind !== 'finale'); })) { reloadMid = false; await reloadAndContinue(n); }
     const r = await page.evaluate(() => window.__ui.act({ type: 'AUTO' }));
     await idle();
     if (r && r.ok === false && /Nothing to do/.test(r.error || '')) break;
@@ -331,7 +358,7 @@ async function campaign(label) {
   for (let i = 0; i < RUNS; i++) {
     // R5-2b B: in campaign B, after its third run, the play-changing entries; its fourth run shows them (oneRun's `bought`)
     if (label === 'B' && i === 3) bought = await buyPlay();
-    outs.push(await oneRun(`${label}.${i + 1}`, CLASSES[i % 3]));
+    outs.push(await oneRun(`${label}.${i + 1}`, CLASSES[i % 3], i === 1)); // R7-3: the second run is reloaded mid-fight
   }
   check(outs.includes('demo'), `campaign ${label}: no run reached the demo-end screen (${outs.join(', ')})`);
   if (outs.length > 1) await hall();
@@ -417,9 +444,10 @@ for (const cls of CLASSES) { early = await earlyRun(cls); if (early) break; }
 check(early !== null, 'no early-leave run could be played (no class reached zone 2 with a Bell charge)');
 const keys = await page.evaluate(() => Object.keys(localStorage));
 check(keys.length > 0 && keys.every((k) => k.startsWith('tbwcr.demo.')), `storage keys outside tbwcr.demo.: ${keys.filter((k) => !k.startsWith('tbwcr.demo.')).join(', ')}`);
+check(reloads.length === 2, `R7-3: each campaign reloaded and continued one run mid-fight (${JSON.stringify(reloads)})`);
 check(requests.length === 0, `requests besides the file: ${requests.slice(0, 3).join(', ')}`);
 check(errors.length === 0, `console: ${errors.slice(0, 3).join(' | ')}`);
 await browser.close();
-console.log(`demo campaign ${W}x${H}: A ${c1.join(', ')} · B ${c2.join(', ')} · early ${early} · keys ${keys.length} · ${fails.length ? `FAIL (${fails.length})` : 'pass'}`);
+console.log(`demo campaign ${W}x${H}: A ${c1.join(', ')} · B ${c2.join(', ')} · early ${early} · reloads ${reloads.length} · keys ${keys.length} · ${fails.length ? `FAIL (${fails.length})` : 'pass'}`);
 console.log(`screenshots: ${SHOTS}`);
 process.exitCode = fails.length ? 1 : 0;

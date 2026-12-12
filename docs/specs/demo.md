@@ -315,8 +315,8 @@ The guided first run and its beats; first-time hints; the lean first run; the st
 ### 5.3 Save and reload (QA, D.6)
 Reload (F5) and close-and-reopen at: hero select, start camp, map, a fight's round 1 and a later round, the loot window, the level-up banner, a hub service, the demo-end screen, the Legacy hall right after a purchase, Settings. Pass:
 - heroes, levels, XP at the last checkpoint (zone arrival or run end), Legacy points, hall purchases, hints seen, guide state and settings are as before;
-- the run in progress is lost as today (no run resume; owner question Q3) and nothing is paid twice: a reload on the demo-end screen or in the hall pays and charges nothing again; the welcome stays paid once;
-- a reload during the guided run starts a guided run again (the profile's first run did not end).
+- R7-3 (2026-12-11, draft; was "the run in progress is lost", Q3): the run in progress waits on the title ("Continue: hero, zone, level N") and Continue lands it where it was, with the same state and the same future (engine-api.md 17; qa/browser/resume.mjs, the reload step of demo-campaign); New run, asked once, ends it as Abandon run does (a death: its Legacy points paid, the hero kept); nothing is paid twice: a reload on the demo-end screen or in the hall pays and charges nothing again; the welcome stays paid once;
+- a reload during the guided run offers it on the title as any run (R7-3; it was started again).
 
 ### 5.4 Long session and performance (QA, D.6)
 - One tab, DEMO_LONG_SESSION_MIN (120) minutes of scripted play at normal speed (and a second pass at fast speed), at least 8 runs including the cap: no console errors; JS heap after a forced GC at the end at most DEMO_HEAP_GROWTH_MAX (1.5) × the heap after the first run; DOM node count at most 1.2 × after the first run; the bridge's per-run logs cleared at each run end.
@@ -359,7 +359,7 @@ Oruvath's B6 does not gate the demo: no demo run meets him. DM4 is the demo's cl
 | R2 | Art: the demo's look waits on the owner-led proof slice (D121, D.4); dungeon interiors still show the meadow [source: 2026-11-14 casual and competitive] | the demo needs only zones 1-2, two dungeons and the hub; D.4 scoped to those |
 | R3 | Open zone 1-2 bugs from the blind rounds (dungeon fight count, portraits, label overlaps, Furnace label flips) | QA triage of qa/bugs.md and BACKLOG for zone 1-2 screens before D.7 |
 | R4 | Storage blocked or partitioned in a hosting page's iframe: progress lost | 5.2 iframe cells; the 2.4 line |
-| R5 | A closed tab loses the run in progress | the zone checkpoint keeps XP; run resume is owner question Q3 (about 1.5 sessions) |
+| R5 | A closed tab loses the run in progress | R7-3 (2026-12-11, draft): the run is saved after every step and continued from the title (engine-api.md 17); the zone checkpoint stays |
 | R6 | Five or six runs over the same two zones feel repetitive | the cap and the hall end progression at about the 90-minute mark; DM2 and the panel's "would play again" |
 | R7 | New demo lines bring the D150 text load back | A9; every line on the D.5 page |
 | R8 | The Furnace's cost (Oruvath stronger) cannot be felt in the demo, so overspending looks free | the Dimming still costs places; owner question Q1 |
@@ -387,7 +387,7 @@ Oruvath's B6 does not gate the demo: no demo run meets him. DM4 is the demo's cl
 |---|---|---|
 | Q1 | The Furnace warns that overspending makes Oruvath stronger, and the demo has no Oruvath. Keep the Furnace exactly as in the full game, or soften it in the demo? | Keep it as in the full game: the demo teaches the real game, and the Dimming still makes tolls cost places; **Lead call 2026-11-26 (draft, the owner may reverse it): the demo shows the demo Furnace lines (`TUTORIAL.demo` G5, H16, H17 and `DEMO_TEXT.furnaceLine`) and no "Boss +N %" on the meter, since no demo run meets the boss** |
 | Q2 | Should demo progress carry into the full game, and should the demo-end screen say so? | No promise: the demo saves under its own keys and the screen says only that the full game goes on; an import can be added later (about 0.5 session) |
-| Q3 | A player who closes the tab mid-run loses that run (XP up to the last zone arrival is kept). Add run resume for the demo? | No resume (saves about 1.5 sessions); runs are about 13 minutes |
+| Q3 | A player who closes the tab mid-run loses that run (XP up to the last zone arrival is kept). Add run resume for the demo? | No resume (saves about 1.5 sessions); runs are about 13 minutes. **Superseded by R7-3 (2026-12-11, draft): blind round 7's returning player found the lost run the most serious problem; the run is saved and continued from the title, in the demo and the full game (engine-api.md 17)** |
 
 ---
 

@@ -339,6 +339,17 @@ async function reloadKeep(page) {
   await page.evaluate(() => { localStorage.removeItem('qa.reload'); sessionStorage.removeItem('qa.reload'); });
   return dropped;
 }
+/**
+ * R7-3 (draft): the run in progress is saved, so a page opened or reloaded mid-run offers it on the title first (class select
+ * waits under it). A check that wants a new run there ends the saved one with the title's own New run (asked once: two
+ * clicks; a run without Legacy is dropped). Returns true when there was one.
+ */
+async function newRunOverSaved(page) {
+  if (!(await page.evaluate(() => { const v = window.__ui.view(); return !!(v.meta && v.meta.saved); }))) return false;
+  const nb = page.locator('#create .resume .rs-newb');
+  await nb.click(); await nb.click(); await idle(page);
+  return true;
+}
 const view = (page) => page.evaluate(() => {
   const v = window.__ui.view();
   return {
@@ -2925,6 +2936,7 @@ async function partL(browser, W, H) {
     const toFight = async () => { for (let i = 0; i < 200; i++) { const v = await view(page); if (v.round && !v.over && v.step === 'combat') break; await page.evaluate(() => window.__ui.act({ type: 'AUTO' })); await idle(page); } };
     const newRun = async (cls) => {
       await page.goto(`${URL}?seed=16&speed=instant&classic=1&guide=0`); await page.waitForFunction(() => window.__ui);
+      await newRunOverSaved(page); // R7-3: the run left mid-way waits on the title
       await page.locator(`#create .ccard[data-cls="${cls}"]`).click(); await idle(page);
       await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
       await toFight();
@@ -4534,6 +4546,7 @@ async function partR(browser, W, H) {
       await page.evaluate((k) => { const x = JSON.parse(localStorage.getItem(k)); x.off = false; localStorage.setItem(k, JSON.stringify(x)); }, HINTS_KEY);
       // (5) a death in a fight of the normal run: the first summary with the welcome
       await page.goto(`${URL}?seed=21&speed=instant&fresh=1`); await page.waitForFunction(() => window.__ui);
+      await newRunOverSaved(page); // R7-3: the run left mid-way waits on the title
       check('M3-R', 'a second visit: no "Guided first run" (guide skipped)', !(await page.locator('#create .toggle.guide').isVisible()), '');
       await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
       const again = (await coach(page)).shown;
@@ -5285,6 +5298,7 @@ async function partS(browser, W, H) {
       // a later window with no shield: the plain line ("Spend your big hit now"), and then H05 is seen. A new page: a Dev
       // menu fight is no new fight for the coach (no fightStart event), and H05's try in this one is spent
       await reloadKeep(page);
+      await newRunOverSaved(page); // R7-3: the dev run waits on the title
       await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
       await page.evaluate(() => window.__ui.dev('build', { classId: 'rogue', zone: 2, level: 10, mapMode: 'expedition', prep: true })); await idle(page);
       await page.evaluate(() => window.__ui.dev('fight', { ids: ['z1_furrow_boar'], level: 10 })); await idle(page);
@@ -6926,13 +6940,13 @@ async function partY6(browser, W, H) {
       const boardTip = pv.board.length ? await tipOf(page, page.locator('#prep .pp-card').first()) : '';
       await shot(page, 'Y6b-second-camp');
       check('Y-6', 'the second camp says what grew, once per profile (content second_camp with prepView.points)', camp.grown === econFill('second_camp', { points: pv.points }), JSON.stringify(camp.grown));
-      // once per profile (qa-2026-11-19b): a reload in that camp (the run is not kept, the profile's runs still 1) and Enter
-      // the world again: the profile carries the mark, no line
+      // once per profile (qa-2026-11-19b): a reload in that camp and Continue (R7-3: the run is kept and waits on the title; the
+      // profile's runs still 1): the profile carries the mark, no line
       {
         const dropped = await reloadKeep(page); await idle(page);
-        await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+        await page.locator('#create .resume .rs-go').click(); await idle(page);
         const re = await page.evaluate((k) => ({ phase: window.__ui.view().phase, grown: !!document.querySelector('#prep .pp-grown'), seen: (JSON.parse(localStorage.getItem(k) || '{}') || {}).secondCampSeen === true, runs: (JSON.parse(localStorage.getItem(k) || '{}') || {}).runs }), Y_KEY);
-        check('Y-6', 'after a reload in that camp the second camp line does not show again (profile secondCampSeen)', re.phase === 'PREP' && !re.grown && re.seen && re.runs === 1, `${JSON.stringify(re)}${dropped ? ` (storage put back after ${dropped} dropped reload(s))` : ''}`);
+        check('Y-6', 'after a reload in that camp and Continue the second camp line does not show again (profile secondCampSeen)', re.phase === 'PREP' && !re.grown && re.seen && re.runs === 1, `${JSON.stringify(re)}${dropped ? ` (storage put back after ${dropped} dropped reload(s))` : ''}`);
       }
       check('Y-6', 'the camp\'s number reads "camp points"; its tooltip is the content\'s camp points line; no Reserve / points left / Preparation points',
         camp.n === String(pv.left) && camp.l === 'camp points' && ptTip.startsWith('Camp points') && ptTip.includes(ECON.camp_points_tip) && !bad.test(camp.all) && !bad.test(ptTip), `${JSON.stringify({ n: camp.n, l: camp.l })} ${ptTip}`);

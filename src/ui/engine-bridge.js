@@ -2494,6 +2494,7 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
      */
     testLoad(serialized) {
       st = R.deserialize(serialized, CONTENT);
+      pending = null; // R7-3: the loaded run takes the place of a run waiting on the title (its next step saves over it)
       resetLocal();
       if (st.node && st.fight) local.introSeen.add(nodeKey(st));
       return true;

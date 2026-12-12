@@ -22,6 +22,7 @@ This is every player-facing line, name and number a demo player can see, grouped
 | R5-1 (D190) and R5-2 (D188), 2026-12-02 | **56** new rows: R5-1.1 to R5-1.16, GR59, FT9 (R5-1) and R5-2.1 to R5-2.38 (parts A and D built: R5-2.10-12, 21-24, 35-38; R5-2b, 2026-12-03, built parts C and B: R5-2.1-9, 14-20, 26-30, 32-34; not built: R5-2.13, 25, 31). **24 Furnace rows and 5 part-rows are marked hidden in the demo (D186).** All draft |
 | R5-2b (2026-12-03), the finale and the demo hall as built | **30** new rows (R5-2b.1 to R5-2b.30): lines the build added beside the design's. All draft |
 | R5-2c (2026-12-03), the Lead's tuning calls (D195) and part E | **14** new rows (R5-2c.1 to R5-2c.14); R5-2.32's Wile half replaced by R5-2c.1. All draft |
+| R7-3, the saved run (2026-12-11, engine-2026-12-11-r7-3) | **12** new rows (R7-3.1 to R7-3.12). All draft |
 | R6-4, the first ten minutes (2026-12-03, ui-2026-12-03-r6-4) | **10** new rows (R6-4.1 to R6-4.10). All draft |
 | Blind round 6, R6-5 and R6-6 (2026-12-03, ui-2026-12-03-r6-5-6) | **14** new rows (R6-5.1 to R6-5.10, R6-6.1 to R6-6.4). All draft |
 | Blind round 4, R4-4 (2026-11-29, ui-2026-11-29d) | **20** new rows (R4-4.1 to R4-4.20), covering about 45 reworded lines. All draft |
@@ -809,6 +810,25 @@ Built in docs/handoffs/ui-2026-12-03-r6-4.md. Every line is a draft for the owne
 | R6-4.8 | First map with times: Each step takes time: the hourglass shows how many hours. | draft | new (R6-4 4.2 step 9) | ui/ui-text.js UI_HINTS.U04 |
 | R6-4.9 | Opener panel title: Round 1 is yours. They act from round 2. (replaces "Free first move." in the demo) | draft | new (R6-4 4.3, 4.4) | ui/ui-text.js ENGAGE_DEMO |
 | R6-4.10 | Opener lines: Big first hit, +2 combo points. / One enemy sleeps 4 turns. Damage wakes it. / +5 combo points before the fight. / Cast one bar spell free, before they act. / Freeze one enemy for 2 turns. / Next 3 spells free, sure to crit. / Strong first shot. Marks the target. / Stops its first big move. / Pet charges first and holds them 2 turns. / Disrupt: A trap stops its first wind-up. Mark: Stops it | draft | new (R6-4 4.3, numbers from the engine) | ui/ui-text.js engageLine; ui/tracks.js |
+
+## R7-3 The saved run, the title and the welcome (draft)
+
+Built in docs/handoffs/engine-2026-12-11-r7-3.md (blind round 7 returning, problem 1). Every line is a draft for the owner. `{hero}` is the hero's own name, or "your Hunter" when it has none; `{zone}` the zone's name, or "the start camp" before setting out.
+
+| Id | Line | Status | Note | Source |
+|---|---|---|---|---|
+| R7-3.1 | Title, the first choice: Continue: {hero}, {zone}, level {n} ("Continue: your Hunter, Amberfold Downs, level 2") | draft | new (R7-3 item 2) | ui/ui-text.js continueLabel, runPlace, RESUME_TEXT.yourClass, startCamp |
+| R7-3.2 | Title, under it: Your run is saved. | draft | new (R7-3 item 4: the title says the run is saved) | ui/ui-text.js RESUME_TEXT.saved |
+| R7-3.3 | Title button: New run · after one click: New run: click again | draft | new (R7-3 item 2: asked before the run is ended) | ui/ui-text.js RESUME_TEXT.newRun, confirm |
+| R7-3.4 | Title, the question (the demo, a Legacy run): Start a new run? Your saved run ends here, as a death: your hero keeps its level and experience. Click again to start. | draft | new (R7-3 item 3: New run ends the saved run as Abandon run does) | ui/ui-text.js RESUME_TEXT.askAbandon |
+| R7-3.5 | Title, the question (the full game without Legacy; not in the demo): Start a new run? Your saved run will be lost. Click again to start. | draft | new; full game only | ui/ui-text.js RESUME_TEXT.askDrop |
+| R7-3.6 | Toast and log after New run: Your saved run has ended. Your hero keeps its level and experience. · (full game) Your saved run is gone. | draft | new | ui/ui-text.js RESUME_TEXT.ended, dropped |
+| R7-3.7 | Title line and toast when a save cannot be loaded: Your saved run was made by an older version of the game and cannot be continued. It has been cleared. · Your saved run could not be read and has been cleared. | draft | new (R7-3 item 1: old or damaged saves) | ui/ui-text.js RESUME_TEXT.old, bad |
+| R7-3.8 | Toast and log when the browser refuses the save: Your run cannot be saved: this browser's storage is full or blocked. | draft | new | ui/ui-text.js RESUME_TEXT.cannotSave |
+| R7-3.9 | Menu, first row in a run: Save and quit to title · Your run is saved. Continue it from the title. · button: Save and quit | draft | new (R7-3 item 4) | ui/ui-text.js RESUME_TEXT.quit, quitNote; ui/windows.js |
+| R7-3.10 | The welcome (after Continue, and on the first new run after a gap of 15 minutes or more): WELCOME BACK · {Hero}, {zone}, level {n} (a new run: {Hero}, level {n}) · Since last run: +1 level, +55 health (row R3-a's line, when there is one) | draft | new (R7-3 item 5) | ui/ui-text.js RESUME_TEXT.welcome, sinceLastLine; ui/app.js welcome |
+| R7-3.11 | Log line of the welcome: Welcome back: {Hero}, {zone}, level {n}. Since last run: ... | draft | new | ui/app.js welcome |
+| R7-3.12 | Refusals while a saved run waits on the title: A saved run is waiting: continue it, or choose New run. · Unlocks are bought between runs: continue your saved run, or choose New run first. | draft | new; the title's panel keeps both out of reach (it hides class select and the hall), so a player should not see them | ui/engine-bridge.js |
 
 ## Method and limits
 
