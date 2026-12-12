@@ -206,6 +206,8 @@
  *      path, the map kept still when Autoplay comes on, zone 2's signs, the vendor's list-first sale, a reward with full bags: see partR6.
  *   R7 blind round 7, R7-1 (docs/handoffs/ui-2026-12-11-r7-1.md): Space at a walking stop, Gulmar's hold banner and turn prompt, the
  *      Autoplay tip after "Let autoplay play", zone 2's signs against the side panels, the hub offer, the camp's line, the zone title: see partR7.
+ *   R7P R7 phase 1, the UI's items (docs/handoffs/ui-2026-12-12-r7-p1.md): the upgrade line in damage and health, walking's stops in
+ *      the demo (no reward stop, a talent point), Gulmar's first Deathblow, the demo end's heading and the hall's suggestion: see partR7P.
  *
  * D116 (the flip): new runs start on the expedition map with the start camp. The parts written for the classic map (A-L, O,
  * P) open the page with ?classic=1 (open() adds it unless the query names a map) and their Node twins pass mapMode 'rows';
@@ -250,7 +252,7 @@ const LANTERN = args.includes('--lantern'); // art overhaul A6: with no --file, 
 const FILE = resolveBuild(arg('--file', null), { art: LANTERN ? 'lantern' : null });
 const SIZES = arg('--sizes', '1366x768,1920x1080').split(',').map((s) => s.split('x').map(Number));
 const SHOTS = arg('--shots', null);
-const PARTS = arg('--parts', 'A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG,AH,AI,AUT,AX,AJ,R6,R7').split(',');
+const PARTS = arg('--parts', 'A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z,AA,BC,AD,AE,AF,AG,AH,AI,AUT,AX,AJ,R6,R7,R7P').split(',');
 const URL = pathToFileURL(FILE).href;
 const NEUTRAL = 'rgb(240, 224, 192)'; // label colour of map nodes that hold no fight
 const NBSP = /\u00a0/g;
@@ -8543,8 +8545,8 @@ async function partAI(browser, W, H) {
 /**
  * Part R7 - blind round 7, R7-1 (docs/handoffs/ui-2026-12-11-r7-1.md, draft), real engine with the demo rules (?demo=1). States are
  * made in Node and loaded.
- *   R7-walk   a walking stop on the map: its banner names Space or Enter; Space goes on (the stop goes, the engine steps)
- *   R7-hold   Gulmar's fight held for the player: Space and Enter do not release it (Lead, R7-1 review); the banner covers no nameplate, track, tag or status under the plate; with
+ *   R7-walk   a walking stop on the map (R7-7: a free talent point's): its banner names Space or Enter; Space goes on (the stop goes, the engine steps)
+ *   R7-hold   Gulmar's fight held for the player (R7-7: his first Deathblow the player's, its key named): Space and Enter do not release it (Lead, R7-1 review); the banner covers no nameplate, track, tag or status under the plate; with
  *             "fights + walking" the turn prompt keeps clear of the control row (Flee)
  *   R7-tip    "Let autoplay play" clicked: no tip comes up until the pointer moves; the Autoplay switch's tip covers no action slot
  *   R7-signs  zone 2's map: no Road sign over the Dimming panel, the Key or Regions, nor over another sign
@@ -8563,8 +8565,11 @@ function r7States() {
       for (let i = 0; i < 20000 && s.phase !== 'ENDED' && s.phase !== 'SUMMARY'; i++) { const a = R.autoAction(s); if (!a) return null; const r = R.step(s, a); if (stop(s, r)) return { pre: s, post: r.state }; s = r.state; }
       return null;
     };
-    let mv = 0;
-    const z1 = run('rogue', 8, 3, (s) => s.phase === 'MAP' && s.zone.z === 1 && !s.loot.length && ++mv >= 3);
+    // R7-7 (D209): the demo's walking stops no more before an elite that is not marked hard (the stop this check met first);
+    // a free talent point stops it at once: a hero 5 run driven by walking's own steps (they spend no point in the demo)
+    let z1 = R.step(R.newRun({ classId: 'rogue', seed: 8, content: CONTENT, profile: prof('rogue', 5), mapMode: 'expedition', prep: true }), { type: 'START_RUN' }).state;
+    for (let i = 0; i < 4000 && !(z1.phase === 'MAP' && z1.zone.z === 1 && !z1.loot.length && R.talentPointsFree(z1) > 0); i++) { const a = R.walkAction(z1); if (!a) { z1 = null; break; } z1 = R.step(z1, a).state; }
+    if (z1 && !(z1.phase === 'MAP' && R.talentPointsFree(z1) > 0)) z1 = null;
     const fin = run('rogue', 11, 5, (s, r) => r.events.some((e) => e.t === 'finale'));
     const z2 = run('rogue', 11, 5, (s) => s.phase === 'MAP' && s.zone.z === 2 && !s.loot.length);
     const hub = run('hunter', 9, 3, (s) => s.phase === 'ZONE_HUB' && s.zone.z === 2 && !!R.contractView(s).hub);
@@ -8580,7 +8585,7 @@ function r7States() {
       }
     }
     const camp = R.step(R.newRun({ classId: 'rogue', seed: 8, content: CONTENT, profile: prof('rogue', 3), mapMode: 'expedition', prep: true }), { type: 'START_RUN' }).state;
-    return { camp: camp.phase === 'PREP' ? R.serialize(camp) : null, z1: ser(z1 && z1.pre, (x) => { x.autoplay = true; return x; }), fin: ser(fin && fin.post, (x) => { x.autoplay = true; return x; }), z2: ser(z2 && z2.pre), hub: ser(hub && hub.pre), hubSwap: ser(hubSwap) };
+    return { camp: camp.phase === 'PREP' ? R.serialize(camp) : null, z1: ser(z1, (x) => { x.autoplay = true; return x; }), fin: ser(fin && fin.post, (x) => { x.autoplay = true; return x; }), z2: ser(z2 && z2.pre), hub: ser(hub && hub.pre), hubSwap: ser(hubSwap) };
   } finally { R.setGates(old); }
 }
 const rectsHit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -8612,17 +8617,20 @@ async function partR7(browser, W, H) {
         return { kind: (window.__ui.autoHeld() || {}).kind, keys: document.querySelector('#autohold .ah-k').innerText, hit, b: [b.left, b.top, b.right, b.bottom].map(Math.round) };
       });
       await shot(page, 'R7-hold');
-      check('R7-hold', 'Gulmar\'s fight waits for the player; the banner says to play it or press the button and covers nothing of his plate (the row under it too)', hold.kind === 'finale' && hold.keys === 'Play it yourself, or press "Let autoplay play".' && hold.hit === 0, JSON.stringify(hold));
+      // R7-7 (draft): until Gulmar's first Deathblow is stopped or lands it is the player's: the banner names its answer's key
+      check('R7-hold', 'Gulmar\'s fight waits for the player; his first Deathblow is the player\'s (its key named, no button) and the banner covers nothing of his plate (the row under it too)', hold.kind === 'finaleDb' && /^Stop it with \S+ .+, or take it\. Autoplay can play on after it\.$|^Nothing ready stops it now/.test(hold.keys) && hold.hit === 0, JSON.stringify(hold));
       // Lead (R7-1 review): Space and Enter do not hand the finale back to autoplay
       const n0 = await page.evaluate(() => window.__ui.engineLog().length);
       await page.keyboard.press('Space'); await page.keyboard.press('Enter'); await page.waitForTimeout(1500);
       const kept = await page.evaluate((n) => ({ kind: (window.__ui.autoHeld() || {}).kind, n: window.__ui.engineLog().length - n }), n0);
-      check('R7-hold', 'Space and Enter leave the finale held (no step sent)', kept.kind === 'finale' && kept.n === 0, JSON.stringify(kept));
+      check('R7-hold', 'Space and Enter leave the finale held (no step sent)', kept.kind === 'finaleDb' && kept.n === 0, JSON.stringify(kept));
       await page.evaluate(() => window.__ui.settings.set('autoWalk', true)); await page.waitForTimeout(400);
       const tp = await page.evaluate(() => { const t = document.querySelector('#turnprompt'); const c = document.querySelector('#actionbar .ctrl'); const a = t.getBoundingClientRect(); const b = c.getBoundingClientRect(); return { shown: !t.classList.contains('hidden'), gap: Math.round(a.left - b.right), mode: document.querySelector('#actionbar .amode').textContent }; });
       await shot(page, 'R7-hold-walking');
       check('R7-hold', `with "${tp.mode}" the turn prompt keeps clear of the control row (gap ${tp.gap} px)`, tp.shown && tp.gap >= 4, JSON.stringify(tp));
-      // ---- R7-tip
+      // ---- R7-tip (R7-7: "Let autoplay play" comes once Gulmar's first Deathblow is stopped or has landed: the player plays to it)
+      for (let i = 0; i < 12 && (await page.evaluate(() => (window.__ui.autoHeld() || {}).kind)) === 'finaleDb'; i++) { await page.evaluate(() => window.__ui.act({ type: 'AUTO' })); await idle(page); }
+      await page.mouse.move(683, 4); await page.waitForTimeout(500);
       const lg = await page.locator('#actionbar .ctrl .letgo').boundingBox();
       await page.mouse.move(lg.x + 20, lg.y + lg.height / 2); await page.waitForTimeout(250);
       await page.mouse.click(lg.x + 20, lg.y + lg.height / 2); await page.waitForTimeout(700);
@@ -8704,6 +8712,148 @@ async function partR7(browser, W, H) {
       check('R7-zone', `setting out: the zone's title (${seen.length} samples while it shows) is never under a toast or over a settled panel`, seen.length >= 2 && seen.every((x) => !x.toast && !x.panel), JSON.stringify(seen));
     } catch (e) { await shot(page, 'R7-camp-error'); check('R7', 'part R7 (camp) ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
     check('R7', 'part R7 (camp): no console errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+}
+
+// ------------------------------------------------------------------ part R7P: R7 phase 1, the UI's items (demo, Lantern by default)
+/**
+ * Part R7P - R7 phase 1 (docs/handoffs/design-2026-12-12-r7.md 3.3, 4.2, 5; D209; docs/handoffs/ui-2026-12-12-r7-p1.md; lines
+ * draft). Real engine with the demo rules (?demo=1), states made in Node and loaded; the same states under today's look
+ * (?art=current) for R7P-up, R7P-fin and R7P-end.
+ *   R7P-up     R7-5c: a demo reward's cards say what each piece does ("▲ +N % damage", "+N health", "▼ ...") and never "score";
+ *              an item's tooltip compares in the same words
+ *   R7P-walk   R7-7: with "fights and walking" a reward with two upgrades is taken without a stop (no walkReward), and the
+ *              walk goes on through it; walking never makes a walkSpecial stop in the demo
+ *   R7P-talent R7-7: a free talent point stops walking: "Autoplay stopped: you have a talent point. Your pick." with N named;
+ *              the point spent, walking goes on
+ *   R7P-fin    R7-7: Gulmar's first Deathblow: no "Let autoplay play" and the player's own switch (Z off, Z on) does not hand
+ *              it over; the player plays to it; after it the finale's hold with its button
+ *   R7P-end    R7-7 and R7-6b: a demo end below the cap reads "Greywater Fens cleared" and "The demo goes on. Next: ..."; "Next
+ *              in the hall" names the entry the run fits with a why line, inside its card, and the body does not scroll; the
+ *              hall marks that card "Suggested" (its tooltip says why); at the cap "End of the demo"
+ */
+function r7pStates() {
+  const old = { ...R.C.GATES }; R.applyDemo();
+  try {
+    const prof = (c, H) => R.debug.setHero({ ...R.newProfile(), runs: 2, welcome: true, guide: 'done' }, c, { level: H, xp: 0 });
+    const run = (cls, seed, H, stop, pick = R.autoAction) => {
+      let s = R.newRun({ classId: cls, petId: cls === 'hunter' ? 'ridgewolf' : null, seed, content: CONTENT, profile: prof(cls, H), mapMode: 'expedition', prep: true });
+      s = R.step(s, { type: 'START_RUN' }).state;
+      for (let i = 0; i < 20000 && s.phase !== 'ENDED'; i++) { if (stop(s)) return s; const a = pick(s); if (!a) return null; s = R.step(s, a).state; }
+      return stop(s) ? s : null;
+    };
+    const upCount = (s) => s.node.rewards[0].items.filter((it) => it.kind === 'gear' && R.itemScore(it, s.player.classId) - R.itemScore(s.player.equipped[it.slot], s.player.classId) > 0.05).length;
+    const atReward = (n) => (s) => !!(s.node && s.node.stage === 'reward' && s.node.rewards.length && s.node.rewards[0].kind === 'items' && !s.loot.length && upCount(s) >= n);
+    let up = null; for (const [c, seed] of [['mage', 8], ['rogue', 8], ['hunter', 9]]) { up = up || run(c, seed, 3, atReward(1)); }
+    let two = null; for (const [c, seed] of [['rogue', 8], ['mage', 9], ['hunter', 9], ['rogue', 10], ['mage', 11]]) { two = two || run(c, seed, 3, atReward(2)); }
+    // a hero 5 run on its zone 1 map with a free talent point (walking spends none in a demo run)
+    const tal = run('rogue', 8, 5, (s) => s.phase === 'MAP' && s.zone.z === 1 && !s.loot.length && R.talentPointsFree(s) > 0, R.walkAction);
+    const fin = run('rogue', 11, 5, (s) => !!(s.fight && s.fight.kind === 'finale'));
+    // the demo end below the cap (two potions drunk this run: Packed Satchel fits it) and at the cap
+    const end = run('rogue', 11, 5, (s) => s.phase === 'SUMMARY');
+    if (end) end.stats.potionsUsed = Math.max(2, end.stats.potionsUsed || 0);
+    const cap = run('hunter', 12, 7, (s) => s.phase === 'SUMMARY');
+    const ser = (x, f = (y) => y) => (x ? R.serialize(f(structuredClone(x))) : null);
+    return { up: ser(up), two: ser(two), tal: ser(tal), fin: ser(fin, (x) => { x.autoplay = true; return x; }), end: ser(end), cap: ser(cap),
+      endOutcome: end && end.outcome, capOutcome: cap && cap.outcome };
+  } finally { R.setGates(old); }
+}
+async function partR7P(browser, W, H) {
+  const S = r7pStates();
+  const load = async (page, ser) => { const ok = await page.evaluate((x) => window.__ui.loadState(x), ser); await idle(page); await page.waitForTimeout(900); return ok; };
+  check('R7P', 'the states were made (a reward, a reward with two upgrades, a talent point, the finale, the demo end below and at the cap)', ['up', 'two', 'tal', 'fin', 'end', 'cap'].every((k) => S[k]) && S.endOutcome === 'demo' && S.capOutcome === 'demo', JSON.stringify(Object.fromEntries(Object.entries(S).map(([k, x]) => [k, typeof x === 'string' ? x.length > 0 : x]))));
+  for (const art of ['lantern', 'current']) {
+    const tag = art === 'lantern' ? '' : '-current';
+    const { context, page, errors } = await open(browser, W, H, `demo=1&prep=1&seed=8&speed=1${art === 'current' ? '&art=current' : ''}`);
+    try {
+      await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+      // ---- R7P-up
+      await load(page, S.up); await page.mouse.move(683, 4); await page.waitForTimeout(300);
+      const cards = await page.evaluate(() => [...document.querySelectorAll('.choice-cards .icard')].map((c) => ({ upg: (c.querySelector('.upg') || {}).innerText || '', delta: !!c.querySelector('.upg[data-delta]'), text: c.innerText })));
+      await shot(page, `R7P-up${tag}`);
+      check('R7P-up', `${art}: the reward cards say what each piece does for the hero, not its score: ${cards.map((c) => c.upg).join(' / ')}`, cards.length >= 2 && cards.every((c) => !/score/i.test(c.text)) && cards.some((c) => c.delta && /^▲ (Empty slot: )?[+-][\d.]+ % damage|^▲ (Empty slot: )?[+-]\d+ health|^▲ [+-]\d+ (Armor|Spirit)/.test(c.upg)), JSON.stringify(cards.map((c) => c.upg)));
+      const up = await page.locator('.choice-cards .icard .upg[data-delta]').first();
+      const cb = await up.boundingBox(); await page.mouse.move(cb.x + 10, cb.y + 4); await page.waitForTimeout(700);
+      const tt = await page.evaluate(() => { const t = document.querySelector('.tooltip.on'); return t ? t.innerText : ''; });
+      await shot(page, `R7P-up-tip${tag}`);
+      check('R7P-up', `${art}: the item's tooltip compares in damage and health, without "score"`, /▲ |▼ |As good overall/.test(tt) && !/score/i.test(tt), tt.replace(/\n/g, ' / '));
+      await page.mouse.move(683, 4);
+      if (art === 'lantern') {
+        // ---- R7P-walk
+        await page.evaluate(() => { const s = window.__ui.settings; s.set('speed', 4); s.set('autoWalk', true); s.set('autoPick', false); });
+        await load(page, S.two); await page.mouse.move(683, 4);
+        await page.evaluate(() => window.__ui.act({ type: 'SET_AUTOPLAY', on: true }));
+        const seen = await page.evaluate(async () => {
+          const kinds = []; const t0 = performance.now(); let took = false;
+          while (performance.now() - t0 < 9000) { const a = window.__ui.autoHeld(); if (a && !kinds.includes(a.kind)) kinds.push(a.kind); const v = window.__ui.view(); if (!v.loot) { took = true; break; } await new Promise((r) => setTimeout(r, 100)); }
+          return { kinds, took, n: window.__ui.engineLog().length };
+        });
+        await shot(page, 'R7P-walk');
+        check('R7P-walk', 'a reward with two upgrades: walking takes one itself, no stop', seen.took && !seen.kinds.includes('walkReward'), JSON.stringify(seen));
+        await page.evaluate(() => window.__ui.act({ type: 'SET_AUTOPLAY', on: false })); await idle(page);
+        // ---- R7P-talent
+        await load(page, S.tal); await page.mouse.move(683, 4);
+        await page.evaluate(() => window.__ui.act({ type: 'SET_AUTOPLAY', on: true }));
+        const tp = await page.waitForFunction(() => { const a = window.__ui.autoHeld(); return a && a.kind === 'walkTalent' ? { kind: a.kind, decision: !!a.decision, line: document.querySelector('#autohold .ah-t').innerText, keys: document.querySelector('#autohold .ah-k').innerText, n: window.__ui.engineLog().length } : null; }, null, { timeout: 15000, polling: 100 }).then((x) => x.jsonValue()).catch(() => null);
+        await shot(page, 'R7P-talent');
+        check('R7P-talent', 'a free talent point stops walking: the player\'s pick, N named', !!tp && tp.decision && tp.line === 'Autoplay stopped: you have a talent point. Your pick.' && /N opens your talents/.test(tp.keys), JSON.stringify(tp));
+        // spent (the engine's own pick, as the talent window would send it): walking goes on
+        await page.evaluate(() => window.__ui.act({ type: 'AUTO' })); // out of a fight with a free point: autoAction spends it
+        const went = await page.waitForFunction((n) => { const a = window.__ui.autoHeld(); return window.__ui.view().player.talentPoints === 0 && (!a || a.kind !== 'walkTalent') && window.__ui.engineLog().length > n + 1; }, tp ? tp.n : 0, { timeout: 15000 }).then(() => true).catch(() => false);
+        check('R7P-talent', 'the point spent: the stop goes and walking goes on', went, '');
+        await page.evaluate(() => { window.__ui.act({ type: 'SET_AUTOPLAY', on: false }); window.__ui.settings.set('autoWalk', false); window.__ui.settings.set('speed', 1); }); await idle(page);
+      }
+      // ---- R7P-fin
+      await load(page, S.fin); await page.mouse.move(683, 4); await page.waitForTimeout(700);
+      const letgo = () => page.evaluate(() => { const g = document.querySelector('#actionbar .ctrl .letgo'); return !!g && !g.classList.contains('hidden') && getComputedStyle(g).display !== 'none'; });
+      const f0 = await page.evaluate(() => ({ h: window.__ui.autoHeld(), line: document.querySelector('#autohold .ah-t').innerText, keys: document.querySelector('#autohold .ah-k').innerText, kbd: document.querySelectorAll('#autohold .ah-k kbd').length }));
+      const lg0 = await letgo();
+      await shot(page, `R7P-fin${tag}`);
+      check('R7P-fin', `${art}: Gulmar's first Deathblow is the player's: no "Let autoplay play", the banner names its answer's key`, f0.h && f0.h.kind === 'finaleDb' && f0.h.mine && !lg0 && f0.line === "Autoplay paused: Gulmar's Deathblow is yours." && (f0.kbd === 1 || /^Nothing ready/.test(f0.keys)), JSON.stringify({ ...f0, letgo: lg0 }));
+      if (art === 'lantern') {
+        // the player's own switch: off and on again in the fight does not hand the Deathblow over
+        await page.keyboard.press('KeyZ'); await idle(page); await page.keyboard.press('KeyZ'); await idle(page); await page.waitForTimeout(1200);
+        const z = await page.evaluate(() => ({ auto: window.__ui.view().autoplay, h: window.__ui.autoHeld(), round: window.__ui.view().combat.round }));
+        check('R7P-fin', 'Z off and on in the fight: autoplay still waits for the player\'s Deathblow', z.auto && z.h && z.h.kind === 'finaleDb', JSON.stringify(z));
+        await page.keyboard.press('KeyZ'); await idle(page); await load(page, S.fin); await page.mouse.move(683, 4);
+      }
+      // the player plays to it (the engine's own choice, sent as the player's step)
+      for (let i = 0; i < 12 && (await page.evaluate(() => (window.__ui.autoHeld() || {}).kind)) === 'finaleDb'; i++) { await page.evaluate(() => window.__ui.act({ type: 'AUTO' })); await idle(page); }
+      await page.mouse.move(683, 4); await page.waitForTimeout(500);
+      const f1 = await page.evaluate(() => ({ h: window.__ui.autoHeld(), over: !!window.__ui.view().combat && window.__ui.view().combat.over }));
+      const lg1 = await letgo();
+      await shot(page, `R7P-fin-after${tag}`);
+      check('R7P-fin', `${art}: once it is stopped or has landed, the finale's hold with "Let autoplay play"`, (f1.h && f1.h.kind === 'finale' && lg1) || f1.over, JSON.stringify({ ...f1, letgo: lg1 }));
+      // ---- R7P-end
+      for (const [k, want] of [['end', 'cleared'], ['cap', 'end']]) {
+        await load(page, S[k]); await page.waitForSelector('.summary .sfoot button', { timeout: 10000 }).catch(() => null); await page.waitForTimeout(1600);
+        const e = await page.evaluate(() => {
+          const q = (sel) => document.querySelector(sel); const card = q('.summary .s-why') ? q('.summary .s-why').closest('.card') : null;
+          const b = q('.summary .sbody'); const w = q('.summary .s-why');
+          const wr = w ? w.getBoundingClientRect() : null; const cr = card ? card.getBoundingClientRect() : null;
+          return { head: (q('.summary .demoend .dm-h') || {}).innerText, data: (q('.summary .demoend') || { dataset: {} }).dataset.head, next: (q('.summary .dm-next') || {}).innerText || null, bal: (q('.summary .s-balance') || {}).innerText || null, why: w ? w.innerText : null, whyId: w ? w.dataset.id : null,
+            inside: !!(wr && cr && wr.bottom <= cr.bottom + 1 && wr.top >= cr.top), scroll: b ? b.scrollHeight - b.clientHeight : null };
+        });
+        await shot(page, `R7P-${k}${tag}`);
+        if (want === 'cleared') {
+          check('R7P-end', `${art}: a demo end below the cap: "Greywater Fens cleared" and the demo goes on`, e.head === 'Greywater Fens cleared' && e.data === 'cleared' && /^The demo goes on\. Next: level \d+ brings .+\.$/.test(e.next || ''), JSON.stringify(e));
+          check('R7P-end', `${art}: "Next in the hall" names the entry the run fits, with why, inside its card; the body does not scroll`, !!e.why && /Next in the hall: /.test(e.bal || '') && e.bal.includes(`${e.why.match(/(Packed Satchel|Stillchime|Finer Training|Style Token)/)[1]},`) && e.inside && e.scroll <= 1, JSON.stringify(e));
+          if (art === 'lantern') {
+            await page.locator('.summary [data-end="hall"]').click(); await idle(page); await page.waitForTimeout(1200);
+            const hall = await page.evaluate(() => { const c = document.querySelector('#meta .mcard.suggested'); return { ids: [...document.querySelectorAll('#meta .mcard.suggested')].map((x) => x.dataset.id), mark: c ? (c.querySelector('.msugg') || {}).innerText : null }; });
+            const sc = page.locator('#meta .mcard.suggested .nm');
+            let tip = '';
+            if (await sc.count()) { const bb = await sc.boundingBox(); await page.mouse.move(bb.x + 8, bb.y + 6); await page.waitForTimeout(700); tip = await page.evaluate(() => { const t = document.querySelector('.tooltip.on'); return t ? t.innerText : ''; }); }
+            await shot(page, 'R7P-hall');
+            check('R7P-end', 'the hall marks the suggested entry "Suggested"; its tooltip says why', hall.ids.length === 1 && e.whyId === hall.ids[0] && /suggested/i.test(hall.mark || '') && tip.includes('Suggested by your last run.'), JSON.stringify({ hall, tip: tip.replace(/\n/g, ' / '), why: e.whyId }));
+            await page.keyboard.press('Escape'); await idle(page);
+            await page.getByRole('button', { name: 'Enter the world' }).click(); await idle(page);
+          }
+        } else check('R7P-end', `${art}: at the cap the heading stays "End of the demo"`, e.head === 'End of the demo' && e.data === 'end' && !e.next, JSON.stringify(e));
+      }
+    } catch (err) { await shot(page, `R7P-error${tag}`); check('R7P', `part R7P (${art}) ran to the end`, false, err.message.split('\n').slice(0, 3).join(' / ')); }
+    check('R7P', `part R7P (${art}): no console errors`, errors.length === 0, errors.join(' | '));
     await context.close();
   }
 }
@@ -9026,6 +9176,7 @@ for (const [W, H] of SIZES) {
   if (PARTS.includes('AJ')) await partAJ(browser, W, H);
   if (PARTS.includes('R6')) await partR6(browser, W, H);
   if (PARTS.includes('R7')) await partR7(browser, W, H);
+  if (PARTS.includes('R7P')) await partR7P(browser, W, H);
 }
 await browser.close();
 const bad = results.filter((r) => !r.ok);
