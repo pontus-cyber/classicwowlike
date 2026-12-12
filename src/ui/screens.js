@@ -356,7 +356,7 @@ function buildCreate(ctx) {
  * R7-3 (draft; blind round 7 returning, problem 1): the saved run on the title, its first choice. While a run is saved the
  * title shows only this panel (class select's cards, details and bar wait under #create.saved): "Continue: Rowan, Greywater
  * Fens, level 3" (Enter too), the line that the run is saved, and "New run", asked once: the second click ends the saved run
- * (a Legacy run as Abandon run ends it, as a death; else it is dropped; the line says which) and class select shows. Filled
+ * (as Abandon run ends it, as a death; the line says what a Legacy hero keeps, or that the Echoes are paid) and class select shows. Filled
  * by updateCreate (view.meta.saved).
  */
 function buildResume(ctx) {
@@ -366,7 +366,7 @@ function buildResume(ctx) {
   const ask = h('div.rs-ask.hidden');
   nb.addEventListener('click', () => {
     const m = ctx.view.meta; if (!m || !m.saved) return;
-    if (nb.dataset.resume !== 'sure') { nb.dataset.resume = 'sure'; nb.classList.add('danger'); nb.textContent = RESUME_TEXT.confirm; ask.textContent = m.saved.abandon ? RESUME_TEXT.askAbandon : RESUME_TEXT.askDrop; ask.classList.remove('hidden'); return; }
+    if (nb.dataset.resume !== 'sure') { nb.dataset.resume = 'sure'; nb.classList.add('danger'); nb.textContent = RESUME_TEXT.confirm; ask.textContent = m.saved.legacy ? RESUME_TEXT.askAbandon : RESUME_TEXT.askEchoes; ask.classList.remove('hidden'); return; }
     nb.disabled = true; ctx.act({ type: 'NEW_RUN' });
   });
   return h('div.resume.panel', { role: 'group', 'aria-label': 'Saved run' }, go, h('div.rs-saved', RESUME_TEXT.saved), h('div.rs-new', nb, ask));

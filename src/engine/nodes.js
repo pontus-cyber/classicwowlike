@@ -1305,7 +1305,7 @@ export function fightBoss(s, ev) {
 
 // ---------------- Run end (rules 9) ----------------
 /**
- * ABANDON_RUN (legacy.md 1.5; Legacy runs only): the run ends as a death where the hero stands (state.death: zone, node,
+ * ABANDON_RUN (legacy.md 1.5; every run since D207's follow-up): the run ends as a death where the hero stands (state.death: zone, node,
  * killer 'abandon'), so it pays its lines and keeps the hero's level, XP, talents and spells. Whatever is open is left.
  */
 export function abandonRun(s, ev) {

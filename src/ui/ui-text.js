@@ -1291,11 +1291,11 @@ export const RESUME_TEXT = {
   newRun: 'New run',
   // a Legacy run (the demo): starting over ends the saved run as Abandon run does, as a death where the hero stands
   askAbandon: 'Start a new run? Your saved run ends here, as a death: your hero keeps its level and experience. Click again to start.',
-  // a run without Legacy (the full game's level 1-60 game has no Abandon run): the saved run is dropped
-  askDrop: 'Start a new run? Your saved run will be lost. Click again to start.',
+  // a run without Legacy (the full game's level 1-60 game; D207 follow-up: Abandon run there too): a death, its Echoes paid
+  askEchoes: 'Start a new run? Your saved run ends here, as a death: its Echoes are paid. Click again to start.',
   confirm: 'New run: click again',
   ended: 'Your saved run has ended. Your hero keeps its level and experience.',
-  dropped: 'Your saved run is gone.',
+  endedEchoes: 'Your saved run has ended. Its Echoes are paid.',
   old: 'Your saved run was made by an older version of the game and cannot be continued. It has been cleared.',
   bad: 'Your saved run could not be read and has been cleared.',
   cannotSave: 'Your run cannot be saved: this browser\'s storage is full or blocked.',

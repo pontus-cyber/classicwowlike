@@ -21,7 +21,7 @@
  *      the profile is the one Abandon run gives (runs + 1, the hero's XP kept)
  *   8. a damaged record: the page opens on class select with the line that it was cleared, and no record is left
  * Full game (?guide=0&speed=instant): a Mage run closed mid-fight and opened again continues with the same state; New run
- *   drops it (the profile unchanged). No console errors, no requests.
+ *   ends it as a death (D207 follow-up: its Echoes paid, the run counted). No console errors, no requests.
  * Screenshots (--shots, default docs/handoffs/screens/r7-3): 1-title-continue, 2-welcome-recap, 3-esc-menu, 4-new-run-ask,
  * 5-title-cleared (the demo build). Exit 1 on any failure.
  */
@@ -232,10 +232,10 @@ const sameState = (a, b) => a === b;
   const nb = page.locator('#create .resume .rs-newb');
   await nb.click(); await idle(page);
   const ask = await page.evaluate(() => document.querySelector('#create .resume .rs-ask').innerText.trim());
-  check(/^Start a new run\? Your saved run will be lost\./.test(ask), `game: New run asks first ("${ask}")`);
+  check(/^Start a new run\? Your saved run ends here, as a death: its Echoes are paid\./.test(ask), `game: New run asks first ("${ask}")`);
   await nb.click(); await idle(page);
   check((await view(page)).cls === 'mage' && (await titleOf(page)).cards, 'game: class select after New run, the Mage pre-selected');
-  check(await page.evaluate(() => localStorage.getItem('tbwcr.profile.v1')) === prof0, 'game: the dropped run changed nothing in the profile');
+  { const p0 = JSON.parse(prof0 || '{"runs":0}'); const p1 = JSON.parse(await page.evaluate(() => localStorage.getItem('tbwcr.profile.v1'))); check(p1.runs === (p0.runs || 0) + 1 && p1.echoes >= (p0.echoes || 0), `game: the saved run ended as a death (runs ${p0.runs || 0} -> ${p1.runs}, Echoes ${p0.echoes || 0} -> ${p1.echoes})`); }
   check(b.errors.length === 0, `game: no console errors (${b.errors.slice(0, 3).join(' | ')})`);
   await b.ctx.close();
   fs.rmSync(dir, { recursive: true, force: true });

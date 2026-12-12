@@ -393,9 +393,11 @@ describe('legacy.md 4.1, 1.5: Legacy points, death keeps the hero, ABANDON_RUN',
     assert.deepEqual(dev.result.profile, f.profile);
   }));
 
-  test('ABANDON_RUN: a Legacy run only; any phase from PREP to the boss, a fight and the loot window included; a death where the hero stands; not listed', () => {
+  test('ABANDON_RUN: every run (D207 follow-up); any phase from PREP to the boss, a fight and the loot window included; a death where the hero stands; not listed', () => {
     const off = steps(run('rogue', 3, null), [{ type: 'START_RUN' }]);
-    assert.match(R.whyIllegal(off, { type: 'ABANDON_RUN' }), /Legacy/);
+    const offEnd = R.step(off, { type: 'ABANDON_RUN' }).state; // a run without Legacy: a death too, its Echo lines paid
+    assert.deepEqual([offEnd.phase, offEnd.outcome, offEnd.death.killer.name], ['SUMMARY', 'death', 'abandon']);
+    assert.equal(R.legalActions(off).some((a) => a.type === 'ABANDON_RUN'), false, 'not listed: the sims never pick it');
     legacy(() => {
       const c = run('rogue', 3, null);
       assert.ok(R.whyIllegal(c, { type: 'ABANDON_RUN' }));

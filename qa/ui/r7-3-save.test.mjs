@@ -227,15 +227,20 @@ test('New run over a saved Legacy run ends it as Abandon run does: a death where
   assert.ok(b2.dispatch({ type: 'START_RUN' }).ok, 'class select starts the next run');
 });
 
-test('New run over a saved run without Legacy (the full game) drops it: the profile is unchanged', () => {
+test('New run over a saved run without Legacy (the full game) ends it as a death too (D207 follow-up): its Echoes paid', () => {
   const b = page({}, () => ({ ...R.newProfile(), runs: 2, welcome: true, guide: 'done', echoes: 50 }));
   b.dispatch({ type: 'SELECT_CLASS', classId: 'mage' }); b.dispatch({ type: 'START_RUN' });
   assert.ok(until(b, midFight));
-  const p0 = localStorage.getItem('tbwcr.profile.v1');
+  const saved = R.deserialize(b.serialized(), CONTENT);
+  const want = R.step(R.step(saved, { type: 'ABANDON_RUN' }).state, { type: 'END_RUN' }).state.result.profile;
   const b2 = reload({});
-  assert.equal(b2.view.meta.saved.abandon, false);
-  assert.deepEqual(b2.dispatch({ type: 'NEW_RUN' }).events, [{ t: 'msg', text: RESUME_TEXT.dropped, kind: 'info' }]);
-  assert.equal(localStorage.getItem('tbwcr.profile.v1'), p0, 'no Echoes paid, no run counted');
+  assert.equal(b2.view.meta.saved.abandon, true);
+  assert.equal(b2.view.meta.saved.legacy, false);
+  assert.deepEqual(b2.dispatch({ type: 'NEW_RUN' }).events, [{ t: 'msg', text: RESUME_TEXT.endedEchoes, kind: 'info' }]);
+  const p = JSON.parse(localStorage.getItem('tbwcr.profile.v1'));
+  assert.deepEqual(p, want, 'the profile Abandon run and END_RUN give');
+  assert.equal(p.runs, 3, 'the run is counted');
+  assert.ok(p.echoes >= 50, 'its Echoes paid');
   assert.equal(localStorage.getItem('tbwcr.run.v1'), null);
   assert.equal(b2.view.create.classId, 'mage');
 });

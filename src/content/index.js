@@ -64,6 +64,10 @@ import { GATES } from '../constants.js';
 
 export const CONTENT = {
   version: 'm1-content-1',
+  // D207 follow-up (engine-api.md 17): the hash of the ids a saved run can hold (qa/engine/content-ids.mjs). Renaming or
+  // removing an enemy, ability, quest or unique, or changing the zone count, changes it: then bump `version` too (old saves
+  // are cleared) and record the new hash here; qa/engine/s44 fails until both are done.
+  idHash: '7835beda',
   zones: ZONES,
   camp: CAMP,
   enemies: ENEMIES,

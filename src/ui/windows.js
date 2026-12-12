@@ -280,7 +280,7 @@ export function createWindows(root, ctx) {
       // Legacy (legacy.md 1.5; engine-2026-11-18 UI need 7; draft lines): "Abandon run" in a Legacy run, asked once: the
       // first click asks, the second sends ABANDON_RUN (the run ends as a death where the hero stands; the summary pays)
       const vv = ctx.view;
-      const canAbandon = ctx.bridge.mode === 'engine' && vv.player && vv.player.heroLevel != null && !['CREATE', 'SUMMARY'].includes(vv.phase);
+      const canAbandon = ctx.bridge.mode === 'engine' && vv.player && !['CREATE', 'SUMMARY'].includes(vv.phase); // D207 follow-up: every run
       let abandonRow = null;
       if (canAbandon) {
         const ab = h('button.btn.small', { type: 'button', dataset: { abandon: 'ask' } }, 'Abandon run');

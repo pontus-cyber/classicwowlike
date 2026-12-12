@@ -95,8 +95,7 @@
 //   (tbwcr.run.v1 / .v3; the demo's tbwcr.demo.*), and cleared when the run ends (the summary; D175 stored the profile then).
 //   On load a saved run waits on the title: view.meta.saved (the card: name, class, zone, level; abandon: starting over ends it
 //   as Abandon run does) and the UI actions RESUME_RUN (the run lands where it was: map, hub, camp, the fight round, a window),
-//   NEW_RUN (Legacy: ABANDON_RUN and END_RUN, the profile and the run log stored, as a death; without Legacy the run is
-//   dropped) and SAVE_QUIT (the Esc menu: saved, back to the title). A save that cannot be read (an older version, damaged) is
+//   NEW_RUN (ABANDON_RUN and END_RUN, the profile and the run log stored, as a death; every run since D207's follow-up) and SAVE_QUIT (the Esc menu: saved, back to the title). A save that cannot be read (an older version, damaged) is
 //   removed and view.meta.savedNote says so once. The first run started or continued on a page after earlier play gets a
 //   `welcome` event (where the hero is, the "Since last run" recap). The title pre-selects the last hero played
 //   (tbwcr.history `last`). createBridge({ save }) turns saving on or off (default: on in a page, off in Node tests).
@@ -2065,7 +2064,7 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
           return { ok: true, events: [welcomeOf(st, 'resume')] };
         }
         // NEW_RUN: the title's "New run" (asked once there): a Legacy run ends as ABANDON_RUN ends it, as a death where the hero
-        // stands (its Legacy points paid, the hero kept, the run logged); a run without Legacy (no Abandon run) is dropped
+        // stands (its Legacy points or Echoes paid, a Legacy hero kept, the run logged); every run (D207 follow-up)
         case 'NEW_RUN': {
           if (!pending || st.phase !== 'CREATE') return { ok: false, error: 'No saved run' };
           const s0 = pending.state; pending = null; savedNote = null;
@@ -2082,7 +2081,7 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
           }
           store.remove(runKey());
           st = mkRun(randomSeed(), { classId: s0.player.classId, petId: s0.player.pet ? s0.player.pet.id : null }); resetLocal();
-          return { ok: true, events: [{ t: 'msg', text: ended ? TXT.RESUME_TEXT.ended : TXT.RESUME_TEXT.dropped, kind: 'info' }] };
+          return { ok: true, events: [{ t: 'msg', text: !ended ? TXT.RESUME_TEXT.endedEchoes : s0.legacy ? TXT.RESUME_TEXT.ended : TXT.RESUME_TEXT.endedEchoes, kind: 'info' }] };
         }
         // SAVE_QUIT: the Esc menu's "Save and quit to title": the run saved as it stands and kept for the title's Continue (also
         // when the storage refused it: then until the page closes); the title shows class select's run underneath

@@ -225,7 +225,8 @@ test('Abandon run (Legacy): ABANDON_RUN ends the run as a death where the hero s
   } finally { gateOff(); setDisplay({}); }
   mem.clear();
   const b0 = createBridge({ seed: 3 }); b0.dispatch({ type: 'START_RUN' });
-  assert.equal(b0.dispatch({ type: 'ABANDON_RUN' }).ok, false, 'switch off: refused (not a Legacy run)');
+  assert.equal(b0.dispatch({ type: 'ABANDON_RUN' }).ok, true, 'switch off: a death too (D207 follow-up: every run)');
+  assert.equal(b0.view.summary.outcome, 'death');
 });
 
 test('Dev menu hero level picker (Legacy): the class\'s hero at a level at class select (R.debug.setHero), refused in a run', () => {

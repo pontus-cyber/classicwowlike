@@ -185,7 +185,7 @@ Every action is `{ type, ...fields }`. Indices are 0-based. Enemy targets are in
 | `SET_SEED` | `seed` (integer) | CREATE |
 | `SET_OATH` | `oath`: `haste` `frailty` `thrift`, `on`: bool | CREATE, profile owns `oaths` |
 | `START_RUN` | | CREATE, class (and pet for Hunter) chosen |
-| `ABANDON_RUN` | | (Legacy) a Legacy run from PREP to the boss fight, a fight and the loot window included; not listed by `legalActions` (a menu action). The run ends as a death where the hero stands (section 15.3) |
+| `ABANDON_RUN` | | (Legacy; every run since the D207 follow-up, draft) any run from PREP to the boss fight, a fight and the loot window included; not listed by `legalActions` (a menu action). The run ends as a death where the hero stands (section 15.3) |
 | `SET_AUTOPLAY` | `on`: bool | always (not ENDED); changes nothing else (rules 7.1) |
 | `SERVICE` | `service`: `trainer` `vendor` `inn` | ZONE_HUB or CAMP, once per visit each |
 | `LEAVE` | | a service is open (at a Vendor/Trainer node this completes the node) |
@@ -1448,7 +1448,9 @@ builds on, and the client's behaviour (src/ui/run-save.js, src/ui/engine-bridge.
   `reduce`, `below`, `tickPct`, `rounds`, `pct`); JSON drops them and the engine reads them as absent, so nothing changes.
 - **What cannot be loaded.** `deserialize` refuses another `STATE_VERSION` (and content of another `CONTENT.version`). A rule
   change that a saved state of the old rules cannot play must bump `STATE_VERSION` (the client then clears the old save and
-  says so). Content that renames or removes an id a run may hold must bump `CONTENT.version` likewise.
+  says so). Content that renames or removes an id a run may hold must bump `CONTENT.version` likewise: `CONTENT.idHash` records
+  the hash of those ids (enemies, abilities, quests, uniques, the zone count; qa/engine/content-ids.mjs) and qa/engine/s44 fails
+  until a changed id set comes with a new version and its hash (D207 follow-up).
 - **When the client saves.** After every UI step that succeeds in a run in progress (any phase from START_RUN until the run
   ends: the start camp, a hub, the map, a node, every fight round, a loot or reward window, the Camp, Oruvath), and after a dev
   op. It is cleared when the run ends (phase SUMMARY): the run end is then stored in the profile (D175), so a reload on the
@@ -1469,10 +1471,10 @@ builds on, and the client's behaviour (src/ui/run-save.js, src/ui/engine-bridge.
   run's own copy of the profile would write over a purchase). The title pre-selects the last hero played (the run log's
   `last`).
 - **One rule for the profile.** Closing or reloading changes nothing: the run waits on the title and goes on where it was.
-  A run ends only by its own end (death, victory, the demo's end) or by Abandon run; `NEW_RUN` over a saved Legacy run is
-  Abandon run (`ABANDON_RUN` then `END_RUN`: a death where the hero stands; its Legacy points are paid, the hero keeps its
-  level and XP, `profile.runs` + 1, the run is logged). A run without Legacy (the full game's level 1-60 game) has no Abandon
-  run: `NEW_RUN` drops it and it pays nothing (open question for the Lead: make `ABANDON_RUN` legal in every run). The zone
+  A run ends only by its own end (death, victory, the demo's end) or by Abandon run; `NEW_RUN` over a saved run is Abandon
+  run (`ABANDON_RUN` then `END_RUN`: a death where the hero stands; its Legacy points, or Echoes in a run without Legacy, are
+  paid, a Legacy hero keeps its level and XP, `profile.runs` + 1, the run is logged). D207 follow-up (draft): `ABANDON_RUN`
+  is legal in every run (still not listed by `legalActions`, so the simulators are unchanged). The zone
   checkpoints of 15.2 stay (a save that is lost or cleared keeps at most the zone in progress).
 - **The welcome.** `RESUME_RUN` always, and the first `START_RUN` of a page opened `RETURN_GAP_MS` (15 minutes) or more after
   the last play on the profile (the saved run's last step or the run log's `played`), add the event `welcome` { how: 'resume'

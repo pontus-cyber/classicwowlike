@@ -368,9 +368,11 @@ const A = {
       ev.push({ t: 'phase', phase: 'ENDED' }, isLegacy(s) ? { t: 'echoes', total: sum.echoes.total, legacy: true } : { t: 'echoes', total: sum.echoes.total });
     },
   },
-  // Legacy (legacy.md 1.5): the run ends as a death where the hero stands; it pays its lines, the hero keeps level and XP
+  // Legacy (legacy.md 1.5): the run ends as a death where the hero stands; it pays its lines, the hero keeps level and XP (a
+  // run without Legacy: its Echo lines, as a death)
   ABANDON_RUN: {
-    check: (s) => (!isLegacy(s) ? 'only in a Legacy run' : !s.player || ['CREATE', 'SUMMARY', 'ENDED'].includes(s.phase) ? 'only during a run' : null),
+    // D207 follow-up (draft): every run, the full game's level 1-60 runs too (New run over a saved run ends it as a death)
+    check: (s) => (!s.player || ['CREATE', 'SUMMARY', 'ENDED'].includes(s.phase) ? 'only during a run' : null),
     apply: (s, ev) => abandonRun(s, ev),
   },
   // ---------------- Out of combat ----------------
