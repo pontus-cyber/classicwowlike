@@ -8541,11 +8541,12 @@ async function partAI(browser, W, H) {
  * Part R7 - blind round 7, R7-1 (docs/handoffs/ui-2026-12-11-r7-1.md, draft), real engine with the demo rules (?demo=1). States are
  * made in Node and loaded.
  *   R7-walk   a walking stop on the map: its banner names Space or Enter; Space goes on (the stop goes, the engine steps)
- *   R7-hold   Gulmar's fight held for the player: the banner covers no nameplate, track, tag or status under the plate; with
+ *   R7-hold   Gulmar's fight held for the player: Space and Enter do not release it (Lead, R7-1 review); the banner covers no nameplate, track, tag or status under the plate; with
  *             "fights + walking" the turn prompt keeps clear of the control row (Flee)
  *   R7-tip    "Let autoplay play" clicked: no tip comes up until the pointer moves; the Autoplay switch's tip covers no action slot
  *   R7-signs  zone 2's map: no Road sign over the Dimming panel, the Key or Regions, nor over another sign
- *   R7-hub    Stilt Haven with a contract on offer: every service row (the Inn too) is whole inside the hub panel
+ *   R7-hub    Stilt Haven with a contract on offer: every service row (the Inn too) is whole inside the hub panel; with Swap open
+ *             its list stands beside the panel and no row moves
  *   R7-camp   the start camp with first-time hints on: the line covers no contract card and no supply row
  *   R7-zone   setting out from the camp with a supply bought: the zone's title is never under a toast or over the hub panel
  */
@@ -8565,8 +8566,18 @@ function r7States() {
     const z2 = run('rogue', 11, 5, (s) => s.phase === 'MAP' && s.zone.z === 2 && !s.loot.length);
     const hub = run('hunter', 9, 3, (s) => s.phase === 'ZONE_HUB' && s.zone.z === 2 && !!R.contractView(s).hub);
     const ser = (x, f = (y) => y) => (x ? R.serialize(f(structuredClone(x))) : null);
+    // a zone 2 hub whose offer can be swapped for one of two held contracts (every board contract taken at the camp)
+    let hubSwap = null;
+    for (let seed = 1; seed < 12 && !hubSwap; seed++) {
+      let s = R.step(R.newRun({ classId: 'hunter', petId: 'ridgewolf', seed, content: CONTENT, profile: prof('hunter', 3), mapMode: 'expedition', prep: true }), { type: 'START_RUN' }).state;
+      for (let i = 0; i < 4; i++) { try { s = R.step(s, { type: 'TAKE_CONTRACT', index: i }).state; } catch { /* no such offer */ } }
+      for (let i = 0; i < 20000 && s.phase !== 'SUMMARY'; i++) {
+        if (s.phase === 'ZONE_HUB' && s.zone.z === 2) { const cv = R.contractView(s); if (cv.hub && cv.hub.swap.length >= 2) hubSwap = s; break; }
+        const a = R.autoAction(s); if (!a) break; s = R.step(s, a).state;
+      }
+    }
     const camp = R.step(R.newRun({ classId: 'rogue', seed: 8, content: CONTENT, profile: prof('rogue', 3), mapMode: 'expedition', prep: true }), { type: 'START_RUN' }).state;
-    return { camp: camp.phase === 'PREP' ? R.serialize(camp) : null, z1: ser(z1 && z1.pre, (x) => { x.autoplay = true; return x; }), fin: ser(fin && fin.post, (x) => { x.autoplay = true; return x; }), z2: ser(z2 && z2.pre), hub: ser(hub && hub.pre) };
+    return { camp: camp.phase === 'PREP' ? R.serialize(camp) : null, z1: ser(z1 && z1.pre, (x) => { x.autoplay = true; return x; }), fin: ser(fin && fin.post, (x) => { x.autoplay = true; return x; }), z2: ser(z2 && z2.pre), hub: ser(hub && hub.pre), hubSwap: ser(hubSwap) };
   } finally { R.setGates(old); }
 }
 const rectsHit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -8598,7 +8609,12 @@ async function partR7(browser, W, H) {
         return { kind: (window.__ui.autoHeld() || {}).kind, keys: document.querySelector('#autohold .ah-k').innerText, hit, b: [b.left, b.top, b.right, b.bottom].map(Math.round) };
       });
       await shot(page, 'R7-hold');
-      check('R7-hold', 'Gulmar\'s fight waits for the player; the banner names Space or Enter and covers nothing of his plate (the row under it too)', hold.kind === 'finale' && /Space/.test(hold.keys) && hold.hit === 0, JSON.stringify(hold));
+      check('R7-hold', 'Gulmar\'s fight waits for the player; the banner says to play it or press the button and covers nothing of his plate (the row under it too)', hold.kind === 'finale' && hold.keys === 'Play it yourself, or press "Let autoplay play".' && hold.hit === 0, JSON.stringify(hold));
+      // Lead (R7-1 review): Space and Enter do not hand the finale back to autoplay
+      const n0 = await page.evaluate(() => window.__ui.engineLog().length);
+      await page.keyboard.press('Space'); await page.keyboard.press('Enter'); await page.waitForTimeout(1500);
+      const kept = await page.evaluate((n) => ({ kind: (window.__ui.autoHeld() || {}).kind, n: window.__ui.engineLog().length - n }), n0);
+      check('R7-hold', 'Space and Enter leave the finale held (no step sent)', kept.kind === 'finale' && kept.n === 0, JSON.stringify(kept));
       await page.evaluate(() => window.__ui.settings.set('autoWalk', true)); await page.waitForTimeout(400);
       const tp = await page.evaluate(() => { const t = document.querySelector('#turnprompt'); const c = document.querySelector('#actionbar .ctrl'); const a = t.getBoundingClientRect(); const b = c.getBoundingClientRect(); return { shown: !t.classList.contains('hidden'), gap: Math.round(a.left - b.right), mode: document.querySelector('#actionbar .amode').textContent }; });
       await shot(page, 'R7-hold-walking');
@@ -8636,6 +8652,17 @@ async function partR7(browser, W, H) {
       });
       await shot(page, 'R7-hub');
       check('R7-hub', 'Stilt Haven with a contract on offer: every service row is whole inside the panel (the Inn too)', hb.offer && hb.rows >= 3 && hb.cut.length === 0, JSON.stringify(hb));
+      // Swap open: the list stands beside the panel; the service rows do not move
+      if (S.hubSwap) {
+        await load(page, S.hubSwap); await page.waitForTimeout(600);
+        const rows = () => page.evaluate(() => [...document.querySelectorAll('#screens .side .svc-card')].map((e) => Math.round(e.getBoundingClientRect().bottom)));
+        const r0 = await rows();
+        await page.locator('#screens [data-hub="swap"]').click(); await page.waitForTimeout(400);
+        const sw = await page.evaluate(() => { const p = document.querySelector('#screens .hc-pop'); const side = document.querySelector('#screens .side.panel').getBoundingClientRect(); const r = p && p.getBoundingClientRect(); return r ? { shown: r.width > 0, gives: p.querySelectorAll('.hc-give').length, beside: r.right <= side.left, inView: r.left >= 0 && r.top >= 0 && r.bottom <= innerHeight } : null; });
+        const r1 = await rows();
+        await shot(page, 'R7-swap');
+        check('R7-hub', 'Swap open: the give-up list stands beside the hub panel, in view; no service row moves', !!sw && sw.shown && sw.gives >= 2 && sw.beside && sw.inView && JSON.stringify(r0) === JSON.stringify(r1), JSON.stringify({ sw, r0, r1 }));
+      } else check('R7-hub', 'a hub state with two contracts to swap was made', false, '');
     } catch (e) { await shot(page, 'R7-error'); check('R7', 'part R7 (states) ran to the end', false, e.message.split('\n').slice(0, 3).join(' / ')); }
     check('R7', 'part R7 (states): no console errors', errors.length === 0, errors.join(' | '));
     await context.close();

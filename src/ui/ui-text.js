@@ -1266,13 +1266,14 @@ export const AUTO_HOLD = {
 /** An AUTO_HOLD line with its {x} filled. */
 export const autoHoldLine = (id, vars = {}) => AUTO_HOLD[id].replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? String(vars[k]) : m));
 /**
- * R7-1 item 1 (blind round 7 skipper: Space went on at a reward card, not at a map stop; 9 s idle; draft): every autoplay stop
- * but the Bell's fight goes on with Space or Enter, and its banner says so after its line: "[Space] or [Enter] lets autoplay
- * play". At the reward stop the keys take the default pick (the biggest upgrade), as its button does. The log line is unchanged.
+ * R7-1 item 1 (blind round 7 skipper: Space went on at a reward card, not at a map stop; 9 s idle; draft): a walking stop goes on
+ * with Space or Enter, and its banner says so after its line: "[Space] or [Enter] lets autoplay play". At the reward stop the keys
+ * take the default pick (the biggest upgrade), as its button does. Lead (R7-1 review): an in-fight hold (a Deathblow, a dungeon
+ * boss, the finale) is the player's moment: no key gives it back; its line says to play it or press the button. The log is unchanged.
  */
-export const HOLD_KEYS = { keys: ['Space', 'Enter'], play: 'lets autoplay play', walkReward: 'takes the biggest upgrade' };
-/** The banner's key line of a hold kind: { keys, text }, or null (the Bell's fight: autoplay is off, no key gives it back). */
-export const holdKeyLine = (kind) => (kind === 'bell' ? null : { keys: HOLD_KEYS.keys, text: kind === 'walkReward' ? HOLD_KEYS.walkReward : HOLD_KEYS.play });
+export const HOLD_KEYS = { keys: ['Space', 'Enter'], play: 'lets autoplay play', walkReward: 'takes the biggest upgrade', fight: 'Play it yourself, or press "Let autoplay play".' };
+/** The banner's key line of a hold kind: { keys, text } (keys empty in a fight), or null (the Bell's fight: autoplay is off). */
+export const holdKeyLine = (kind) => (kind === 'bell' ? null : String(kind).startsWith('walk') ? { keys: HOLD_KEYS.keys, text: kind === 'walkReward' ? HOLD_KEYS.walkReward : HOLD_KEYS.play } : { keys: [], text: HOLD_KEYS.fight });
 
 /**
  * Danger cue on map nodes (ui-2026-11-28, draft): the tooltip's one line for a fight autoplay is likely to lose at the hero's

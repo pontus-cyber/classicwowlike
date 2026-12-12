@@ -13,13 +13,16 @@ const F = await import('../../src/ui/art-figures.js');
 const { CONTENT } = await import('../../src/content/index.js');
 const src = (f) => readFileSync(new URL(`../../src/ui/${f}`, import.meta.url), 'utf8');
 
-test('item 1: every autoplay stop but the Bell\'s fight names Space and Enter; the reward stop takes the biggest upgrade; the lines themselves are unchanged', () => {
-  for (const k of ['walkSpecial', 'walkDim', 'walkHard', 'walkHp', 'walkEnd', 'deathblow', 'boss', 'finale']) assert.deepEqual(TXT.holdKeyLine(k), { keys: ['Space', 'Enter'], text: 'lets autoplay play' }, k);
+test('item 1: a walking stop names Space and Enter (the reward stop takes the biggest upgrade); an in-fight hold says to play it or press the button; the lines themselves are unchanged', () => {
+  for (const k of ['walkSpecial', 'walkDim', 'walkHard', 'walkHp', 'walkEnd']) assert.deepEqual(TXT.holdKeyLine(k), { keys: ['Space', 'Enter'], text: 'lets autoplay play' }, k);
   assert.deepEqual(TXT.holdKeyLine('walkReward'), { keys: ['Space', 'Enter'], text: 'takes the biggest upgrade' });
+  // Lead (R7-1 review): a Deathblow, a dungeon boss and the finale are the player's moments: no key gives them back
+  for (const k of ['deathblow', 'boss', 'finale']) assert.deepEqual(TXT.holdKeyLine(k), { keys: [], text: 'Play it yourself, or press "Let autoplay play".' }, k);
   assert.equal(TXT.holdKeyLine('bell'), null, 'autoplay is off in the Bell\'s fight: no key gives it back');
   assert.equal(TXT.autoHoldLine('walkDim'), 'Autoplay stopped: the next place is in the Dimming. Your move.');
   const app = src('app.js');
-  assert.match(app, /if \(hold && hold\.kind !== 'walkReward'\) \{ if \(!e\.repeat\) this\.resumeByKey\(\); return; \}/, 'Space goes on at a stop (after a hit skip and the loot window)');
+  assert.match(app, /const hold = this\.autoHeld && this\.autoHeld\.walk \? this\.autoHeld : null;/, 'only a walking stop is released by a key');
+  assert.match(app, /if \(hold && hold\.kind !== 'walkReward'\) \{ if \(!e\.repeat\) this\.resumeByKey\(\); return; \}/, 'Space goes on at a walking stop (after a hit skip and the loot window)');
   assert.match(app, /\(code === 'Enter' \|\| code === 'NumpadEnter'\) && hold/, 'Enter too');
   assert.match(app, /resumeByKey\(\) \{ quietTips\(\); this\.releaseHold\(\); \}/);
   assert.match(app, /h\('span\.ah-k\.hidden'\)/, 'the banner has its key line');
@@ -65,7 +68,8 @@ test('the returning player: the giver\'s title picks its figure (looks.js giverR
   assert.match(src('app.js'), /role: giverRole\(n\.giver\)/);
 });
 
-test('the returning player: the map\'s signs keep clear of the side panels; the hub offer\'s reward takes one row', () => {
+test('the returning player: the map\'s signs keep clear of the side panels; the hub offer\'s reward takes one row and its Swap list opens beside the panel', () => {
   assert.match(src('screens.js'), /querySelectorAll\('\.xside \.xpanel'\)/);
   assert.match(readFileSync(new URL('../../src/ui/style.css', import.meta.url), 'utf8'), /\.hubc \.hc-row \{ flex-wrap: wrap;/);
+  assert.match(src('prep.js'), /h\('div\.hubc\.hc-pop'/, 'the Swap list opens beside the panel');
 });

@@ -652,7 +652,7 @@ export class App {
     // R7-1 item 1 (draft): the keys that go on, after the line
     const kl = holdKeyLine(hold.kind); const ke = el.querySelector('.ah-k');
     ke.classList.toggle('hidden', !kl);
-    if (kl && ke.dataset.kind !== hold.kind) { ke.dataset.kind = hold.kind; ke.replaceChildren(...kl.keys.flatMap((k, i) => [i ? ' or ' : '', h('kbd', k)]).filter(Boolean), ` ${kl.text}`); }
+    if (kl && ke.dataset.kind !== hold.kind) { ke.dataset.kind = hold.kind; ke.replaceChildren(...kl.keys.flatMap((k, i) => [i ? ' or ' : '', h('kbd', k)]).filter(Boolean), kl.keys.length ? ` ${kl.text}` : kl.text); }
     if (!was || was.key !== hold.key) { clearTimeout(this.autoTimer); if (hold.kind !== 'bell') this.hud.log(t, 'lg-sys'); }
     requestAnimationFrame(() => this.placeHold());
   }
@@ -1203,9 +1203,10 @@ export class App {
     if (e.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
     const v = this.shown; const code = e.code;
     const inFight = v.combat && !v.combat.over;
-    // R7-1 item 1 (blind round 7 skipper: Space went on at a reward card, not at a map stop; draft): at every autoplay stop but
-    // the Bell's fight, Space or Enter goes on as "Let autoplay play" does; at the reward stop they take the default pick (below)
-    const hold = this.autoHeld && this.autoHeld.kind !== 'bell' ? this.autoHeld : null;
+    // R7-1 item 1 (blind round 7 skipper: Space went on at a reward card, not at a map stop; draft): at a walking stop Space or
+    // Enter goes on as "Let autoplay play" does; at the reward stop they take the default pick (below). Lead (R7-1 review): an
+    // in-fight hold (Deathblow, dungeon boss, finale) is never released by a key: the player's own action or the button
+    const hold = this.autoHeld && this.autoHeld.walk ? this.autoHeld : null;
     if ((code === 'Enter' || code === 'NumpadEnter') && hold && v.phase !== 'CREATE' && v.phase !== 'PREP') {
       e.preventDefault();
       if (e.repeat || this.director.playing) return;
