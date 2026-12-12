@@ -550,6 +550,7 @@ export function createOnboarding(root, ctx) {
   // (Autoplay, Pass, Flee, Speed), the flee ask, and every enemy's nameplate with its intent track
   const FIGHT_PROTECT = ['#actionbar .ctrl', '#fleeask', '#nameplates .np'];
   const visible = (x) => { const b = x.getBoundingClientRect(); return b.width > 0 && b.height > 0 && !x.closest('.hidden') ? b : null; };
+  let freeMemo = { key: null, at: null }; // R7-1 item 6: the last free spot found (place's freeNear)
   function place() {
     if (!cur || el.classList.contains('hidden')) return;
     const anchorEl = cur.anchorFn ? safe(() => cur.anchorFn(lastV, ctx.data)) : null;
@@ -579,11 +580,15 @@ export function createOnboarding(root, ctx) {
     let x = (W - w) / 2; let y = H - BOTTOM_REM * rem - hh;
     // R7-1 item 6: the nearest spot (a coarse grid) to (x0, y0) where the line covers nothing it must keep clear of, or null
     const freeNear = (x0, y0) => {
+      // the same question as the last render gets the same answer (place runs on every render)
+      const key = [Math.round(x0), Math.round(y0), w, hh, W, H, ...rects.map((k) => `${Math.round(k.left)},${Math.round(k.top)},${Math.round(k.right)},${Math.round(k.bottom)}`)].join('|');
+      if (freeMemo.key === key) return freeMemo.at;
       let best = null; let bd = Infinity;
       for (let yy = gap; yy <= H - hh - gap; yy += 12) for (let xx = gap; xx <= W - w - gap; xx += 16) {
         if (hits(xx, yy)) continue;
         const d = Math.hypot(xx - x0, yy - y0); if (d < bd) { bd = d; best = [xx, yy]; }
       }
+      freeMemo = { key, at: best };
       return best;
     };
     let placed = false;

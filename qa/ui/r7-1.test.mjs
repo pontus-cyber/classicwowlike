@@ -52,8 +52,7 @@ test('item 7 and the returning player: quest givers are drawn by role; zone 2 ha
 });
 
 test('the returning player: the giver\'s title picks its figure (looks.js giverRole), and the demo\'s priestess and harbour warden are not farmers', async () => {
-  globalThis.document ??= { documentElement: { dataset: {} } };
-  const { giverRole } = await import('../../src/ui/looks.js');
+  const { giverRole } = await import('../../src/ui/looks.js'); // pure: reads no document
   assert.equal(giverRole('Priestess Lorn'), 'cleric');
   assert.equal(giverRole('Harbourwarden Pell'), 'warden');
   assert.equal(giverRole('Wardkeeper Ilsa'), 'warden');
