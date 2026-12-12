@@ -1391,7 +1391,9 @@ export class App {
       /** Actions the UI sent on its own since the page loaded (copies), e.g. a new potion put on the item bar. */
       ownActions: () => app.ownActions.map((a) => ({ ...a })),
       /** R4-2: autoplay waits for the player: { kind ('boss' | 'deathblow' | 'bell'), key } or null. */
-      autoHeld: () => (app.autoHeld ? { kind: app.autoHeld.kind, key: app.autoHeld.key } : null),
+      autoHeld: () => (app.autoHeld ? { kind: app.autoHeld.kind, key: app.autoHeld.key, ...(app.autoHeld.decision ? { decision: true } : {}), ...(app.autoHeld.mine ? { mine: true } : {}) } : null),
+      /** R7-7 (draft): the walking stop the view would make with "fights and walking" on, whatever the switch ({ kind, key, decision }), or null. */
+      walkProbe: () => { const x = app.walkStopOf(app.bridge.view, true); return x ? { kind: x.kind, key: x.key, decision: !!x.decision } : null; },
       /** The engage hover preview now shown on the tracks (combat v2), or null. */
       preview: () => (app.ui.preview ? { option: app.ui.preview.option, target: app.ui.preview.target, data: app.ui.preview.data } : null),
       /** The current target (enemy index) or null. */
