@@ -23,3 +23,4 @@ Everything only the owner can do. The Lead adds tasks here as they appear, each 
 - 2026-12-02 13:13: art: go for Lantern Gouache and a complete graphics overhaul before the demo, with animations and designed icons (D184).
 - 2026-12-02 13:16: wants screenshots of every visible change (limited time for testing); "we continue" (D185).
 - 2026-12-11 21:17: "go ! vfull on from now": resume at full pace after the stop on 4 Dec (weekly usage limit; the session chain lapsed).
+- 2026-12-12 04:39: "Gogogo" (keep going at full pace).
