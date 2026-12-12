@@ -10,6 +10,7 @@ import { icon, named, spellIcon } from './icons.js'; // art A1: Lantern icons be
 import { tip, hide as hideTip } from './tooltip.js';
 import { settings } from './settings.js';
 import { META_KIND, metaEffect, metaReqText, nextRunLines, oathEffect, numWord, plural, pct1, reachCount } from './ui-text.js';
+import { DEMO_TEXT, hallWhyLine } from './demo.js'; // R7-6b (draft): the suggested entry's mark and why
 
 /** Icon of an unlock: its spell for the Lost Techniques, else a glyph for its effect. */
 const META_ICON = {
@@ -175,10 +176,13 @@ export function createMeta(ctx) {
     const when = cardReq(e, ctx.data);
     const needs = state === 'locked' ? `Needs ${o.req.map((r) => metaReqText(r, D, true)).join(' and ')}` : null;
     const req = needs ? h('div.mc-req', needs, when ? ` · ${when[0].toLowerCase()}${when.slice(1)}` : null) : when && state !== 'owned' ? h('div.mc-req.when', when) : null;
+    // R7-6b (docs/handoffs/design-2026-12-12-r7.md 4.2, draft): the entry the last run suggests carries a mark (the bridge's meta.suggest)
+    const sugg = m.suggest && m.suggest.id === o.id && state !== 'owned';
     const el2 = h('div.mcard', { dataset: { id: o.id, state } }, h('img.ic', { src: metaIcon(e), alt: '' }),
       h('div.mc-t', h('span.nm', o.name), h('span.rk', `${o.rank}/${o.ranks}`), pips), right,
-      h('div.mc-fx', marked(e) ? h('span.mexp', 'Expedition') : null, fx.short), req);
+      h('div.mc-fx', marked(e) ? h('span.mexp', 'Expedition') : null, fx.short), req, sugg ? h('span.msugg', DEMO_TEXT.suggested) : null);
     el2.classList.add(state);
+    if (sugg) el2.classList.add('suggested');
     if (o.rank > 0 && state !== 'owned') el2.classList.add('some');
     tip(el2, () => cardTip(o, e, fx, state, m, nowOf), { avoid: '#meta .mcard .buy, #meta .mcard .mtag' }); // R4-4 (draft; newcomer s0285): a card's tip keeps off every card's price and Owned tag
     return el2;
@@ -194,6 +198,8 @@ export function createMeta(ctx) {
     box.appendChild(h('div.tt-sub', `${o.ranks > 1 ? `${kindName} · ${o.ranks} ranks` : kindName}${only}`));
     box.appendChild(h('div.tt-line.desc', fx.long || fx.short));
     for (const line of fx.more || []) box.appendChild(h('div.tt-line.stat', line));
+    // R7-6b (draft): why the last run suggests it
+    if (m.suggest && m.suggest.id === o.id && state !== 'owned') box.appendChild(h('div.tt-line.use.sugg', `${DEMO_TEXT.suggestedTip} ${hallWhyLine(m.suggest.why, o.name, ctx)}`));
     if (nowOf.has(o.id)) box.appendChild(h('div.tt-line.use', `Your next run: ${nowOf.get(o.id)}`));
     else if (o.rank > 0) box.appendChild(h('div.tt-line.num', ownedNote(o, e, m)));
     if (state === 'owned') box.appendChild(h('div.tt-hint', o.ranks > 1 ? 'Every rank is yours.' : 'Yours for every run to come.'));

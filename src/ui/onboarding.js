@@ -43,6 +43,7 @@ import { stoppedNow, noOpenerPanel } from './tracks.js';
 /** R6-4: the bridge's data for the hint table's tests (set by createOnboarding). */
 const ctx0 = { data: {} };
 import { UI_HINTS, NEAREST_ROAD_TAIL, hopsText, nearestRoad, tolls } from './ui-text.js';
+import { hallWhyLine } from './demo.js'; // R7-6b (draft): the nudge follows the run just played
 import { store } from './store.js';
 
 export const HINTS_KEY = 'tbwcr.hints.v2';
@@ -441,6 +442,7 @@ export function createOnboarding(root, ctx) {
   const log = []; // test hook: every line shown { id, text, kind, step, at }
   let confirm = false;
   let nudgeHall = false; // the Hall was opened from the summary's glowing Spend Echoes
+  let nudgeTarget = null; // R7-6b (draft): the hall card the nudge points at (the last run's suggestion, else Packed Satchel)
   let lastV = null;
   const store = () => hints.get();
   const cls = () => (lastV && lastV.player ? lastV.player.classId : lastV && lastV.create ? lastV.create.classId : 'rogue');
@@ -453,7 +455,12 @@ export function createOnboarding(root, ctx) {
   const momentOf = (spec, v) => (spec.ctx === 'fight' ? `f${fightNo}` : spec.ctx === 'map' ? `m${v.zone ? `${v.zone.idx}:${v.zone.exp ? v.zone.exp.pos : ''}` : ''}` : `s${v.phase}:${v.node ? v.node.type : ''}:${v.loot ? v.loot.kind : ''}`);
 
   function lineFor(id, alt) {
-    if (id === 'NUDGE') return fillLine(T.nudge.hallLine, num);
+    if (id === 'NUDGE') {
+      // R7-6b (docs/handoffs/design-2026-12-12-r7.md 4.2, draft): a suggested entry other than Packed Satchel: its why line
+      const sg = lastV && lastV.meta && lastV.meta.suggest;
+      if (nudgeTarget && sg && sg.id === nudgeTarget && nudgeTarget !== T.nudge.unlock) { const t = hallWhyLine(sg.why, sg.name, ctx); if (t) return { text: t, nodes: [verbatim(t)] }; }
+      return fillLine(T.nudge.hallLine, num);
+    }
     let raw = rawLine(T, id, cls(), alt);
     let n = num;
     // newcomer check 2026-11-15: a UI hint's numbers come from the view; the guided "Take a Road" line (G12.road) carries
@@ -779,7 +786,9 @@ export function createOnboarding(root, ctx) {
   /** The summary shows the nudge: the welcome was paid (first summary) or the Satchel is still not bought (once more). */
   function summaryNudge(v) {
     if (hints.off || !T || !v || v.phase !== 'SUMMARY' || !v.summary || v.summary.dev || !v.meta) return false;
-    const owned = (v.meta.unlocks[T.nudge.unlock] || 0) > 0;
+    // R7-6b (draft): in the demo the entry the run suggests (the bridge's nextHall with `why`) stands in for Packed Satchel
+    const nh = v.meta.after && v.meta.after.nextHall && v.meta.after.nextHall.why ? v.meta.after.nextHall : null;
+    const owned = (v.meta.unlocks[nh ? nh.id : T.nudge.unlock] || 0) > 0;
     if (owned) return false;
     const n = store().nudge.summary;
     const welcome = (v.summary.echoes || []).some((x) => x[2] === 'welcome');
@@ -796,7 +805,7 @@ export function createOnboarding(root, ctx) {
   function closeNudge() {
     if (cur && cur.kind === 'nudge') hide(false);
     if (nudgeHall) { store().nudge.hall = true; hints.save(); }
-    nudgeHall = false;
+    nudgeHall = false; nudgeTarget = null;
     document.querySelectorAll('#meta .mcard.nudge').forEach((x) => x.classList.remove('nudge'));
   }
 
@@ -812,12 +821,14 @@ export function createOnboarding(root, ctx) {
       nudgeHall = false; document.querySelectorAll('#meta .mcard.nudge').forEach((x) => x.classList.remove('nudge'));
     }
     if (nudgeHall && ctx.ui.metaOpen && v.phase === 'CREATE' && T) {
-      const card = document.querySelector(`#meta .mcard[data-id="${T.nudge.unlock}"]`);
-      const owned = v.meta && (v.meta.unlocks[T.nudge.unlock] || 0) > 0;
+      // R7-6b (draft): the card of the entry the last run suggests (meta.suggest), else Packed Satchel; kept while the nudge is up
+      const id = nudgeTarget || (nudgeTarget = (v.meta && v.meta.suggest && v.meta.suggest.id) || T.nudge.unlock);
+      const card = document.querySelector(`#meta .mcard[data-id="${id}"]`);
+      const owned = v.meta && (v.meta.unlocks[id] || 0) > 0;
       if (owned) closeNudge();
       else if (card) {
         card.classList.add('nudge');
-        if (!cur || cur.kind !== 'nudge') { if (cur) hide(false); show({ id: 'NUDGE', kind: 'nudge', anchorFn: () => document.querySelector(`#meta .mcard[data-id="${T.nudge.unlock}"]`) }); }
+        if (!cur || cur.kind !== 'nudge') { if (cur) hide(false); show({ id: 'NUDGE', kind: 'nudge', anchorFn: () => document.querySelector(`#meta .mcard[data-id="${id}"]`) }); }
       }
     } else if (nudgeHall && v.phase === 'CREATE' && !ctx.ui.metaOpen) closeNudge();
     // the Hall (H37) opens without an engine step

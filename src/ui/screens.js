@@ -36,7 +36,7 @@ import { contractTitle, keptLine, RESUME_TEXT, continueLabel, upgradeCardLine } 
 import { gateLine, closedRoadLine, shows as run1Shows } from './onboarding.js'; // R6-4: the first run's terms, one per screen
 import { token, artStyle } from './theme.js';
 import * as FXL from './fx-lantern.js'; // art overhaul A5 (Lantern only): panel entrances, Legacy points flying to the total
-import { DEMO_TEXT, fill as demoFill, buildDemoBlock, atDemoExit, leaveLine as demoLeaveLine, capLevelText, demoOn, demoEarly, bellLabelDemo, demoProgress, zoneGoalChip, buildLeftHead, demoExitOf, bellLeft, nearestGate, finaleOpen, finaleOf, shortName, demoSignLines } from './demo.js';
+import { DEMO_TEXT, fill as demoFill, buildDemoBlock, atDemoExit, leaveLine as demoLeaveLine, capLevelText, demoOn, demoEarly, bellLabelDemo, demoProgress, zoneGoalChip, buildLeftHead, demoExitOf, bellLeft, nearestGate, finaleOpen, finaleOf, shortName, demoSignLines, hallWhyLine } from './demo.js';
 /** A5: the screens whose panels make no entrance (class select and the start camp have their own, A3; a fight has none). */
 const ENTER_SKIP = new Set(['create', 'prep', 'overlay', 'none', 'combat']);
 
@@ -2346,12 +2346,16 @@ function buildSummary(v, ctx) {
   const E = (id, vars) => econLine(ctx.data.content.texts, id, vars);
   const carry = econShown() && s.hero ? h('div.s-carry', h('div.s-kept', keptLine(ctx.data.content.texts, s.hero, s.talentRanks)), h('div.s-left', E('run_left'))) : null;
   const balance = econShown() && after ? h('div.s-balance', after.nextHall ? E('run_balance', { legacy: after.echoes, next: after.nextHall.name, cost: hallCost(after.nextHall) }) : s.demoRun ? DEMO_TEXT.hallAllOwned : `You have ${fmtNum(after.echoes)} Legacy points. Every entry in the hall is yours.`) : null;
+  // R7-6b (docs/handoffs/design-2026-12-12-r7.md 4.2, draft): in the demo "Next in the hall" names the entry that fits the run
+  // just played, and one line under it says why (the bridge's nextHall `why`)
+  const fitWhy = after && after.nextHall && after.nextHall.why ? hallWhyLine(after.nextHall.why, after.nextHall.name, ctx) : '';
+  const whyEl = balance && fitWhy ? h('div.s-why', { dataset: { why: after.nextHall.why.id, id: after.nextHall.id } }, fitWhy) : null;
   const reachOnCard = !(ctx.coach && ctx.coach.summaryNudge(v)); // the nudge line under the buttons says the same
   const card3 = h('div.card', h('h3', 'Echoes earned'), carry, s.echoes.map(([k, n, id]) => h('div.echo' + (id === 'welcome' ? '.welcome' : ''), { dataset: { line: id || '' } }, h('span.dim', k), h('b', `+${n}`))), oathLine, devLine, h('div.echo.total', h('span', 'Total'), h('span', `${s.echoTotal} Echoes`)),
     // R3-6 (draft; returning s0397, newcomer: three lines said one thing, the points and what they buy): with the balance line ("You have 112
     // Legacy points. Next in the hall: ...") the separate "after this run" figure goes, and so does the "within reach" line while the
     // button's own line (the first unlock is ready) says it
-    after && !balance ? h('div.echo.after', h('span.dim', 'Your Echoes after this run'), echoAmt(after.echoes)) : null, balance,
+    after && !balance ? h('div.echo.after', h('span.dim', 'Your Echoes after this run'), echoAmt(after.echoes)) : null, balance, whyEl,
     reachOnCard ? h('div.muted', { style: { marginTop: '.8rem', fontSize: '1.1rem' } }, after
       ? (after.affordable ? `${cap(numWord(after.affordable))} ${plural(after.affordable, 'unlock')} within reach.` : 'Keep them for the next run.')
       : 'Echoes buy lasting unlocks between runs.') : null);
@@ -2403,7 +2407,9 @@ function buildSummary(v, ctx) {
     coach.noteSummary(v);
     spend.classList.add('glow');
     spend.addEventListener('click', () => coach.armHall(), true);
-    nudge = h('div.nudgeline', ctx.data.tutorial.table.nudge.summaryLine);
+    // R7-6b (draft): the first unlock named is the suggested one when it is not Packed Satchel
+    const T0 = ctx.data.tutorial.table.nudge; const sg = after && after.nextHall && after.nextHall.why ? after.nextHall : null;
+    nudge = h('div.nudgeline', sg && sg.id !== T0.unlock ? demoFill('firstUnlock', { name: sg.name }) : T0.summaryLine);
   }
   win.appendChild(h('div.sfoot', nudge ? h('div.spendcol', spend, nudge) : spend, again, same));
   // art overhaul A5 (Lantern only): each Legacy line's points fly to the total once the panel is up (the numbers are final)

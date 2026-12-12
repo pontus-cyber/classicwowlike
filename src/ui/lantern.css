@@ -369,6 +369,8 @@
 :root[data-art="lantern"] .mcard .mc-fx { color: #e8d6ac; }
 :root[data-art="lantern"] .mcard .mc-req { color: #e8a070; } :root[data-art="lantern"] .mcard .mc-req.when { color: #d8c49a; }
 :root[data-art="lantern"] .mcard.affordable { box-shadow: inset 0 0 0 1px rgba(163, 196, 118, .6); }
+:root[data-art="lantern"] .mcard.suggested { box-shadow: inset 0 0 0 1px var(--lg-ochre), 0 0 .8rem rgba(214, 160, 70, .35); } /* R7-6b (draft) */
+:root[data-art="lantern"] .mcard .msugg { color: #2b2118; background: var(--lg-ochre); }
 :root[data-art="lantern"] .mcard.owned { background: linear-gradient(180deg, rgba(74, 56, 28, .55), rgba(34, 25, 12, .55)); box-shadow: inset 0 0 0 1px rgba(242, 197, 107, .6); }
 :root[data-art="lantern"] .mcard.locked .mc-fx { color: #9a8c70; }
 :root[data-art="lantern"] .mcard .mexp { color: #cfe0ea; box-shadow: inset 0 0 0 1px rgba(159, 176, 196, .55); }

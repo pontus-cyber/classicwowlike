@@ -29,6 +29,19 @@ export const DEMO_TEXT = {
   capLevel: 'Level {cap}: the demo\'s highest',
   hallAllOwned: 'You own every unlock in the demo.',
   heroIntro: 'Your hero keeps its level from run to run, up to level {cap} in the demo.',
+  // R7-6b (docs/handoffs/design-2026-12-12-r7.md 4.2, D209, draft): why the run end's "Next in the hall" names its entry ({name}:
+  // the entry's name from the hall), the hall's mark on that card, and the first nudge's line when it is not Packed Satchel
+  whyDeathblow: 'A Deathblow hit you this run. {name} stops one in every zone.',
+  whyLowHp: 'Your health fell under half in a fight. {name} stops one Deathblow in every zone.',
+  whyFell: 'Your hero fell this run. {name} stops one Deathblow in every zone.',
+  whyStopped: 'You stopped {n} wind-ups. {name} makes your answer hit harder.',
+  whyPotion: 'You drank {n} {potions} this run. {name} starts every run with {k}.',
+  whyRescue: 'You were rescued this run. {name} starts every run with {k} potions.',
+  whyDeath: 'Your hero fell this run. {name} starts every run with {k} potions.',
+  whyStyle: 'A new way to open your fights: {name} lets you pick a Bearing at every start camp.',
+  suggested: 'Suggested',
+  suggestedTip: 'Suggested by your last run.',
+  firstUnlock: 'Your first unlock is ready: {name}.',
   // R7-2 item 8 (draft): zone 1's goal under its levels, as zone 2's chip (zoneGoalChip)
   goalQuests: 'Zone goal: {need} quests here ({done} of {need} done), then a Road to {next}.',
   goalDone: 'Zone goal done: take a Road to {next}.',
@@ -260,3 +273,15 @@ export const wordCount = (text) => (String(text).match(/[A-Za-z0-9][\w'’-]*/g)
 /** The hero select and HUD line of a capped hero (demo.md 3.1): "Level 7: the demo's highest". */
 export const capLevelText = (ctx) => fill('capLevel', { cap: ctx.data.demo.heroMax });
 
+/**
+ * R7-6b (docs/handoffs/design-2026-12-12-r7.md 4.2, D209, draft): the line that says why the hall suggests an entry, from the
+ * bridge's nextHall `why` ({ id, n }) and the entry's name; '' for none. k: Packed Satchel's potions (the hall's numbers).
+ */
+export function hallWhyLine(why, name, ctx) {
+  if (!why || !name) return '';
+  const id = { deathblow: 'whyDeathblow', lowHp: 'whyLowHp', fell: 'whyFell', stopped: 'whyStopped', potion: 'whyPotion', rescue: 'whyRescue', death: 'whyDeath', style: 'whyStyle' }[why.id];
+  if (!id) return '';
+  const sat = ctx && ctx.data && ctx.data.meta && ctx.data.meta.entries ? ctx.data.meta.entries.satchel : null;
+  const k = sat && sat.potions ? sat.potions : 3;
+  return fill(id, { name, n: why.n || 0, k, potions: (why.n || 0) === 1 ? 'potion' : 'potions' });
+}

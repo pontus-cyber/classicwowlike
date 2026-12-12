@@ -511,11 +511,12 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
   }
   // engineLog: the engine actions applied to this run, in order (a test hook: a Node twin replays them, qa/browser)
   // heatUp: uid -> the heat state that raised the item one rarity (heatSteps); nodeHeat: node key -> its entry state
-  const local = { introSeen: new Set(), spoils: null, hold: null, reward: null, fightNo: 0, lastRun: null, runNo: 0, engineLog: [], heatUp: new Map(), nodeHeat: new Map(), lostSeen: new Set() };
+  // R7-6b (draft): tally, what the run did that the hall's suggestion reads (noteTally); suggest, the last run's suggestion for the hall
+  const local = { introSeen: new Set(), spoils: null, hold: null, reward: null, fightNo: 0, lastRun: null, runNo: 0, engineLog: [], heatUp: new Map(), nodeHeat: new Map(), lostSeen: new Set(), tally: null, suggest: null };
   const dangerCue = createDangerCue(R); // map nodes autoplay is unlikely to win (ui-2026-11-28, draft)
   const deltaMemo = { of: null, m: new Map() }; // R7-5c: upgradeDelta per state and item uid
   /** A new run on screen: the presentation state and the engine log start afresh. */
-  const resetLocal = () => { local.ended = null; local.secondCamp = false; local.introSeen.clear(); local.spoils = null; local.hold = null; local.reward = null; local.engineLog = []; local.heatUp.clear(); local.nodeHeat.clear(); local.lostSeen.clear(); local.bounty = null; local.fightXp = 0; };
+  const resetLocal = () => { local.ended = null; local.secondCamp = false; local.introSeen.clear(); local.spoils = null; local.hold = null; local.reward = null; local.engineLog = []; local.heatUp.clear(); local.nodeHeat.clear(); local.lostSeen.clear(); local.bounty = null; local.fightXp = 0; local.tally = null; };
 
   // ---------------------------------------------------------------- R7-3: the run in progress in storage (draft)
   /**
@@ -525,7 +526,7 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
    * reload), the run end (never saved) and the engine log (a loaded run starts its log with a LOAD entry).
    */
   const snapLocal = () => JSON.parse(JSON.stringify({ introSeen: [...local.introSeen], nodeHeat: [...local.nodeHeat], heatUp: [...local.heatUp], lostSeen: [...local.lostSeen],
-    spoils: local.spoils || null, hold: local.hold || null, reward: local.reward || null, bounty: local.bounty || null, fightNo: local.fightNo || 0, fightXp: local.fightXp || 0 }));
+    spoils: local.spoils || null, hold: local.hold || null, reward: local.reward || null, bounty: local.bounty || null, fightNo: local.fightNo || 0, fightXp: local.fightXp || 0, tally: local.tally || null }));
   const restoreLocal = (x) => {
     resetLocal();
     if (!x) return;
@@ -536,6 +537,7 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
     for (const k of list(x.lostSeen)) local.lostSeen.add(k);
     local.spoils = x.spoils || null; local.hold = x.hold || null; local.reward = x.reward || null; local.bounty = x.bounty || null;
     local.fightNo = x.fightNo || 0; local.fightXp = x.fightXp || 0;
+    local.tally = x.tally && typeof x.tally === 'object' ? { stopped: x.tally.stopped || 0, db: x.tally.db || 0, low: typeof x.tally.low === 'number' ? x.tally.low : 1 } : null;
   };
   /**
    * What the title and the welcome say of a run: { classId, petId, className, name (null: the class name, no name of its
@@ -1360,7 +1362,7 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
     try {
       const r = R.step(s, { type: 'END_RUN' }).state;
       const p = r.result.profile;
-      out = { echoes: balanceOf(p), gained: r.result.echoes, affordable: TXT.reachCount(R.metaOffers(p), balanceOf(p)), nextHall: econOn(s) ? nextHall(p, s.player && s.player.classId) : null,
+      out = { echoes: balanceOf(p), gained: r.result.echoes, affordable: TXT.reachCount(R.metaOffers(p), balanceOf(p)), nextHall: econOn(s) ? nextHall(p, s.player && s.player.classId, hallFit(s)) : null,
         // the demo-end screen's "So far" (demo.md 1.4): runs, the heroes with a run, the demo hall's entries owned
         demo: s.demo ? demoSoFar(p) : null };
     } catch { out = null; }
@@ -1374,10 +1376,16 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
    * the balance buys (so "N unlocks within reach", the hall's enabled Buy buttons, always names one of them); when the
    * balance buys none, the cheapest available entry (buying order breaks a tie); null when every one is bought.
    */
-  function nextHall(p, classId) {
+  function nextHall(p, classId, fit = []) {
     const c = { rogue: 'r', mage: 'm', hunter: 'h' }[classId] || 'r';
     const order = ['satchel', 'vigor', 'edge', 'quick_study', `sp_${c}1`, 'pockets', 'cartographer', 'vigor', 'edge', 'old_hand', 'quartermaster', 'quick_study', `sp_${c}2`, 'swift_boots', 'quartermaster', 'second_breath', ...(classId === 'hunter' ? ['stormhawk'] : [])];
     const offers = R.metaOffers(p); const bal = balanceOf(p);
+    // R7-6b (docs/handoffs/design-2026-12-12-r7.md 4.2, draft): in a demo run the first entry that fits the run (hallFit) and the
+    // balance buys, with why (`why`: { id, n }); none of them: the entry below, as before
+    for (const f of fit) {
+      const o = offers.find((x) => x.id === f.id);
+      if (o && o.available && o.affordable && o.rank < o.ranks) return { id: o.id, name: o.name, cost: o.nextCost, short: 0, why: { id: f.why, ...(f.n ? { n: f.n } : {}) } };
+    }
     const pos = (o) => { const i = order.indexOf(o.id); return i < 0 ? order.length : i; };
     const open = offers.filter((o) => o.available).sort((a, b) => pos(a) - pos(b));
     const o = open.find((x) => x.affordable && x.nextCost > 0) || open.find((x) => x.affordable)
@@ -1433,6 +1441,8 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
       oathsOwned: create ? R.isLegal(s, { type: 'SET_OATH', oath: C.OATH_IDS[0], on: true }) : (p.unlocks.oaths || 0) > 0,
       history: { logged: history.logged || 0, classes: Object.fromEntries(C.CLASS_IDS.map((id) => { const c = history.classes[id] || {}; return [id, { runs: c.runs || 0, kills: c.kills || 0, bestLevel: c.bestLevel || 0, best: stageText(c.bestStage, c.bestPhase), firstKill: !!p.firstKill[id] }]; })) },
       lastRun: local.lastRun,
+      // R7-6b (draft): the hall entry the last run suggested ({ id, name, why }), until it is bought or the next run starts
+      suggest: create && local.suggest && !((p.unlocks || {})[local.suggest.id] > 0) ? { ...local.suggest, why: { ...local.suggest.why } } : null,
       next: create ? nextRun(s) : null,
       after: s.phase === 'SUMMARY' ? afterRun(s) : null,
       // R7-3 (draft): the saved run waiting on the title (cardOf, with abandon: New run ends it as Abandon run does, a Legacy
@@ -1769,10 +1779,48 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
     // Legacy (legacy.md 1.5; UI need 5): the hero checkpoint at every zone and Camp arrival is stored at once, so a closed
     // browser loses at most the zone in progress (not a dev run: its profile stays as it was)
     if (st.legacy && !st.dev && st.profile && st.profile.v >= 3 && r.events.some((e) => e.t === 'zone' || e.t === 'camp')) saveProfile(st.profile);
+    noteTally(before, r.events);
     storeRunEnd();
     heatSteps(before, action, r);
     noteLostContracts(events);
     return r;
+  }
+
+  /**
+   * R7-6b (docs/handoffs/design-2026-12-12-r7.md 4.2, D209, draft): what a demo run did that the hall's suggestion reads, from
+   * the engine's events and state after each step (kept with the saved run): wind-ups stopped (`stagger`), Deathblows that
+   * landed (`empower` with `deathblow`) and the lowest health share in a fight (a death or the guide's rescue: 0). Presentation:
+   * nothing is sent to the engine.
+   */
+  function noteTally(before, evs) {
+    if (!st.demo || !st.player) return;
+    const t = local.tally || (local.tally = { stopped: 0, db: 0, low: 1 });
+    for (const e of evs) {
+      if (e.t === 'stagger') t.stopped += 1;
+      else if (e.t === 'empower' && e.deathblow) t.db += 1;
+      else if ((e.t === 'death' && e.u === 'player') || e.t === 'rescue') t.low = 0;
+    }
+    const p = st.player;
+    if (((before && before.fight) || st.fight) && p.d && p.d.maxHp > 0) t.low = Math.min(t.low, Math.max(0, p.hp) / p.d.maxHp);
+  }
+  /**
+   * R7-6b (design 4.2, draft): the demo hall's entries that fit the run just played, in the design's order, each with why:
+   * a Deathblow landed or health under half (Stillchime), two or more wind-ups stopped (Finer Training), a potion drunk, a
+   * rescue or a death (Packed Satchel), else Style Token. [] outside a demo run.
+   */
+  function hallFit(s) {
+    if (!s.demo || !s.player) return [];
+    const t = local.tally || { stopped: 0, db: 0, low: 1 }; const x = s.stats || {};
+    const out = [];
+    if (t.db > 0) out.push({ id: 'hushbell', why: 'deathblow', n: t.db });
+    else if (t.low <= 0) out.push({ id: 'hushbell', why: 'fell' }); // a death or the guide's rescue: health under half, said plainly
+    else if (t.low < HALL_FIT_LOW_HP) out.push({ id: 'hushbell', why: 'lowHp' });
+    if (t.stopped >= HALL_FIT_STOPPED) out.push({ id: 'lesson', why: 'stopped', n: t.stopped });
+    if ((x.potionsUsed || 0) > 0) out.push({ id: 'satchel', why: 'potion', n: x.potionsUsed });
+    else if ((x.resUsed || 0) > 0 || (s.tutorial && s.tutorial.rescues > 0)) out.push({ id: 'satchel', why: 'rescue' });
+    else if (s.outcome === 'death') out.push({ id: 'satchel', why: 'death' });
+    out.push({ id: 'bearing', why: 'style' });
+    return out;
   }
 
   /**
@@ -1997,6 +2045,9 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
           break;
         case 'END_RUN': {
           const before = st.profile ? balanceOf(st.profile) : 0;
+          // R7-6b (draft): the run's suggestion for the hall ("Suggested" on its card until the next run starts)
+          const nh = st.phase === 'SUMMARY' ? ((afterRun(st) || {}).nextHall || null) : null;
+          if (st.phase === 'SUMMARY') local.suggest = nh && nh.why ? { id: nh.id, name: nh.name, why: { ...nh.why } } : null;
           if (st.phase === 'SUMMARY') apply({ type: 'END_RUN' }, events);
           const keep = st.create ? { classId: st.create.classId, petId: st.create.petId } : {};
           if (st.result && st.result.profile) {
@@ -2106,7 +2157,7 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
           if (st.phase === 'CREATE' && !guideOn && guideTodo() && runMode.mapMode === 'expedition' && runMode.prep !== false) {
             profile = R.setGuide(profile || R.newProfile(), 'skipped'); saveProfile(profile); rebuildCreate();
           }
-          apply({ type: 'START_RUN' }, events); refund = null; savedNote = null;
+          apply({ type: 'START_RUN' }, events); refund = null; savedNote = null; local.suggest = null; // R7-6b: the hall's mark is the last run's
           noteLast(st);
           if (welcomeDue && st.player) tail.push(welcomeOf(st, 'new'));
           // the second camp's line (legacy.md 4.7 E6.2), once per profile: shown in this camp, the profile marked at once
@@ -2409,6 +2460,8 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
      * nodes out in small slices after the map is drawn and calls cb after each; the run, its streams and the log are untouched.
      */
     hardFight(id) { return dangerCue.read(st, id); },
+    /** Test hook (R7-6b, draft): what the run did that the hall's suggestion reads ({ stopped, db, low }), or null. */
+    tally() { return local.tally ? { ...local.tally } : null; },
     // R6-1 item 2: the cue now (worked out at once when not cached yet; the walking mode's stop before a fight)
     hardFightNow(id) { const r = dangerCue.read(st, id); return r !== undefined ? r : dangerCue.evaluate(st, id); },
     hardWarm(cb) { return dangerCue.warm(st, cb); },
@@ -2591,6 +2644,10 @@ export function upgradeInfo(it, eq, primary, score) {
 }
 /** The main stats a class can have (C.CLASS primary, as the view names them). */
 const MAIN_STATS = ['agi', 'int'];
+/** R7-6b (docs/handoffs/design-2026-12-12-r7.md 4.2, draft): the hall suggests Stillchime after a fight under this health share ... */
+export const HALL_FIT_LOW_HP = 0.5;
+/** ... and Finer Training after this many wind-ups stopped in the run. */
+export const HALL_FIT_STOPPED = 2;
 
 // ====================================================================================== bridge
 export class Bridge {
@@ -2647,6 +2704,8 @@ export class Bridge {
   }
   /** Test hook: the engine actions applied to the run (engine mode), or [] (mock). */
   engineLog() { return this.backend.engineLog ? this.backend.engineLog() : []; }
+  /** Test hook (R7-6b): the demo run's tally for the hall's suggestion ({ stopped, db, low }), or null. */
+  tally() { return this.backend.tally ? this.backend.tally() : null; }
   /** Test hook: replace the run with a serialized engine state (engine mode; false in mock mode). Listeners see the new view. */
   testLoad(serialized) {
     if (!this.backend.testLoad) return false;
