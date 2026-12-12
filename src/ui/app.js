@@ -31,7 +31,7 @@ import { Director } from './director.js';
 import { initTooltip, hide as hideTip, refreshTip, quietTips } from './tooltip.js';
 import { createDevMenu } from './dev-menu.js';
 import { createOnboarding } from './onboarding.js';
-import { noOpenerPanel } from './tracks.js'; // R6-4: fight 1 of a demo first run has no opener panel
+import { noOpenerPanel, answersToShow, hasAnswer } from './tracks.js'; // R6-4: fight 1 of a demo first run has no opener panel; R7-7: the finale's Deathblow keys
 import { createAudio, CLICKABLE } from './audio.js';
 import { settings } from './settings.js';
 import { h, clear, lv } from './util.js'; // lv: Legacy's hero scale (identity off)
@@ -53,6 +53,30 @@ export const RECAP_SPEED = 4;
 /** R5-2c E1: the walking mode's pause between its map steps at speed 1 (ms; divided by the speed, never under WALK_MIN_MS). */
 export const WALK_STEP_MS = 400;
 export const WALK_MIN_MS = 60;
+
+/**
+ * R7-7 (docs/handoffs/design-2026-12-12-r7.md 5.2, D209, draft): the finale boss's first Deathblow is still to come: neither
+ * stopped nor landed (his STAGGERED or EMPOWERED carries no Deathblow yet; the Weir's head start carries none). c: the fight view.
+ */
+export function finaleFirstDb(c) {
+  if (!c || c.kind !== 'finale' || c.over) return false;
+  const b = c.enemies.find((e) => e.rank === 'boss' || e.rank === 'dboss' || e.kind === 'dboss') || c.enemies[0];
+  if (!b || !b.alive) return false;
+  return !(b.statuses || []).some((x) => (x.id === 'STAGGERED' || x.id === 'EMPOWERED') && x.deathblows > 0);
+}
+/**
+ * R7-7 (draft): the banner's key line while the finale's first Deathblow is the player's: { pre, keys, text }: "Stop it with [W]
+ * Disrupt, or take it. Autoplay can play on after it." (the first answer the hero has on screen, R.windupView's answers as the
+ * turn prompt reads them), or "Nothing ready stops it now: take it, ..." with none.
+ */
+export function finaleDbKeys(v, ctx) {
+  const c = v && v.combat;
+  const w = c ? (c.windups || []).find((q) => q.deathblow) : null;
+  const sh = w && ctx ? answersToShow(w, v, ctx) : null;
+  const first = sh ? sh.list.find((q) => q.key && hasAnswer(v, q.a)) : null;
+  if (!first) return { pre: '', keys: [], text: AUTO_HOLD.finaleDbNone };
+  return { pre: AUTO_HOLD.finaleDbPre, keys: [first.key], text: autoHoldLine('finaleDbKey', { name: first.name }) };
+}
 
 export class App {
   constructor() {
@@ -616,11 +640,18 @@ export class App {
     if (!c || c.over || v.loot || v.phase === 'SUMMARY') return this.walkStopOf(v); // R5-2c E1: out of a fight, the walking mode's stops
     // the Bell's fight: autoplay is off (noteBellFight); the banner says so until the player turns it on again
     if (this.bellHold) return v.autoplay ? null : { kind: 'bell', key: `bell:${this.fightSeq}` };
-    if (!v.autoplay || this.freeFight === this.fightSeq) return null;
+    if (!v.autoplay) return null;
+    // R7-7 (design-2026-12-12-r7.md 5.2, draft): in the demo's finale the boss's first Deathblow is the player's: until it has
+    // been stopped or has landed, autoplay waits whatever the switch says (the player's own switch included) and no button
+    // hands it over; after it the finale's hold below (or the switch the player turned on) as before
+    const mine = c.kind === 'finale' && !!(this.data && this.data.demo) && finaleFirstDb(c);
+    if (this.freeFight === this.fightSeq && !mine) return null;
     if (c.kind === 'dboss' || c.kind === 'finale') {
       const b = c.enemies.find((e) => e.rank === 'boss' || e.rank === 'dboss' || e.kind === 'dboss') || c.enemies[0] || {};
+      const boss = b.name || (v.node && v.node.bossName) || 'the boss';
+      if (mine) return { kind: 'finaleDb', key: `finaleDb:${this.fightSeq}`, mine: true, vars: { boss, short: String(boss).split(' the ')[0] } };
       // R5-2b C (draft): the demo's finale is held at 1× as a dungeon boss is (its own line)
-      return { kind: c.kind === 'finale' ? 'finale' : 'boss', key: `boss:${this.fightSeq}`, vars: { boss: b.name || (v.node && v.node.bossName) || 'the boss' } };
+      return { kind: c.kind === 'finale' ? 'finale' : 'boss', key: `boss:${this.fightSeq}`, vars: { boss } };
     }
     const w = (c.windups || []).find((q) => q.deathblow && !(q.cancel && q.cancel.stagger && !q.cancel.breaks) && (c.engage || q.inRounds <= 1));
     if (w) return { kind: 'deathblow', key: `db:${this.fightSeq}:${w.u}:${w.turn}`, vars: { enemy: w.enemy, round: w.round } };
@@ -645,14 +676,17 @@ export class App {
     el.dataset.kind = hold.kind;
     el.dataset.walk = hold.walk ? '1' : ''; // R5-2c E1: a walking stop's banner shows out of a fight (style.css)
     el.querySelector('.ah-b').classList.add('hidden'); // R6-1 item 6: the release button sits beside Autoplay (hud.js els.letgo)
-    if (this.hud.els.letgo) this.hud.els.letgo.classList.toggle('hidden', hold.kind === 'bell');
+    // R7-7 (draft): the finale's first Deathblow has no button: it is the player's
+    if (this.hud.els.letgo) this.hud.els.letgo.classList.toggle('hidden', hold.kind === 'bell' || !!hold.mine);
+    if (hold.zone) this.dimStopAt = { zone: hold.zone, key: hold.key }; // R7-7: the Dimming's stop, once a zone in the demo
     const t = autoHoldLine(hold.kind, hold.vars);
     const te = el.querySelector('.ah-t');
     if (te.textContent !== t) te.textContent = t;
-    // R7-1 item 1 (draft): the keys that go on, after the line
-    const kl = holdKeyLine(hold.kind); const ke = el.querySelector('.ah-k');
+    // R7-1 item 1 (draft): the keys that go on, after the line; R7-7 (draft): the player's Deathblow names its answer's key
+    const kl = hold.kind === 'finaleDb' ? finaleDbKeys(next, this.ctx) : holdKeyLine(hold.kind); const ke = el.querySelector('.ah-k');
     ke.classList.toggle('hidden', !kl);
-    if (kl && ke.dataset.kind !== hold.kind) { ke.dataset.kind = hold.kind; ke.replaceChildren(...kl.keys.flatMap((k, i) => [i ? ' or ' : '', h('kbd', k)]).filter(Boolean), kl.keys.length ? ` ${kl.text}` : kl.text); }
+    const ksig = kl ? `${hold.kind}|${kl.keys.join(',')}|${kl.text}|${kl.pre || ''}` : '';
+    if (kl && ke.dataset.kind !== ksig) { ke.dataset.kind = ksig; ke.replaceChildren(...(kl.pre ? [kl.pre] : []), ...kl.keys.flatMap((k, i) => [i ? ' or ' : '', h('kbd', k)]).filter(Boolean), kl.keys.length ? ` ${kl.text}` : kl.text); }
     if (!was || was.key !== hold.key) { clearTimeout(this.autoTimer); if (hold.kind !== 'bell') this.hud.log(t, 'lg-sys'); }
     requestAnimationFrame(() => this.placeHold());
   }
@@ -682,7 +716,7 @@ export class App {
   /** The banner's button: this boss fight or this Deathblow goes back to autoplay (and to the Speed setting). */
   releaseHold() {
     const h0 = this.autoHeld;
-    if (!h0 || h0.kind === 'bell') return;
+    if (!h0 || h0.kind === 'bell' || h0.mine) return; // R7-7: the finale's first Deathblow is the player's
     this.holdFree.add(h0.key);
     this.noteAutoHold(this.bridge.view, this.bridge.view);
     this.scheduleAuto();
@@ -709,23 +743,37 @@ export class App {
    * are done) onto an elite, rare or dungeon place, a Dimmed place, or a way out that ends the demo run (R5-2d: not the
    * finale's way out; its fight's 1x hold stays). Read only.
    */
-  walkStopOf(v) {
-    if (!v || !v.autoplay || !settings.get('autoWalk') || !v.player || ['SUMMARY', 'CREATE', 'ENDED', 'PREP', 'CAMP'].includes(v.phase)) return null;
+  walkStopOf(v, probe = false) {
+    if (!v || (!probe && (!v.autoplay || !settings.get('autoWalk'))) || !v.player || ['SUMMARY', 'CREATE', 'ENDED', 'PREP', 'CAMP'].includes(v.phase)) return null;
     const z = v.zone ? v.zone.idx : 0; const pos = v.zone && v.zone.exp ? v.zone.exp.pos : null;
     const key = (k) => `walk:${k}:${z}:${pos}:${v.time}`;
     const p = v.player;
+    // R7-7 (docs/handoffs/design-2026-12-12-r7.md 5, D209, draft): the demo's list: autoplay plays the fights and stops only for
+    // the run's few choices (a talent point, a place marked hard, a way out that ends the run) and for low health and the
+    // Dimming (once a zone); no stop for two upgrades or for an elite or dungeon that is not marked hard
+    const demo = !!(this.data && this.data.demo);
     if (p.maxHp > 0 && p.hp / p.maxHp < AUTO_ROUTE_HP) return { kind: 'walkHp', key: `walk:hp:${this.fightSeq}`, walk: true, vars: { pct: Math.round(AUTO_ROUTE_HP * 100) } };
     const L = v.loot;
     // R6-1 item 6 (draft): with "Autoplay picks rewards" (settings autoPick) walking takes the best upgrade itself (the AUTO helper)
-    if (!settings.get('autoPick') && L && L.choices && L.choices.filter((it) => { try { return this.bridge.upgrade(it).up; } catch { return false; } }).length >= 2) return { kind: 'walkReward', key: key('reward'), walk: true };
+    if (!demo && !settings.get('autoPick') && L && L.choices && L.choices.filter((it) => { try { return this.bridge.upgrade(it).up; } catch { return false; } }).length >= 2) return { kind: 'walkReward', key: key('reward'), walk: true };
     if (!['MAP', 'NODE', 'ZONE_HUB'].includes(v.phase) || L) return null;
+    // R7-7 (design 5.2, draft): a free talent point is the player's pick (walking spends none in a demo run, R.walkAction); let go,
+    // it waits until the next point comes
+    if (demo && p.talentPoints > 0) return { kind: 'walkTalent', key: `walk:talent:${p.level}:${p.talentPoints}`, walk: true, decision: true, vars: { n: p.talentPoints } };
     let a = null;
     try { const x = this.bridge.walkAction(); a = x && x.type === 'ENGINE' ? x.action : null; } catch { a = null; } // R5-2d: the walking step
     if (!a) return null;
     const exp = v.zone && v.zone.exp;
     if ((a.type === 'MOVE' || a.type === 'PASS_THROUGH') && exp && exp.nodes) {
       const n = exp.nodes[a.nodeId]; // mapView's nodes by id
-      if (n && n.dimmed) return { kind: 'walkDim', key: key('dim'), walk: true };
+      if (n && n.dimmed) {
+        if (!demo) return { kind: 'walkDim', key: key('dim'), walk: true };
+        // R7-7 (design 5.3, draft): in the demo at most once a zone, and the line names what a Dimmed step costs (R7-8's rule, its switch on)
+        const zone = `${v.seed}:${z}`; const k = key('dim');
+        if (this.dimStopAt && this.dimStopAt.zone === zone && this.dimStopAt.key !== k) return null;
+        const cost = this.data.demo.dimStep;
+        return { kind: cost ? 'walkDimCost' : 'walkDim', key: k, walk: true, zone, ...(cost ? { vars: { cost: `-${Math.round(cost * 100)} % health` } } : {}) };
+      }
       // a MOVE enters the place (PASS_THROUGH walks past it, no fight)
       if (a.type === 'MOVE' && n && !n.done && (n.type === 'elite' || n.type === 'dungeon')) {
         const what = n.type === 'dungeon' ? `the dungeon ${n.name || ''}`.trim() : n.rare ? 'a rare elite fight' : `the elite fight${n.name ? ` with ${n.name}` : ''}`;
@@ -734,14 +782,15 @@ export class App {
         const lvl = n.type === 'dungeon' ? (n.bossLevel != null ? n.bossLevel : n.level) : n.level;
         const cue = this.hardNow(v, n.id);
         const pr = lvl != null ? elitePeril(lvl, p.level, cue) : (cue && cue.hard ? { tier: 'hard' } : null);
-        if (pr) return { kind: 'walkHard', key: key('hard'), walk: true, vars: { what, levels: lvl != null ? ` (level ${lv(lvl)}; you are level ${lv(p.level)})` : '', tries: cue && cue.hard ? ` Autoplay lost ${cue.lost} of ${cue.tries} tries there.` : '' } };
+        if (pr) return { kind: 'walkHard', key: key('hard'), walk: true, decision: true, vars: { what, levels: lvl != null ? ` (level ${lv(lvl)}; you are level ${lv(p.level)})` : '', tries: cue && cue.hard ? ` Autoplay lost ${cue.lost} of ${cue.tries} tries there.` : '' } };
+        if (demo) return null; // R7-7 (design 5.3): walking fights it; the Deathblow hold inside the fight stays
         return { kind: 'walkSpecial', key: key('special'), walk: true, vars: { what } };
       }
     }
     if (a.type === 'TAKE_ROAD' || a.type === 'RING_BELL') {
       const de = exp && exp.demoExit;
       // R5-2d (D197 item 3): no walking stop before the finale (its fight's 1x hold stays); a way out that ends the run stops
-      if (de && !(de.finale && de.finale.open)) return { kind: 'walkEnd', key: key('end'), walk: true };
+      if (de && !(de.finale && de.finale.open)) return { kind: 'walkEnd', key: key('end'), walk: true, decision: true };
     }
     return null;
   }

@@ -7,6 +7,10 @@ import { numWord, plural, contractTitle } from './ui-text.js';
 /** The demo's lines (draft). `{x}` placeholders are filled by fill(). */
 export const DEMO_TEXT = {
   heading: 'End of the demo',
+  // R7-7 (docs/handoffs/design-2026-12-12-r7.md 5.4, D209, draft): a run that ends at the cut before the hero's last demo level
+  // is a zone cleared, not the demo's end ("End of the demo" is kept for the hero at the cap); then what the next run brings
+  cleared: '{last} cleared',
+  goesOn: 'The demo goes on. Next: level {level} brings {what}.',
   madeIt: 'You made it through {zones}.',
   runs: 'Runs so far: {n}',
   hero: '{who}, level {level}',
@@ -72,7 +76,6 @@ export const DEMO_TEXT = {
   mudlings: '{short} calls the Mudlings out of the reeds.',
   finaleBanner: 'The last fight of the demo',
   epilogue: 'The causeway lamps burn again. Past them the road climbs to {next}.',
-  nextStep: 'Level {level} brings {what}.',
   // R6-5 (design-2026-12-03-r6.md 5.3, draft): each zone 2 Road sign names its road (the sign's head) and where it leads
   signEarly: 'Ends this run early.',
   signWins: 'Win {more} {fights} here to open the causeway.',
@@ -224,15 +227,20 @@ export function buildDemoBlock(s, after, ctx) {
   const named = s.name && s.name.toLowerCase() !== String(s.className).toLowerCase() ? s.name : null;
   // R5-2b C4 (draft, text review R5-2.18-19): a demo end by the won finale opens with the epilogue and the hero's next step
   const fin = !!s.demo.finale;
+  // R7-7 (design 5.4, draft; blind round 7 skipper: "End of the demo" after one run read as "done"): below the demo's last hero
+  // level the heading names the zone cleared and the next line says the demo goes on, with what the next level brings
+  const atCap = s.cap === 'demo';
+  const next = fin && s.demo.next && !s.demo.next.cap && !atCap ? s.demo.next : null;
   const lines = [
     fin ? h('div.dm-made.dm-epilogue', fill('epilogue', { next: d.nextZone || '' })) : h('div.dm-made', fill('madeIt', { zones: andList(s.demo.zones) })),
-    fin && s.demo.next && !s.demo.next.cap && s.cap !== 'demo' ? h('div.dm-next', fill('nextStep', { level: s.demo.next.level, what: nextWhat(s.demo.next, ctx) })) : null,
+    next ? h('div.dm-next', fill('goesOn', { level: next.level, what: nextWhat(next, ctx) })) : null,
     so ? h('div.dm-sofar', [fill('runs', { n: fmtNum(so.runs) }), ...so.heroes.map((x) => fill('hero', { who: whoOf(x), level: x.level }))].join(' · ')) : null,
     so ? h('div.dm-hall', fill('hall', { owned: so.owned, total: so.total })) : null,
     s.cap === 'demo' ? h('div.dm-cap', fill('capReached', { who: named || `Your ${s.className}`, cap: d.heroMax })) : null,
     h('div.dm-full', fill('fullGame', { last: d.zones[d.lastZone - 1], more: numWord(d.moreZones), boss: d.boss })),
   ];
-  return h('div.demoend', { dataset: { demo: 'end' } }, h('div.dm-h', DEMO_TEXT.heading), ...lines.filter(Boolean));
+  const head = atCap ? DEMO_TEXT.heading : fill('cleared', { last: d.zones[d.lastZone - 1] });
+  return h('div.demoend', { dataset: { demo: 'end', head: atCap ? 'end' : 'cleared' } }, h('div.dm-h', head), ...lines.filter(Boolean));
 }
 
 /**

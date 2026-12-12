@@ -636,6 +636,9 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
       // R5-2b C4 (draft): the zone past the demo's last, named by the finale's epilogue
       nextZone: CONTENT.zones[C.DEMO_LAST_ZONE] ? CONTENT.zones[C.DEMO_LAST_ZONE].name : null,
       camp: (CONTENT.camp && CONTENT.camp.name) || null, boss: C.BOSS_TEXT.name, canSave: store.ok(),
+      // R7-7 (draft): what a step onto a Dimmed place costs (a share of maximum health) while R7-8's rule is on (GATES.dimCostDemo,
+      // DIM_STEP_HP), else null: the walking stop before a Dimmed place names it
+      get dimStep() { return C.GATES.dimCostDemo && typeof C.DIM_STEP_HP === 'number' ? C.DIM_STEP_HP : null; },
     } : null,
   };
   /** A pet that needs a meta unlock (Stormhawk) is locked until the profile owns it; refreshed after every purchase. */
@@ -691,6 +694,8 @@ function engineBackend(seedOpt, runOpts = {}, saveOpts = {}) {
       ...(x.id === 'EMPOWERED' ? { deathblows: x.deathblows || 0, deathblowValue: x.deathblowValue || 0 } : {}),
       // R5-2b item 0 (D193, draft): a STAGGERED held at the engine's STAGGER_CAP says so ("at most -60 %")
       ...(x.id === 'STAGGERED' && x.cap ? { cap: x.cap } : {}),
+      // R7-7 (draft): STAGGERED's stacks from stopped Deathblows (the finale's first Deathblow is the player's until one is stopped or lands)
+      ...(x.id === 'STAGGERED' && x.deathblows ? { deathblows: x.deathblows } : {}),
       // R5-2 D2 (draft): in a danger demo fight (the engine fight's `danger`) MAIMED is said plainly ("your healing is halved")
       ...(x.id === 'MAIMED' ? { ability: x.name || null, ...(f && f.danger ? { plain: true } : {}) } : {}) }));
     if (shield > 0 && !out.some((x) => x.id === 'WARD')) out.push({ id: 'WARD', rounds: 99, stacks: 1, value: shield, amount: shield, srcName: null });

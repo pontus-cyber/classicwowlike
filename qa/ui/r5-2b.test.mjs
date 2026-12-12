@@ -77,13 +77,16 @@ test('C4: the demo-end epilogue: the next zone, the hero\'s next level (or the c
   const block = withDom(() => D.buildDemoBlock(base, after, ctx));
   const text = withDom(() => block.innerText);
   assert.match(text, /The causeway lamps burn again\. Past them the road climbs to Highcairn Reach\./);
-  assert.match(text, /Level 7 brings Smoke Veil and two more talent points\./);
+  // R7-7 (design-2026-12-12-r7.md 5.4, draft): below the cap the heading names the zone cleared and the demo goes on
+  assert.match(text, /^Greywater Fens cleared\n/);
+  assert.match(text, /The demo goes on\. Next: level 7 brings Smoke Veil and two more talent points\./);
   assert.doesNotMatch(text, /You made it through/);
   assert.match(text, /The full game goes on past Greywater Fens/);
   assert.ok(D.wordCount(text) <= C.DEMO_END_MAX_WORDS, `${D.wordCount(text)} words`);
   // at the cap: no next level, the cap line
   const capped = withDom(() => D.buildDemoBlock({ ...base, cap: 'demo', demo: { ...base.demo, next: { cap: true, level: 7 } } }, after, ctx).innerText);
   assert.doesNotMatch(capped, /brings/);
+  assert.match(capped, /^End of the demo\n/, 'R7-7: "End of the demo" at the cap');
   assert.match(capped, /Vex has reached level 7, the demo's highest\./);
   // a run that ended at the demo end without the finale keeps "You made it through"
   const plain = withDom(() => D.buildDemoBlock({ ...base, demo: { lastZone: 2, zones: ctx.data.demo.zones } }, after, ctx).innerText);

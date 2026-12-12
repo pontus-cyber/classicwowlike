@@ -1259,6 +1259,14 @@ export const AUTO_HOLD = {
   walkHp: 'Autoplay stopped: your health is under {pct} %. Your move.',
   walkReward: 'Autoplay stopped: two of these rewards are upgrades. Your pick.',
   walkEnd: 'Autoplay stopped: the next step ends this demo run. Your move.',
+  // R7-7 (docs/handoffs/design-2026-12-12-r7.md 5, D209, draft): the demo's decisions and its one Dimming stop a zone
+  walkTalent: 'Autoplay stopped: you have a talent point. Your pick.',
+  walkDimCost: 'Autoplay stopped: the next place is in the Dimming ({cost}). Your move.',
+  // the finale's first Deathblow is the player's: the line, then the key line (finaleDbPre, the key, finaleDbKey)
+  finaleDb: "Autoplay paused: {short}'s Deathblow is yours.",
+  finaleDbPre: 'Stop it with ',
+  finaleDbKey: '{name}, or take it. Autoplay can play on after it.',
+  finaleDbNone: 'Nothing ready stops it now: take it. Autoplay can play on after it.',
   resumed: 'Autoplay goes on.',
   potion: 'Autoplay used {item}: +{n} health',
   used: 'Autoplay used {item}',
@@ -1271,9 +1279,11 @@ export const autoHoldLine = (id, vars = {}) => AUTO_HOLD[id].replace(/\{(\w+)\}/
  * take the default pick (the biggest upgrade), as its button does. Lead (R7-1 review): an in-fight hold (a Deathblow, a dungeon
  * boss, the finale) is the player's moment: no key gives it back; its line says to play it or press the button. The log is unchanged.
  */
-export const HOLD_KEYS = { keys: ['Space', 'Enter'], play: 'lets autoplay play', walkReward: 'takes the biggest upgrade', fight: 'Play it yourself, or press "Let autoplay play".' };
+export const HOLD_KEYS = { keys: ['Space', 'Enter'], play: 'lets autoplay play', walkReward: 'takes the biggest upgrade', fight: 'Play it yourself, or press "Let autoplay play".',
+  // R7-7 (draft): the talent stop also names the talent window's key
+  walkTalent: 'lets autoplay play; the point waits. N opens your talents.' };
 /** The banner's key line of a hold kind: { keys, text } (keys empty in a fight), or null (the Bell's fight: autoplay is off). */
-export const holdKeyLine = (kind) => (kind === 'bell' ? null : String(kind).startsWith('walk') ? { keys: HOLD_KEYS.keys, text: kind === 'walkReward' ? HOLD_KEYS.walkReward : HOLD_KEYS.play } : { keys: [], text: HOLD_KEYS.fight });
+export const holdKeyLine = (kind) => (kind === 'bell' ? null : String(kind).startsWith('walk') ? { keys: HOLD_KEYS.keys, text: kind === 'walkReward' ? HOLD_KEYS.walkReward : kind === 'walkTalent' ? HOLD_KEYS.walkTalent : HOLD_KEYS.play } : { keys: [], text: HOLD_KEYS.fight });
 
 /**
  * Danger cue on map nodes (ui-2026-11-28, draft): the tooltip's one line for a fight autoplay is likely to lose at the hero's
